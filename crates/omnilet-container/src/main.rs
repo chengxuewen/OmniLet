@@ -66,7 +66,25 @@ fn run(args: Vec<String>) -> i32 {
 /// Headless load-and-prove lane (B0 full window form lands with the CEF-07
 /// bridge/texture work — this is its CI-usable predecessor): boot, create
 /// OSR backend, load the offline dir, pump to proof, report.
+///
+/// Task 8 proof ring — THREE legs (D22 Card 4 two-leg + the serving leg):
+///   1. painted && offline_served > 0 (the T9 lane, unchanged)
+///   2. pixel leg: center_pixel() ever non-black (frame really composited)
+///   3. DOM-state echo probe: the CONTAINER drives its own proof — once legs
+///      1 land it evals `omnilet.storage.set('probe', <#app span text>)` over
+///      the live D20 eval lane; the native storage handler (Task 8) writes
+///      store.json and this loop polls for it. Bridge + DOM + storage close
+///      the loop without any proof code in the author package.
 fn load_headless(dir: &std::path::Path) -> i32 {
+    // native store root: a SIBLING of the package dir (invariant-6 by
+    // construction — load_offline_dir serves any file under the package root,
+    // so an in-package store would leak via omnilet://app/)
+    let data_root = dir
+        .parent()
+        .unwrap_or(dir)
+        .join(format!("{}-omnilet-data", dir.file_name().and_then(|n| n.to_str()).unwrap_or("pkg")));
+    omnilet_cef::register_storage_handlers(&data_root);
+    let store = data_root.join("store.json");
     let mut backend = omnilet_cef::CefBackend::default();
     let parent = omnilet_webview::WebviewParent(std::sync::Arc::new(0u8));
     if backend
@@ -82,22 +100,53 @@ fn load_headless(dir: &std::path::Path) -> i32 {
         return 1;
     }
     let start = std::time::Instant::now();
+    let mut pixel_ok = false;
+    let mut probe_ok = false;
+    let mut last_eval = start;
     let ok = loop {
         backend.pump_drive();
         std::thread::sleep(std::time::Duration::from_millis(5));
         if backend.painted() && backend.offline_served() > 0 {
+            // DOM-state echo probe (D22 Card 4): fire-and-forget eval (the
+            // result channel is T7+); the verdict observes the STORE, not eval.
+            // RETRY every 300ms: the first paint can beat page-JS execution, so
+            // the early probes legitimately read an empty region — each set is
+            // idempotent, and the store converges to "0" once the runtime mounts.
+            if last_eval.elapsed() > std::time::Duration::from_millis(300) {
+                last_eval = std::time::Instant::now();
+                let _ = backend.eval(
+                    "window.omnilet && window.omnilet.storage && window.omnilet.storage.set('probe', (document.querySelector('#app span') || {}).textContent || '')",
+                );
+            }
+            if let Some(px) = backend.center_pixel()
+                && px != (0, 0, 0)
+            {
+                pixel_ok = true;
+            }
+        }
+        if let Ok(raw) = std::fs::read_to_string(&store)
+            && raw.contains("\"probe\"")
+            && raw.contains("\"0\"")
+        {
+            probe_ok = true;
+        }
+        if backend.painted() && backend.offline_served() > 0 && pixel_ok && probe_ok {
             break true;
         }
-        if start.elapsed() > std::time::Duration::from_secs(10) {
+        if start.elapsed() > std::time::Duration::from_secs(15) {
             break false;
         }
     };
     backend.destroy().ok();
     if ok {
-        println!("LOADED {dir:?} painted served={}", backend.offline_served());
+        println!("LOADED {dir:?} painted served={} probe=OK", backend.offline_served());
         0
     } else {
-        eprintln!("error: offline load did not paint within 10s");
+        eprintln!(
+            "error: proof incomplete painted={} served={} pixel={pixel_ok} probe={probe_ok}",
+            backend.painted(),
+            backend.offline_served()
+        );
         1
     }
 }

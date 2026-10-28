@@ -12,19 +12,31 @@
 // interpolation passes through verbatim (the runtime expr-evaluator owns it).
 import type { OutNode } from '../rewrite'
 
-export function emitHtml(pages: readonly { name: string; template?: string }[], opts: { title: string }): string {
+export function emitHtml(
+  pages: readonly { name: string; template?: string; css?: boolean }[],
+  opts: { title: string },
+): string {
   const blocks = pages
     .map((p) => `<script type="text/omnilet-template" data-page="${p.name}">\n${p.template ?? emitPageTemplate(p.name, [])}\n</script>`)
+  // entry chain: runtime (the require-shimmed bundle) -> per-page CJS entry ->
+  // main (createApp/onLaunch registration). Page css rides a per-page link.
+  const pageScripts = pages.map((p) => `<script src="./${p.name}.js"></script>`)
+  const cssLinks = pages.filter((p) => p.css).map((p) => `<link rel="stylesheet" href="./${p.name}.css">`)
   return [
     '<!DOCTYPE html>',
     '<html>',
     '<head>',
     `<title>${escAttr(opts.title)}</title>`,
+    // default page background (the platform default a wechat page gets natively);
+    // without it an OSR frame reads transparent regions as black
+    '<style>body { background: #fff; }</style>',
+    ...cssLinks,
     '</head>',
     '<body>',
     '<div id="app"></div>',
     ...blocks,
     '<script src="./omnilet-runtime.js"></script>',
+    ...pageScripts,
     '<script src="./main.js"></script>',
     '</body>',
     '</html>',

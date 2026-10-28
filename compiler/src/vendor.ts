@@ -20,14 +20,35 @@ const ENTRY = (target: CompileTarget): string =>
 
 const cache = new Map<string, string>()
 
+// Web-target classic-script shims (F4, measured 2026-10-28): the shell loads the
+// bundle via <script src> — a cjs bundle leaks its bundled top-level functions
+// (function reactive etc.) as window globals, and the emitted pages' `const {
+// reactive } = require(...)` then dies at PARSE time ("Identifier 'reactive' has
+// already been declared"). Fix: iife + globalName scopes the whole bundle; the
+// footer hands the api to (a) vm/test consumers via module.exports (guarded) and
+// (b) the browser via the require shim every emitted require-head binds.
+const WEB_FOOTER =
+  ';(function () {\n' +
+  '  if (typeof OmniletRuntime === "undefined") return;\n' +
+  '  if (typeof module !== "undefined" && module.exports) Object.assign(module.exports, OmniletRuntime);\n' +
+  '  if (typeof window === "object" && typeof window.require === "undefined") {\n' +
+  '    window.require = function () { return OmniletRuntime; };\n' +
+  '  }\n' +
+  '})();\n'
+
 export async function buildVendor(mode: CompileMode, target: CompileTarget = 'wechat'): Promise<string> {
   const key = `${target}:${mode}`
   const hit = cache.get(key)
   if (hit) return hit
+  const web = target === 'web'
+  const versionBanner = `/*! omnilet-runtime ${RUNTIME_VERSION} mode=${mode} target=${target} vendor=@vue/reactivity@${VUE_REACTIVITY} */`
   const res = await build({
     entryPoints: [ENTRY(target)],
     bundle: true,
-    format: 'cjs', // simulate/jsthird execute CJS (T10 contract §2; ESM would need build-npm — spec §2 forbids)
+    // wechat: cjs (simulate/jsthird execute CJS, T10 contract §2; ESM would need
+    // build-npm — spec §2 forbids). web: iife — see WEB_BANNER/WEB_FOOTER above.
+    format: web ? 'iife' : 'cjs',
+    ...(web ? { globalName: 'OmniletRuntime' } : {}),
     platform: 'neutral',
     target: 'es2017', // WeChat base-library floor + node/jsdom both parse this
     minify: mode === 'prod',
@@ -37,9 +58,8 @@ export async function buildVendor(mode: CompileMode, target: CompileTarget = 'we
     define: { 'process.env.NODE_ENV': JSON.stringify(mode === 'prod' ? 'production' : 'development') },
     write: false,
     legalComments: 'none',
-    banner: {
-      js: `/*! omnilet-runtime ${RUNTIME_VERSION} mode=${mode} target=${target} vendor=@vue/reactivity@${VUE_REACTIVITY} */`,
-    },
+    banner: { js: web ? `"use strict";\n${versionBanner}` : versionBanner },
+    ...(web ? { footer: { js: WEB_FOOTER } } : {}),
   })
   const code = res.outputFiles[0]!.text
   cache.set(key, code)

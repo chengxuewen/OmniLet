@@ -18,7 +18,51 @@ use std::sync::{Arc, Mutex, OnceLock};
 mod bridge;
 mod cage;
 
-pub use bridge::BOOTSTRAP_JS;
+pub use bridge::{register_storage_handlers, BOOTSTRAP_JS};
+
+/// Envelope version gate (D22 Card 2): `schemaVersion` must be 1 and
+/// `minEngineVersion` must be <= `engine` (segment-wise compare on dots; a
+/// missing segment reads as 0). Fail-closed: an Err verdict refuses the load
+/// (the container wiring lands with the Task 9 closed-loop leg; this task
+/// lands the function + unit tier).
+///
+/// # Errors
+/// Unreadable JSON, wrong schemaVersion, or a package newer than the engine.
+pub fn validate_manifest_version(manifest_bytes: &str, engine: &str) -> Result<(), String> {
+    let v: serde_json::Value =
+        serde_json::from_str(manifest_bytes).map_err(|e| format!("manifest.json unreadable: {e}"))?;
+    let schema = v.get("schemaVersion").and_then(serde_json::Value::as_i64).ok_or("schemaVersion missing")?;
+    if schema != 1 {
+        return Err(format!("schemaVersion {schema} unsupported (engine speaks 1)"));
+    }
+    let min = v.get("minEngineVersion").and_then(serde_json::Value::as_str).ok_or("minEngineVersion missing")?;
+    let seg = |s: &str| -> Vec<u64> { s.split('.').map(|p| p.parse().unwrap_or(0)).collect() };
+    let (mins, engs) = (seg(min), seg(engine));
+    for i in 0..mins.len().max(engs.len()) {
+        let m = mins.get(i).copied().unwrap_or(0);
+        let e = engs.get(i).copied().unwrap_or(0);
+        if m > e {
+            return Err(format!("package needs engine >= {min}, this engine is {engine}"));
+        }
+        if m < e {
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod manifest_gate_tests {
+    #[test]
+    fn min_engine_gate_bites_and_passes() {
+        let ok = r#"{"schemaVersion":1,"minEngineVersion":"0.1.0","packageVersion":"0.1.0","files":[]}"#;
+        assert!(super::validate_manifest_version(ok, "0.1.0").is_ok());
+        assert!(super::validate_manifest_version(ok, "0.2.0").is_ok());
+        assert!(super::validate_manifest_version(ok, "0.0.9").is_err());
+        assert!(super::validate_manifest_version(r#"{"schemaVersion":2}"#, "0.1.0").is_err());
+        assert!(super::validate_manifest_version("not json", "0.1.0").is_err());
+    }
+}
 
 /// CEF utf16 string → String (the only lossy path through these wrappers:
 /// UserfreeUtf16 → Utf16::as_slice → from_utf16_lossy; utf8 types have as_str)

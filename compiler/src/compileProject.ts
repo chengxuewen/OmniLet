@@ -86,7 +86,7 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
   // [stations 2+3+4] per page: parse -> rewrite -> template/css/js/json codegen.
   // web target: the template rides index.html (delivery seam (a)), collected here.
   const files = new Map<string, string>()
-  const webTemplates: { name: string; template: string }[] = []
+  const webTemplates: { name: string; template: string; css: boolean }[] = []
   for (const page of units.pages) {
     for (const [rel, text] of compilePage(page, tables, diagnostics, webTemplates, isWeb)) files.set(rel, text)
   }
@@ -143,7 +143,7 @@ function compilePage(
   page: PageUnit,
   tables: ReturnType<typeof loadTables>,
   diagnostics: Diag[],
-  webTemplates: { name: string; template: string }[],
+  webTemplates: { name: string; template: string; css: boolean }[],
   isWeb: boolean,
 ): [string, string][] {
   const out: [string, string][] = []
@@ -157,7 +157,8 @@ function compilePage(
   // node was — the blocking diag already turns ok=false; skip the file itself.
   const templateClean = ir.diagnostics.length === 0 && rw.diagnostics.length === 0
   if (templateClean) {
-    if (isWeb) webTemplates.push({ name: page.name, template: emitPageTemplate(page.name, rw.outAst) })
+    if (isWeb)
+      webTemplates.push({ name: page.name, template: emitPageTemplate(page.name, rw.outAst), css: page.css !== null })
     else out.push([`${page.name}.wxml`, emitWxml(rw.outAst)])
   }
 

@@ -248,6 +248,66 @@ window.omnilet.storage = {
 };
 "#;
 
+// ─── Task 8: native storage handlers (omnilet.storage.get/.set). The caller
+// passes the STORE ROOT directly — the container computes it as a SIBLING of
+// the package dir (`<dir>-omnilet-data/`, invariant-6 by construction:
+// load_offline_dir serves ANY file under the package root, so an in-package
+// store would leak via omnilet://app/ and pollute the served-count proof).
+// Single JSON file `store.json`; temp+rename atomic write; handlers answer the
+// responder EXACTLY once (the T7 dropped-responder lesson: a dropped responder
+// = JS silently hanging). Handler discipline: no registry re-entry (we only
+// hold the read guard's contract — these handlers never touch the registry),
+// synchronous file I/O at this volume is accepted (spec §3 F4).
+
+/// Register the storage handlers into the bridge registry (idempotent —
+/// registry insert overwrites same-key).
+pub fn register_storage_handlers(root: &std::path::Path) {
+    let store_path = root.join("store.json");
+    let get_path = store_path.clone();
+    bridge_registry().write().unwrap().insert(
+        "omnilet.storage.set".to_string(),
+        Arc::new(move |req: BridgeRequest| {
+            // payload = JSON ["k","v"] (BOOTSTRAP_JS wire, bridge.rs:239 verbatim)
+            let parsed: Result<(String, String), _> = serde_json::from_str(&req.payload);
+            let res = match parsed {
+                Ok((k, v)) => storage_write(&store_path, &k, &v),
+                Err(e) => Err(format!("bad set payload: {e}")),
+            };
+            req.responder.respond(res.map(|_| "{}".to_string()));
+        }),
+    );
+    bridge_registry().write().unwrap().insert(
+        "omnilet.storage.get".to_string(),
+        Arc::new(move |req: BridgeRequest| {
+            let v = storage_read(&get_path, &req.payload);
+            req.responder.respond(Ok(v));
+        }),
+    );
+}
+
+fn store_map(path: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default()
+}
+
+fn storage_write(path: &std::path::Path, key: &str, value: &str) -> Result<(), String> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let mut map = store_map(path);
+    map.insert(key.to_string(), serde_json::Value::String(value.to_string()));
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_string(&map).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
+fn storage_read(path: &std::path::Path, key: &str) -> String {
+    store_map(path).get(key).map(serde_json::Value::to_string).unwrap_or_else(|| "null".into())
+}
+
 
 // ─── T6 serving handler (memory-buffer, synchronous). The StreamResourceHandler
 // path served nothing usable in this combo — root-caused via paint probes
@@ -306,5 +366,66 @@ wrap_resource_handler! {
             }
             if n > 0 { 1 } else { 0 }
         }
+    }
+}
+
+#[cfg(test)]
+mod storage_handler_tests {
+    use super::*;
+
+    fn temp_store_root(tag: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("omnilet-store-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn set_then_get_roundtrips_through_store_json() {
+        let root = temp_store_root("roundtrip");
+        register_storage_handlers(&root);
+        // call the registered handlers directly through the registry (read-lock contract)
+        let reg = bridge_registry().read().unwrap();
+        let set_h = reg.get("omnilet.storage.set").expect("set handler registered").clone();
+        let payload = serde_json::to_string(&["probe".to_string(), "0".to_string()]).unwrap();
+        set_h(BridgeRequest {
+            method: "omnilet.storage.set".into(),
+            payload,
+            responder: BridgeResponder::new(|res| assert!(res.is_ok())),
+        });
+        let get_h = reg.get("omnilet.storage.get").expect("get handler registered").clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        get_h(BridgeRequest {
+            method: "omnilet.storage.get".into(),
+            payload: "probe".into(),
+            responder: BridgeResponder::new(move |res| {
+                let _ = tx.send(res);
+            }),
+        });
+        let answered = rx.recv_timeout(std::time::Duration::from_secs(5)).expect("get answered exactly once");
+        assert_eq!(answered.unwrap(), "\"0\"");
+        let raw = std::fs::read_to_string(root.join("store.json")).unwrap();
+        assert!(raw.contains("\"probe\""));
+        drop(reg);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn get_of_missing_key_answers_null_exactly_once() {
+        let root = temp_store_root("miss");
+        register_storage_handlers(&root);
+        let reg = bridge_registry().read().unwrap();
+        let get_h = reg.get("omnilet.storage.get").unwrap().clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        get_h(BridgeRequest {
+            method: "omnilet.storage.get".into(),
+            payload: "nope".into(),
+            responder: BridgeResponder::new(move |res| {
+                let _ = tx.send(res);
+            }),
+        });
+        assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap().unwrap(), "null");
+        drop(reg);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
