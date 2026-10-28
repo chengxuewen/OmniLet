@@ -1,4 +1,4 @@
-/*! omnilet-runtime 0.1.0-slice1 mode=dev vendor=@vue/reactivity@3.5.44 */
+/*! omnilet-runtime 0.1.0-slice2 mode=dev target=wechat vendor=@vue/reactivity@3.5.44 */
 "use strict";
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;

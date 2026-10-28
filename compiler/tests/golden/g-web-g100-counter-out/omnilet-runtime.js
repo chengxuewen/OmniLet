@@ -1,7 +1,9 @@
-/*! omnilet-runtime 0.1.0-slice1 mode=dev vendor=@vue/reactivity@3.5.44 */
+/*! omnilet-runtime 0.1.0-slice2 mode=dev target=web vendor=@vue/reactivity@3.5.44 */
 "use strict";
 var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
@@ -18,6 +20,7 @@ var __spreadValues = (a, b) => {
     }
   return a;
 };
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
@@ -31,13 +34,14 @@ var __copyProps = (to, from, except, desc) => {
   return to;
 };
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-// runtime/wechat/vendor-entry.ts
+// runtime/web/vendor-entry.ts
 var vendor_entry_exports = {};
 __export(vendor_entry_exports, {
   computed: () => computed,
   createApp: () => createApp,
-  createPage: () => createPage,
+  createPage: () => createPage2,
   reactive: () => reactive,
   ref: () => ref,
   watch: () => watch
@@ -1686,63 +1690,499 @@ function traverse(value, depth = Infinity, seen) {
   return value;
 }
 
-// runtime/wechat/adapter.ts
-function createPage(def2) {
-  var _a;
-  const state = reactive((_a = def2.state) != null ? _a : {});
-  let runner;
-  const options = {
-    properties: {},
-    // initial render data: plain (toRaw) deep snapshot — j-component stores and
-    // diffs plain values; proxies in `data` would leak reactivity internals.
-    data: plain(state),
-    methods: __spreadValues({}, def2.methods),
-    // created (not attached): fires for BOTH simulate render and device page
-    // instantiation; the page framework's own onLoad slot is deliberately NOT
-    // populated (we fire def.onLoad here instead -> single call, works live).
-    created() {
-      var _a2;
-      const inst = this;
-      let latest = {};
-      let queued = false;
-      runner = effect(() => {
-        latest = plain(state);
-        if (!queued) {
-          queued = true;
-          Promise.resolve().then(() => {
-            queued = false;
-            inst.setData(latest);
-          });
-        }
-      });
-      (_a2 = def2.onLoad) == null ? void 0 : _a2.call(inst);
-    },
-    detached() {
-      var _a2;
-      runner == null ? void 0 : runner.effect.stop();
-      (_a2 = def2.onUnload) == null ? void 0 : _a2.call(this);
+// runtime/web/expr-evaluator.ts
+var PUNCS = [
+  "===",
+  "!==",
+  "==",
+  "!=",
+  "<=",
+  ">=",
+  "&&",
+  "||",
+  "??",
+  "?.",
+  "(",
+  ")",
+  "[",
+  "]",
+  "{",
+  "}",
+  ",",
+  ".",
+  ":",
+  "?",
+  "+",
+  "-",
+  "*",
+  "/",
+  "%",
+  "!",
+  "=",
+  "<",
+  ">"
+];
+function tokenize(src) {
+  const toks = [];
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === " " || c === "	" || c === "\n" || c === "\r") {
+      i++;
+      continue;
+    }
+    if (c === "`") return "template literal not in whitelist";
+    if (c === "'" || c === '"') {
+      const end = src.indexOf(c, i + 1);
+      if (end < 0) return "unterminated string literal";
+      toks.push({ k: "str", v: src.slice(i, end + 1) });
+      i = end + 1;
+      continue;
+    }
+    const id = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(src.slice(i));
+    if (id) {
+      toks.push({ k: "id", v: id[0] });
+      i += id[0].length;
+      continue;
+    }
+    const num = /^(?:\d+(?:\.\d*)?|\.\d+)/.exec(src.slice(i));
+    if (num) {
+      toks.push({ k: "num", v: num[0] });
+      i += num[0].length;
+      continue;
+    }
+    const punc = PUNCS.find((p) => src.startsWith(p, i));
+    if (punc) {
+      toks.push({ k: "punc", v: punc });
+      i += punc.length;
+      continue;
+    }
+    return `unexpected character '${c}' in expression`;
+  }
+  return toks;
+}
+var RESERVED_WORDS = /* @__PURE__ */ new Set(["in", "instanceof", "new", "typeof", "void", "delete", "await", "yield", "this"]);
+var ExprParser = class {
+  constructor(toks) {
+    __publicField(this, "toks", toks);
+    __publicField(this, "pos", 0);
+  }
+  parse() {
+    const node = this.ternary();
+    if (node && this.pos < this.toks.length) this.die(`unexpected '${this.toks[this.pos].v}'`);
+    return node;
+  }
+  peek() {
+    return this.toks[this.pos];
+  }
+  isPunc(...vs) {
+    const t = this.peek();
+    return !!t && t.k === "punc" && vs.includes(t.v);
+  }
+  eat(_v) {
+    this.pos++;
+  }
+  die(reason) {
+    throw reason;
+  }
+  ternary() {
+    const test = this.or();
+    if (this.isPunc("?")) {
+      this.eat("?");
+      const yes = this.ternary();
+      if (!this.isPunc(":")) this.die("ternary ':' missing");
+      this.eat(":");
+      return { nt: "cond", test, yes, no: this.ternary() };
+    }
+    return test;
+  }
+  or() {
+    let l = this.and();
+    while (this.isPunc("||")) {
+      this.eat("||");
+      l = { nt: "log", op: "||", l, r: this.and() };
+    }
+    return l;
+  }
+  and() {
+    let l = this.equality();
+    while (this.isPunc("&&")) {
+      this.eat("&&");
+      l = { nt: "log", op: "&&", l, r: this.equality() };
+    }
+    return l;
+  }
+  equality() {
+    let l = this.relational();
+    while (this.isPunc("==", "===", "!=", "!==")) {
+      const op = this.peek().v;
+      this.eat(op);
+      l = { nt: "bin", op, l, r: this.relational() };
+    }
+    if (this.isPunc("=", "??")) this.die(this.isPunc("??") ? "nullish ?? not in whitelist" : "assignment not in whitelist");
+    return l;
+  }
+  relational() {
+    let l = this.additive();
+    while (this.isPunc("<", "<=", ">", ">=")) {
+      const op = this.peek().v;
+      this.eat(op);
+      l = { nt: "bin", op, l, r: this.additive() };
+    }
+    return l;
+  }
+  additive() {
+    let l = this.multiplicative();
+    while (this.isPunc("+", "-")) {
+      const op = this.peek().v;
+      this.eat(op);
+      l = { nt: "bin", op, l, r: this.multiplicative() };
+    }
+    return l;
+  }
+  multiplicative() {
+    let l = this.unary();
+    while (this.isPunc("*", "/", "%")) {
+      const op = this.peek().v;
+      this.eat(op);
+      l = { nt: "bin", op, l, r: this.unary() };
+    }
+    return l;
+  }
+  unary() {
+    if (this.isPunc("!", "-", "+")) {
+      const op = this.peek().v;
+      this.eat(op);
+      return { nt: "un", op, e: this.unary() };
+    }
+    const t = this.peek();
+    if ((t == null ? void 0 : t.k) === "id" && RESERVED_WORDS.has(t.v)) this.die(`'${t.v}' not in whitelist`);
+    return this.postfix();
+  }
+  postfix() {
+    let base = this.primary();
+    for (; ; ) {
+      if (this.isPunc(".")) {
+        this.eat(".");
+        const p = this.peek();
+        if (!p || p.k !== "id") this.die("property name expected after .");
+        this.eat(p.v);
+        base = base.nt === "path" ? { nt: "path", parts: [...base.parts, p.v] } : this.die("member access on non-path");
+        continue;
+      }
+      if (this.isPunc("?.")) this.die("optional chaining not in whitelist");
+      if (this.isPunc("(")) this.die("function call not in whitelist");
+      if (this.isPunc("[")) this.die("computed access not in whitelist");
+      return base;
+    }
+  }
+  primary() {
+    const t = this.peek();
+    if (!t) this.die("expression ended unexpectedly");
+    if (t.k === "num") {
+      this.eat(t.v);
+      return { nt: "lit", lit: "number", text: t.v };
+    }
+    if (t.k === "str") {
+      this.eat(t.v);
+      return { nt: "lit", lit: "string", text: t.v.slice(1, -1) };
+    }
+    if (t.k === "id") {
+      this.eat(t.v);
+      if (t.v === "true" || t.v === "false") return { nt: "lit", lit: "boolean", text: t.v };
+      if (t.v === "null") return { nt: "lit", lit: "null", text: t.v };
+      return { nt: "path", parts: [t.v] };
+    }
+    if (t.v === "(") {
+      this.eat("(");
+      if (this.isPunc(")")) this.die("empty parens");
+      const inner = this.ternary();
+      if (!this.isPunc(")")) this.die("closing ')' missing");
+      return inner;
+    }
+    if (t.v === "{") this.die("object literal not in whitelist");
+    if (t.v === "[") this.die("array literal not in whitelist");
+    if (t.v === ",") this.die("comma sequence not in whitelist");
+    this.die(`unexpected '${t.v}'`);
+  }
+};
+function parse(raw) {
+  const toks = tokenize(raw);
+  if (typeof toks === "string") throw toks;
+  const node = new ExprParser(toks).parse();
+  if (!node) throw "empty expression";
+  return node;
+}
+function evalExpr(raw, scope) {
+  return evaluate(parse(raw), scope);
+}
+function evaluate(node, scope) {
+  switch (node.nt) {
+    case "path": {
+      let v = scope;
+      for (const part of node.parts) {
+        if (v === null || v === void 0) return void 0;
+        v = v[part];
+      }
+      return v;
+    }
+    case "lit":
+      switch (node.lit) {
+        case "string":
+          return node.text;
+        case "number":
+          return Number(node.text);
+        case "boolean":
+          return node.text === "true";
+        case "null":
+          return null;
+      }
+      break;
+    case "bin": {
+      const l = evaluate(node.l, scope);
+      const r = evaluate(node.r, scope);
+      switch (node.op) {
+        case "+":
+          return l + r;
+        case "-":
+          return l - r;
+        case "*":
+          return l * r;
+        case "/":
+          return l / r;
+        case "%":
+          return l % r;
+        case "==":
+          return l == r;
+        // eslint-disable-line eqeqeq — loose equality is a listed row (dsl-spec §1)
+        case "===":
+          return l === r;
+        case "!=":
+          return l != r;
+        // eslint-disable-line eqeqeq
+        case "!==":
+          return l !== r;
+        case "<":
+          return l < r;
+        case "<=":
+          return l <= r;
+        case ">":
+          return l > r;
+        case ">=":
+          return l >= r;
+      }
+      throw `operator '${node.op}' not in whitelist`;
+    }
+    case "log": {
+      const l = evaluate(node.l, scope);
+      return node.op === "&&" ? l ? evaluate(node.r, scope) : l : l ? l : evaluate(node.r, scope);
+    }
+    case "un": {
+      const v = evaluate(node.e, scope);
+      switch (node.op) {
+        case "!":
+          return !v;
+        case "-":
+          return -v;
+        case "+":
+          return +v;
+      }
+      throw `operator '${node.op}' not in whitelist`;
+    }
+    case "cond":
+      return evaluate(node.test, scope) ? evaluate(node.yes, scope) : evaluate(node.no, scope);
+  }
+}
+
+// runtime/web/dom-adapter.ts
+var launched = false;
+function createPage(def2, doc, repaint) {
+  var _a, _b, _c, _d;
+  const d = doc != null ? doc : defaultDoc();
+  const g = globalThis;
+  g.omnilet = (_a = g.omnilet) != null ? _a : {};
+  const state = (_b = def2.state) != null ? _b : {};
+  const host = d.querySelector("#app");
+  let stopped = false;
+  let queued = false;
+  const buildRegion = () => {
+    var _a2;
+    return renderTemplate(def2.template, state, (_a2 = def2.methods) != null ? _a2 : {});
+  };
+  const renderRegion = () => {
+    if (host) host.innerHTML = buildRegion();
+    if (repaint) repaint();
+  };
+  const queueFlush = () => {
+    if (queued || stopped) return;
+    queued = true;
+    Promise.resolve().then(() => {
+      queued = false;
+      renderRegion();
+    });
+  };
+  const runner = effect(() => {
+    void buildRegion();
+    queueFlush();
+  });
+  queueFlush();
+  const onVis = () => {
+    var _a2, _b2;
+    if (d.visibilityState === "visible") (_a2 = def2.onShow) == null ? void 0 : _a2.call(def2);
+    else (_b2 = def2.onHide) == null ? void 0 : _b2.call(def2);
+  };
+  d.addEventListener("visibilitychange", onVis);
+  const onUnload = () => {
+    var _a2;
+    (_a2 = def2.onUnload) == null ? void 0 : _a2.call(def2);
+  };
+  d.addEventListener("beforeunload", onUnload);
+  d.addEventListener("click", (ev) => {
+    var _a2, _b2, _c2, _d2;
+    const t = (_b2 = (_a2 = ev == null ? void 0 : ev.target) == null ? void 0 : _a2.closest) == null ? void 0 : _b2.call(_a2, "[data-omnilet-event]");
+    const method = t == null ? void 0 : t.getAttribute("data-omnilet-event");
+    if (method) (_d2 = (_c2 = def2.methods)[method]) == null ? void 0 : _d2.call(_c2);
+  });
+  g.omnilet.page = {
+    detach: () => {
+      if (stopped) return;
+      stopped = true;
+      runner.effect.stop();
+      d.removeEventListener("visibilitychange", onVis);
+      d.removeEventListener("beforeunload", onUnload);
+      if (host) host.innerHTML = "";
     }
   };
-  if (def2.onShow) options.onShow = def2.onShow;
-  if (def2.onHide) options.onHide = def2.onHide;
-  registerComponent(options);
-  return options;
+  (_c = def2.onLoad) == null ? void 0 : _c.call(def2);
+  if (!launched) {
+    launched = true;
+    (_d = globalThis.__omniletOnLaunch) == null ? void 0 : _d.call(globalThis);
+  }
+}
+function defaultDoc() {
+  const d = globalThis.document;
+  if (!d) throw new Error("omnilet web: no document (createPage needs a DOM or an injected doc)");
+  return d;
+}
+function renderTemplate(tpl, scope, methods) {
+  return renderNodes(tpl, scope, methods);
+}
+function renderNodes(src, scope, methods) {
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const lt = src.indexOf("<", i);
+    const textEnd = lt < 0 ? src.length : lt;
+    out += renderText(src.slice(i, textEnd), scope);
+    if (lt < 0) break;
+    if (src.startsWith("</", lt)) {
+      i = src.indexOf(">", lt) + 1;
+      continue;
+    }
+    const t = parseTag(src, lt);
+    if (!t) {
+      out += "&lt;";
+      i = lt + 1;
+      continue;
+    }
+    const close = findClose(src, t.end, t.tag);
+    const inner = close < 0 ? src.slice(t.end) : src.slice(t.end, close - t.tag.length - 3);
+    out += renderElement(t.tag, t.attrs, inner, scope, methods);
+    i = close < 0 ? src.length : close;
+  }
+  return out;
+}
+function renderElement(tag, attrs, inner, scope, methods) {
+  var _a, _b, _c, _d;
+  const forAttr = attrs.find(([k]) => k === "data-for");
+  if (forAttr) {
+    const list = evalExpr(exprOf(forAttr[1]), scope);
+    const itemK = (_b = (_a = attrs.find(([k]) => k === "data-for-item")) == null ? void 0 : _a[1]) != null ? _b : "item";
+    const idxK = (_d = (_c = attrs.find(([k]) => k === "data-for-index")) == null ? void 0 : _c[1]) != null ? _d : "index";
+    const rest2 = attrs.filter(([k]) => !k.startsWith("data-for"));
+    const arr = Array.isArray(list) ? list : [];
+    return arr.map((v, idx) => renderElement(tag, rest2, inner, __spreadProps(__spreadValues({}, scope), { [itemK]: v, [idxK]: idx }), methods)).join("");
+  }
+  const ifAttr = attrs.find(([k]) => k === "data-if");
+  if (ifAttr && !evalExpr(exprOf(ifAttr[1]), scope)) return "";
+  const rest = attrs.filter(([k]) => k !== "data-if");
+  const rendered = rest.map(([k, v]) => {
+    if (k === "data-omnilet-event") return ` ${k}="${v}"`;
+    if (typeof methods[v] === "function") return ` data-omnilet-event="${v}"`;
+    return ` ${k}="${renderInterp(v, scope)}"`;
+  }).join("");
+  return `<${tag}${rendered}>${renderNodes(inner, scope, methods)}</${tag}>`;
+}
+function renderText(text, scope) {
+  return text.replace(/\{\{([^{}]*)\}\}/g, (_, e) => coerce(evalExpr(e, scope)));
+}
+function renderInterp(value, scope) {
+  return value.replace(/\{\{([^{}]*)\}\}/g, (_, e) => coerce(evalExpr(e, scope)));
+}
+function coerce(v) {
+  return v === void 0 || v === null ? "" : String(v);
+}
+function exprOf(marker) {
+  const inner = marker.replace(/^\{\{/, "").replace(/\}\}$/, "");
+  return inner.trim();
+}
+function parseTag(src, start) {
+  const m = /^<([a-zA-Z][\w-]*)((?:\s[^=><\s]+="[^"]*")*)\s*>/.exec(src.slice(start));
+  if (!m) return null;
+  const attrs = [];
+  for (const a of m[2].matchAll(/([^\s=]+)="([^"]*)"/g)) attrs.push([a[1], a[2]]);
+  return { tag: m[1], attrs, end: start + m[0].length };
+}
+function findClose(src, from, tag) {
+  let depth = 1;
+  let i = from;
+  for (; ; ) {
+    const close = src.indexOf(`</${tag}>`, i);
+    if (close < 0) return -1;
+    const open = src.indexOf(`<${tag}`, i);
+    if (open >= 0 && open < close && isOpenTagAt(src, open, tag)) {
+      depth++;
+      i = open + tag.length + 1;
+      continue;
+    }
+    depth--;
+    if (depth === 0) return close + tag.length + 3;
+    i = close + tag.length + 3;
+  }
+}
+function isOpenTagAt(src, at, tag) {
+  const c = src[at + 1 + tag.length];
+  return c === " " || c === "	" || c === "\n" || c === ">" || c === "\r";
+}
+
+// runtime/web/vendor-entry.ts
+function createPage2(def2, doc = defaultDoc2()) {
+  var _a, _b, _c;
+  const block = doc.querySelector('script[type="text/omnilet-template"]');
+  const template = ((_a = block == null ? void 0 : block.textContent) != null ? _a : "").trim();
+  const pageName = (_c = (_b = block == null ? void 0 : block.getAttribute) == null ? void 0 : _b.call(block, "data-page")) != null ? _c : "";
+  const def22 = __spreadProps(__spreadValues({}, def2), { pageName, template, exprs: scanExprs(template) });
+  createPage(def22, doc);
 }
 function createApp(config) {
-  var _a;
-  const g = globalThis;
-  if (typeof g.App === "function") g.App(config);
-  else (_a = config.onLaunch) == null ? void 0 : _a.call(config);
+  ;
+  globalThis.__omniletOnLaunch = () => {
+    var _a;
+    ;
+    (_a = config.onLaunch) == null ? void 0 : _a.call(config);
+  };
   return config;
 }
-function registerComponent(options) {
-  const g = globalThis;
-  if (typeof g.Component === "function") g.Component(options);
+function defaultDoc2() {
+  const d = globalThis.document;
+  if (!d) throw new Error("omnilet web: no document");
+  return d;
 }
-function plain(v) {
-  if (v === null || typeof v !== "object") return toRaw(v);
-  if (Array.isArray(v)) return v.map(plain);
-  const out = {};
-  for (const k of Object.keys(v)) out[k] = plain(v[k]);
+function scanExprs(template) {
+  const out = [];
+  for (const m of template.matchAll(/\{\{([^{}]*)\}\}/g)) {
+    const e = m[1].trim();
+    if (e !== "" && !out.includes(e)) out.push(e);
+  }
   return out;
 }

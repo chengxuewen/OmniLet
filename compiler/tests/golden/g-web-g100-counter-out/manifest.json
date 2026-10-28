@@ -15,8 +15,8 @@
     },
     {
       "path": "omnilet-runtime.js",
-      "hash": "sha256:554179168233971b9eb62730be4c8fc9c939615fdc7e4004faf4374b79ffb61d",
-      "size": 49868
+      "hash": "sha256:917872856531743bd90e973339603a763d13d3a2bea1a109bab39d40148d813f",
+      "size": 62849
     },
     {
       "path": "omnilet.d.ts",

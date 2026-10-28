@@ -47,6 +47,7 @@ import type { PageUnit } from './ingest'
 import type { Diag } from './types'
 
 export type CompileMode = 'dev' | 'prod'
+export type CompileTarget = 'wechat' | 'web'
 
 export type CompileOptions = {
   root: string
@@ -54,7 +55,7 @@ export type CompileOptions = {
   /** omitted = 'wechat'. 'web' dispatches the web rule tables + codegen family
    *  (slice-2 Task 4); both targets share stations 1-4 and the fail-closed
    *  contract (any diagnostic -> zero file emission, envelope last). */
-  target?: 'wechat' | 'web'
+  target?: CompileTarget
   /** omitted = 'dev'. 'prod' = minified vendor bundle; other artifacts identical. */
   mode?: CompileMode
 }
@@ -114,8 +115,8 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
 
   files.set(MANIFEST_FILE, emitManifest(allRequires))
   files.set(DTS_FILE, emitDts())
-  // vendor slot (T11): static across projects — cached per mode in vendor.ts.
-  files.set(RUNTIME_VENDOR, await buildVendor(mode))
+  // vendor slot (T11): static across projects — cached per mode+target in vendor.ts.
+  files.set(RUNTIME_VENDOR, await buildVendor(mode, isWeb ? 'web' : 'wechat'))
 
   // web envelope LAST (spec §2/§4): hashes the FINAL bytes of every other
   // package file — artifacts first, envelope second, no cycle.
