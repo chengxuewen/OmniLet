@@ -16,10 +16,16 @@ export { reactive, ref, computed, watch } from './facade'
 export { storage }
 export { createPage, createApp }
 
-// window.omnilet namespace install (storage dual-mode lives in ./storage):
+// window.omnilet namespace install (storage dual-mode lives in ./storage).
+// MEASURED 2026-10-28 (container proof ring): when the CEF bridge is present,
+// BOOTSTRAP_JS has ALREADY installed a native storage facade — overwriting it
+// would make the dual-mode storage's bridge leg call ITSELF (infinite
+// recursion, store never written). The native facade IS the bridge mode there;
+// the dual-mode module installs only where no facade exists (bare browser/vm).
 if (typeof globalThis !== 'undefined') {
-  const g = globalThis as Record<string, unknown>
-  g.omnilet = { ...((g.omnilet as object | undefined) ?? {}), storage }
+  const g = globalThis as { omnilet?: { storage?: unknown }; require?: unknown }
+  const nativeFacade = g.omnilet?.storage !== undefined
+  g.omnilet = { ...((g.omnilet as object | undefined) ?? {}), ...(nativeFacade ? {} : { storage }) }
 }
 
 type AnyRecord = Record<string, unknown>
