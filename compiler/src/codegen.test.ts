@@ -1,7 +1,7 @@
 // Task 10 (compile-slice1): codegen family + full-chain golden + the Babel
 // module-boundary redline (spec §2: "@babel 只准住 codegen/js.ts"; the regenerator
 // dead-branch volume is a T12 assembly item — this slice enforces the boundary).
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -303,6 +303,71 @@ describe('compileProject(counter) -> g100-counter-out full-chain golden', () => 
       const pageJson = JSON.parse(readFileSync(join(tmp, 'pages/index/index.json'), 'utf8')) as Record<string, unknown>
       expect(pageJson.component).toBe(true)
       expect(pageJson.navigationBarTitleText).toBe('counter')
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+})
+
+// ------------------------------------------------------ web full-chain golden
+
+const WEB_FILES = [
+  'index.html',
+  'main.js',
+  'manifest.json',
+  'omnilet-runtime.js',
+  'omnilet.d.ts',
+  'omnilet.manifest.json',
+  'pages/index/index.css',
+  'pages/index/index.js',
+]
+
+describe('compileProject(counter, --target web) -> g-web-g100-counter-out full-chain golden', () => {
+  it('every artifact byte == golden, normalized, spot-pinned, envelope covers the other 7', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'omnilet-gweb100-'))
+    try {
+      const result = await compileProject({ root: join(SRC, '..', 'tests', 'fixtures', 'counter'), outDir: tmp, target: 'web' })
+      expect(result.diagnostics).toEqual([])
+      expect(result.ok).toBe(true)
+      expect(result.artifacts).toEqual(WEB_FILES)
+
+      const goldenDir = join(GOLDEN, 'g-web-g100-counter-out')
+      if (process.env.RECORD_GOLDEN) {
+        // record-from-measured-run (brief): overwrite the golden with current bytes
+        for (const rel of WEB_FILES) {
+          const dst = join(goldenDir, rel)
+          mkdirSync(dirname(dst), { recursive: true })
+          writeFileSync(dst, readFileSync(join(tmp, rel), 'utf8'))
+        }
+      }
+
+      for (const rel of WEB_FILES) {
+        const produced = readFileSync(join(tmp, rel), 'utf8')
+        const stored = readFileSync(join(goldenDir, rel), 'utf8')
+        // omnilet-runtime.js: esbuild bundle, same normalization exemption as g100
+        if (rel !== 'omnilet-runtime.js') {
+          expect(() => assertNormalized(produced)).not.toThrow()
+          expect(() => assertNormalized(stored)).not.toThrow()
+        }
+        expect({ file: rel, bytes: produced }).toEqual({ file: rel, bytes: stored })
+      }
+
+      // content spot-pins (measured, not assigned — see g100 note):
+      const html = readFileSync(join(tmp, 'index.html'), 'utf8')
+      expect(html).toContain('<div id="app"></div>')
+      expect(html).toContain('<script type="text/omnilet-template" data-page="pages/index/index">')
+      const pageJs = readFileSync(join(tmp, 'pages/index/index.js'), 'utf8')
+      expect(pageJs).toContain("require('../../omnilet-runtime.js')")
+      expect(pageJs).toContain('createPage(')
+      // envelope: files array = the other 7 package files, sha256:-prefixed, no app.json
+      const envelope = JSON.parse(readFileSync(join(tmp, 'manifest.json'), 'utf8')) as {
+        schemaVersion: number
+        files: { path: string; hash: string }[]
+      }
+      expect(envelope.schemaVersion).toBe(1)
+      expect(envelope.files.map((f) => f.path)).toEqual(WEB_FILES.filter((f) => f !== 'manifest.json').sort())
+      for (const f of envelope.files) expect(f.hash.startsWith('sha256:')).toBe(true)
+      expect(envelope.files.some((f) => f.path === 'app.json')).toBe(false)
     } finally {
       rmSync(tmp, { recursive: true, force: true })
     }

@@ -3,19 +3,22 @@
 // watch/incremental/pretty-errors are §8 reopen items.
 //
 // Run (README usage; 参数非冻结 — §8 trigger "CLI 参数冻结 = 管线定型后"):
-//   pixi run pnpm --dir compiler exec tsx src/cli.ts --dir <src> --out <pkg> [--mode dev|prod]
+//   pixi run pnpm --dir compiler exec tsx src/cli.ts --dir <src> --out <pkg> [--mode dev|prod] [--target wechat|web]
 import { fileURLToPath } from 'node:url'
 import { realpathSync } from 'node:fs'
 import { compileProject, type CompileMode } from './compileProject'
 import { IngestError } from './ingest'
 import { TableGateError } from './tables'
 
-type CliArgs = { dir: string; out: string; mode: CompileMode }
+type CompileTarget = 'wechat' | 'web'
+
+type CliArgs = { dir: string; out: string; mode: CompileMode; target: CompileTarget }
 
 export function parseArgs(argv: readonly string[]): CliArgs | string {
   let dir: string | null = null
   let out: string | null = null
   let mode: CompileMode = 'dev'
+  let target: CompileTarget = 'wechat'
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--dir' || a === '--out') {
@@ -29,23 +32,28 @@ export function parseArgs(argv: readonly string[]): CliArgs | string {
       if (v !== 'dev' && v !== 'prod') return `--mode takes dev|prod (got '${v ?? ''}')`
       mode = v
       i++
+    } else if (a === '--target') {
+      const v = argv[i + 1]
+      if (v !== 'wechat' && v !== 'web') return `--target takes wechat|web (got '${v ?? ''}')`
+      target = v
+      i++
     } else {
       return `unknown argument '${a ?? ''}'`
     }
   }
   if (!dir) return 'missing --dir <project-root>'
   if (!out) return 'missing --out <package-dir>'
-  return { dir, out, mode }
+  return { dir, out, mode, target }
 }
 
 export function main(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv)
   if (typeof args === 'string') {
     console.error(`omnilet build: ${args}`)
-    console.error('usage: omnilet build --dir <project-root> --out <package-dir> [--mode dev|prod]')
+    console.error('usage: omnilet build --dir <project-root> --out <package-dir> [--mode dev|prod] [--target wechat|web]')
     return Promise.resolve(1)
   }
-  return compileProject({ root: args.dir, outDir: args.out, target: 'wechat', mode: args.mode })
+  return compileProject({ root: args.dir, outDir: args.out, target: args.target, mode: args.mode })
     .then((r) => {
       for (const d of r.diagnostics) {
         const where = d.loc ? ` @ ${d.loc.file}:${d.loc.line}:${d.loc.col}` : ''

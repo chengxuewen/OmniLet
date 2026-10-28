@@ -12,9 +12,9 @@
 // interpolation passes through verbatim (the runtime expr-evaluator owns it).
 import type { OutNode } from '../rewrite'
 
-export function emitHtml(pages: readonly { name: string }[], opts: { title: string }): string {
+export function emitHtml(pages: readonly { name: string; template?: string }[], opts: { title: string }): string {
   const blocks = pages
-    .map((p) => `<script type="text/omnilet-template" data-page="${p.name}">\n${emitPageTemplate(p.name, [])}\n</script>`)
+    .map((p) => `<script type="text/omnilet-template" data-page="${p.name}">\n${p.template ?? emitPageTemplate(p.name, [])}\n</script>`)
   return [
     '<!DOCTYPE html>',
     '<html>',
