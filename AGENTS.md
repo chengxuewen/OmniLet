@@ -16,7 +16,7 @@ OmniLet/
 ├── LICENSE-APACHE     # ←
 ├── CMakeLists.txt     # assembly layer: PolyOrch orchestration skeleton (D7)
 ├── cmake/             # OmniLetPolyOrch.cmake (sentinel + scaffold wiring placeholders)
-├── PolyOrch/          # build orchestrator (git submodule gitee @5945f2a, D7; rust+node faces wire at scaffold)
+├── PolyOrch/          # build orchestrator (git submodule gitee @dc80a3e v0.7.3, D7; rust+node faces wire at scaffold)
 ├── pixi.toml + pixi.lock      # D11 environment single-source (rust+node+pnpm, locked)
 ├── Cargo.toml + Cargo.lock    # rust workspace (members under crates/)
 ├── crates/                    # 8 crates: contract (render/webview/patch/channel/protocol/jsengine) + omnilet-cef (CefBackend, cage.rs inside) + omnilet-container (bin)

@@ -1,5 +1,6 @@
 # OmniLet <-> PolyOrch assembly adapter (predecessor form: VisiaEnginePolyOrch.cmake)
-# D7: PolyOrch = the unified build orchestrator; submodule pinned 5945f2a.
+# D7: PolyOrch = the unified build orchestrator; submodule pinned dc80a3e (0.7.3,
+# user-updated 2026-10-28; D44-D49 additive — our three wired signatures unchanged).
 
 set(POLYORCH_DIR "${CMAKE_CURRENT_SOURCE_DIR}/PolyOrch" CACHE INTERNAL "PolyOrch submodule root")
 
