@@ -44,6 +44,7 @@ __export(vendor_entry_exports, {
   createPage: () => createPage2,
   reactive: () => reactive,
   ref: () => ref,
+  storage: () => storage,
   watch: () => watch
 });
 module.exports = __toCommonJS(vendor_entry_exports);
@@ -1997,17 +1998,17 @@ function evaluate(node, scope) {
 // runtime/web/dom-adapter.ts
 var launched = false;
 function createPage(def2, doc, repaint) {
-  var _a, _b, _c, _d;
+  var _a2, _b, _c, _d;
   const d = doc != null ? doc : defaultDoc();
   const g = globalThis;
-  g.omnilet = (_a = g.omnilet) != null ? _a : {};
+  g.omnilet = (_a2 = g.omnilet) != null ? _a2 : {};
   const state = (_b = def2.state) != null ? _b : {};
   const host = d.querySelector("#app");
   let stopped = false;
   let queued = false;
   const buildRegion = () => {
-    var _a2;
-    return renderTemplate(def2.template, state, (_a2 = def2.methods) != null ? _a2 : {});
+    var _a3;
+    return renderTemplate(def2.template, state, (_a3 = def2.methods) != null ? _a3 : {});
   };
   const renderRegion = () => {
     if (host) host.innerHTML = buildRegion();
@@ -2027,19 +2028,19 @@ function createPage(def2, doc, repaint) {
   });
   queueFlush();
   const onVis = () => {
-    var _a2, _b2;
-    if (d.visibilityState === "visible") (_a2 = def2.onShow) == null ? void 0 : _a2.call(def2);
+    var _a3, _b2;
+    if (d.visibilityState === "visible") (_a3 = def2.onShow) == null ? void 0 : _a3.call(def2);
     else (_b2 = def2.onHide) == null ? void 0 : _b2.call(def2);
   };
   d.addEventListener("visibilitychange", onVis);
   const onUnload = () => {
-    var _a2;
-    (_a2 = def2.onUnload) == null ? void 0 : _a2.call(def2);
+    var _a3;
+    (_a3 = def2.onUnload) == null ? void 0 : _a3.call(def2);
   };
   d.addEventListener("beforeunload", onUnload);
   d.addEventListener("click", (ev) => {
-    var _a2, _b2, _c2, _d2;
-    const t = (_b2 = (_a2 = ev == null ? void 0 : ev.target) == null ? void 0 : _a2.closest) == null ? void 0 : _b2.call(_a2, "[data-omnilet-event]");
+    var _a3, _b2, _c2, _d2;
+    const t = (_b2 = (_a3 = ev == null ? void 0 : ev.target) == null ? void 0 : _a3.closest) == null ? void 0 : _b2.call(_a3, "[data-omnilet-event]");
     const method = t == null ? void 0 : t.getAttribute("data-omnilet-event");
     if (method) (_d2 = (_c2 = def2.methods)[method]) == null ? void 0 : _d2.call(_c2);
   });
@@ -2093,11 +2094,11 @@ function renderNodes(src, scope, methods) {
   return out;
 }
 function renderElement(tag, attrs, inner, scope, methods) {
-  var _a, _b, _c, _d;
+  var _a2, _b, _c, _d;
   const forAttr = attrs.find(([k]) => k === "data-for");
   if (forAttr) {
     const list = evalExpr(exprOf(forAttr[1]), scope);
-    const itemK = (_b = (_a = attrs.find(([k]) => k === "data-for-item")) == null ? void 0 : _a[1]) != null ? _b : "item";
+    const itemK = (_b = (_a2 = attrs.find(([k]) => k === "data-for-item")) == null ? void 0 : _a2[1]) != null ? _b : "item";
     const idxK = (_d = (_c = attrs.find(([k]) => k === "data-for-index")) == null ? void 0 : _c[1]) != null ? _d : "index";
     const rest2 = attrs.filter(([k]) => !k.startsWith("data-for"));
     const arr = Array.isArray(list) ? list : [];
@@ -2155,11 +2156,82 @@ function isOpenTagAt(src, at, tag) {
   return c === " " || c === "	" || c === "\n" || c === ">" || c === "\r";
 }
 
+// runtime/web/storage.ts
+var mode = null;
+function probe() {
+  var _a2, _b, _c;
+  if (mode !== null) return mode;
+  const g = globalThis;
+  if (typeof ((_b = (_a2 = g.omnilet) == null ? void 0 : _a2.storage) == null ? void 0 : _b.get) === "function" && typeof g.omnilet.storage.set === "function" && typeof g.cefQuery === "function") {
+    mode = "bridge";
+  } else if (typeof ((_c = g.localStorage) == null ? void 0 : _c.getItem) === "function" && typeof g.localStorage.setItem === "function") {
+    mode = "local";
+  } else {
+    throw new Error(
+      "omnilet.storage: no bridge (window.omnilet.storage + window.cefQuery) and no localStorage \u2014 nowhere to degrade (fail-loud, spec \xA74)"
+    );
+  }
+  return mode;
+}
+var storage = {
+  async get(key) {
+    return probe() === "bridge" ? bridgeGet(key) : localGet(key);
+  },
+  async set(key, value) {
+    return probe() === "bridge" ? bridgeSet(key, value) : localSet(key, value);
+  }
+};
+function bridgeGet(key) {
+  const g = globalThis;
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const settle = (fn) => {
+      if (!settled) {
+        settled = true;
+        fn();
+      }
+    };
+    g.omnilet.storage.get(key, (v) => settle(() => resolve(parseVal(v))));
+    g.cefQuery({
+      request: JSON.stringify({ m: "omnilet.storage.get", a: key }),
+      onSuccess: (v) => settle(() => resolve(parseVal(v))),
+      onFailure: (_c, m) => settle(() => reject(new Error(m)))
+    });
+  });
+}
+function bridgeSet(key, value) {
+  const g = globalThis;
+  g.omnilet.storage.set(key, value);
+  return Promise.resolve();
+}
+function parseVal(v) {
+  try {
+    const p = JSON.parse(v);
+    if (p === null || typeof p === "string") return p;
+  } catch (e) {
+  }
+  return v;
+}
+async function localGet(key) {
+  const g = globalThis;
+  const v = g.localStorage.getItem(key);
+  return v === null ? null : parseVal(v);
+}
+async function localSet(key, value) {
+  const g = globalThis;
+  g.localStorage.setItem(key, JSON.stringify(value));
+}
+
 // runtime/web/vendor-entry.ts
+var _a;
+if (typeof globalThis !== "undefined") {
+  const g = globalThis;
+  g.omnilet = __spreadProps(__spreadValues({}, (_a = g.omnilet) != null ? _a : {}), { storage });
+}
 function createPage2(def2, doc = defaultDoc2()) {
-  var _a, _b, _c;
+  var _a2, _b, _c;
   const block = doc.querySelector('script[type="text/omnilet-template"]');
-  const template = ((_a = block == null ? void 0 : block.textContent) != null ? _a : "").trim();
+  const template = ((_a2 = block == null ? void 0 : block.textContent) != null ? _a2 : "").trim();
   const pageName = (_c = (_b = block == null ? void 0 : block.getAttribute) == null ? void 0 : _b.call(block, "data-page")) != null ? _c : "";
   const def22 = __spreadProps(__spreadValues({}, def2), { pageName, template, exprs: scanExprs(template) });
   createPage(def22, doc);
@@ -2167,9 +2239,9 @@ function createPage2(def2, doc = defaultDoc2()) {
 function createApp(config) {
   ;
   globalThis.__omniletOnLaunch = () => {
-    var _a;
+    var _a2;
     ;
-    (_a = config.onLaunch) == null ? void 0 : _a.call(config);
+    (_a2 = config.onLaunch) == null ? void 0 : _a2.call(config);
   };
   return config;
 }

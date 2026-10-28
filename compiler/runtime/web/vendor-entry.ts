@@ -6,12 +6,21 @@
 // compiler rides per-page template blocks in index.html (delivery seam (a)).
 // The wrapper extracts the FIRST template block (static single-entry package),
 // scans its {{expr}} occurrences into exprs, and hands everything to the
-// dom-adapter's explicit-injection createPage. storage joins the omnilet
-// global + exports in Task 7 (dual-mode module lands there).
+// dom-adapter's explicit-injection createPage. storage (Task 7) joins the
+// exports AND the window.omnilet global here — the capability-word surface
+// authors reach without an import (d.ts vocabulary stays the four words).
 import { createPage as mountPage, type DocLike, type PageDef } from './dom-adapter'
+import { storage } from './storage'
 
 export { reactive, ref, computed, watch } from './facade'
+export { storage }
 export { createPage, createApp }
+
+// window.omnilet namespace install (storage dual-mode lives in ./storage):
+if (typeof globalThis !== 'undefined') {
+  const g = globalThis as Record<string, unknown>
+  g.omnilet = { ...((g.omnilet as object | undefined) ?? {}), storage }
+}
 
 type AnyRecord = Record<string, unknown>
 type AuthorDef = {
