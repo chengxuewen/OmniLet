@@ -3,7 +3,18 @@
 # Build rules stay out of the root (except the ALIAS umbrella; install hooks via cmake/OmniLetInstall.cmake at scaffold).
 cmake_minimum_required(VERSION 3.25)  # PolyOrch embed floor (predecessor D39 form; same floor)
 
-project(OmniLet VERSION 0.1.0 LANGUAGES CXX)  # PolyOrch PlatformSupport needs CXX identity (predecessor same; measured: LANGUAGES NONE breaks its mkspec detect)
+# Version single-source (agent-governance D23): Cargo.toml [workspace.package].version is
+# authoritative; configure FATALs rather than guessing when the manifest shape drifts.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml" _cargo_manifest)
+if(NOT _cargo_manifest MATCHES "\\[workspace\\.package\\]([^\\[]*)")
+    message(FATAL_ERROR "Cargo.toml has no [workspace.package] section - cannot single-source the project version")
+endif()
+set(_workspace_package_section "${CMAKE_MATCH_1}")
+if(NOT _workspace_package_section MATCHES "version[ \t]*=[ \t]*\"([^\"]+)\"")  # NOTE: cmake's regex engine rejects POSIX classes like [[:space:]] (measured 3.31.12); [ \t] covers TOML separators
+    message(FATAL_ERROR "[workspace.package] has no version field - cannot single-source the project version")
+endif()
+
+project(OmniLet VERSION "${CMAKE_MATCH_1}" LANGUAGES CXX)  # PolyOrch PlatformSupport needs CXX identity (predecessor same; measured: LANGUAGES NONE breaks its mkspec detect)
 
 # ---- PolyOrch assembly -------------------------------------------------
 # Unified build orchestrator for the polyglot monorepo (Rust crates + TS/JS

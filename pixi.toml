@@ -14,8 +14,14 @@ pkg-config = "*"                  # *-sys crates' build probes (webkit2gtk stays
 gtk3 = "*"                        # CEF Linux links GTK3 (conda gtk3 ships headers+.pc)
 cmake = "*"                       # cef-sys assembles the CEF distribution via cmake
 ninja = "*"
+python = ">=3.10"                 # D23 13-A: agent toolchain runs on the locked env, never on runner system interpreters
 
 [tasks]
 verify = { cmd = "rustc --version && cargo --version && node --version && pnpm --version" }
 test = { cmd = "cargo test --workspace && pnpm -r test" }
 lint = { cmd = "cargo clippy --workspace -- -D warnings" }
+# --- agent-governance gates (D23): minimal batch-2 chain; batch 4 composes the full surface ---
+gate-agents = { cmd = "python3 scripts/agent-links.py check" }
+gate-mcp = { cmd = "python3 scripts/gate-mcp.py" }
+rule-ref = { cmd = "python3 scripts/rule-ref-lint.py" }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref"] }

@@ -52,6 +52,7 @@ OmniLet/
 | Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D20 (D19 = cef slice evidence index, D20 = T7 injection ruling) |
 | CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..10; single source for landed behavior |
 | Current plan status (cef-backend) | `.sisyphus/plans/cef-backend/tasks.md` | T1-T11 done (T7 live via D20 ruling A) |
+| Current plan status (agent-governance) | `.sisyphus/plans/agent-governance/tasks.md` | Three artifacts complete 2026-11-06 (D23: rulings 1-15 + expert panel); implementation pending go; 5 batches |
 | Pitfalls | `.agents/memorys/pitfalls.md` + `rules/common/edit-safety.md` | append-only / live rules |
 
 ## CONVENTIONS (this project only)
@@ -86,3 +87,103 @@ grep -rIn 'UNCERTAIN' docs/reference/
 
 - Multi-end compile TARGETS (WeChat/Alipay/Feishu/QuickApp/H5) are product scope (whitepaper §4.1); the engine that compiles to them is undecided — do not conflate the two when reading docs.
 - The whitepaper's §4.2 JS-engine list (QuickJS/V8/Hermes) and tech-whitepaper's ruling (rquickjs/rusty_v8) are compatible: the latter is the concrete initial binding of the former.
+
+<!-- BEGIN:skills-directory -->
+
+## SKILL DIRECTORY (generated -- edit .agents/skills/*, not this block)
+
+| Skill | Purpose |
+|-------|---------|
+| `adjudication-walkthrough` | one-at-a-time adjudication protocol. |
+| `api-interface-design` | Contract-first interface design for polygl... |
+| `book-to-skill` | Converts books and documents (PDF, EPUB, D... |
+| `browser-testing` | Internal web dashboard verification via Pl... |
+| `ci-cd-automation` | Generic CI/CD pipeline management: Docker... |
+| `code-simplification` | Reduce complexity in Rust/TS code. |
+| `context-engineering` | Route language-specific rules to the right... |
+| `doc-audit` | Project documentation and architecture audit. |
+| `ecosystem-scan` | Audit the .agents/ system and scan the com... |
+| `incremental-implementation` | Thin vertical slice methodology — implemen... |
+| `lesson-review` | Batch session review: systematically extra... |
+| `openspec-apply-change` | Implement tasks from an OpenSpec change. |
+| `openspec-archive-change` | Archive a completed change in the experime... |
+| `openspec-explore` | Enter explore mode — a thinking partner fo... |
+| `openspec-propose` | Propose a new change with structured artif... |
+| `openspec-sync-specs` | Sync delta specs from a change to main specs. |
+| `performance-optimization` | Generic performance profiling and optimiza... |
+| `review-hardcode` | Hardcoded secrets/ports/URLs scan. |
+| `security-hardening` | Generic security audit and hardening: OWAS... |
+| `skill-router` | Analyze user intent and output a recommend... |
+| `source-driven-development` | Ground every external dependency decision... |
+| `test-harness` | Multi-language automated test harness. |
+| `think-before-act` | Meta-constraint: investigate before acting... |
+<!-- END:skills-directory -->
+
+<!-- BEGIN:agents-memory -->
+
+## AGENT MEMORY (generated digest -- full text in `.agents/memorys/*.md`, read on demand)
+
+This region is a NAVIGABLE DIGEST: one bullet per entry plus a pointer to the full
+file. Read the source file before acting on a rule you are unsure about.
+
+### conventions
+- full text: `.agents/memorys/conventions.md`
+- C1: Architecture-decision comparison format
+- C2: Conversation symbol ban - circled numbers forbidden
+- C3: Ruling landing = all-surface sync (prevents adjudicated questions from being reopened)
+- C4: Repo language boundary — English for tracked prose, Chinese for AI sessions (2026-11-06, D23 ruling 14-B)
+- C9: Automatic lesson consolidation
+
+### decisions
+- full text: `.agents/memorys/decisions.md`
+- Format example
+- D<N>: <decision title> (YYYY-MM-DD)
+- D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
+- D2: Product definition settled — whitepaper v1.0 + architecture baseline v0.1 (2026-10-16, user ruling)
+- D3: Engine/container tech stack settled — Rust dual-mode architecture (2026-10-16, user ruling)
+- D4 (log-only, research artifact): reference-library evidence base landed (2026-10-16, team research)
+- D5: Compile-side stack settled — 3-target MVP compiler, table-driven engine, monorepo (2026-10-16, user ruling via adjudication walkthrough)
+- D6: Console stack + test matrix settled (2026-10-16, user-adjudicated one by one)
+- D7: PolyOrch adopted as unified build orchestrator (2026-10-16, user ruling "全盘借鉴 VisiaEngine 方式")
+- D8: Hot-update chain hardening (2026-10-16, user-adjudicated one by one; doc-audit O-3 bundle, 5 adjudications)
+- D11: Environment management = pixi single-source (2026-10-19, user ruling; resolves D1's suspended pixi question at its recorded timing)
+- D13: web-view nesting model (2026-10-19, user-adjudicated one by one, 5 cards)
+- D14: HMI-mode platform matrix (2026-10-19, user ruling A; supersedes D13-3's Apple-merged wording)
+- D15: Dual-thread data flow package (2026-10-19, user-adjudicated one by one, 4 cards)
+- D16: Linux platform strategy FINAL — CEF-as-default for Linux standard mode (2026-10-19, user ruling D; converges & supersedes D12 draft-bundle)
+- D17: Capability naming = permission unit (2026-10-19, user ruling A)
+- D18: CefBackend pulled forward — Linux line goes straight to final form (2026-10-19, user ruling)
+- D19: cef-backend slice findings evidence log (2026-10-20, T1-T10 landed; research-artifact entry like D4 — not a decision)
+- D20: T7 injection-leg routing = make the already-wired V8 registration work (2026-10-20, user-adjudicated one by one; 1 card)
+- D21: compile-side first-slice adjudication bundle — reactive socket + mixed DSL vocabulary + cross-target delta placeholder + library API entry (2026-10-21, user-adjudicated one by one; 3 cards + 5 form micro-rulings)
+- D22: slice2 web/container adjudication bundle — honest hypothesis downgrades + D15-4 reconciliation (2026-10-26, user-adjudicated one by one; 6 cards, all A)
+- D23: Agent-governance program adjudicated — full toolchain port + repo-wide English migration (2026-11-06, user-adjudicated one by one; 15 cards incl. 4 expert-panel conflicts)
+
+### pitfalls
+- full text: `.agents/memorys/pitfalls.md`
+- Format example
+- PIT-{n}: Title (date)
+- PIT-1: CEF Response mime_type carrying a "; charset=..." parameter → text/plain fallback (2026-10-20)
+- PIT-2: example wrote data:-URL-style %23 into a real HTML file → illegal CSS color, transparent background (2026-10-20, the true black-frame root cause)
+- PIT-3: cef-rs message_router cefQuery silently sends nothing if either callback is missing (2026-10-20)
+- PIT-4: CefV8Context::eval with null output slots → false, no exception (2026-10-20)
+- PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
+- PIT-6: Editor save-failure ghost errors — reported failure is unreliable (landed OR truly failed); verify on disk before any retry (2026-11-06, agent-governance session, three faces)
+- PIT-7: pnpm .bin shims are shell scripts, not node entries — `node <shim>` crashes (2026-11-06, agent-governance batch 1, mcp-cli port)
+- PIT-8: CMake MATCHES silently rejects POSIX character classes — `[[:space:]]` never matches (2026-11-06, agent-governance batch 2, CMake version single-source)
+
+### scans/2026-10-16-quick
+- full text: `.agents/memorys/scans/2026-10-16-quick.md`
+- Phase 1A: Local fast audit — 🟢 8/8 PASSED
+- Phase 1B: External fast scan
+- Verdict
+- Addendum: content sampling (same day, user-directed)
+
+### status
+- full text: `.agents/memorys/status.md`
+- Overview
+- Phase status
+- Next steps
+- Open items (doc-audit 2026-10-16 register — each with its trigger)
+- Archive note
+<!-- END:agents-memory -->

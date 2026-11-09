@@ -58,20 +58,6 @@
         ".opencode/init-mcp-playwright.mjs"
       ]
     },
-    "local-github": {
-      "type": "local",
-      "enabled": true,
-      "command": [
-        "bash",
-        ".opencode/with-node.sh",
-        "npx",
-        "-y",
-        "@modelcontextprotocol/server-github"
-      ],
-      "environment": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "{env:GITHUB_TOKEN}"
-      }
-    },
     "local-postgres": {
       "type": "local",
       "enabled": false,

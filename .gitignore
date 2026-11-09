@@ -42,6 +42,7 @@ Thumbs.db
 
 # Python byte code
 *.pyc
+__pycache__/
 
 # Binaries
 # --------
@@ -105,4 +106,12 @@ Testing/
 cmake-build*/
 build/
 target/
+
+# Agent activation layers (generated per-machine; blueprint ignore pattern)
+.agents/mcp.local.json
+.codebuddy/
+.qoder/
+.trae/
+.claude/
+.cursor/
 

@@ -15,6 +15,20 @@ jobs:
         with: { submodules: recursive }
       - uses: pixi-org/setup-pixi@v0.8.8
         with: { pixi-version: v0.77.1, locked: true }
+      # Agent governance (batch 2, direct script paths; batch 4 switches to pixi task
+      # names). Order matters: check runs BEFORE sync so drift fails unfixed; sync then
+      # materializes and git diff proves the tracked generated surfaces match the commit
+      # (.qoder/rules is gitignored - only `check` covers it); gate-mcp runs last because
+      # on a clean runner its probe takes mcp-serve's first-install path (by design) which
+      # writes package.json outside the diff-guarded paths.
+      - name: Agent governance gates (materialize + gate)
+        run: |
+          pixi run python3 scripts/agent-links.py check
+          pixi run python3 scripts/rule-ref-lint.py
+          pixi run python3 scripts/agent-links.py sync
+          git diff --exit-code -- AGENTS.md SKILL.md CONSTRAINTS.md .opencode/opencode.json \
+            || { echo "::error::generated surfaces drifted - run: python3 scripts/agent-links.py sync"; exit 1; }
+          pixi run python3 scripts/gate-mcp.py
       - run: pixi run cargo clippy --workspace -- -D warnings
       - run: pixi run cargo test --workspace
   js:
@@ -25,5 +39,13 @@ jobs:
         with: { submodules: recursive }
       - uses: pixi-org/setup-pixi@v0.8.8
         with: { pixi-version: v0.77.1, locked: true }
+      - name: Agent governance gates (materialize + gate)
+        run: |
+          pixi run python3 scripts/agent-links.py check
+          pixi run python3 scripts/rule-ref-lint.py
+          pixi run python3 scripts/agent-links.py sync
+          git diff --exit-code -- AGENTS.md SKILL.md CONSTRAINTS.md .opencode/opencode.json \
+            || { echo "::error::generated surfaces drifted - run: python3 scripts/agent-links.py sync"; exit 1; }
+          pixi run python3 scripts/gate-mcp.py
       - run: pixi run pnpm install --frozen-lockfile
       - run: pixi run pnpm -r test

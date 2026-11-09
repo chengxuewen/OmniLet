@@ -51,7 +51,7 @@ Verify the cross-consistency of architecture.md ↔ modules/ ↔ README ↔ AGEN
 - Is the same concept described consistently? (crate counts, Phase status, tech-stack versions)
 - Do sub-docs duplicate the main doc?
 - Are Phase terms ambiguous?
-- Are crate names consistent with the C4 convention?
+- Are crate names consistent with the repo's naming conventions?
 
 ### 3. Agent-system audit (new)
 Verify self-consistency among the rules, skills, and memory under .agents/.

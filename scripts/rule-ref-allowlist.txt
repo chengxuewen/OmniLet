@@ -1,0 +1,31 @@
+# rule-ref allowlist
+#
+# Format: <ID>  # source: <repo> <date> <what was semantically cross-checked>
+# Starts empty. Only entries with a genuine EXTERNAL source that a human has
+# verified may live here -- an allowlist line is a citation, not a mute button.
+# Never add an ID that exists locally: rule-ref-lint resolves local headings
+# first, and allowing an existing one would mask future edits to its entry.
+#
+# (Adopted from same-lineage predecessor repos, 2026-11-06, agent-governance D23 batch 1.)
+#
+# 2026-11-06 (agent-governance batch 2): the entries below are citations INTO the
+# read-only predecessor archive (.refinfo/VisiaEngine) -- the edit-safety rule was
+# ruled "kept in full" by OmniLet D1, and the AGENTS.md anti-pattern line names the
+# predecessor's ID bands literally. All headings verified present in the archive
+# the same day. COLLISION DISCIPLINE: if an OmniLet-local entry ever reaches one of
+# these numbers, rewrite the citing line to say "predecessor archive" explicitly
+# or renumber locally -- never let an archive citation silently resolve to a new
+# local entry.
+
+PIT-43  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+PIT-53  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+PIT-58  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+PIT-59  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+PIT-60  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+PIT-64  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+PIT-65  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+PIT-69  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 edit-safety kept-in-full per OmniLet D1; heading verified
+C15  # source: .refinfo/VisiaEngine/.agents/memorys/conventions.md 2026-11-06 AGENTS.md anti-pattern band mention; heading verified
+C21  # source: .refinfo/VisiaEngine/.agents/memorys/conventions.md 2026-11-06 edit-safety near-miss citation; heading verified
+C24  # source: .refinfo/VisiaEngine/.agents/memorys/conventions.md 2026-11-06 AGENTS.md anti-pattern band mention; heading verified
+D25  # source: .refinfo/VisiaEngine/.agents/memorys/decisions.md 2026-11-06 AGENTS.md anti-pattern band mention; heading verified

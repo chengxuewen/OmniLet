@@ -1,0 +1,18 @@
+{
+  "local-codegraph": {
+    "kind": "npm",
+    "pkg": "@colbymchenry/codegraph",
+    "version": "1.6.2",
+    "bin": "codegraph",
+    "args": ["serve", "--mcp"],
+    "notes": "re-anchored to the measured working install 2026-11-06 (batch-1 first run probed 1.6.2 green before this pin caught up); bump deliberately with a re-verification, never by wildcard"
+  },
+  "local-playwright": {
+    "kind": "npm",
+    "pkg": "@playwright/mcp",
+    "version": "0.0.82",
+    "bin": "playwright-mcp",
+    "args": [],
+    "notes": "placeholder (disabled in .agents/mcp.json until browser-facing slices need it); same blueprint-carried pin policy -- the 0.0.83 break-on-publish incident is why the pin exists"
+  }
+}

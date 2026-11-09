@@ -18,11 +18,17 @@ Listing options for the user to choose without the above analysis is forbidden.
 
 **Check**: `printf '%s' "$REPLY_TEXT" | grep -qP '[\x{2460}-\x{24FF}]'` must find nothing.
 
-## C3: 裁决落地 = 全表面同步（防已裁问题被重开）
+## C3: Ruling landing = all-surface sync (prevents adjudicated questions from being reopened)
 
-**Constraint**: 每个 D 裁决写入 decisions.md 的**同一轮**，必须 grep 旧表述并同步所有承载该裁决的文档表面（spec/画像/README/status）；未同步的旧文 = 下一会话重开已裁问题的陷阱源（本 session 实证两次：D10 裁 Vue 族后 dsl-spec §1 仍挂"倾向 wx: 待定稿"，lead 据此重开已裁题；D21 期内 uni-app v3 判例误述又被画像深读翻案）。反向纪律同样成立：**开新裁决前先 grep decisions.md 确认此题未裁**。
+**Constraint**: in the SAME turn a D-ruling lands in decisions.md, grep the old wording and sync every document surface that carries the ruling (specs / reference profiles / README / status); an unsynced old text is the trap that reopens an already-adjudicated question in a later session (twice evidenced in this repo: after D10 ruled the Vue family, dsl-spec §1 still said "leaning wx: to be finalized" and the lead reopened the settled question on that basis; during D21, a mis-stated uni-app v3 precedent was itself overturned by a deeper profile read). The reverse discipline holds equally: **before opening a new adjudication, grep decisions.md to confirm the question has not already been ruled**.
 
-**Check**: `grep -rn "<旧裁决关键词>" docs/ .agents/` 与 decisions 新条目同一 commit 落地（git show --stat 可见）。
+**Check**: `grep -rn "<old-ruling keyword>" docs/ .agents/` lands in the same commit as the new decisions entry (visible via `git show --stat`).
+
+## C4: Repo language boundary — English for tracked prose, Chinese for AI sessions (2026-11-06, D23 ruling 14-B)
+
+**Constraint**: all repo-tracked prose (docs/, memory ledgers, rules, skills, plan artifacts, tracked-config comments) is written in English; Chinese lives in AI-session communication only. Functional-CJK exemptions (kept verbatim, not translated): quotations of source documents (the whitepaper ZH archive, user-ruling quotes inside decisions entries), proper nouns and product names (OmniLet 万应, 等保/MLPS), and pre-C2 historical ledger formatting (circled digits in old entries). Entries from D23 on are English by discipline, not by translation.
+
+**Check**: the language gate (agent-governance batch 5) scans tracked docs for CJK outside the exemption list; until it lands, `grep -rnP "[\x{4e00}-\x{9fff}]" docs/ .agents/memorys/` must only hit exemption-class lines.
 
 ## C9: Automatic lesson consolidation
 

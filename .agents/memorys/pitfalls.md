@@ -15,37 +15,58 @@
 
 <!-- Real entries append below. -->
 
-## PIT-1: CEF Response mime_type 带 "; charset=..." 参数 → text/plain fallback（2026-10-20）
-- **Symptom**: omnilet:// 页面 load_end=200、字节全送达（read n=82），但渲染为单行 649px 小黑字（HTML 源码当文本显示），背景/样式全无
-- **Root cause**: `cef_response.mime_type` 字段只接受 bare type（`text/html`）；塞入 `text/html; charset=utf-8` 使 MIME 解析失败，Chromium fallback 到 text/plain
-- **Solution**: mime 传纯 type；charset 走独立 `Response::set_charset("utf-8")`（bindings 24386 行有该方法）
-- **Verification**: `cef_lifecycle` OFFLINE-CONTENT proof green=true；帧 bbox 从单行源码变全幅绿底
-- **Forbidden**: 往 set_mime_type 传任何带参数（`;`）的字符串
+## PIT-1: CEF Response mime_type carrying a "; charset=..." parameter → text/plain fallback (2026-10-20)
+- **Symptom**: omnilet:// page load_end=200, all bytes delivered (read n=82), but rendered as a single-line 649px blob of tiny black text (HTML source shown as text), no background or styles
+- **Root cause**: the `cef_response.mime_type` field accepts a bare type only (`text/html`); stuffing in `text/html; charset=utf-8` breaks MIME parsing and Chromium falls back to text/plain
+- **Solution**: pass the bare type for mime; charset goes through the separate `Response::set_charset("utf-8")` (the method exists at bindings line 24386)
+- **Verification**: `cef_lifecycle` OFFLINE-CONTENT proof green=true; frame bbox went from a single-line source dump to full-bleed green
+- **Forbidden**: passing any parameterized (`;`-carrying) string to set_mime_type
 
-## PIT-2: example 往真实 HTML 文件写 data:URL 风格 %23 → CSS 色值非法透明背景（2026-10-20，黑帧真根因）
-- **Symptom**: 供带链修好（mime）后中心像素仍 (0,0,0)、全帧 alpha=0——页面"渲染为空"
-- **Root cause**: `cef_lifecycle.rs` 用 `std::fs::write` 生成 demo 页，CSS 写成 `background:%2300aa44`——`%23` 是 data:URL 的百分号转义，文件内容不经 URL 解码，CSS 收到非法色值 → body 透明（OSR 下整帧无背景层即 alpha=0 黑）
-- **Solution**: 文件内容用真 `#00aa44`；仅 URL 字符串（data:/navigate 参数）才转义
-- **Verification**: green=true pixel=(0,170,68)，rc=0
-- **Forbidden**: 把 URL 语境（转义/编码）照搬到文件/字符串内容语境；排查空帧先 dump 全帧（ppm/PIL）读出实际渲染物，再猜管线
+## PIT-2: example wrote data:-URL-style %23 into a real HTML file → illegal CSS color, transparent background (2026-10-20, the true black-frame root cause)
+- **Symptom**: after the supply chain was fixed (mime), the center pixel stayed (0,0,0) with whole-frame alpha=0 — the page "rendered empty"
+- **Root cause**: `cef_lifecycle.rs` generated the demo page via `std::fs::write` with CSS `background:%2300aa44` — `%23` is percent-encoding for data: URLs; file content is never URL-decoded, so CSS received an illegal color → transparent body (under OSR, a frame with no background layer is alpha=0 black)
+- **Solution**: use the real `#00aa44` inside file content; escape only URL strings (data: / navigate parameters)
+- **Verification**: green=true pixel=(0,170,68), rc=0
+- **Forbidden**: carrying URL-context escaping/encoding into file/string content; when debugging an empty frame, dump the whole frame first (ppm/PIL) and read what actually rendered before guessing at the pipeline
 
-## PIT-3: cef-rs message_router cefQuery 缺任一 callback 静默不发（2026-10-20）
-- **Symptom**: window.cefQuery 存在（typeof=function）、调用不抛错、eval ok，但 browser 侧一条消息都收不到（bridge_hits=0）
-- **Root cause**: RendererSideV8Handler::execute 对 onSuccess/onFailure 用 value_bykey 取值；键缺失时 V8 回读 undefined，命中 `is_function()==0 → return_exception` 分支——异常设给 handler 层后 **JS 侧只表现为 undefined 返回，门面不检查返回值就静默丢调用**
-- **Solution**: 门面每次 cefQuery 都传齐两个 function（noop/onError-console 即可）；见 BOOTSTRAP_JS D20 版
-- **Verification**: example 探针矩阵（带双 callback 的 raw 调用立即送达；缺 callback 的同型调用不发）；acceptance hits 计数
-- **Forbidden**: 按上游注释猜"optional callbacks"——以行为矩阵实测为准
+## PIT-3: cef-rs message_router cefQuery silently sends nothing if either callback is missing (2026-10-20)
+- **Symptom**: window.cefQuery exists (typeof=function), calls throw nothing, eval ok — yet the browser side receives zero messages (bridge_hits=0)
+- **Root cause**: RendererSideV8Handler::execute reads onSuccess/onFailure via value_bykey; with a key missing, V8 reads back undefined and hits the `is_function()==0 → return_exception` branch — once the exception is set at the handler layer, **the JS side only sees an undefined return, and a facade that ignores the return value silently drops the call**
+- **Solution**: the facade passes BOTH functions on every cefQuery (a noop / onError-console suffices); see the D20 BOOTSTRAP_JS
+- **Verification**: example probe matrix (raw call with both callbacks delivers immediately; the same-shaped call missing a callback sends nothing); acceptance hit counter
+- **Forbidden**: guessing "optional callbacks" from upstream comments — the behavioral probe matrix is authoritative
 
-## PIT-4: CefV8Context::eval 输出槽传 null → false 且无异常（2026-10-20）
-- **Symptom**: eval 大段 JS 返回 ok=0 但 exc=None，同 context 的短表达式却成功
-- **Root cause**: cef-rs `eval(code, url, line, retval, exception)` 的 retval/exception 为 Option 槽位；传 None 产生 null 指针，C++ 实现把 null 输出参数当调用无效直接 return false——不编译、不执行、不设异常
-- **Solution**: 两个输出槽永远给 Some(&mut Option<T>) 容器，不用的结果丢弃即可
-- **Verification**: bootstrap eval 从 ok=0 转 ok=1 的唯一变更就是补 retval 容器
-- **Forbidden**: 给 C API 的 out 参数传 null 来"忽略返回值"
+## PIT-4: CefV8Context::eval with null output slots → false, no exception (2026-10-20)
+- **Symptom**: eval of a long JS block returns ok=0 with exc=None, while short expressions in the same context succeed
+- **Root cause**: in cef-rs `eval(code, url, line, retval, exception)` the retval/exception are Option slots; passing None yields a null pointer, and the C++ implementation treats a null out-parameter as an invalid call and returns false outright — nothing compiled, nothing executed, no exception set
+- **Solution**: always provide Some(&mut Option<T>) containers for both output slots; discard the result when unused
+- **Verification**: the ONLY change that flipped bootstrap eval from ok=0 to ok=1 was adding the retval container
+- **Forbidden**: passing null to a C API's out-parameters to "ignore the return value"
 
-## PIT-5: jsdom/浏览器环境测试掩盖真机崩溃（2026-10-21，compile-slice1 T11，终审揪出 2 处）
-- **Symptom**: 行为档在 miniprogram-simulate（jsdom）全绿，但产物在微信真机会崩——两处 jsdom 掩盖：① adapter 僵尸行 `stop?.()`（jsdom 有 window.stop 吞掉，真机 ReferenceError 先于 onUnload）；② vendor 里裸 `process.env.NODE_ENV`（node 有 process，真机 load 即炸）
-- **Root cause**: 测试宿主环境（jsdom/node）全局对象集 ⊃ 目标运行时（微信 JSC/V8 页面环境）；任何在 jsdom 绿的断言都只对"jsdom 有什么"负责，不对"真机有什么"负责
-- **Solution**: 环境无关的关键路径（vendor load、生命周期钩子）加 **bare node:vm 腿**：无 window/document/process 的全局环境里 load + 走一遍 created→detached，缺全局断言 `typeof === 'undefined'` 先自证再测行为（见 `compiler/tests/device-detach.test.ts` 双腿 dev+prod）
-- **Verification**: `pixi run pnpm --dir compiler test device-detach` 绿 +  bite-probe：对旧 bundle（含 zombie 行的 git 对象）重放必须红（`ReferenceError: stop is not defined`）
-- **Forbidden**: 只有 jsdom/浏览器宿主腿就宣称产物"真机可跑"；人眼档前所有环境断言必须标注宿主环境名
+## PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
+- **Symptom**: the behavior tier was all green under miniprogram-simulate (jsdom), but the artifact crashes on a real WeChat device — two jsdom masks: (1) an adapter zombie line `stop?.()` (jsdom has window.stop and swallows it; a real device throws ReferenceError before onUnload); (2) bare `process.env.NODE_ENV` in vendor (node has process; a real device explodes at load)
+- **Root cause**: the test host's global set (jsdom/node) is a superset of the target runtime (WeChat JSC/V8 page environment); any assertion green under jsdom answers only for "what jsdom has", never for "what the real device has"
+- **Solution**: environment-independent critical paths (vendor load, lifecycle hooks) get a **bare node:vm leg**: load in a global environment with no window/document/process and run created→detached once; assert missing globals via `typeof === 'undefined'` FIRST, then test behavior (see `compiler/tests/device-detach.test.ts`, dual legs dev+prod)
+- **Verification**: `pixi run pnpm --dir compiler test device-detach` green + bite-probe: replaying the old bundle (the git object containing the zombie line) must go red (`ReferenceError: stop is not defined`)
+- **Forbidden**: claiming an artifact "runs on real devices" with only jsdom/browser-host legs; before the human-review tier, every environment assertion must name its host environment
+
+## PIT-6: Editor save-failure ghost errors — reported failure is unreliable (landed OR truly failed); verify on disk before any retry (2026-11-06, agent-governance session, three faces)
+- **Symptom**: Write/SearchReplace returns failure while the write state is UNRELIABLE — two error faces ("save file failed, reason: unknown" and "the model made no changed to the file"), and "failed" may mean landed OR truly failed. Three faces in one session: proposal.md Write (reported failed, landed), decisions.md D23 + status.md batch (reported failed, landed), design.md Write (first call truly failed; retry landed but reported "no changed"). BATCH-2 ESCALATION (2026-11-06, tasks.md card checkoff): a "failed" multi-line replace landed ASYNCHRONOUSLY — the immediate follow-up grep saw the PRE-write state (both cards still unchecked), the write then materialized in full PLUS a leftover duplicate of one replaced line; so even on-disk grep right after a failure is not conclusive (delayed-write window), and a landed-but-partial replace can leave residual lines.
+- **Root cause**: unknown tooling-layer glitch — the error return path fires even though the write succeeds. Not deterministic (same tools succeed on retry/elsewhere in the same session).
+- **Solution**: on ANY save-failure report, FIRST verify on-disk state (grep the expected content, check mtime) BEFORE retrying; retry only when content is truly absent; NEVER blind-retry an append to an append-only ledger (duplicate-entry risk). Batch-2 amendment: because landing can be DELAYED past a first grep, the retry decision needs a Read of the target region (not grep alone), and any "failed" multi-line replace must be diff-reviewed for residual/duplicate lines once it turns out to have landed.
+- **Verification**: this session — after each reported-failure call, on-disk grep confirmed truth: D23 present in decisions.md, agent-governance line at status.md L34, proposal.md 8.6KB present, design.md absent after face-1 (true fail) then present after retry ("no changed" face).
+- **Forbidden**: blind-retrying a failed append without checking the file; reporting "not written" to the user without grep proof.
+
+## PIT-7: pnpm .bin shims are shell scripts, not node entries — `node <shim>` crashes (2026-11-06, agent-governance batch 1, mcp-cli port)
+- **Symptom**: ported tool ran `node node_modules/.bin/codegraph status` → SyntaxError at line 2 of the bin file (`# Resolve $0 through symlinks...`).
+- **Root cause**: package-manager environment difference between repos — npm writes node_modules/.bin entries as symlinks to the JS entry (so `node <bin>` works), pnpm writes a `#!/bin/sh` shim wrapper; node reading a shell script is a syntax error. The blueprint repo used npm; this repo is a pnpm workspace.
+- **Solution**: exec the .bin entry directly (`[binary, *args]`) — the shim carries its own shebang and is executable; Windows `.cmd` variants also exec fine via CreateProcess. Fixed in scripts/mcp-cli.py (status + index paths).
+- **Verification**: `python3 scripts/mcp-cli.py status` now reports the server table (pin vs installed) and codegraph status cleanly, exit 0.
+- **Forbidden**: assuming node_modules/.bin entries are node-readable across package managers; probe the shim form when porting node-adjacent tooling between repos.
+
+## PIT-8: CMake MATCHES silently rejects POSIX character classes — `[[:space:]]` never matches (2026-11-06, agent-governance batch 2, CMake version single-source)
+- **Symptom**: `if(_sec MATCHES "version[[:space:]]*=")` MISSed on text that plainly contained `version = ` — while the bare word `version` HIT and `"([^"]+)"` HIT in the same string.
+- **Root cause**: cmake's bundled regex engine (cmsys::RegularExpression) does not implement POSIX bracket classes; `[[:space:]]` is parsed as a plain character class and never matches a real space. Measured on cmake 3.31.12 via a decomposed probe (bare / +class / `[ \t]` variants) — a modern version, so this is engine nature, not an old-version artifact. The failure is SILENT in one direction only: a never-matching class turns `MATCHES` guards into permanent false-branch paths (here: the FATAL guard would have fired on every configure, caught only because the verify pass ran).
+- **Solution**: spell whitespace explicitly — `[ \t]` (quoted-argument `\t` unescapes to a real tab inside CMake strings); avoid `[[:alpha:]]`/`[[:digit:]]` family in MATCHES entirely.
+- **Verification**: probe matrix on 3.31.12: `version[[:space:]]*=` MISS / `version[[:space:]]` MISS / `[[:space:]]` alone MISS / `version *=` HIT / `version[ \t]*=` HIT; repo guard rewritten to `[ \t]` with an inline NOTE, then configure green + perturbation proof (both directions: forward 0.2.0 propagates to CMAKE_PROJECT_VERSION, negative version-line-delete FATALs with the guard message).
+- **Forbidden**: copying POSIX-class regexes from other tools' idioms into CMakeLists MATCHES without a live HIT probe; trusting a MATCHES-based FATAL guard that has only ever been seen failing (green-path proof is not enough — the CMake version card's first configure caught this only because verification ran both directions).

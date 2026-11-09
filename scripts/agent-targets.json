@@ -1,0 +1,93 @@
+{
+  "rules_root": ".agents/rules",
+  "memorys_root": ".agents/memorys",
+  "mcp_source": ".agents/mcp.json",
+  "mcp_local": ".agents/mcp.local.json",
+  "memory_hub": "AGENTS.md",
+  "skills_root": ".agents/skills",
+  "skills_registry": "SKILL.md",
+  "constraints_hub": "CONSTRAINTS.md",
+  "mcp_file_guard": ".mcp.json",
+  "generated_tracked": ["AGENTS.md", "CONSTRAINTS.md", ".opencode/opencode.json", "SKILL.md"],
+  "targets": [
+    {
+      "label": "codebuddy",
+      "enabled": false,
+      "rules_dir": ".codebuddy/rules",
+      "rules_mode": "mdc",
+      "langs": ["common","rust"],
+      "always_on_rules": ["common-constraints","common-security","common-edit-safety"],
+      "rule_descriptions": {
+        "common-agents": "Use when delegating to subagents or writing agent memory -- the execution gate and memory-update duties are non-negotiable.",
+        "common-code-review": "Use when reviewing a diff or PR -- severity labels and the small-change discipline.",
+        "common-coding-style": "Use when writing or reviewing code in any language -- naming, structure, error handling, and comment conventions.",
+        "common-constraints": "Use on every turn -- the non-negotiable red lines this repo runs on (always-on by design).",
+        "common-development-workflow": "Use when starting a feature, writing a commit message, or opening a PR -- the workflow and its gates.",
+        "common-docker": "Use when a change runs in Docker or hits the network.",
+        "common-edit-safety": "Use BEFORE editing files or running destructive shell/git commands -- tool selection and how to verify an edit landed (always-on by design).",
+        "common-hooks": "Use when editing tool-approval or hook configuration.",
+        "common-lesson-memory": "Use when extracting lessons after a failure or on a review request -- triggers, write targets, timing, entry quality.",
+        "common-patterns": "Use when choosing a project skeleton or a cross-language pattern.",
+        "common-performance": "Use when a change touches hot paths, allocations, or whenever a slowdown is reported.",
+        "common-security": "Use when code touches unsafe blocks, FFI boundaries, untrusted input, or credentials (always-on by design).",
+        "common-testing": "Use when adding or changing tests, or when a behavior change has no regression guard yet.",
+        "rust-coding-style": "Use when writing or reviewing Rust (.rs) -- ownership/borrowing, error types, iterator idioms, and clippy-clean patterns.",
+        "rust-hooks": "Use when editing Rust lifecycle hooks or callbacks -- initialization order and teardown guarantees.",
+        "rust-patterns": "Use when structuring Rust -- trait-based repositories, newtypes, enum state machines.",
+        "rust-security": "Use when Rust code touches unsafe, FFI boundaries, or untrusted input -- SAFETY comments and audit expectations.",
+        "rust-testing": "Use when adding Rust tests -- cargo test layout and snapshot discipline."
+      },
+      "quote_descriptions": true,
+      "notes": "DISABLED placeholder (D23 ruling 6-A: enable = per-host verification batch first). Kept fully-shaped because qoder inherits this emitter config via rules_inherit_from -- the entry is a config source, not an active layer. langs deliberately minimal (common+rust, the live surfaces); extend per-language when compile-side TS/web/cpp/python faces land, with descriptions written then (a rule emitted without a description is unfetchable in tiered hosts).",
+      "mcp_file": ".mcp.json",
+      "mcp_shape": "mcpServers",
+      "mcp_launcher": true
+    },
+    {
+      "label": "trae",
+      "enabled": false,
+      "rules_dir": ".trae/rules",
+      "rules_mode": "copy",
+      "rules_files": ["common/constraints.md", "common/security.md"],
+      "router_card": true,
+      "mcp_file": ".trae/mcp.json",
+      "mcp_shape": "mcpServers",
+      "mcp_launcher": true,
+      "mcp_launcher_absolute": true,
+      "optional": true,
+      "structured_compare": true,
+      "notes": "DISABLED placeholder (D23 ruling 6-A). Shape carried from blueprint so enabling later is a flip + verification, not a rewrite."
+    },
+    {
+      "label": "qoder",
+      "enabled": true,
+      "rules_dir": ".qoder/rules",
+      "rules_inherit_from": "codebuddy",
+      "optional": true,
+      "notes": "activation layer, gitignored; the team's primary AI entry. Tier semantics per blueprint runtime probe (same host family): alwaysApply:true => always-on; alwaysApply:false + description => model-decision; no glob tier; .mdc and <rule>/RULE.mdc layouts both readable, hence codebuddy emitter reuse via rules_inherit_from. Skills face NOT generated here: Qoder natively discovers .agents/skills (in-session proof 2026-11-06). optional = absent layer is SKIP (fresh clone / CI). ALWAYS-ON BUDGET NOTE (D23 ruling 6-A + panel F13): three always-on rules land only after the batch-3 probe measures their context cost; probe conclusion precedes layer shape."
+    },
+    {
+      "label": "claude",
+      "enabled": false,
+      "notes": "not used yet",
+      "rules_dir": ".claude/rules",
+      "mcp_file": ".claude/mcp.json",
+      "mcp_shape": "mcpServers"
+    },
+    {
+      "label": "cursor",
+      "enabled": false,
+      "notes": "not used yet",
+      "rules_dir": ".cursor/rules",
+      "mcp_file": ".cursor/mcp.json",
+      "mcp_shape": "mcpServers"
+    },
+    {
+      "label": "opencode",
+      "enabled": true,
+      "opencode_file": ".opencode/opencode.json",
+      "mcp_shape": "named",
+      "notes": "secondary AI entry. Adoption is NARROW (D23 ruling 12-A): only the mcp segment is generated from .agents/mcp.json via the pin registry; the instructions list stays hand-written and is existence-checked -- no instructions generator exists in any blueprint. The existing hand-written model/plugin/lsp segments are preserved untouched by mcp-links (segment merge, not whole-file rewrite)."
+    }
+  ]
+}
