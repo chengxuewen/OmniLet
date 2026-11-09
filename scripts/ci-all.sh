@@ -4,20 +4,19 @@
 # is DISCOVERED from `pixi task list`, not hand-listed here; command bodies
 # live in pixi.toml only — single source).
 #
-# Check-class naming convention: tasks named gate-* or rule-ref.
+# Check-class naming convention: tasks named gate-*, rule-ref, or language-gate.
 # Exit: 0 all green, 1 any red (the table is printed regardless).
 set -u
 cd "$(dirname "$0")/.."
 
-# known-pending notes (descriptions only; commands stay in pixi.toml)
+# per-task notes (descriptions only; commands stay in pixi.toml)
 note_for() {
     case "$1" in
-        gate-skills) echo "KNOWN-RED until TRIGGERS.md lands (batch 5)" ;;
         *) echo "" ;;
     esac
 }
 
-mapfile -t GATES < <(pixi task list 2>/dev/null | tail -n +2 | awk '{print $1}' | grep -E '^gate-|^rule-ref$' | sort)
+mapfile -t GATES < <(pixi task list 2>/dev/null | tail -n +2 | awk '{print $1}' | grep -E '^gate-|^rule-ref$|^language-gate$' | sort)
 if [ "${#GATES[@]}" -eq 0 ]; then
     echo "ci-all: no check-class tasks discovered (pixi task list parsing broken?)"
     exit 2

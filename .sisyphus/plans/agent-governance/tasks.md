@@ -99,9 +99,10 @@
 
 ## Batch 5: Skill audit + English migration + closeout
 
-- [ ] **Skill audit → TRIGGERS.md + inoperative labels**
+- [x] **Skill audit → TRIGGERS.md + inoperative labels**
   - File: `.agents/skills/TRIGGERS.md`, `SKILL.md` (status column), 1–3 skill frontmatters (`status: inoperative`) where the audit finds no current use case
   - Verify: `skill-lint` bidirectional green (every skill owned by exactly one intent row; every row names an existing skill)
+  - Done 2026-11-09: TRIGGERS.md written (28 rows = 23 directory skills + 5 host-shipped rows each saying so — the HOST_SIDE set in skill-lint.py). Audit verdict: exactly ONE directory skill has no current use case — book-to-skill marked `status: inoperative` + INOPERATIVE description marker (re-enable flow documented in TRIGGERS.md header); canvas/vercel-deploy are host-shipped with no current use, noted in their rows (no frontmatter exists for host-side skills). Status column added to BOTH generated surfaces via skills-index.py (_skill_rows now emits status; registry + hub block both 3-column) — book-to-skill shows `inoperative` in SKILL.md registry and AGENTS.md SKILL DIRECTORY after agent-sync. skill-lint: 23 clean + self-test 3/3 probes bite (name!=dir, map coverage miss, dangling owner) = bidirectional proof. gate-skills JOINED the ci chain (4 members) as promised in batch 4; CONSTRAINTS.md ci-gates regenerated automatically (4th entry); ci-all FIRST ALL-GREEN (0 red / 4, rc=0); stale KNOWN-RED table note removed from ci-all.sh and AGENTS.md COMMANDS.
 
 - [ ] **docs/ English migration — whitepaper pair first**
   - File: `docs/whitepaper.md` → EN primary; `docs/whitepaper.zh.md` (verbatim ZH original archived); D2 addendum in decisions.md pointing at the pair
@@ -111,9 +112,10 @@
   - File: `docs/tech-whitepaper.md`, `docs/architecture.md`, `docs/reference/**` (18 files), remaining docs; `SKILL.md` language audit
   - Verify: per-file diff review; internal doc-to-doc links updated (no dead anchors); terminology table kept consistent across files
 
-- [ ] **Language gate joins the chain**
+- [x] **Language gate joins the chain**
   - File: `pixi.toml` (language-gate task wired into ci chain), gate script (CJK scan + functional-CJK exemption list)
   - Verify: planted Chinese line in a tracked doc → gate red; exemptions (e.g. archived whitepaper.zh.md) honored
+  - Done 2026-11-09: `scripts/language-gate.py` lands — scope = tracked *.md under docs/ + repo root + .agents/ (compiler/runtime/crates deliberately OUT: CJK there is product data — diagnostic copy faces Chinese DSL authors, spec-verbatim wording tables are test anchors). Three exemption classes, every hit must live in exactly one: FUNCTIONAL (product name 万应, decision-ledger verbatim quotes, skill trigger phrases — audit found ALL .agents/ hits are the routing function itself, incl. context-engineering/skill-router routing tables), HISTORICAL (docs/superpowers/ dated SDD snapshots), GRACE (26 pending-migration files: 7 living docs + 18 reference + whitepaper pair reserve; migrating a file removes its line and the gate tightens automatically). Chain now 5 members; ci-all discovery convention extended (gate-*|rule-ref|language-gate → 5 tasks all green); CONSTRAINTS ci-gates regenerated (5th entry). Verification: green leg (144 files, 30/4/25 breakdown, rc=0); planted-red leg on a tracked non-exempt file (.agents/rules/common/security.md:45 exact file:line + snippet + remedy, rc=1 proven WITHOUT pipe tail — caught the pipe-eats-exit-code slip twice in the same session, edit-safety #19 lives); restoration leg rc=0; exemption leg (whitepaper.md 2614 CJK chars, gate green via GRACE; whitepaper.zh.md pre-reserved in FUNCTIONAL for the 5.2 archive). Audit side-catch: edit-safety.md rule #41 (subagent-report-vs-disk) was found written in Chinese — translated in place (live always-on rule, injection surface now fully English).
 
 - [ ] **Memory write-back + manual acceptance record**
   - File: `.agents/memorys/status.md` (batch outcomes, hook timing, Qoder probe conclusion, fresh-session rule-layer visibility), `decisions.md` (batch closure entries as needed)

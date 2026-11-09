@@ -24,29 +24,29 @@ This registry is part of the OmniLet repository: core content is open source und
 
 <!-- BEGIN:skill-registry -->
 
-| Skill | Purpose |
-|-------|---------|
-| `adjudication-walkthrough` | one-at-a-time adjudication protocol. |
-| `api-interface-design` | Contract-first interface design for polygl... |
-| `book-to-skill` | Converts books and documents (PDF, EPUB, D... |
-| `browser-testing` | Internal web dashboard verification via Pl... |
-| `ci-cd-automation` | Generic CI/CD pipeline management: Docker... |
-| `code-simplification` | Reduce complexity in Rust/TS code. |
-| `context-engineering` | Route language-specific rules to the right... |
-| `doc-audit` | Project documentation and architecture audit. |
-| `ecosystem-scan` | Audit the .agents/ system and scan the com... |
-| `incremental-implementation` | Thin vertical slice methodology — implemen... |
-| `lesson-review` | Batch session review: systematically extra... |
-| `openspec-apply-change` | Implement tasks from an OpenSpec change. |
-| `openspec-archive-change` | Archive a completed change in the experime... |
-| `openspec-explore` | Enter explore mode — a thinking partner fo... |
-| `openspec-propose` | Propose a new change with structured artif... |
-| `openspec-sync-specs` | Sync delta specs from a change to main specs. |
-| `performance-optimization` | Generic performance profiling and optimiza... |
-| `review-hardcode` | Hardcoded secrets/ports/URLs scan. |
-| `security-hardening` | Generic security audit and hardening: OWAS... |
-| `skill-router` | Analyze user intent and output a recommend... |
-| `source-driven-development` | Ground every external dependency decision... |
-| `test-harness` | Multi-language automated test harness. |
-| `think-before-act` | Meta-constraint: investigate before acting... |
+| Skill | Status | Purpose |
+|-------|--------|---------|
+| `adjudication-walkthrough` | operative | one-at-a-time adjudication protocol. |
+| `api-interface-design` | operative | Contract-first interface design for polygl... |
+| `book-to-skill` | inoperative | Converts books and documents (PDF, EPUB, D... |
+| `browser-testing` | operative | Internal web dashboard verification via Pl... |
+| `ci-cd-automation` | operative | Generic CI/CD pipeline management: Docker... |
+| `code-simplification` | operative | Reduce complexity in Rust/TS code. |
+| `context-engineering` | operative | Route language-specific rules to the right... |
+| `doc-audit` | operative | Project documentation and architecture audit. |
+| `ecosystem-scan` | operative | Audit the .agents/ system and scan the com... |
+| `incremental-implementation` | operative | Thin vertical slice methodology — implemen... |
+| `lesson-review` | operative | Batch session review: systematically extra... |
+| `openspec-apply-change` | operative | Implement tasks from an OpenSpec change. |
+| `openspec-archive-change` | operative | Archive a completed change in the experime... |
+| `openspec-explore` | operative | Enter explore mode — a thinking partner fo... |
+| `openspec-propose` | operative | Propose a new change with structured artif... |
+| `openspec-sync-specs` | operative | Sync delta specs from a change to main specs. |
+| `performance-optimization` | operative | Generic performance profiling and optimiza... |
+| `review-hardcode` | operative | Hardcoded secrets/ports/URLs scan. |
+| `security-hardening` | operative | Generic security audit and hardening: OWAS... |
+| `skill-router` | operative | Analyze user intent and output a recommend... |
+| `source-driven-development` | operative | Ground every external dependency decision... |
+| `test-harness` | operative | Multi-language automated test harness. |
+| `think-before-act` | operative | Meta-constraint: investigate before acting... |
 <!-- END:skill-registry -->

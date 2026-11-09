@@ -22,15 +22,16 @@ test = { cmd = "cargo test --workspace && pnpm -r test" }
 lint = { cmd = "cargo clippy --workspace -- -D warnings" }
 # --- agent-governance gates (D23): batch-4 full task surface; pixi.toml is the
 # single source — omnilet.sh is a pure pass-through front door (F15, no command
-# table lives there). gate-skills is deliberately OFF the ci chain until
-# TRIGGERS.md lands (batch 5, dependency-lands-with-consumer rule).
+# table lives there). gate-skills joined the ci chain when TRIGGERS.md landed
+# (batch 5); language-gate joins at the end of batch 5.
 gate-agents = { cmd = "python3 scripts/agent-links.py check" }
 gate-mcp = { cmd = "python3 scripts/gate-mcp.py" }
 rule-ref = { cmd = "python3 scripts/rule-ref-lint.py" }
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref"] }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate"] }
 agents = { cmd = "python3 scripts/agents-cli.py status" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
-gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # red by design until TRIGGERS.md (batch 5)
+gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)
+language-gate = { cmd = "python3 scripts/language-gate.py" }   # 14-B: tracked prose stays English (functional/historical/grace exemptions in-script)
 mcp-setup = { cmd = "python3 scripts/mcp-cli.py setup" }
 mcp-status = { cmd = "python3 scripts/mcp-cli.py status" }
 hooks-install = { cmd = "git config core.hooksPath .githooks" }

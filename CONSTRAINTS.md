@@ -46,4 +46,6 @@ without removing that class is the failure it guards against.
 1. `gate-agents`
 2. `gate-mcp`
 3. `rule-ref`
+4. `gate-skills`
+5. `language-gate`
 <!-- END:ci-gates -->

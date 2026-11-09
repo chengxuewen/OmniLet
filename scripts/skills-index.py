@@ -70,7 +70,8 @@ def _skill_rows(skills_root):
         label = "`%s`" % (fm.get("name") or name)
         if fm.get("status") == "deprecated":
             label += " (deprecated alias)"
-        rows.append((label, _shorten(fm.get("description", ""), limit=45)))
+        status = fm.get("status", "operative")
+        rows.append((label, _shorten(fm.get("description", ""), limit=45), status))
     return rows
 
 
@@ -78,9 +79,9 @@ _LEGACY_HEADER = "| Skill | Type | Purpose |"
 
 
 def _build_registry(rows):
-    parts = ["", "| Skill | Purpose |", "|-------|---------|"]
-    for label, purpose in rows:
-        parts.append("| %s | %s |" % (label, purpose.replace("|", "\\|")))
+    parts = ["", "| Skill | Status | Purpose |", "|-------|--------|---------|"]
+    for label, purpose, status in rows:
+        parts.append("| %s | %s | %s |" % (label, status, purpose.replace("|", "\\|")))
     return "\n".join(parts).rstrip("\n") + "\n"
 
 
@@ -148,10 +149,10 @@ def _registry(command, cfg, rows, dry_run):
 def _build_block(skills_root):
     rows = _skill_rows(skills_root)
     parts = ["", "## SKILL DIRECTORY (generated -- edit .agents/skills/*, not this block)", ""]
-    parts.append("| Skill | Purpose |")
-    parts.append("|-------|---------|")
-    for label, purpose in rows:
-        parts.append("| %s | %s |" % (label, purpose.replace("|", "\\|")))
+    parts.append("| Skill | Status | Purpose |")
+    parts.append("|-------|--------|---------|")
+    for label, purpose, status in rows:
+        parts.append("| %s | %s | %s |" % (label, status, purpose.replace("|", "\\|")))
     return "\n".join(parts).rstrip("\n") + "\n"
 
 
