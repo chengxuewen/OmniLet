@@ -60,25 +60,25 @@
 
 ## Batch 3: Hosts + commit gate
 
-- [ ] **Qoder rule-face probe (BEFORE layer shape is frozen — F16/D35)**
+- [ ] **Qoder rule-face probe (BEFORE layer shape is frozen — F16/D35)** (probe PLACED 2026-11-09, awaiting fresh-session confirmation)
   - File: probe note → status.md
-  - Verify: a marked rule placed under `.qoder/rules/` is observed in a fresh Qoder session; conclusion (full-set vs always-on-only) recorded in status.md before any generator shape decision
+  - Verify: a marked rule placed under `.qoder/rules/` is observed in a fresh Qoder session; conclusion (full-set vs always-on-only) recorded in status.md before any generator shape decision — IN FLIGHT, two legs done: (a) STRONG IN-SESSION EVIDENCE: the current (compaction-reassembled) session's injected context carries the FULL 18-rule set exactly — 3 always-on bodies (constraints/security/edit-safety) + 15 model-decision entries (FetchRules on demand) — i.e. full-set pickup, NOT always-on-only, matching `always_on_rules` config 1:1; (b) marked probe placed via the canonical path (`.agents/rules/common/qoder-face-probe.md` + temporary `always_on_rules` entry inherited by qoder → `.qoder/rules/common-qoder-face-probe/RULE.mdc` alwaysApply:true; 19 dirs, check green, committed as explicit probe state). PENDING: the literal fresh-session leg — user opens a NEW Qoder session and reports the probe body visible; on confirmation: remove canonical + targets entry + sync (back to 18 rules) + record the conclusion line in status.md.
 
-- [ ] **`.qoder/` generation per probe conclusion + always-on budget measurement**
+- [x] **`.qoder/` generation per probe conclusion + always-on budget measurement** (done 2026-11-09)
   - File: `scripts/rules-links.py` output `.qoder/rules/` (gitignored activation layer)
-  - Verify: sync idempotent (second sync = no diff); always-on candidates (constraints / security / edit-safety) measured for context budget (F13); regeneration survives clean checkout
+  - Verify: sync idempotent (second sync = no diff); always-on candidates (constraints / security / edit-safety) measured for context budget (F13); regeneration survives clean checkout — DONE: layer delete → sync → 19 dirs regenerated → check green; double-sync whole-tree sha256 identical; clean-checkout survival proven two ways (local delete-regen + the CI governance steps ARE a clean-checkout materialization, batch 2). F13 BUDGET MEASURED: 3 always-on bodies = 49,432 bytes ≈ 12,358 tokens (rough /4) — constraints 1.7KB + security 1.9KB + edit-safety 45.8KB, edit-safety ALONE 93% of the budget. Conclusion: shape stays full-set with the 3-rule always-on tier; edit-safety slimming is an open item for the user (new decision — on-demand demotion has miss-risk on the editing-discipline rule).
 
-- [ ] **opencode instructions existence check (12-A)**
+- [x] **opencode instructions existence check (12-A)** (done 2026-11-09)
   - File: `scripts/agent-links.py` (check layer) or a dedicated lint rule
-  - Verify: renaming a referenced file temporarily → check red; restored → green
+  - Verify: renaming a referenced file temporarily → check red; restored → green — DONE: new check-only layer `scripts/opencode-instructions.py` (GATE-INSTRUCTIONS; sync re-runs the same check — no instructions generator exists per 12-A, hand-written list is existence-checked only) wired into agent-links LAYERS; proven live: renamed `security.md` → `GATE-INSTRUCTIONS ✗ .opencode/opencode.json references missing file: ...` rc=1 → restored → `GATE-AGENTS ✓ all layers clean`.
 
-- [ ] **Pre-commit hook installed + timed**
+- [x] **Pre-commit hook installed + timed** (done 2026-11-09)
   - File: `.githooks/pre-commit`, `git config core.hooksPath .githooks`
-  - Verify: no-sync commit attempt blocked with remedy line; timing measured once and recorded in status.md (seconds-level — F18); drift experiment path 1 (hook red) proven
+  - Verify: no-sync commit attempt blocked with remedy line; timing measured once and recorded in status.md (seconds-level — F18); drift experiment path 1 (hook red) proven — DONE: hook carries the two fast legs only (agent-links check + rule-ref; gate-mcp stays in CI — its probe spawns servers), python3 with pixi-run fallback; `core.hooksPath` set; timing 0.057s (F18 seconds-level by two orders of magnitude); drift path 1 PROVEN live: digest-line drift staged → real `git commit` attempt → rc=1 blocked with the remedy line, HEAD untouched → restored → hook green rc=0.
 
-- [ ] **CONSTRAINTS.md handwritten + generated halves**
+- [x] **CONSTRAINTS.md handwritten + generated halves** (done 2026-11-09)
   - File: `CONSTRAINTS.md`, `scripts/constraints-index.py`
-  - Verify: handwritten anti-gaming section (never --no-verify / never strip assertions to go green / fix the cause not the gate / never hand-edit generated layers); gate list generated from pixi task list source (temporarily hand-edited list → regenerated → diff clean)
+  - Verify: handwritten anti-gaming section (never --no-verify / never strip assertions to go green / fix the cause not the gate / never hand-edit generated layers); gate list generated from pixi task list source (temporarily hand-edited list → regenerated → diff clean) — DONE: anti-gaming section (4 rules, with the measured 0.057s cited so `--no-verify` has no excuse) + verification-discipline section (green claims carry command+rc same turn; planted-red for new gates; numbers measured same turn); generation-source one-way proven: fake task `gate-fake-probe` injected into pixi.toml ci depends-on → sync → appears as gate 4 in the ci-gates block → pixi.toml restored → sync → back to 3 gates, pixi.toml zero residual diff.
 
 ## Batch 4: Task surface + front door
 

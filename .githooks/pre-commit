@@ -1,0 +1,24 @@
+#!/bin/sh
+# Pre-commit gate (agent-governance batch 3): seconds-level drift interception.
+# CI (ci.yml governance steps) runs the full family; this hook carries only the
+# fast local legs: generated-surface consistency (check) + citation lint
+# (rule-ref). gate-mcp is deliberately NOT here -- its probe spawns servers;
+# CI owns that leg. Remedy lines are part of the gate: a blocked commit must
+# say how to fix itself (never invite --no-verify; see CONSTRAINTS.md).
+set -u
+cd "$(git rev-parse --show-toplevel)"
+PY=python3
+command -v python3 >/dev/null 2>&1 || PY="pixi run python3"
+if ! $PY scripts/agent-links.py check; then
+    echo ""
+    echo "pre-commit: generated agent surfaces drifted"
+    echo "  remedy: python3 scripts/agent-links.py sync  (then re-stage and commit)"
+    exit 1
+fi
+if ! $PY scripts/rule-ref-lint.py; then
+    echo ""
+    echo "pre-commit: rule citations dangling"
+    echo "  remedy: fix the citing line, or extend scripts/rule-ref-allowlist.txt with a source note"
+    exit 1
+fi
+exit 0
