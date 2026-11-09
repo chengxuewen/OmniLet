@@ -16,7 +16,7 @@
       "rules_dir": ".codebuddy/rules",
       "rules_mode": "mdc",
       "langs": ["common","rust"],
-      "always_on_rules": ["common-constraints","common-security","common-edit-safety","common-qoder-face-probe"],
+      "always_on_rules": ["common-constraints","common-security","common-edit-safety"],
       "rule_descriptions": {
         "common-agents": "Use when delegating to subagents or writing agent memory -- the execution gate and memory-update duties are non-negotiable.",
         "common-code-review": "Use when reviewing a diff or PR -- severity labels and the small-change discipline.",
