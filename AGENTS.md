@@ -71,7 +71,17 @@ OmniLet/
 
 ## COMMANDS
 
+`./omnilet.sh <task>` ≡ `pixi run <task>` (front door: PATH/TMPDIR fallbacks
+built in; task list: `pixi task list`; no command table lives in the script —
+pixi.toml is the single source).
+
 ```bash
+# Agent-governance surface (D23):
+pixi run agent-sync        # regenerate every agent layer (source of truth -> AGENTS.md/SKILL.md/CONSTRAINTS.md/opencode mcp/.qoder)
+pixi run ci                # gate chain: gate-agents + gate-mcp + rule-ref
+pixi run ci-all            # full sweep, no early exit, one table (gate-skills known-red until batch 5 TRIGGERS.md)
+pixi run mcp-status        # pinned MCP server table
+pixi run hooks-install     # enable the pre-commit gate (git config core.hooksPath .githooks)
 # Rust gates (pixi single-source env):
 pixi run cargo test --workspace
 pixi run cargo clippy --workspace --all-targets -- -D warnings

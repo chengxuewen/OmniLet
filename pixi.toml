@@ -20,8 +20,18 @@ python = ">=3.10"                 # D23 13-A: agent toolchain runs on the locked
 verify = { cmd = "rustc --version && cargo --version && node --version && pnpm --version" }
 test = { cmd = "cargo test --workspace && pnpm -r test" }
 lint = { cmd = "cargo clippy --workspace -- -D warnings" }
-# --- agent-governance gates (D23): minimal batch-2 chain; batch 4 composes the full surface ---
+# --- agent-governance gates (D23): batch-4 full task surface; pixi.toml is the
+# single source — omnilet.sh is a pure pass-through front door (F15, no command
+# table lives there). gate-skills is deliberately OFF the ci chain until
+# TRIGGERS.md lands (batch 5, dependency-lands-with-consumer rule).
 gate-agents = { cmd = "python3 scripts/agent-links.py check" }
 gate-mcp = { cmd = "python3 scripts/gate-mcp.py" }
 rule-ref = { cmd = "python3 scripts/rule-ref-lint.py" }
 ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref"] }
+agents = { cmd = "python3 scripts/agents-cli.py status" }
+agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
+gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # red by design until TRIGGERS.md (batch 5)
+mcp-setup = { cmd = "python3 scripts/mcp-cli.py setup" }
+mcp-status = { cmd = "python3 scripts/mcp-cli.py status" }
+hooks-install = { cmd = "git config core.hooksPath .githooks" }
+ci-all = { cmd = "bash scripts/ci-all.sh" }   # no-early-exit full sweep (anti hand-picked subsets)

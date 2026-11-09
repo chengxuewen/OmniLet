@@ -82,17 +82,20 @@
 
 ## Batch 4: Task surface + front door
 
-- [ ] **pixi task surface (python dependency already landed in batch 2)**
+- [x] **pixi task surface (python dependency already landed in batch 2)**
   - File: `pixi.toml` (tasks: agents / agent-sync / gate-agents / gate-skills / rule-ref / gate-mcp / mcp-setup / mcp-status / hooks-install / ci depends-on chain / ci-all no-early-exit sweep; language-gate joins in batch 5)
   - Verify: `pixi run ci` green end-to-end; `pixi run ci-all` sweeps everything and prints a table without early exit (PIT-99 anti-pattern covered)
+  - Done 2026-11-09: 7 new tasks landed (agents/agent-sync/gate-skills/mcp-setup/mcp-status/hooks-install/ci-all). ci rc=0 (chain unchanged: gate-agents+gate-mcp+rule-ref). ci-all verified live: table shows 3 green + gate-skills rc=1 tagged `KNOWN-RED until TRIGGERS.md lands (batch 5)` — no early exit, exit code 1 is honest (not hidden). Single-source discipline: `scripts/ci-all.sh` carries ZERO command bodies — the check set is discovered at runtime from `pixi task list` filtered by `^gate-|^rule-ref$` naming convention (adding a gate task auto-joins the sweep). gate-skills deliberately OFF the ci chain until batch 5 (dependency-lands-with-consumer rule, same ruling as batch 2).
 
-- [ ] **CI switches to pixi task names**
+- [x] **CI switches to pixi task names**
   - File: `.github/workflows/ci.yml`
   - Verify: steps read `pixi run gate-agents` etc.; behavior identical to direct-path era (one green run)
+  - Done 2026-11-09: both jobs' governance steps now `pixi run gate-agents / rule-ref / agent-sync / gate-mcp`; drift remedy line updated to `pixi run agent-sync`; ordering-comment block updated (single-source rationale). Behavior-equivalence proof: `pixi run python3 scripts` residue = 0; structure assert (2 governance bodies, all 5 sequence elements in each) green; agent-sync is a superset of batch-2's agent-links sync (adds skills-links sync, verified idempotent — tracked surfaces sha-identical, GATE-SKILLS 0 actions); full chain green in the same session. Note: `pixi exec -s pyyaml` re-validation hit the sandbox read-only window (prefix write lock, os error 30) — repo-local structural asserts used instead; YAML shape was proven in batch 2 and only run-body lines changed.
 
-- [ ] **Front door `omnilet.sh` + COMMANDS unification**
+- [x] **Front door `omnilet.sh` + COMMANDS unification**
   - File: `omnilet.sh`, `AGENTS.md` COMMANDS section
   - Verify: `./omnilet.sh <task>` ≡ `pixi run <task>` spot-check across task kinds; script contains NO command table; PATH/proxy/TMPDIR fallbacks present; pixi.sh vs omnilet.sh one-liner in AGENTS.md (F15)
+  - Done 2026-11-09: `omnilet.sh` = pure `exec pixi run "$@"` pass-through; fallbacks: PATH bootstrap (~/.pixi/bin), writable-TMPDIR reroute (build/tmp — the sandbox read-only window this session proved live, os error 30 again), pixi-missing exit 127 with install pointer; proxy vars passed through untouched. NO command table in script (header points at `pixi task list`). Spot-checks across kinds: gate class (gate-agents front-vs-direct rc parity 0/0 + output parity), read-only class (agents rc=0), action class (hooks-install ran `git config core.hooksPath .githooks` for real). COMMANDS section: front-door equivalence line + 5 governance tasks with one-line purposes; rust/cmake/doc blocks retained. F15 one-liner covered by the front-door line (pixi.sh vs omnilet.sh split not restated as a table — pixi.toml is the source).
 
 ## Batch 5: Skill audit + English migration + closeout
 
