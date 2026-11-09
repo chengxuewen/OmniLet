@@ -1,171 +1,185 @@
-# OmniLet 架构设计基线
+# OmniLet Architecture Design Baseline
 
-**v0.1 | 2026-10-16** | 输入：`docs/whitepaper.md` v1.0 + 前任项目架构文档方法论（`.refinfo/VisiaEngine/docs/architecture.md`）
-状态：**设计目标基线**（零代码）。图中全部组件均为设计意图，未实现；当前实际状态见 `.agents/memorys/status.md`；决策演进走 `.agents/memorys/decisions.md`（D1 已登记）。
+> **Translation note**: this file is the English rendering of the Chinese original
+> `docs/architecture.zh.md` (v0.1, ruling carrier for D1–D16 — see decisions.md). The
+> Chinese original is authoritative: in any discrepancy, the original rules and this
+> translation yields. Reviewed per file as part of batch-5 migration (card 5.3).
 
-## 设计不变量（高于所有图）
+**v0.1 | 2026-10-16** | Inputs: `docs/whitepaper.md` v1.0 + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
+Status: **design-goal baseline** (zero code). Every component in the diagrams is design intent, not implemented; the actual current state lives in `.agents/memorys/status.md`; decision evolution goes through `.agents/memorys/decisions.md` (D1 registered).
 
-1. **JS 业务代码与渲染引擎隔离**：轻应用业务跑在 JS 引擎，渲染走独立引擎进程/线程，业务崩溃不拖垮渲染，GPU 上下文不属于业务沙箱（理由同前任"主循环属于宿主"——资源所有权决定崩溃域）。
-2. **平台适配层是唯一平台 API 入口**：编译目标（微信/支付宝/飞书/快应用/自有容器/H5）的差异只通过适配层注入；业务代码零 `#ifdef` 泄漏（业务侧只见统一 API）。
-3. **一套语义源，后端只加不改**：同一组件/DSL 语义在所有渲染路径（WebView/原生/自绘）行为一致；任何渲染后端不得引入业务层可见的新语义（前任教训：Unity 三管线互斥学费）。
-   > 参照系实证（reference/ 调研，2026-10-16）：Hippy 3.x 以 Driver/DOM/Renderer 三层+可插拔 Renderer（Native/Flutter/Web 同接口）在多平台落地了同构纪律 → wry 标准模式与 wgpu HMI 模式应设计为**同一 Renderer 接口的两个实现**，布局留在共享的元素层；Lynx 的 gfx/display_list（OpType 枚举 + 序列化 Reader）证明该接口的交换格式用二进制指令流可行。
-4. **容器 SDK 不劫持宿主主线程**：容器内 JS/渲染工作在自有线程/进程池，宿主 App 主线程只收事件回调（Flutter embedder ABI 纪律的同款）。
-5. **离线包签名校验是硬边界**：任何代码进入沙箱前必须过签名+完整性校验；校验失败路径必须 fail-closed（拒绝运行），绝不 fail-open。
-6. **Open Core 结构化隔离**：核心容器/编译引擎开源形态与商业套件（设计器/工业套件）通过模块边界隔离，依赖箭头单向。
+## Design Invariants (outrank all diagrams)
 
-## ① 全景分层
+1. **JS business code is isolated from the render engine**: light-app business runs on the JS engine; rendering runs in a separate engine process/thread, so a business crash cannot take rendering down, and the GPU context does not belong to the business sandbox (same rationale as the predecessor's "the main loop belongs to the host" — resource ownership determines the crash domain).
+2. **The platform-adapter layer is the only platform-API entry**: differences across compile targets (WeChat/Alipay/Feishu/Quick App/in-house container/H5) are injected only through the adapter layer; business code leaks zero `#ifdef` (the business side sees one unified API).
+3. **One semantic source; backends only add, never alter**: the same component/DSL semantics behave identically across all render paths (WebView/native/self-drawn); no render backend may introduce new business-visible semantics (predecessor lesson: the tuition of Unity's three mutually-exclusive pipelines).
+   > Reference-base evidence (reference/ research, 2026-10-16): Hippy 3.x lands the isomorphism discipline on multiple platforms via its Driver/DOM/Renderer three-layer split with pluggable renderers (Native/Flutter/Web behind one interface) → the wry standard mode and the wgpu HMI mode should be designed as **two implementations of one Renderer interface**, with layout kept in the shared element layer; Lynx's gfx/display_list (OpType enum + serialized Reader) proves a binary instruction stream is viable as that interface's exchange format.
+4. **The container SDK never hijacks the host main thread**: JS/render work inside the container runs on its own thread/process pools; the host app's main thread only receives event callbacks (the Flutter embedder ABI discipline, same shape).
+5. **Offline-package signature verification is a hard boundary**: any code entering the sandbox must pass signature + integrity verification first; the failure path must fail-closed (refuse to run), never fail-open.
+6. **Open Core structural isolation**: the open-source form of the core container/compile engine is separated from the commercial suites (designer/industrial suite) by module boundaries, with one-way dependency arrows.
+
+## ① Layer Panorama
 
 ```text
 ┌─────────────────────────────────────────────────────────────┐
-│  开发者层        统一 DSL/TS · 可视化设计器 · 设计稿导入        │
+│  developer layer     unified DSL/TS · visual designer ·      │
+│                      design-file import                      │
 └───────────────┬─────────────────────────────────────────────┘
-                │  统一源码（业务只见一套 API）
+                │  one unified source (business sees a single API)
 ┌───────────────▼─────────────────────────────────────────────┐
-│  多端编译引擎    AST 转换 · 条件编译 · 平台差异注入 · 分包/差分  │
+│  multi-end compile engine    AST transform · conditional     │
+│    compile · per-platform injection · subpackage/delta       │
 ├─────────────────────────────────────────────────────────────┤
-│  目标平台输出                                                  │
-│   微信 │ 支付宝 │ 飞书 │ 快应用 │ H5 │ 自有容器(基准目标)        │
+│  target platform outputs                                     │
+│   WeChat │ Alipay │ Feishu │ Quick App │ H5 │ own container  │
+│                                             (baseline target)│
 └───────────────┬─────────────────────────────────────────────┘
-                │  离线包 + 签名（自有容器路径）
+                │  offline packages + signatures (own-container path)
 ┌───────────────▼─────────────────────────────────────────────┐
-│  自研容器 SDK                                                  │
+│  in-house container SDK                                      │
 │  ┌──────────┐ ┌──────────┐ ┌──────────────────────────────┐ │
-│  │ 沙箱/权限 │ │ JS 引擎   │ │ 高性能渲染引擎                 │ │
-│  │ 签名校验  │ │ QuickJS/V8│ │ WebGL/WebGPU · 多线程 · 自绘  │ │
-│  │ 存储隔离  │ │ /Hermes  │ │ (引擎线程与 JS 线程隔离,不变量①)│ │
+│  │ sandbox/ │ │ JS engine │ │ high-performance render      │ │
+│  │ perms    │ │ QuickJS/V8│ │ engine                       │ │
+│  │ signature│ │ /Hermes   │ │ WebGL/WebGPU · threads ·     │ │
+│  │ verify   │ │           │ │ self-draw                    │ │
+│  │ storage  │ │           │ │ (engine thread ≠ JS thread,  │ │
+│  │ isolate  │ │           │ │  invariant ①)                │ │
 │  └──────────┘ └──────────┘ └──────────────────────────────┘ │
-│  离线包管理 · 生命周期 · 原生桥 · 嵌入形态(View/VC/Fragment)     │
+│  offline-package mgmt · lifecycle · native bridge · embedding│
+│    (View/VC/Fragment)                                        │
 └───────────────┬─────────────────────────────────────────────┘
-                │  运营数据上行 / 配置下行
+                │  ops data up / config down
 ┌───────────────▼─────────────────────────────────────────────┐
-│  管理后台    应用/版本/灰度/审核/监控/分析 · CDN 离线包分发        │
+│  management console   app/version/canary/review/monitoring/  │
+│                       analytics · CDN offline-package distro │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## ② 模块依赖方向
+## ② Module Dependency Directions
 
 ```text
-多端编译引擎 ──▶ 平台适配层(每目标平台一个) ──▶ 平台模板/运行时垫片
+multi-end compile engine ──▶ platform adapter (one per target) ──▶ platform templates/runtime shims
       │
-      └──▶ 统一组件库(业务侧 API + 各平台实现) ──▶ 平台差异表
+      └──▶ unified component library (business API + per-platform impls) ──▶ platform difference tables
 
-容器 SDK 内部：
-  宿主 App(iOS/Android/Web)
-      │  嵌入接口(UIView/VC · View/Fragment · WebComponent)
+Inside the container SDK:
+  host app (iOS/Android/Web)
+      │  embedding interfaces (UIView/VC · View/Fragment · WebComponent)
       ▼
-  容器核心(生命周期/路由/多实例) ──▶ 沙箱与权限(签名/存储/网络白名单)
-      │                                    │
-      ▼                                    ▼
-  JS 引擎适配(QuickJS/V8/Hermes 可插拔)   离线包管理(下载/校验/差分/回滚)
+  container core (lifecycle/routing/multi-instance) ──▶ sandbox & permissions (signature/storage/network allowlist)
+      │                                                  │
+      ▼                                                  ▼
+  JS-engine adapter (QuickJS/V8/Hermes pluggable)   offline-package mgmt (download/verify/delta/rollback)
       │
       ▼
-  渲染桥(命令流) ──▶ 高性能渲染引擎(WebGL/WebGPU/自绘) ──▶ 原生桥(平台能力)
+  render bridge (command stream) ──▶ high-perf render engine (WebGL/WebGPU/self-draw) ──▶ native bridge (platform capabilities)
 
-铁律：依赖箭头单向向下；JS 引擎与渲染引擎通过渲染桥命令流通信，互不持有引用（不变量①）；
-平台适配层之外任何模块不得 import 平台专有 API（不变量②）。
+Iron rules: dependency arrows point one way, downward; the JS engine and the render engine talk only through the render-bridge command stream and hold no references to each other (invariant ①);
+no module outside the platform-adapter layer may import platform-specific APIs (invariant ②).
 ```
 
-## ③ 一次轻应用启动的数据流
+## ③ Data Flow of One Light-App Launch
 
 ```text
-宿主 App 启动 → 容器核心初始化 → 检查更新(管理后台)
-     │                                    │
-     │                              有新版: 差分下载 → 签名校验(fail-closed) → 静默切换
+host app starts → container core init → check updates (management console)
+     │                                          │
+     │                      new version: delta download → signature verify (fail-closed) → silent switch
      ▼
-打开轻应用 → 沙箱创建(权限集注入) → JS 引擎加载业务包 → 渲染桥建立
-     │         （标准模式：视图层 runtime 随通道建桥注入容器资产 —— D15-4）
+open light app → sandbox created (permission set injected) → JS engine loads business package → render bridge up
+     │         (standard mode: the view-layer runtime rides the channel-bridge into container assets —— D15-4)
      ▼
-首帧渲染 → 页面路由(栈归宿主管家，业务层收快照 —— D15-3)
-        → 数据流闭环(setData→L2 diff→patch→channel→双端消费；事件帧批量同队列上行 —— D15-1/2/3)
-        → 原生能力调用(异步批量, 经权限检查) → 埋点上行
+first frame renders → page routing (stack owned by the host; the business side receives snapshots —— D15-3)
+        → data-loop closure (setData→L2 diff→patch→channel→consumed on both ends; event frames batch upstream in the same queue —— D15-1/2/3)
+        → native capability calls (async, batched, permission-checked) → instrumentation up
      │
      ▼
-前后台切换/销毁 → 状态持久化 → 沙箱销毁(存储隔离回收)
+foreground/background switch or destroy → state persisted → sandbox torn down (storage isolation reclaimed)
 ```
 
-关键裁决（已全部裁决，回填编号）：
-- JS 引擎选型 → **D5 add1 三引擎矩阵**（iOS=JSC / 桌面移动=rusty_v8 / lite=rquickjs / Hermes 除名）
-- 渲染后端分层 → **D3 双模式**（wry 标准 / wgpu HMI）+ **D5 add3-1 组件映射**（原生标签+前缀）
-- 离线包格式与差分算法 → **D5 add2-3 目录级差分** + **D8-1 manifest v1**（版本字段）+ **D8-5 失败语义**
-- 沙箱权限模型 → **D5 add5 三层模型**（声明/宿主策略/敏感度分级）+ **D8-3 白名单强制**（原生桥单点）
+Key rulings (all adjudicated; numbers back-filled):
+- JS engine selection → **D5 add1 three-engine matrix** (iOS=JSC / desktop-mobile=rusty_v8 / lite=rquickjs / Hermes removed)
+- Render-backend layering → **D3 dual mode** (wry standard / wgpu HMI) + **D5 add3-1 component mapping** (native tags + prefixes)
+- Offline-package format and delta algorithm → **D5 add2-3 directory-level delta** + **D8-1 manifest v1** (version field) + **D8-5 failure semantics**
+- Sandbox permission model → **D5 add5 three-layer model** (declaration / host policy / sensitivity grading) + **D8-3 allowlist enforcement** (single point: the native bridge)
 
-## ④ 多端编译模型
+## ④ Multi-End Compilation Model
 
 ```text
-统一源(DSL/TS + 组件树)
+unified source (DSL/TS + component tree)
    │
-   ├─ AST 解析 → 中间表示(IR)
-   │     ├─ 条件编译: #ifdef 平台标记在 IR 层消解(不留在产物里)
-   │     ├─ API 抹平: 调用统一 API → 适配层查表 → 平台专有实现
-   │     └─ 组件多态: 同一组件名 → 每平台一张实现映射表
+   ├─ AST parse → intermediate representation (IR)
+   │     ├─ conditional compile: #ifdef platform markers resolve at the IR layer (never in artifacts)
+   │     ├─ API leveling: unified-API calls → adapter table lookup → platform-native implementations
+   │     └─ component polymorphism: one component name → one implementation map per platform
    │
-   ├─ 平台代码生成: 微信(WXML/WXSS/JS) │ 支付宝 │ 飞书 │ 快应用(.rpk) │ H5
+   ├─ platform codegen: WeChat (WXML/WXSS/JS) │ Alipay │ Feishu │ Quick App (.rpk) │ H5
    │
-   └─ 自有容器目标: 直接生成容器运行包 + 离线包格式 + 签名
+   └─ own-container target: emits the container runtime package + offline-package format + signatures directly
 ```
 
-不变量②的实现锚点：平台差异只出现在**编译期适配层**（微信编译目标/支付宝编译目标…），
-业务 IR 中没有平台分支；运行期差异由各平台的运行时垫片吸收。
+Implementation anchor of invariant ②: platform differences appear only in the **compile-time adapter layer** (WeChat compile target / Alipay compile target …);
+the business IR carries no platform branches; runtime differences are absorbed by each platform's runtime shims.
 
-## ⑤ 宿主嵌入模型
+## ⑤ Host Embedding Model
 
 ```text
-iOS:     宿主 VC ──▶ 容器 VC(嵌入形态A) / 容器 View(形态B)
-Android: 宿主 Activity ──▶ 容器 Activity(形态A) / Fragment(形态B) / View(形态C)
-Web:     iframe(形态A) / WebComponent(形态B)
+iOS:     host VC ──▶ container VC (form A) / container View (form B)
+Android: host Activity ──▶ container Activity (A) / Fragment (B) / View (C)
+Web:     iframe (form A) / WebComponent (form B)
 
-线程契约（Flutter embedder 纪律同款）:
-  宿主主线程 = 平台线程（容器不建自己的事件循环，不抢占）
-  容器工作   = 自有线程池（JS 执行、渲染、下载互不阻塞宿主）
-  跨线程通信 = 原生桥异步批量消息（支持背压，宿主可暂停容器）
+Thread contract (the Flutter embedder discipline, same shape):
+  host main thread = the platform thread (the container builds no event loop of its own, never preempts)
+  container work   = its own thread pools (JS execution, rendering, downloads never block the host)
+  cross-thread comms = native-bridge async batched messages (backpressure-aware; the host can pause the container)
 ```
 
-## ⑥ 安全边界图
+## ⑥ Security Boundary Diagram
 
 ```text
-┌─────────────── 宿主 App 信任域 ───────────────┐
-│  宿主代码 · 宿主数据 · 原生能力                │
-│      ▲                                        │
-│      │ 权限检查(每调用) · 白名单(网络)          │
-│ ┌────┴──────── 轻应用沙箱域 ────────┐          │
-│ │ JS 引擎实例(每轻应用一个)          │          │
-│ │ 存储: 独立沙箱目录                │          │
-│ │ 代码: 签名校验后加载(fail-closed) │          │
-│ └───────────────┬───────────────────┘          │
-└─────────────────┼──────────────────────────────┘
-                  │ 原生桥(唯一通道, 异步批量, 可审计)
-                  ▼
-            审计日志(敏感操作全记录)
+┌─────────────── host app trust domain ───────────────┐
+│  host code · host data · native capabilities        │
+│      ▲                                              │
+│      │ permission check (per call) · allowlist (net)│
+│ ┌────┴──────── light-app sandbox domain ────┐       │
+│ │ JS engine instance (one per light app)    │       │
+│ │ storage: isolated sandbox directory       │       │
+│ │ code: loaded after signature verify       │       │
+│ │       (fail-closed)                       │       │
+│ └───────────────────┬───────────────────────┘       │
+└─────────────────────┼───────────────────────────────┘
+                      │ native bridge (the only channel, async batched, auditable)
+                      ▼
+                audit log (every sensitive operation recorded)
 ```
 
-不变量⑤的执行点：签名校验是进入沙箱域的唯一代码入口，无旁路。
+Enforcement point of invariant ⑤: signature verification is the only code entry into the sandbox domain — no bypass.
 
-## ⑦ 技术选型状态表（D3/D5/D6 已裁决，2026-10-16 — 表已完整）
+## ⑦ Technology Selection Status Table (D3/D5/D6 ruled, 2026-10-16 — table complete)
 
-| 领域 | 裁决 | 依据 |
+| Domain | Ruling | Basis |
 |---|---|---|
-| 容器核心语言/工具链 | **Rust**（rustfmt/clippy 纪律随 rules/rust/ 生效） | D3 / tech-whitepaper §1.2 |
-| 渲染底座 | **双模式**：标准=wry(系统WebView) · HMI=自研(skia-safe/vello + wgpu) | D3 / tech-whitepaper §4-§5 |
-| JS 引擎 | **三引擎矩阵**（D5）：iOS=JSC · Android/Linux/Win/DevTools=rusty_v8 · 嵌入式 lite flavor=rquickjs · Hermes 除名（OC 胶水桥为例外声明） | D5 addendum / tech-whitepaper §3.2 |
-| DSL→渲染映射 | 编译期生成 **Display List 二进制指令流**（HMI 模式，Dirty Rect 重绘） | D3 / tech-whitepaper §5.3 |
-| 局部 Web 能力 | **OSR 按需嵌入**：Linux=WPE(DMA-BUF) · Windows=WebView2 Composition | D3 / tech-whitepaper §5.4 |
-| 宿主集成 | C ABI 边界(cbindgen+不透明指针)；Qt=winId() · Flutter=PlatformView/ExternalTexture | D3 / tech-whitepaper §6 |
-| 容错降级 | 系统原生优先，外部浏览器兑底(Chrome --app=)；**不内置 CEF** | D3 / tech-whitepaper §7 |
-| Linux 分发 | 标准模式=**Flatpak** · HMI 模式=裸二进制/轻量 AppImage | D3 / tech-whitepaper §8 |
-| 小程序侧开发语言 | 统一 DSL/TS（面向开发者，编译到各目标） | whitepaper v1.0 |
-| 多端编译引擎实现 | **表驱动 + 内核可换代**（v1 Babel → 规则表资产 → v2 SWC），MVP 目标 = 微信/Web/自有容器 | ✅ D5 |
-| 管理后台栈 | **TS 全栈**：Node(Hono/NestJS) + React + PostgreSQL（console/ 入 monorepo；包分发走 CDN 不经过后台） | ✅ D6 |
-| 构建/CI/仓库布局 | **Monorepo**：pnpm workspace + cargo workspace 并存，路径过滤 CI | ✅ D5 |
-| 测试 | **四层金字塔 + 三红线**（docs/test-matrix.md；T4 全平台：Win/Linux/macOS/iOS/Android/Web） | ✅ D6 |
+| Container core language/toolchain | **Rust** (rustfmt/clippy discipline in force via rules/rust/) | D3 / tech-whitepaper §1.2 |
+| Render base | **dual mode**: standard = wry (system WebView) · HMI = in-house (skia-safe/vello + wgpu) | D3 / tech-whitepaper §4–§5 |
+| JS engine | **three-engine matrix** (D5): iOS=JSC · Android/Linux/Win/DevTools=rusty_v8 · embedded lite flavor=rquickjs · Hermes removed (the ObjC glue bridge is a declared exception) | D5 addendum / tech-whitepaper §3.2 |
+| DSL→render mapping | compile-time **Display List binary instruction stream** (HMI mode; dirty-rect redraws) | D3 / tech-whitepaper §5.3 |
+| Local web capability | **OSR on-demand embedding**: Linux=WPE (DMA-BUF) · Windows=WebView2 Composition | D3 / tech-whitepaper §5.4 |
+| Host integration | C ABI boundary (cbindgen + opaque pointers); Qt=winId() · Flutter=PlatformView/ExternalTexture | D3 / tech-whitepaper §6 |
+| Fallback | system-native first, external browser last resort (Chrome --app=); **no bundled CEF** | D3 / tech-whitepaper §7 |
+| Linux distribution | standard mode = **Flatpak** · HMI mode = bare binary / lightweight AppImage | D3 / tech-whitepaper §8 |
+| Mini-program-side language | unified DSL/TS (developer-facing; compiled to each target) | whitepaper v1.0 |
+| Multi-end compile engine implementation | **table-driven + swappable kernel** (v1 Babel → rule-table assets → v2 SWC); MVP targets = WeChat/Web/own container | ✅ D5 |
+| Management console stack | **TS full-stack**: Node (Hono/NestJS) + React + PostgreSQL (console/ joins the monorepo; package distribution goes over CDN, not through the console) | ✅ D6 |
+| Build/CI/repo layout | **Monorepo**: pnpm workspace + cargo workspace coexisting; path-filtered CI | ✅ D5 |
+| Testing | **four-tier pyramid + three red-lines** (docs/test-matrix.md; T4 all-platform: Win/Linux/macOS/iOS/Android/Web) | ✅ D6 |
 
-> 全表已裁决（D3/D5/D6/D12-D14，全部 user-adjudicated）。新增选型一律走 decisions.md 新条目；修订本表须引用对应决策编号。
+> The whole table is ruled (D3/D5/D6/D12–D14, all user-adjudicated). New selections always go through a new decisions.md entry; revising this table requires citing the decision number.
 
-**平台支持矩阵（D14+D16 合并版）**：
+**Platform support matrix (D14+D16 merged edition)**:
 
-| | 标准模式（系统网页渲染） | HMI 自绘模式（web-view 内嵌列见 dsl-spec §8） |
+| | Standard mode (system web rendering) | HMI self-draw mode (web-view embedding column: see dsl-spec §8) |
 |---|---|---|
-| Windows | WebView2（WryBackend）✅ | WebView2 Composition ✅ |
-| macOS/iOS | WKWebView（WryBackend）✅ | macOS=触发 CefBackend · **iOS 范围外**（苹果政策结构性无解） |
-| **Linux** | **终态=CEF（D16 定局，绕开 WebKitGTK 系统性问题）；过渡态=MVP 仅 22.04+ Wry，CefBackend 切片落地即切换、wry-Linux 支退役** | WPE OSR ✅（§5.4；Lite flavor 嵌入式主战场） |
+| Windows | WebView2 (WryBackend) ✅ | WebView2 Composition ✅ |
+| macOS/iOS | WKWebView (WryBackend) ✅ | macOS = CefBackend triggered · **iOS out of scope** (Apple policy, structurally unsolvable) |
+| **Linux** | **endgame = CEF (settled by D16, bypassing WebKitGTK's systemic problems); transition = MVP on 22.04+ only via Wry, switching as soon as the CefBackend slice lands, wry-Linux support retired** | WPE OSR ✅ (§5.4; the lite flavor's main embedded battleground) |
 
-Flatpak 定位（tech-whitepaper §8 v4.0.2 勘误）：可选打包形式，非支持层级——SDK 嵌入场景下"要求宿主改分发形态"前提不成立（D16）。
+Flatpak's position (tech-whitepaper §8, v4.0.2 errata): an optional packaging form, not a support tier — in the SDK-embedding scenario the premise "require the host to change distribution form" does not hold (D16).

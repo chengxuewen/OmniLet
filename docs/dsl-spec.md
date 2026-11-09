@@ -1,100 +1,109 @@
-# OmniLet DSL Specification（v0.3）
+# OmniLet DSL Specification (v0.3)
 
-> **状态**：骨架（G3，scaffold 落地；内容随 A1-A4 切片生长）。
-> **生态立场**（D9-2 裁决）：**MVP 自带核心组件集（覆盖 80% 页面场景）；npm UI 组件互操作 = Phase 2；纯 JS 逻辑 npm 包自第一天生效。**
-> **负面清单格式**（Lynx CSS 子集先例）：明确写出"不支持什么"比罗列"支持什么"更有工程价值——每个受限形态给出替代写法。
+> **Translation note**: this file is the English rendering of the Chinese original
+> `docs/dsl-spec.zh.md` (compiler contract; ruling carrier D9/D10/D13/D14/D15/D17/D21/D22 —
+> see decisions.md). The Chinese original is authoritative: in any discrepancy, the
+> original rules and this translation yields. Terminology aligns with the English comments
+> already living in compiler/src (negative-copy, word-list passthrough, security cage,
+> three primitives). Reviewed per file as part of batch-5 migration (card 5.3).
 
-## 1. 源码形态与词表（D21 + 同日改裁 2026-10-21）
+> **Status**: skeleton (G3, landed at scaffold; content grows with the A1–A4 slices).
+> **Ecosystem stance** (D9-2 ruling): **the MVP ships its own core component set (covering 80% of page scenarios); npm UI-component interop = Phase 2; pure-JS logic npm packages work from day one.**
+> **Negative-list format** (Lynx CSS-subset precedent): explicitly stating what is NOT supported is worth more engineering than enumerating what is — every restricted form gets a replacement.
 
-**文件形态：每页/每组件拆标准文件，不造专属扩展名**（原案 `.omnilet` 单文件 + `.vue` 兼容已被用户复核推翻：自造扩展名的隐性税 = 专职 IDE 插件团队，判例 .ux 痛点/.cml 陪葬；正面判例 Taro 用 .tsx 吃满全世界工具 + 微信原生本就是拆文件）。
+## 1. Source Layout and Word List (D21 + same-day re-ruling 2026-10-21)
+
+**File layout: standard files per page/component; no bespoke extension** (the original `.omnilet` single-file + `.vue`-compat proposal was overturned on user re-review: the hidden tax of a bespoke extension = a team dedicated to IDE plugins; the cautionary precedents are .ux's pain and .cml's demise; the positive precedent is Taro riding .tsx into the whole world's tooling — and WeChat-native already splits files).
 
 ```
 pages/index/
-  index.html    模板（裸片段，无 <template> 包壳）
-  index.ts      逻辑（纯 TS；D5：TS 主体、DSL 是糖）
-  index.css     样式（子集见 §3，rpx 见 §4）
-  index.json    本页配置（导航标题等）
-app.json        页册 + manifest 能力申报（D17 词）
+  index.html    template (bare fragment, no <template> wrapper)
+  index.ts      logic (pure TS; D5: TS is the substance, DSL is the sugar)
+  index.css     styles (subset: §3; rpx: §4)
+  index.json    per-page config (nav title, etc.)
+app.json        page registry + manifest capability declarations (D17 words)
 ```
 
-**词表**（2a 混挂裁决：借得到光的全借，借不到的自造）：
-- 指令 = Vue 族 `v-if` / `v-for`（D10-1 落点；模板解析器直接复用 @vue/compiler，白拿）；插值 `{{ }}`。
-- 表达式 = 白名单操作枚举（glass-easel 同型哲学）：数据读取/运算/字面量可，**函数调用不可**——派生逻辑走 script 层 computed。`?.`/`??` 暂排除（微信表达式支持度 *UNCERTAIN*，实测后回收）。
-- 事件 = `@tap="inc"` 主词 + `bindtap` 别名（规则表一行成本换微信迁移零改）。
-- `ol:` 扩展命名空间 = 只收"别家没有对应词"的概念（能力申报 `ol:requires="storage"`、未来端差标记——D21 Card 2 留位）。**反丑纪律**：ol: 与 v- 词表永不相交；ol: 不入侵基础指令域；交集非空 = CI 红。
+**Word list** (2a mixed-borrowing ruling: borrow what can be borrowed, coin what cannot):
+- Directives = the Vue family `v-if` / `v-for` (D10-1 landing; the template parser reuses @vue/compiler outright — free); interpolation `{{ }}`.
+- Expressions = allowlisted operation enumeration (glass-easel's same-shape philosophy): data reads/operators/literals yes, **function calls no** — derived logic goes through script-layer computed. `?.` / `??` excluded for now (WeChat expression support *UNCERTAIN*, revisit after measuring).
+- Events = `@tap="inc"` as the primary word + `bindtap` as the alias (one row in the rule table buys zero-edit WeChat migration).
+- The `ol:` extension namespace accepts only concepts "no other platform has a word for" (capability declaration `ol:requires="storage"`, future per-end markers — D21 Card 2 reserved). **Anti-ugly discipline**: `ol:` and `v-` word lists never intersect; `ol:` does not invade the base-directive domain; a non-empty intersection = CI red.
 
-**数据流**（2c 成文）：单向——逻辑层 state 变更 → 编译期路径清单驱动每 tick 一次 setData；模板无双向糖（`model:` 在负清单），无 selectComponent 类节点访问。
+**Data flow** (2c, written down): one-way — logic-layer state changes → the compile-time path manifest drives one setData per tick; the template has no two-way sugar (`model:` is on the negative list) and no selectComponent-style node access.
 
-**响应式门面**（D21 Card 1 插座）：词表恒定 `reactive/ref/computed/watch`（自 'omnilet' 导入）；引擎实现按 flavor 编译矩阵插档（标准=@vue/reactivity，lite=最小信号集，后续切片）；**每档 API 删减表必须成文、越界编译期报错，不静默阉割**。
+**Reactive facade** (D21 Card 1 socket): the word list is fixed as `reactive/ref/computed/watch` (imported from 'omnilet'); the engine implementation swaps in per the flavor compile matrix (standard = @vue/reactivity, lite = minimal signal set, later slices); **every tier's API-removal table must be written down and out-of-scope use fails at compile time — no silent amputation**.
 
-**生命周期**（3' 裁决）：沿用微信原名 `onLoad/onShow/onHide/onUnload` + App 级 `onLaunch/onShow/onHide`——双线程语义对位，Vue 词（onMounted）不适配。
-## 2. 负面清单（不支持，明确列出）
+**Lifecycle** (3' ruling): WeChat's original names stay — `onLoad/onShow/onHide/onUnload` + app-level `onLaunch/onShow/onHide` — positional matches for the dual-thread semantics; Vue words (onMounted) do not fit.
 
-| 不支持的形态 | 原因 | 替代写法 |
+## 2. Negative List (not supported, stated explicitly)
+
+| Unsupported form | Why | Replacement |
 |------|------|---------|
-| 运行时拼接组件名（`<{{ tagName }}>`） | 静态编译（D10-2）无法穷举 | 条件分支 `<view v-if>` 全枚举 |
-| 函数式子组件宏（模板内调函数返回模板） | 破坏静态可翻译性 | 组件 props + slot |
-| 跨文件动态 include | 同上 | 显式 import 组件 |
-| `<iframe>` 标签 | 双渲染路径语义不可对齐（标准模式=iframe / HMI 模式=OSR 实例，行为差异泄漏） | `<web-view src>`（D13-1；自动翻译+告警为 Web 切片起的目标行为，编译器切片 1 = 报错保守版） |
-| `model:` 双向糖 | 单向数据流（2c 裁决；双线程无同步回写通道） | 逻辑层 state 单向赋值 + computed；输入回显走事件 handler |
-| `:class`/`:style` 对象·数组语法 | Vue 全保真 = 运行时归约需求（uni-app 双代背包 177KB runtime fork 的长尾清单实证） | 三元拼字符串或静态 class + script 层切换 class 名 |
-| v-for 解构三元组 / `:of` 迭代协议 | 微信 wx:for 无对位；静态穷举域外 | `(item, index)` 两元；数据先在 script 层整形 |
-| TS 不可擦除语法（enum/namespace/参数属性） | 类型剥除内核（erasableSyntaxOnly 纪律）不编译它们，降级会产运行时代码破坏"逻辑层纯 TS 即真相" | const 对象字面量 / 顶层函数 |
-| handler 非标识符（内联表达式/成员访问链） | 事件表静态提取的前提 | 具名方法，复杂逻辑进方法体 |
+| Runtime-composed component names (`<{{ tagName }}>`) | static compilation (D10-2) cannot enumerate them | conditional branches `<view v-if>` fully enumerated |
+| Functional sub-component macros (calling a function that returns a template, inside a template) | breaks static translatability | component props + slot |
+| Cross-file dynamic include | same | explicit component import |
+| `<iframe>` tag | the two render paths cannot align its semantics (standard = iframe / HMI = OSR instance — a behavior-difference leak) | `<web-view src>` (D13-1; auto-translate + warn is the target behavior from the Web slice on; compiler slice 1 = conservative error) |
+| `model:` two-way sugar | one-way data flow (2c ruling; the dual-thread world has no write-back sync channel) | logic-layer state one-way assignment + computed; input echo via event handlers |
+| `:class` / `:style` object/array syntax | full-Vue fidelity requires runtime reduction (uni-app's two-generation backpack and its 177KB runtime fork is the long-tail evidence) | ternary-built strings, or static class + script-layer class-name switching |
+| v-for destructuring triples / `:of` iteration protocol | no WeChat wx:for counterpart; outside the statically-enumerable domain | `(item, index)` pairs; shape the data in the script layer first |
+| Non-erasable TS syntax (enum/namespace/parameter properties) | the type-stripping kernel (erasableSyntaxOnly discipline) does not compile them; degrading would produce runtime code, breaking "logic-layer pure TS is the truth" | const object literals / top-level functions |
+| Non-identifier handlers (inline expressions / member-access chains) | the event table is statically extracted | named methods; complex logic goes into the method body |
 
-（首版即冻结扩展流程：新增负面条目 = dsl-spec 修订 + golden 测试同步）
+(The extension process is frozen from v1: a new negative-list entry = a dsl-spec revision + golden tests updated in the same change.)
 
-## 3. 样式子集
+## 3. Style Subset
 
-- WXSS 选择器子集：类选择器/标签选择器/伪类受限集（明细随 compiler 切片枚举进样式规则表——D9 S-3 已路由）
-- 样式隔离：`omnilet-` 前缀约定（D5 add3-1；编译器自动加前缀，业务手写免前缀）
+- WXSS selector subset: class/tag selectors and a restricted pseudo-class set (details enumerated into the style rule table as compiler slices land — routed per D9 S-3)
+- Style isolation: the `omnilet-` prefix convention (D5 add3-1; the compiler adds prefixes automatically; hand-written business code stays prefix-free)
 
-## 4. 单位与度量
+## 4. Units and Measures
 
-- rpx 语义：对齐微信（750 设计稿宽等比）——换算规则进样式规则表（postcss-pxtransform 同款职责，Taro 先例）
-- Web 目标换算目标 = **px 定基准（1rpx = 0.5px @375px 视口，写死）**（D22 Card 3, 2026-10-26；vw/rem 留重开触发器：出现真多屏适配 fixture 需求时开新裁决）
+- rpx semantics: aligned with WeChat (proportional to the 750-design-draft width) — conversion rules live in the style rule table (same duty as postcss-pxtransform; Taro precedent)
+- Web-target conversion = **px as the fixed base (1rpx = 0.5px @375px viewport, hard-coded)** (D22 Card 3, 2026-10-26; vw/rem keep a re-open trigger: a new ruling when a genuine multi-screen adaptation fixture demand appears)
 
-## 5. 文件级平台覆写（D9 路由）
+## 5. File-Level Platform Overrides (D9 routing)
 
-约定：`文件名.<platform>.<后缀>` 覆写同名文件（如 `index.wechat.ts` 覆 `index.ts`；html/css/json 同理）。**产物零 #ifdef**（不变量②）——覆写发生在编译期文件解析层，且在 Babel 降级**之前**的 IR 阶段执行（D21 工程红线：dead-code 消除先于 lowering，mpx regenerator 坑为戒）。
+Convention: `filename.<platform>.<suffix>` overrides the same-named file (e.g. `index.wechat.ts` overrides `index.ts`; same for html/css/json). **Zero `#ifdef` in artifacts** (invariant ②) — the override happens at the compile-time file-resolution layer, and in the IR stage **before** Babel lowering (D21 engineering red-line: dead-code elimination precedes lowering; the mpx regenerator pitfall is the cautionary tale).
 
-## 6. 类型即生成物（D9 采纳）
+## 6. Types as Generated Artifacts (D9 adopted)
 
-组件/API 定义表 = 唯一事实源；`.d.ts` 是表的代码生成目标之一（table → WXML/JS/d.ts）。API typings 发布形态（独立 @omnilet/api-typings 包 vs 编译器输出）随 console/发布切片裁决（GAP-6）。
+The component/API definition table = the single source of truth; `.d.ts` is one of the table's codegen targets (table → WXML/JS/d.ts). The API-typings release form (a standalone @omnilet/api-typings package vs compiler output) is ruled with the console/release slice (GAP-6).
 
-## 7. 兼容矩阵（占位）
+## 7. Compatibility Matrix (placeholder)
 
-@omnilet/runtime 垫片 ↔ 容器 SDK 版本的兼容矩阵（GAP-5）——golden 测试即矩阵行，随 T2 一致性 harness 落地。
+The @omnilet/runtime shim ↔ container-SDK-version compatibility matrix (GAP-5) — golden tests are the matrix's rows, landing with the T2 consistency harness.
 
-## 7.5 路由与页面栈（D15-3）
+## 7.5 Routing and the Page Stack (D15-3)
 
-`omnilet.navigateTo/...` = 向**宿主栈管家**递条子：页面栈、返回手势、系统返回键、旧页内存回收全在原生侧执行；业务逻辑层收导航快照同步认知（不自管栈、不双记账）。
+`omnilet.navigateTo/...` hands a note to the **host-owned stack steward**: the page stack, back gesture, system back key, and old-page memory reclamation all execute on the native side; the business logic layer receives a navigation snapshot to stay in sync (it does not manage its own stack, no double bookkeeping).
 
-## 8. web-view 组件（嵌套网页；D13 五卡裁决摘要）
+## 8. The web-view Component (nested web pages; D13 five-card ruling summary)
 
-- **入口唯一**：嵌套外部网页只用 `<web-view src>`（iframe 已入 §2 负清单）。
-- **默认安全笼**（可关不可开）：脚本/同源数据=开；弹窗=默认拒（桥请求宿主审批，开的子窗仍是笼内窗）；顶层跳转=锁业务域名。
-- **资格**：src 业务域名需**归属验证**（验证文件/DNS，对齐微信模型；console 后台管理，Phase 随后台设计细化）。
-- **JSSDK 七件套**（H5 侧唯一话语权）：navigateTo / navigateBack / switchTab / reLaunch / redirectTo / postMessage / getEnv；容器注入通道 bootstrap，SDK 脚本走静态资源；postMessage 攒四时机（后退/销毁/分享/复制链接）批量送。
-- **数据边界**：轻应用自身数据=隔离（不变量⑤）；第三方站点 cookie=按 Web 标准跨轻应用共享（Android 平台现实 + 业务正确性，D13-5）。
-- **平台×模式矩阵（D14 定稿）**：标准模式全平台（=iframe 映射）。HMI 模式 web-view：Linux=✅ WPE OSR（§5.4）· Windows=✅ WebView2 Composition · **macOS=触发制（CefBackend/CEF windowless，D14）** · **iOS=范围外（平台矩阵不含 iOS HMI，非缺陷非不支持——D14/苹果政策事实）** · Android=路径存在（draw-canvas），承诺随移动 HMI 切片设计。
+- **Single entry**: nested external web pages only via `<web-view src>` (iframe is on the §2 negative list).
+- **Security cage by default** (can be closed, never opened): scripts/same-origin data = on; popups = denied by default (the bridge asks the host for approval; child windows it opens are still inside the cage); top-level navigation = locked to business domains.
+- **Eligibility**: `src` business domains require **ownership verification** (verification file/DNS, aligned with the WeChat model; managed in the console; phase detailed with the console design).
+- **JSSDK seven-piece set** (the H5 side's only voice): navigateTo / navigateBack / switchTab / reLaunch / redirectTo / postMessage / getEnv; the container injects the bootstrap channel, the SDK script ships as a static asset; postMessage batches on four occasions (back/destroy/share/copy-link) and sends in one go.
+- **Data boundary**: the light app's own data = isolated (invariant ⑤); third-party-site cookies = shared across light apps per Web standards (Android platform reality + business correctness, D13-5).
+- **Platform×mode matrix (D14 final)**: standard mode = all platforms (=iframe mapping). HMI-mode web-view: Linux = ✅ WPE OSR (§5.4) · Windows = ✅ WebView2 Composition · **macOS = triggered (CefBackend / CEF windowless, D14)** · **iOS = out of scope (the platform matrix has no iOS HMI — not a defect, not "unsupported"; D14 / Apple policy fact)** · Android = a path exists (draw-canvas); commitment lands with the mobile-HMI slice design.
 
 
-## 9. 能力总线命名（D17：编号即许可）
+## 9. Capability-Bus Naming (D17: the number is the permission)
 
-- 登记格式：`omnilet.<capability>.<method>`（不合规名字注册即拒）。
-- **一个词三处用**：capability 段 = manifest 权限声明词 = 授权判定词 = 审计日志词，零映射表。
-- 业务观感对齐 `chrome.<api>.<method>` 词形；wx.* 兼容面为独立产品策略议题（未裁）。
-- **首落地词**：`storage`（`omnilet.storage.get/set`，T7 桥注册；派发/接收路已实测活，JS-可见腿待 CEF-07 注入裁决——见 SDD CEF-07）。
-## 10. 响应式插座（三原语，D21 Card 1 接口成文）
+- Registration format: `omnilet.<capability>.<method>` (a non-conforming name is rejected at registration).
+- **One word, three uses**: the capability segment = the manifest permission-declaration word = the authorization-decision word = the audit-log word. Zero mapping tables.
+- The business-facing shape aligns with `chrome.<api>.<method>`; the wx.* compatibility surface is a separate product-strategy topic (not yet ruled).
+- **First landed word**: `storage` (`omnilet.storage.get/set`, registered on the T7 bridge; dispatch/receive paths measured live; the JS-visible leg awaits the CEF-07 injection ruling — see SDD CEF-07).
 
-插座定义 = 三原语；§1 门面词表恒建于其上，引擎实现按 flavor 插档互换：
+## 10. The Reactive Socket (three primitives; D21 Card 1 interface, written down)
 
-| 原语 | 职责 |
+The socket is defined by three primitives; the §1 facade word list is built on them, with engine implementations swapping in per flavor:
+
+| Primitive | Duty |
 |---|---|
-| observe（观察登记） | 模板/render 读数据路径时，登记"谁在读这条路径" |
-| write（写标脏） | state 被写入时标脏、查询读者名单 |
-| flush（回合通知） | 回合结束把脏路径一次性交调度器（编译期路径清单驱动 setData / DisplayList 提交） |
+| observe (read registration) | when the template/render reads a data path, register "who is reading this path" |
+| write (dirty marking) | when state is written, mark dirty and query the reader list |
+| flush (turn notification) | at turn end hand the dirty paths to the scheduler in one go (the compile-time path manifest drives setData / DisplayList submission) |
 
-- 标准档 = @vue/reactivity 实现三原语（effect/调度器映射）；lite 档 = 最小信号集（后续切片）；容器侧 Rust 三原语 trait（omnilet-jsengine）随 lite/运行时切片落地——compile-slice-1 §1 不做清单登记。
-- 每档 API 删减表在实现该档时成文、越界编译期报错（mpx defineProperty 删减成文是正例教材，证据锚 mpx.md）。
+- Standard tier = @vue/reactivity implementing the three primitives (effect/scheduler mapping); lite tier = the minimal signal set (later slices); the container-side Rust three-primitive trait (omnilet-jsengine) lands with the lite/runtime slices — compile-slice-1 §1 does not register it.
+- Each tier's API-removal table is written down when that tier is implemented; out-of-scope use fails at compile time (mpx's defineProperty removal table is the positive textbook; evidence anchor: mpx.md).

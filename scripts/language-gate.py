@@ -7,14 +7,17 @@ Out of scope BY DESIGN: compiler/**, runtime/**, crates/** — CJK there is prod
 test anchors) and is governed by the specs, not by this gate.
 
 Exemption classes (every hit must live in exactly one; the gate is green only then):
-  FUNCTIONAL  permanent. Product name (万应), user-ruling verbatim quotes (decision
+  TERMS       term-level, permanent. Product name (万应) stays inside EN prose by the
+              terminology ruling — stripped before scanning, everything else still gated.
+  FUNCTIONAL  file-level, permanent. User-ruling verbatim quotes (decision
               ledgers keep the original words as evidence), and skill bodies — Chinese
               trigger phrases ARE the routing function (host intent matching), not debt.
   HISTORICAL  permanent. Dated SDD snapshots under docs/superpowers/ — archives, not
               living docs; rewriting history is worse than leaving it.
   GRACE       temporary, one line per file, annotated with the owning batch. Migrating
-              a file removes its line and the gate tightens automatically. When batch-5
-              migration finishes, GRACE should hold zero entries.
+              a file removes its line and the gate tightens automatically. Empty since
+              batch 5.3 (all living docs migrated); kept as the mechanism for any
+              future transitional file.
 
 Exit codes: 0 clean, 1 hits outside every list, 2 internal error.
 Stdlib only; Python 3.8 compatible.
@@ -29,6 +32,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CJK = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff01-\uff5e]")
+TERMS = ["万应"]  # product name kept inside EN prose by the terminology ruling
 
 FUNCTIONAL = [
     "AGENTS.md",                    # product name 万应 + verbatim ruling quotes
@@ -36,24 +40,20 @@ FUNCTIONAL = [
     ".agents/memorys/*",            # decision ledgers: original words are evidence
     ".agents/memorys/**",
     ".agents/skills/*/SKILL.md",    # trigger phrases + routing tables (the function itself)
-    "docs/whitepaper.zh.md",        # batch 5.2: verbatim ZH archive of the whitepaper
+    "docs/*.zh.md",                 # verbatim ZH originals — authoritative side of each
+                                    # translation pair (D2 pair semantics, batches 5.2/5.3)
 ]
 
 HISTORICAL = [
     "docs/superpowers/*",           # dated SDD snapshots — archives, not living docs
     "docs/superpowers/**",
+    "docs/reference/*",             # batch-5.3 ruling: 17 dated competitor profiles are
+    "docs/reference/**",            # research records, not living docs (README migrated)
 ]
 
 GRACE = [
-    # pending batch-5 English migration; remove the line when the file migrates
-    "docs/tech-whitepaper.md",      # batch 5.3
-    "docs/architecture.md",         # batch 5.3
-    "docs/dsl-spec.md",             # batch 5.3
-    "docs/devtools-spec.md",        # batch 5.3
-    "docs/mvp-checklist.md",        # batch 5.3
-    "docs/test-matrix.md",          # batch 5.3
-    "docs/reference/*",             # batch 5.3 (18 competitor/profile files)
-    "docs/reference/**",
+    # empty since batch 5.3: all living docs migrated to EN pairs; the class stays
+    # as the mechanism for any future transitional file (one line per file, annotated)
 ]
 
 
@@ -94,7 +94,10 @@ def main(argv):
         try:
             with open(os.path.join(ROOT, path), encoding="utf-8", errors="ignore") as handle:
                 for lineno, line in enumerate(handle, 1):
-                    if CJK.search(line):
+                    bare = line
+                    for term in TERMS:
+                        bare = bare.replace(term, "")
+                    if CJK.search(bare):
                         snippet = line.strip()[:60]
                         if grace:
                             findings.append((path, lineno, snippet, "grace"))
@@ -117,7 +120,7 @@ def main(argv):
         return 1
     print(
         "LANGUAGE-GATE ✓ %d file(s) scanned: %d functional, %d historical, "
-        "%d grace (pending batch-5 migration)"
+        "%d grace"
         % (scanned, exempt["functional"], exempt["historical"], exempt["grace"])
     )
     return 0

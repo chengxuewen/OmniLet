@@ -22,14 +22,14 @@ OmniLet/
 ├── crates/                    # 8 crates: contract (render/webview/patch/channel/protocol/jsengine) + omnilet-cef (CefBackend, cage.rs inside) + omnilet-container (bin)
 ├── examples/demo-app/         # offline-package sample (manifest.json + index.html)
 ├── docs/              # ALL project knowledge lives here (see docs/AGENTS.md)
-│   ├── whitepaper.md          # product definition v1.0.1 (verbatim user text + errata, D2)
+│   ├── whitepaper.md          # product definition v1.0.1 EN rendering (pair: .zh.md verbatim authoritative, D2)
 │   ├── tech-whitepaper.md     # engine tech V4.0.1 (Rust dual-mode, engine matrix, flavor-split metrics, D3+D5)
 │   ├── architecture.md        # design baseline v0.2: 6 invariants; §⑦ stack table COMPLETE (D3/D5/D6)
 │   ├── test-matrix.md         # 4-tier pyramid + 3 release red-lines (D6)
 │   ├── mvp-checklist.md       # MVP acceptance: 21 entries (B0) + 7 exclusions, v1.0 (D6 errata 2)
 │   ├── dsl-spec.md            # DSL contract skeleton (G3): template/units/negative-list
 │   ├── devtools-spec.md       # B0 dev-shell spec skeleton (G3)
-│   └── reference/             # 11 competitor profiles + README index (snapshot 2026-10-16)
+│   └── reference/             # 17 competitor profiles (ZH, HISTORICAL) + README EN/zh pair (snapshot 2026-10-16)
 ├── .agents/           # agent toolchain: memory/rules/skills (see .agents/AGENTS.md)
 ├── .opencode/         # opencode config + MCP bridge scripts + LSP wrappers
 ├── .omo/              # omo.jsonc only
@@ -40,7 +40,7 @@ OmniLet/
 
 | Task | Location | Notes |
 |------|----------|-------|
-| "What is this product?" | `docs/whitepaper.md` | never edit without user ruling |
+| "What is this product?" | `docs/whitepaper.md` | EN rendering; the `.zh.md` original is authoritative (D2) — never edit without user ruling |
 | Engine/JS-engine/render decisions | `docs/tech-whitepaper.md` | D3 authoritative |
 | Architecture invariants | `docs/architecture.md` §invariants | outrank every diagram; amend only via explicit decision |
 | Competitor / prior art | `docs/reference/README.md` index | each file: snapshot-dated, UNCERTAIN-marked |
@@ -65,7 +65,7 @@ OmniLet/
 ## ANTI-PATTERNS (THIS PROJECT)
 
 - NEVER cite predecessor numbering (VisiaEngine C15-C24 / D1-D25 / PIT-{n}) as if it lived in this repo's stores — archives are at `.refinfo/VisiaEngine/`, methodology citations OK.
-- NEVER edit `docs/whitepaper.md` content silently — it is verbatim user ruling (D2); propose changes as decisions first.
+- NEVER edit `docs/whitepaper.zh.md` (verbatim user ruling, D2) or silently re-word the EN `docs/whitepaper.md` rendering — propose content changes as decisions first.
 - NEVER widen the frozen WebViewBackend trait surface without an explicit decision (ten-method freeze, D12-add4; the two pump slots were earned by hardest-consumer measurement, D19).
 - `.refinfo/` research clones (e.g. `.refinfo/kraken-repo/`, evidence for `docs/reference/kraken.md`) are read-only reference material — do not import, build, or treat as project code.
 
