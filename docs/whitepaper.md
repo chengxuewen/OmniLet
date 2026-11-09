@@ -1,269 +1,278 @@
-# OmniLet 万应 白皮书
+# OmniLet (万应) Whitepaper
 
-## 多端轻应用容器平台
+## Multi-End Light-App Container Platform
 
-**版本**：1.0.1（勘误版）
-**日期**：2026年10月
-**品牌**：OmniLet（万应）
+> **Translation note**: this file is the English rendering of the Chinese original
+> `docs/whitepaper.zh.md` (v1.0.1, verbatim user text per D2). The Chinese original is
+> authoritative: in any discrepancy, the original rules and this translation yields.
+> The user reviews this translation chapter by chapter (D2 addendum, batch 5).
 
----
-
-## 摘要
-
-OmniLet（万应）是一套面向多端发布与运行的轻应用容器平台。它让开发者用统一技术栈编写一套代码，即可编译发布到微信、支付宝、飞书、快应用等外部小程序平台，同时通过自研容器 SDK 让自有 App 获得运行轻应用的能力，实现热更新、可嵌入、UI 可设计，并支持高性能图表、表格、动画、3D 及 SCADA HMI 等复杂可视化场景。
-
-OmniLet 的核心价值是：**一次开发，多端发布；自有容器，动态更新；高性能渲染，工业级可视化。**
+**Version**: 1.0.1 (errata edition)
+**Date**: October 2026
+**Brand**: OmniLet (万应)
 
 ---
 
-## 1. 行业背景与挑战
+## Abstract
 
-移动互联网进入存量时代，App 功能越来越复杂，业务迭代速度越来越快。企业面临以下核心矛盾：
+OmniLet (万应) is a light-app container platform built for multi-end release and runtime. It lets developers write one codebase on a unified tech stack and compile-release it to external mini-program platforms such as WeChat, Alipay, Feishu, and Quick App; at the same time, its in-house container SDK gives the company's own apps the ability to run light apps — hot-updatable, embeddable, UI-designable — with support for demanding visualization scenarios including high-performance charts, tables, animations, 3D, and SCADA HMI.
 
-- **发版周期长**：原生 App 每次更新需经过应用商店审核，无法快速响应市场活动、运营策略调整。
-- **多端成本高**：微信、支付宝、飞书、快应用等平台各自独立，一套业务需要多套代码，维护成本极高。
-- **动态化能力弱**：传统 H5 性能差，原生动态化方案（如 React Native）热更新受平台限制。
-- **复杂可视化需求**：工业、金融、物联网等领域需要高性能图表、3D、SCADA HMI，但小程序平台能力受限。
-- **可嵌入性差**：企业希望将业务模块以轻应用形式嵌入现有 App，但缺乏统一容器和管理体系。
-
-OmniLet 正是为解决这些矛盾而设计。
+OmniLet's core value: **develop once, release to many ends; own container, dynamic updates; high-performance rendering, industrial-grade visualization.**
 
 ---
 
-## 2. OmniLet 平台概述
+## 1. Industry Background and Challenges
 
-OmniLet 是一套 **"编译时多端 + 运行时容器"** 的轻应用平台。它由三大部分组成：
+Mobile internet has entered the stock-era: apps grow more complex and business iteration keeps accelerating. Enterprises face these core contradictions:
 
-- **多端编译引擎**：将统一 DSL/TS 代码编译为微信、支付宝、飞书、快应用等平台的小程序代码包。
-- **自研容器 SDK**：嵌入自有 App，提供轻应用运行环境，支持热更新、安全沙箱、原生能力桥接。
-- **管理后台与设计器**：提供可视化搭建、发布审核、灰度回滚、监控分析等运营能力（设计器自 Phase 2 起交付，见 §8 路线图）。
+- **Long release cycles**: every native app update must pass app-store review, and cannot respond quickly to marketing campaigns or operational strategy changes.
+- **High multi-end cost**: WeChat, Alipay, Feishu, and Quick App are independent platforms; one business needs several codebases, and maintenance cost is very high.
+- **Weak dynamism**: traditional H5 performs poorly, and native dynamic solutions (e.g. React Native) have hot updates restricted by the platforms.
+- **Complex visualization demands**: industrial, financial, and IoT domains need high-performance charts, 3D, and SCADA HMI, but mini-program platforms are limited.
+- **Poor embeddability**: enterprises want to embed business modules into existing apps as light apps, but lack a unified container and management system.
 
-**一句话定义**：
-
-> OmniLet 让企业用一套代码覆盖所有小程序平台，并让自有 App 获得媲美 FinClip 的轻应用运行能力，同时支持工业级高性能可视化。
+OmniLet is designed precisely to resolve these contradictions.
 
 ---
 
-## 3. 核心架构
+## 2. OmniLet Platform Overview
+
+OmniLet is a light-app platform of the **"compile-time multi-end + runtime container"** shape. It consists of three major parts:
+
+- **Multi-end compilation engine**: compiles unified DSL/TS code into mini-program packages for WeChat, Alipay, Feishu, Quick App, and other platforms.
+- **In-house container SDK**: embeds into the company's own apps, provides the light-app runtime, and supports hot updates, security sandboxing, and native-capability bridging.
+- **Management console and designer**: provides operational capabilities such as visual assembly, release review, canary rollout and rollback, and monitoring/analytics (the designer ships from Phase 2 onward; see §8 Roadmap).
+
+**One-sentence definition**:
+
+> OmniLet lets an enterprise cover every mini-program platform with one codebase, gives its own apps FinClip-grade light-app runtime capability, and supports industrial-grade high-performance visualization.
+
+---
+
+## 3. Core Architecture
 
 ```text
 ┌─────────────────────────────────────────────────────────┐
-│                      开发者 / 设计者                      │
-│   统一 DSL / TS / 可视化拖拽 / 设计稿导入                 │
+│                    Developers / Designers                │
+│   unified DSL / TS / visual drag-and-drop / design import│
 └─────────────────────────────────────────────────────────┘
                             │
                             ▼
 ┌─────────────────────────────────────────────────────────┐
-│                   OmniLet 多端编译引擎                    │
-│   AST 转换 / 条件编译 / 平台差异注入 / 代码分包 / 差分     │
+│                OmniLet multi-end compile engine          │
+│   AST transform / conditional compile / per-platform     │
+│   injection / subpackaging / delta                       │
 └─────────────────────────────────────────────────────────┘
                             │
         ┌───────────────────┼───────────────────┐
         ▼                   ▼                   ▼
 ┌───────────────┐   ┌───────────────┐   ┌───────────────┐
-│  微信小程序    │   │  支付宝小程序  │   │  飞书小程序    │
+│  WeChat MP    │   │  Alipay MP    │   │  Feishu MP    │
 └───────────────┘   └───────────────┘   └───────────────┘
         │                   │                   │
         └───────────────────┼───────────────────┘
                             ▼
 ┌─────────────────────────────────────────────────────────┐
-│                   OmniLet 自研容器 SDK                    │
-│  JS 引擎 / 渲染引擎 / 原生桥 / 沙箱 / 离线包管理           │
+│                OmniLet in-house container SDK            │
+│  JS engine / render engine / native bridge / sandbox /   │
+│  offline-package management                              │
 │  ┌───────────────────────────────────────────────────┐  │
-│  │  高性能渲染引擎：WebGL / WebGPU / 多线程 / 原生渲染  │  │
+│  │  high-perf render engine: WebGL / WebGPU / threads │  │
+│  │  / native rendering                                │  │
 │  └───────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────┘
                             │
                             ▼
 ┌─────────────────────────────────────────────────────────┐
-│                   OmniLet 管理后台                        │
-│  应用管理 / 版本发布 / 灰度 / 审核 / 监控 / 数据分析       │
+│                   OmniLet management console             │
+│  app mgmt / release / canary / review / monitoring /     │
+│  analytics                                               │
 └─────────────────────────────────────────────────────────┘
 ```
 
-**工作流**：
+**Workflow**:
 
-1. 开发者用统一 DSL/TS 开发，或通过可视化设计器拖拽生成页面。
-2. 多端编译引擎生成各平台代码包。
-3. 上传至管理后台，审核发布。
-4. 自有 App 中的容器 SDK 检查更新，差分下载离线包。
-5. 校验签名，加载到沙箱运行。
-6. 渲染页面，调用原生能力，埋点监控。
-
----
-
-## 4. 核心能力
-
-### 4.1 多端编译与发布
-
-OmniLet 支持将一套代码编译到以下目标平台：
-
-| 平台 | 支持程度 | 说明 |
-|---|---|---|
-| 微信小程序 | ✅ 完整支持 | 以微信为基准语法，兼容 WXML/WXSS/JS |
-| 支付宝小程序 | ✅ 完整支持 | 自动转换支付、登录、自定义组件差异 |
-| 飞书小程序 | ✅ 完整支持 | 自动替换飞书登录、支付、消息等接口 |
-| 快应用 | ✅ 支持 | 处理语法差异，输出 `.rpk` 包 |
-| 自有容器 | ✅ 原生支持 | 直接运行 OmniLet 轻应用，支持热更新 |
-| H5 / Web | ✅ 支持 | 输出 Web 版本，用于浏览器或 WebView |
-
-**编译能力**：
-
-- 条件编译：通过 `#ifdef` 等指令处理平台差异。
-- 平台 API 抹平：统一 API 封装，底层调用各平台原生接口。
-- 组件多态：同一组件在不同平台渲染为不同实现。
-- 代码分包与差分：减小包体积，支持增量更新。
-
-### 4.2 自研容器与热更新
-
-OmniLet 容器 SDK 是平台的核心差异化能力，对标 FinClip，但增加了多端编译与高性能渲染。
-
-**核心特性**：
-
-- **JS 引擎**：支持 QuickJS / V8 / Hermes，可配置。
-- **渲染引擎**：支持 WebView 渲染、原生渲染、混合渲染、自绘渲染。
-- **原生桥**：JS 与原生双向通信，支持异步批量调用。
-- **安全沙箱**：权限控制、签名校验、存储隔离、网络白名单。
-- **离线包管理**：下载、缓存、校验、版本切换、回滚。
-- **嵌入能力**：iOS 的 UIView/VC，Android 的 View/Fragment，Web 的 iframe/WebComponent（注：WebComponent/iframe 是容器嵌入宿主网页的外壳选项；页面组件的绘制机制统一为标准 HTML 标签 + class 约定，见架构文档）。
-- **生命周期**：启动、前后台、路由、多实例、销毁。
-
-**热更新流程**：
-
-1. 管理后台发布新版本离线包。
-2. 容器 SDK 检查更新，差分下载。
-3. 校验签名，解密解压。
-4. 静默切换版本，下次启动生效。
-5. 支持灰度发布、A/B 测试、强制更新、回滚。
-
-### 4.3 高性能渲染引擎
-
-OmniLet 自研容器内置高性能渲染引擎，突破微信/支付宝/飞书等平台的能力限制。
-
-| 能力 | 外部平台（微信/支付宝/飞书） | OmniLet 自研容器 |
-|---|---|---|
-| 高性能图表 | 受限，大数据量卡顿 | 原生高性能，支持海量数据 |
-| 表格 | 虚拟滚动可优化，但性能有限 | 原生渲染，流畅滚动 |
-| 动画 | 无原生 rAF，帧率不稳 | 完整 GPU 加速，丝滑流畅 |
-| 3D | WebGL 残缺，性能差 | 完整 WebGL / WebGPU，支持自定义 Shader |
-| SCADA HMI | 基本不可行，需 WebView | 完全可行，支持工业级组态 |
-| 多线程 | 不支持 Worker | 支持 Web Worker，渲染与逻辑分离 |
-| WASM | 受限 | 完整支持 |
-
-**技术亮点**：
-
-- **完整 WebGL/WebGPU**：直接调用 GPU，支持 Three.js、PixiJS、Konva 等图形库。
-- **多线程渲染**：利用 Worker 将渲染与逻辑分离，避免阻塞 UI。
-- **原生渲染路径**：可选将 UI 组件映射为原生控件，获得最佳滚动和动画性能。
-- **实时数据通道**：WebSocket + 差分更新，支持 SCADA HMI 高频率数据刷新。
-
-### 4.4 可视化设计器
-
-面向设计师和运营人员，提供拖拽式页面搭建。
-
-- **拖拽搭建**：组件拖拽、配置、数据绑定、事件编排。
-- **设计稿导入**：支持 Sketch / Figma 设计稿转代码。
-- **主题配置**：全局样式、暗黑模式、响应式布局。
-- **预览发布**：实时预览，一键发布。
-- **代码互通**：可视化搭建与代码开发模式可互相转换。
-
-### 4.5 安全沙箱与权限体系
-
-- **沙箱运行**：轻应用在独立沙箱中运行，无法访问宿主敏感数据。
-- **权限控制**：按应用、页面、API 粒度授权。
-- **签名校验**：离线包签名，防止篡改。
-- **存储隔离**：各轻应用存储空间独立。
-- **网络白名单**：限制轻应用可访问的域名。
-- **审计日志**：记录所有敏感操作。
-
-### 4.6 管理后台与运营闭环
-
-- **应用管理**：创建、配置、版本管理。
-- **审核发布**：提交审核、人工/自动审核、发布。
-- **灰度发布**：按用户、设备、地域灰度。
-- **A/B 测试**：多版本并行，数据对比。
-- **监控告警**：启动耗时、崩溃、白屏、更新成功率。
-- **数据分析**：PV/UV、留存、转化、页面性能。
-- **CDN 管理**：离线包分发、缓存策略。
+1. Developers build with the unified DSL/TS, or drag pages together in the visual designer.
+2. The multi-end compile engine generates each platform's code package.
+3. Packages upload to the management console for review and release.
+4. The container SDK inside the company's own apps checks for updates and delta-downloads offline packages.
+5. Signatures are verified; the package loads into the sandbox.
+6. Pages render, native capabilities are invoked, and instrumentation feeds monitoring.
 
 ---
 
-## 5. 技术优势
+## 4. Core Capabilities
 
-| 优势 | 说明 |
+### 4.1 Multi-End Compilation and Release
+
+OmniLet compiles one codebase to the following target platforms:
+
+| Platform | Support level | Notes |
+|---|---|---|
+| WeChat Mini Program | ✅ Full | WeChat is the baseline syntax; compatible with WXML/WXSS/JS |
+| Alipay Mini Program | ✅ Full | auto-converts payment, login, and custom-component differences |
+| Feishu Mini Program | ✅ Full | auto-replaces Feishu login, payment, messaging, and other APIs |
+| Quick App | ✅ Supported | handles syntax differences, outputs `.rpk` packages |
+| In-house container | ✅ Native | runs OmniLet light apps directly, supports hot updates |
+| H5 / Web | ✅ Supported | outputs a Web build for browsers or WebViews |
+
+**Compilation capabilities**:
+
+- Conditional compilation: platform differences handled via `#ifdef`-style directives.
+- Platform API leveling: one unified API facade; platform-native calls underneath.
+- Component polymorphism: the same component renders to different implementations per platform.
+- Subpackaging and delta updates: smaller packages, incremental updates.
+
+### 4.2 In-House Container and Hot Updates
+
+The OmniLet container SDK is the platform's core differentiator, benchmarked against FinClip but adding multi-end compilation and high-performance rendering.
+
+**Core features**:
+
+- **JS engine**: QuickJS / V8 / Hermes, configurable.
+- **Render engine**: WebView rendering, native rendering, hybrid rendering, self-drawn rendering.
+- **Native bridge**: two-way JS↔native communication with async batched calls.
+- **Security sandbox**: permission control, signature verification, storage isolation, network allowlist.
+- **Offline-package management**: download, cache, verify, version switching, rollback.
+- **Embedding**: iOS UIView/VC, Android View/Fragment, Web iframe/WebComponent (note: WebComponent/iframe are shell options for embedding the container into a host web page; page-component drawing is uniformly standard HTML tags + class conventions — see the architecture doc).
+- **Lifecycle**: launch, foreground/background, routing, multi-instance, destruction.
+
+**Hot-update flow**:
+
+1. The management console releases a new offline-package version.
+2. The container SDK checks for updates and delta-downloads.
+3. Signature verification, decryption, unpacking.
+4. Silent version switch; takes effect on next launch.
+5. Supports canary release, A/B testing, forced updates, and rollback.
+
+### 4.3 High-Performance Render Engine
+
+The OmniLet in-house container ships with a high-performance render engine that breaks through the capability limits of WeChat/Alipay/Feishu-class platforms.
+
+| Capability | External platforms (WeChat/Alipay/Feishu) | OmniLet in-house container |
+|---|---|---|
+| High-performance charts | limited; large datasets stutter | native high performance, massive data supported |
+| Tables | virtual scrolling helps, but performance is capped | native rendering, smooth scrolling |
+| Animation | no native rAF, unstable frame rate | full GPU acceleration, silky smooth |
+| 3D | incomplete WebGL, poor performance | full WebGL / WebGPU, custom shaders supported |
+| SCADA HMI | essentially infeasible; needs WebView | fully feasible; industrial-grade configuration screens |
+| Multithreading | no Worker support | Web Worker supported; rendering and logic separated |
+| WASM | restricted | fully supported |
+
+**Technical highlights**:
+
+- **Full WebGL/WebGPU**: direct GPU access; Three.js, PixiJS, Konva, and other graphics libraries supported.
+- **Multithreaded rendering**: Workers separate rendering from logic so the UI never blocks.
+- **Native render path**: optionally map UI components to native controls for the best scrolling and animation performance.
+- **Real-time data channel**: WebSocket + delta updates, supporting SCADA HMI high-frequency data refresh.
+
+### 4.4 Visual Designer
+
+For designers and operations staff: drag-and-drop page assembly.
+
+- **Drag-and-drop assembly**: component drag, configuration, data binding, event orchestration.
+- **Design-file import**: Sketch / Figma design files to code.
+- **Theming**: global styles, dark mode, responsive layout.
+- **Preview and release**: live preview, one-click release.
+- **Code interoperability**: visual assembly and code development convert into each other.
+
+### 4.5 Security Sandbox and Permission System
+
+- **Sandboxed execution**: light apps run in an isolated sandbox and cannot touch host-sensitive data.
+- **Permission control**: grants at app, page, and API granularity.
+- **Signature verification**: offline packages are signed to prevent tampering.
+- **Storage isolation**: each light app's storage is independent.
+- **Network allowlist**: restricts which domains a light app may reach.
+- **Audit log**: records all sensitive operations.
+
+### 4.6 Management Console and Operations Loop
+
+- **App management**: create, configure, version.
+- **Review and release**: submit for review, human/automatic review, release.
+- **Canary release**: roll out by user, device, or region.
+- **A/B testing**: parallel versions with data comparison.
+- **Monitoring and alerting**: launch latency, crashes, white screens, update success rate.
+- **Analytics**: PV/UV, retention, conversion, page performance.
+- **CDN management**: offline-package distribution, caching strategy.
+
+---
+
+## 5. Technical Advantages
+
+| Advantage | Notes |
 |---|---|
-| **一次开发，多端发布** | 覆盖微信、支付宝、飞书、快应用、自有容器、H5 |
-| **自有容器，热更新** | 绕过应用商店审核，动态更新业务模块 |
-| **高性能渲染** | 支持图表、表格、动画、3D、SCADA HMI |
-| **可嵌入** | SDK 轻量，可嵌入任意 App，支持多种嵌入形态 |
-| **UI 可设计** | 可视化设计器 + 代码开发双模式 |
-| **安全沙箱** | 权限、签名、隔离、审计，保障宿主安全 |
-| **运营闭环** | 发布、灰度、监控、分析一体化 |
-| **开放生态** | 组件市场、模板市场、插件市场 |
+| **Develop once, release to many ends** | covers WeChat, Alipay, Feishu, Quick App, in-house container, H5 |
+| **In-house container, hot updates** | bypasses app-store review; business modules update dynamically |
+| **High-performance rendering** | charts, tables, animation, 3D, SCADA HMI |
+| **Embeddable** | lightweight SDK embeds into any app; multiple embedding forms |
+| **Designable UI** | visual designer + code development, dual mode |
+| **Security sandbox** | permissions, signatures, isolation, audit — protects the host |
+| **Operations loop** | release, canary, monitoring, analytics in one place |
+| **Open ecosystem** | component market, template market, plugin market |
 
 ---
 
-## 6. 应用场景
+## 6. Application Scenarios
 
-- **超级 App 内嵌业务**：电商、会员、活动、客服。
-- **企业办公 App**：审批、报销、HR、CRM。
-- **金融 App**：理财、保险、开户、客服。
-- **工业物联网**：设备监控、SCADA HMI、组态画面。
-- **车联网**：车载轻应用、控制面板。
-- **智慧城市**：大屏可视化、实时数据看板。
-- **第三方开发者生态**：开放平台，引入外部开发者。
+- **Super-app embedded business**: e-commerce, membership, campaigns, customer service.
+- **Enterprise office apps**: approvals, expense reports, HR, CRM.
+- **Finance apps**: wealth management, insurance, account opening, customer service.
+- **Industrial IoT**: device monitoring, SCADA HMI, configuration screens.
+- **Telematics**: in-vehicle light apps, control panels.
+- **Smart city**: large-screen visualization, real-time data dashboards.
+- **Third-party developer ecosystem**: open platform, external developer onboarding.
 
 ---
 
-## 7. 与现有方案对比
+## 7. Comparison with Existing Solutions
 
-| 维度 | 微信小程序 | FinClip | Taro / uni-app | **OmniLet** |
+| Dimension | WeChat MP | FinClip | Taro / uni-app | **OmniLet** |
 |---|---|---|---|---|
-| 多端发布 | 仅微信 | 自有容器 + 可迁微信 | 编译到多端 | **编译到多端 + 自有容器** |
-| 热更新 | 平台控制 | ✅ 自有容器热更新 | 依赖平台 | ✅ 自有容器热更新 |
-| 可嵌入 | 不可嵌入自有 App | ✅ 可嵌入 | 需自行集成 | ✅ 可嵌入 |
-| 高性能 3D | 受限 | 依赖 WebView | 依赖目标平台 | ✅ 自研高性能引擎 |
-| SCADA HMI | 基本不可行 | 需 WebView | 受限 | ✅ 原生支持 |
-| 可视化设计 | 无 | FinClip Studio | 有限 | ✅ 拖拽设计器 |
-| 管理后台 | 微信后台 | ✅ 完整 | 无 | ✅ 完整 |
-| 安全沙箱 | 平台提供 | ✅ | 依赖平台 | ✅ 自研沙箱 |
+| Multi-end release | WeChat only | own container + WeChat migration | compiles to many ends | **compiles to many ends + own container** |
+| Hot updates | platform-controlled | ✅ own-container hot updates | depends on platform | ✅ own-container hot updates |
+| Embeddability | cannot embed into own apps | ✅ embeddable | DIY integration | ✅ embeddable |
+| High-performance 3D | restricted | WebView-dependent | depends on target platform | ✅ in-house high-performance engine |
+| SCADA HMI | essentially infeasible | needs WebView | restricted | ✅ native support |
+| Visual design | none | FinClip Studio | limited | ✅ drag-and-drop designer |
+| Management console | WeChat console | ✅ complete | none | ✅ complete |
+| Security sandbox | platform-provided | ✅ | depends on platform | ✅ in-house sandbox |
 
 ---
 
-## 8. 路线图
+## 8. Roadmap
 
-**第一阶段：MVP（0-6个月）**
+**Phase 1: MVP (0–6 months)**
 
-- 统一 DSL 与编译引擎，支持微信、自有容器。
-- 容器 SDK（iOS/Android），支持基础组件与 API。
-- 管理后台基础功能：应用管理、发布、监控。
+- Unified DSL and compile engine; WeChat and in-house container support.
+- Container SDK (iOS/Android) with base components and APIs.
+- Management console basics: app management, release, monitoring.
 
-**第二阶段：多端扩展（6-12个月）**
+**Phase 2: Multi-End Expansion (6–12 months)**
 
-- 支持支付宝、飞书、快应用。
-- 可视化设计器 Beta。
-- 高性能渲染引擎（WebGL 2.0）。
-- 灰度发布、A/B 测试。
+- Alipay, Feishu, Quick App support.
+- Visual designer Beta.
+- High-performance render engine (WebGL 2.0).
+- Canary release, A/B testing.
 
-**第三阶段：生态与工业（12-24个月）**
+**Phase 3: Ecosystem and Industry (12–24 months)**
 
-- 组件市场、模板市场。
-- SCADA HMI 工业套件。
-- 多线程渲染、WebGPU。
-- 开放平台，第三方开发者入驻。
-
----
-
-## 9. 总结
-
-OmniLet（万应）是一套面向多端发布与运行的轻应用容器平台。它解决了企业在多端开发、热更新、高性能可视化、可嵌入等方面的核心痛点。通过"编译时多端 + 运行时容器"的双核架构，OmniLet 既能让一套代码发布到微信、支付宝、飞书、快应用等外部平台，又能让自有 App 获得运行轻应用的能力，并支持高性能图表、表格、动画、3D 及 SCADA HMI 等复杂场景。
-
-**OmniLet 的愿景是：让轻应用无处不在，让多端开发不再重复，让高性能可视化触手可及。**
+- Component market, template market.
+- SCADA HMI industrial suite.
+- Multithreaded rendering, WebGPU.
+- Open platform; third-party developer onboarding.
 
 ---
 
-*本白皮书基于公开技术调研与社区实践编写，具体技术实现细节以最终产品文档为准。*
+## 9. Summary
+
+OmniLet (万应) is a light-app container platform built for multi-end release and runtime. It resolves enterprises' core pain points in multi-end development, hot updates, high-performance visualization, and embeddability. Through the dual-core architecture of "compile-time multi-end + runtime container", OmniLet both releases one codebase to external platforms such as WeChat, Alipay, Feishu, and Quick App, and gives the company's own apps the ability to run light apps — supporting demanding scenarios including high-performance charts, tables, animation, 3D, and SCADA HMI.
+
+**OmniLet's vision: make light apps ubiquitous, make multi-end development unrepeated, make high-performance visualization within reach.**
 
 ---
 
-*勘误记录：v1.0.1（2026-10-16）——依据 decisions.md D5 addendum 3/4 的用户裁决：§2 设计器加阶段注记（MVP 不含，Phase 2 起）；§4.2 嵌入形态的 WebComponent 加机制澄清注记。承诺范围零变化。*
+*This whitepaper is based on public technology research and community practice; concrete implementation details are subject to the final product documentation.*
+
+---
+
+*Errata record: v1.0.1 (2026-10-16) — per the user rulings in decisions.md D5 addendum 3/4: §2 designer gains a phase note (not in MVP; from Phase 2); §4.2 WebComponent embedding form gains a mechanism-clarification note. Zero change to promised scope.*

@@ -46,7 +46,6 @@ HISTORICAL = [
 
 GRACE = [
     # pending batch-5 English migration; remove the line when the file migrates
-    "docs/whitepaper.md",           # batch 5.2 (pair-first card)
     "docs/tech-whitepaper.md",      # batch 5.3
     "docs/architecture.md",         # batch 5.3
     "docs/dsl-spec.md",             # batch 5.3
