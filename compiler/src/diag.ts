@@ -1,15 +1,18 @@
-// Negative entries AS DATA (T4): 话术单源 = docs/dsl-spec.md §2 表.
-// message = §2 "原因" column verbatim, hint carries §2 "替代写法" column verbatim.
-// SYNC OBLIGATION (dsl-spec §2 footer): a new negative entry = dsl-spec revision
-// + a row here (next code in its family) + diag.test.ts id list + goldens (T9).
+// Negative entries AS DATA (T4); copy source reversed by D24: THIS file is the single source of
+// the Chinese user-facing copy (message / hint) the compiler prints to DSL authors.
+// docs/dsl-spec.md §2 keeps the row set + order contract and names each entry by its stable id;
+// its columns are English descriptions, not the copy source.
+// SYNC OBLIGATION (dsl-spec §2 footer): a new negative entry = dsl-spec revision (new id + row)
+// + a row here (next code in its family) + goldens (T9).
 import type { Diag } from './types'
 
 export type NegativeFamily = 'form-negative' | 'whitelist-escape'
 
 export type NegativeEntry = {
-  /** stable id, §2 row order pinned by diag.test.ts IDS */
+  /** stable id — the spec↔data anchor; docs/dsl-spec.md §2 Id column names it, order derived there */
   id: string
-  /** substring of the §2 形态 column (spec↔data anchor) */
+  /** Chinese surface name of the forbidden form — human reference only; the spec↔data anchor is
+   *  the `id` column since D24 (nothing consumes this field). */
   form: string
   family: NegativeFamily
   /** 1xx form-negative / 2xx whitelist-escape (3xx table-gate T5, 4xx manifest later) */

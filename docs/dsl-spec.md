@@ -38,19 +38,26 @@ app.json        page registry + manifest capability declarations (D17 words)
 
 ## 2. Negative List (not supported, stated explicitly)
 
-| Unsupported form | Why | Replacement |
-|------|------|---------|
-| Runtime-composed component names (`<{{ tagName }}>`) | static compilation (D10-2) cannot enumerate them | conditional branches `<view v-if>` fully enumerated |
-| Functional sub-component macros (calling a function that returns a template, inside a template) | breaks static translatability | component props + slot |
-| Cross-file dynamic include | same | explicit component import |
-| `<iframe>` tag | the two render paths cannot align its semantics (standard = iframe / HMI = OSR instance — a behavior-difference leak) | `<web-view src>` (D13-1; auto-translate + warn is the target behavior from the Web slice on; compiler slice 1 = conservative error) |
-| `model:` two-way sugar | one-way data flow (2c ruling; the dual-thread world has no write-back sync channel) | logic-layer state one-way assignment + computed; input echo via event handlers |
-| `:class` / `:style` object/array syntax | full-Vue fidelity requires runtime reduction (uni-app's two-generation backpack and its 177KB runtime fork is the long-tail evidence) | ternary-built strings, or static class + script-layer class-name switching |
-| v-for destructuring triples / `:of` iteration protocol | no WeChat wx:for counterpart; outside the statically-enumerable domain | `(item, index)` pairs; shape the data in the script layer first |
-| Non-erasable TS syntax (enum/namespace/parameter properties) | the type-stripping kernel (erasableSyntaxOnly discipline) does not compile them; degrading would produce runtime code, breaking "logic-layer pure TS is the truth" | const object literals / top-level functions |
-| Non-identifier handlers (inline expressions / member-access chains) | the event table is statically extracted | named methods; complex logic goes into the method body |
+| Id | Unsupported form | Why | Replacement |
+|------|------|------|---------|
+| `dynamic-component` | Runtime-composed component names (`<{{ tagName }}>`) | static compilation (D10-2) cannot enumerate them | conditional branches `<view v-if>` fully enumerated |
+| `func-macro` | Functional sub-component macros (calling a function that returns a template, inside a template) | breaks static translatability | component props + slot |
+| `dynamic-include` | Cross-file dynamic include | same | explicit component import |
+| `iframe` | `<iframe>` tag | the two render paths cannot align its semantics (standard = iframe / HMI = OSR instance — a behavior-difference leak) | `<web-view src>` (D13-1; auto-translate + warn is the target behavior from the Web slice on; compiler slice 1 = conservative error) |
+| `model-sugar` | `model:` two-way sugar | one-way data flow (2c ruling; the dual-thread world has no write-back sync channel) | logic-layer state one-way assignment + computed; input echo via event handlers |
+| `class-obj` | `:class` / `:style` object/array syntax | full-Vue fidelity requires runtime reduction (uni-app's two-generation backpack and its 177KB runtime fork is the long-tail evidence) | ternary-built strings, or static class + script-layer class-name switching |
+| `vfor-proto` | v-for destructuring triples / `:of` iteration protocol | no WeChat wx:for counterpart; outside the statically-enumerable domain | `(item, index)` pairs; shape the data in the script layer first |
+| `ts-unerasurable` | Non-erasable TS syntax (enum/namespace/parameter properties) | the type-stripping kernel (erasableSyntaxOnly discipline) does not compile them; degrading would produce runtime code, breaking "logic-layer pure TS is the truth" | const object literals / top-level functions |
+| `handler-form` | Non-identifier handlers (inline expressions / member-access chains) | the event table is statically extracted | named methods; complex logic goes into the method body |
 
-(The extension process is frozen from v1: a new negative-list entry = a dsl-spec revision + golden tests updated in the same change.)
+**Machine contract** (D24): the `Id` column is the anchor `compiler/src/diag.test.ts` uses to pin this
+row set and order against `NEGATIVE_ENTRIES` — ids are language-neutral, so translating this table can
+never break the check. The Why / Replacement columns are English *descriptions*; the Chinese copy the
+compiler actually prints to DSL authors lives in `compiler/src/diag.ts` and is authored there (it is
+product output, not documentation prose).
+
+(The extension process is frozen from v1: a new negative-list entry = a dsl-spec revision (new id + row)
++ a row in `NEGATIVE_ENTRIES` (next code in its family) + golden tests updated in the same change.)
 
 ## 3. Style Subset
 

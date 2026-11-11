@@ -15,7 +15,8 @@ OmniLet's single source of product/engineering truth; the only project content u
 ## CONVENTIONS (this dir only)
 
 - **whitepaper.zh.md is verbatim user text** (the EN whitepaper.md is its rendering) — never paraphrase or "improve" the original; changes go through decisions.md first.
-- **Translation pairs** (batches 5.2/5.3): each living doc has a verbatim `.zh.md` Chinese original; the original is authoritative (D2), the EN rendering yields on any discrepancy.
+- **Translation pairs** (batches 5.2/5.3, refined by D24): every living doc has a frozen `.zh.md` migration-time original — authoritative for what was actually said at that date — while the EN primary is the living face that later decisions edit. Content changes to the product definition still require a ruling first.
+- **Machine anchors** (D24): no check may key off documentation wording — anchors are stable ids or table structure. A doc cell that some test greps is a contract, not prose (see PIT-9).
 - **architecture.md invariants > diagrams**: diagrams are design goals (zero code exists); the invariants are the only committed part.
 - **reference/ writing discipline** (in reference/README.md): snapshot date mandatory; same-day measured numbers only; `*UNCERTAIN*` for unverifiable claims; every 借鉴点 names its target OmniLet module; dead projects documented as lessons (chameleon, kraken).
 - **Cross-doc references**: cite by doc § (e.g. "tech-whitepaper §5.3"), never by line number (docs are edited).
