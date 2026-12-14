@@ -137,7 +137,7 @@ Let the user choose spec files (single or multi-select).
 
 #### Step 2: Phase-aware filtering
 
-Read `docs/plans/p0-milestone-roadmap.md` and determine the current Phase:
+Read `docs/plans/README.md` and determine the current Phase:
 
 | Phase | Usable specs |
 |-------|---------|
@@ -355,7 +355,7 @@ Execute? [Y/n]
 
 ## Phase-aware rules
 
-Read `docs/plans/p0-milestone-roadmap.md` automatically to confirm the current milestone.
+Read `docs/plans/README.md` automatically to confirm the current milestone.
 
 | Checkpoint | Behavior |
 |--------|------|

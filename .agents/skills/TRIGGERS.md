@@ -21,9 +21,9 @@ Status column flips back automatically.
 | Route multi-language work to the right rules per file/module | `context-engineering` | loads Rust/TS/FFI rule sets by extension and domain |
 | Audit docs/architecture self-consistency, interactively | `doc-audit` | confirmed findings feed decisions.md |
 | Scan .agents/ and the community ecosystem for adoptable pieces | `ecosystem-scan` | governance maintenance cadence (D23) |
-| Implement multi-file, multi-layer changes slice by slice | `incremental-implementation` | SDD flow (.superpowers/sdd) |
+| Implement multi-file, multi-layer changes slice by slice | `incremental-implementation` | evidence/ under docs/plans/<slug>/ |
 | Batch-review a session and write lessons to project memory | `lesson-review` | sinks: pitfalls.md, decisions.md |
-| Start implementing tasks from a planned change | `openspec-apply-change` | reads .sisyphus/plans/<name>/tasks.md |
+| Start implementing tasks from a planned change | `openspec-apply-change` | reads docs/plans/<slug>/PLAN.md (+ tasks.md when present) |
 | Archive a completed change | `openspec-archive-change` | after final acceptance |
 | Explore/clarify an idea before committing to a change | `openspec-explore` | thinking-partner mode |
 | Propose a new change (proposal + design + tasks) | `openspec-propose` | three-artifact plan output |

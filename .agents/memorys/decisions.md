@@ -419,6 +419,12 @@
   `plans/slice2-web-container/evidence/sdd/`, with the plan header plus the index as the only status source;
   a `progress.md` promoted to a plan root would be a second status surface, which is the defect F4 exists to
   remove.
+- **Fifth card (F-A2, ruled A, 2026-12-14, found during S2 execution)**: moving the 8 slice-2 evidence files into
+  the repo turned `language-gate` red on 64 hits — they are the Chinese task briefs and reports of that round,
+  and no ruling had said which class they belong to. Ruled: they join `RECORD` **by name**, bringing the list to
+  eleven files (three plans + eight evidence), and an evidence directory never inherits the exemption — a new
+  file in it must be named in the same commit. This is the first gap three review panels could not see, because
+  they simulated the move while the evidence was still untracked and therefore outside every corpus.
 - **S1 landed 2026-12-14** (commit 1 of 3): `language-gate` gains a `RECORD` class of three exact paths and a
   `record` counter in its summary line; `prose_files()` now excludes plan **directories** only, so
   `docs/plans/README.md` and `docs/README.md` are back inside the prose corpus. Proofs, each run in place

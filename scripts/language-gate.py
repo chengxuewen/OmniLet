@@ -24,11 +24,13 @@ Exemption classes (every hit must live in exactly one; the gate is green only th
   HISTORICAL  permanent. Dated SDD snapshots under docs/superpowers/ and the 17 dated
               competitor profiles under docs/reference/ — archives, not living docs;
               rewriting a dated record is worse than leaving it.
-  RECORD      permanent, three named plan records migrated on 2026-12-14 (F-A ruling).
-              A named list, never a directory wildcard: a wildcard would legalize any
-              future Chinese plan the moment it was archived, which is exactly what F2
-              forbids. New plans are English (C4); a ruling quotation goes into the
-              ledger, which is FUNCTIONAL, not into a plan.
+  RECORD      permanent, the eleven named records migrated on 2026-12-14: three plans
+              plus the eight slice-2 evidence files that came with them. A named list,
+              never a directory wildcard: a wildcard would legalize any future Chinese
+              plan the moment it was archived, which is exactly what F2 forbids; an
+              evidence directory does not inherit the exemption either. New plans are
+              English (C4); a ruling quotation goes into the ledger, which is FUNCTIONAL,
+              not into a plan.
   GRACE       temporary, one line per file, annotated with the owning batch. Migrating
               a file removes its line and the gate tightens automatically. Empty since
               batch 5.3 (all living docs migrated); kept as the mechanism for any
@@ -81,13 +83,23 @@ HISTORICAL = [
     "docs/reference/**",            # research records, not living docs (README migrated)
 ]
 
-# F-A (2026-12-14): the three plan records that were written in Chinese before the
-# boundary existed. Exact paths, no glob: see the RECORD class note in the docstring.
+# F-A (2026-12-14): the plan records written in Chinese before the boundary existed, plus
+# the eight slice-2 evidence files that joined them when F5 moved that evidence into the
+# repo (ruled the same day). Exact paths, no glob: see the RECORD class note in the
+# docstring. An evidence directory never inherits an exemption — each file is named here.
 # Any later `git mv` of one of these must update its line here in the same commit.
 RECORD = [
     "docs/plans/compile-slice1/PLAN.md",
     "docs/plans/compile-slice1/design.md",
     "docs/plans/slice2-web-container/PLAN.md",
+    "docs/plans/slice2-web-container/evidence/sdd/progress.md",
+    "docs/plans/slice2-web-container/evidence/sdd/task-1-brief.md",
+    "docs/plans/slice2-web-container/evidence/sdd/task-1-report.md",
+    "docs/plans/slice2-web-container/evidence/sdd/task-2-brief.md",
+    "docs/plans/slice2-web-container/evidence/sdd/task-2-report.md",
+    "docs/plans/slice2-web-container/evidence/sdd/task-3-brief.md",
+    "docs/plans/slice2-web-container/evidence/sdd/task-3-report.md",
+    "docs/plans/slice2-web-container/evidence/sdd/task-4-brief.md",
 ]
 
 GRACE = [

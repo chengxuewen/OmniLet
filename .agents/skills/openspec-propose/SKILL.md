@@ -1,6 +1,6 @@
 ---
 name: openspec-propose
-description: "Propose a new change with structured artifacts (proposal, design, tasks). Generates .sisyphus/plans/<name>/proposal.md + design.md + tasks.md. Use when the user describes what they want to build and needs a complete proposal ready for implementation."
+description: "Propose a new change as one PLAN.md main document under docs/plans/<slug>/ (design.md / tasks.md only as attachments when length earns them). Use when the user describes what they want to build and needs a complete proposal ready for implementation."
 license: MIT
 compatibility: Designed for Claude Code, GitHub Copilot, and similar agents.
 disable-model-invocation: false
@@ -59,15 +59,15 @@ Probe the actual source tree to discover the layer map (it may not exist yet in 
 
 Fill each with the real path from the tree, or drop the row if the layer doesn't exist.
 
-### 3. Create the proposal directory
+### 3. Create the plan directory and its main document
 
 ```bash
-mkdir -p .sisyphus/plans/<change-name>
+mkdir -p docs/plans/<slug>
 ```
 
-### 4. Write proposal.md
+### 4. Write PLAN.md (the main document — attachment form is retired)
 
-Create `.sisyphus/plans/<change-name>/proposal.md` with these sections:
+Create `docs/plans/<slug>/PLAN.md` with these sections:
 - **What** — 2-4 sentences, specific
 - **Why** — problem, use case, gap
 - **Scope** — in scope / out of scope
@@ -78,9 +78,9 @@ Create `.sisyphus/plans/<change-name>/proposal.md` with these sections:
 - **Success Criteria** — how we know it's done
 - **References** — links to issues, design docs, external references
 
-### 5. Write design.md
+### 5. Optional attachment: design.md
 
-Create `.sisyphus/plans/<change-name>/design.md` with these sections:
+Only when the design will not fit the main document. Create `docs/plans/<slug>/design.md` with these sections:
 - **Architecture** — ASCII diagram or text description showing modules, data flow, ownership
 - **Files to Touch** — Create / Modify / Delete sub-tables with file paths and purpose
 - **Data Flow** — critical path from entry to exit (request → handler → state → response)
@@ -90,9 +90,9 @@ Create `.sisyphus/plans/<change-name>/design.md` with these sections:
 - **Testing Strategy** — checklist: unit, integration, end-to-end, plus any project QA gate
 - **Dependencies** — new third-party deps or schema changes (or "None")
 
-### 6. Write tasks.md
+### 6. Optional attachment: tasks.md
 
-Create `.sisyphus/plans/<change-name>/tasks.md`. Tasks must be **atomic, ordered, independently testable** — each produces one verifiable result. Structure in phases (adapt phase names to the layers actually affected):
+Only when the checklist outgrows the main document. Create `docs/plans/<slug>/tasks.md`. Tasks must be **atomic, ordered, independently testable** — each produces one verifiable result. Structure in phases (adapt phase names to the layers actually affected):
 
 ```markdown
 # Tasks: <Change-Name>
@@ -150,7 +150,7 @@ Display summary — change name, artifact list, line counts. Let user request ch
 | Purpose | Path |
 |---------|------|
 | Specs | `openspec/specs/` |
-| Plans | `.sisyphus/plans/<change-name>/` |
+| Plans | `docs/plans/<slug>/PLAN.md` |
 | Project memory | `.agents/memorys/` |
 
 Source-code paths come from the tree probe in step 2c — never hardcode a layout the project doesn't have.

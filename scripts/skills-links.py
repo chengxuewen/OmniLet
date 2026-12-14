@@ -15,7 +15,7 @@ usage:
 Exit codes: 0 clean, 1 findings, 2 guard violation (nothing was written).
 Stdlib only, Python 3.8 compatible (the system python3 on CI hosts is 3.8).
 
-Rules enforced (see .omo/plans/2026-10-28-agent-skills-single-source.md):
+Rules enforced:
   - every canonical skill exists in every enabled target, as a relative link
     whose realpath is exactly canonical/<name>;
   - a real directory where a link belongs is backed up, never overwritten;

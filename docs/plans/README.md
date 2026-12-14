@@ -1,0 +1,21 @@
+# docs/plans — round plans (one directory per round)
+
+> **Authority**: this table plus each plan's own header line. `.agents/memorys/status.md` and the plan rows
+> in `AGENTS.md` restate it; they are not the source. Delivered is judged by state here, never by checkbox
+> counts (F4).
+> Convention (F1): one `PLAN.md` main document per directory; `design.md`, `tasks.md`, `evidence/` are
+> attachments, present only where length earns them. New plans are English (C4); plans cite ruling ids
+> instead of pasting Chinese (F-A).
+> Archiving (F3/F4): delivered rounds move to `_archive/` by `git mv` in the commit that closes them; names
+> are slugs, never date-prefixed.
+
+| Slug | Main doc | State | Opened | One line |
+|---|---|---|---|---|
+| [docs-tree-reorg](docs-tree-reorg/PLAN.md) | [PLAN.md](docs-tree-reorg/PLAN.md) | ▶ active | 2026-12-14 | plans get one home: gate wiring, the move, cleanup |
+| [compile-slice1](compile-slice1/PLAN.md) | [PLAN.md](compile-slice1/PLAN.md) | ▶ active | 2026-10-21 | WeChat end-to-end thin slice; machine tiers green, A1 human tier open |
+| [slice2-web-container](slice2-web-container/PLAN.md) | [PLAN.md](slice2-web-container/PLAN.md) | ▶ active | 2026-10-26 | web + container targets; Playwright tier has never run green (evidence in `evidence/sdd/`) |
+| [container-core-wry](container-core-wry/PLAN.md) | [PLAN.md](container-core-wry/PLAN.md) | ⏳ planned | 2026-10-20 | wry-based standard-mode host, first Renderer consumer |
+| [_archive/agent-governance](_archive/agent-governance/PLAN.md) | [PLAN.md](_archive/agent-governance/PLAN.md) | ⛔ superseded | 2026-11-09 | superseded by agent-governance-parity (R2); 14 boxes untouched |
+| [_archive/agent-governance-parity](_archive/agent-governance-parity/PLAN.md) | [PLAN.md](_archive/agent-governance-parity/PLAN.md) | ✅ delivered | 2026-12-14 | full agent-governance port; 59/59, fresh clone green |
+| [_archive/cef-backend](_archive/cef-backend/PLAN.md) | [PLAN.md](_archive/cef-backend/PLAN.md) | ✅ delivered | 2026-10-20 | CEF standard-mode backend, T1-T11 |
+| [_archive/scaffold-monorepo](_archive/scaffold-monorepo/PLAN.md) | [PLAN.md](_archive/scaffold-monorepo/PLAN.md) | ✅ delivered | 2026-10-19 | monorepo skeleton, toolchain pins, PolyOrch wiring |
