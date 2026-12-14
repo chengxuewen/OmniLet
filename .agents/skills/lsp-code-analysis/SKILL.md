@@ -56,7 +56,7 @@ CG=scripts/agents/node_modules/.mcp/local-codegraph/node_modules/.bin/codegraph
 - `query` finds symbols by name.
 - `node` shows source + caller/callee trail.
 - `explore` returns relevant symbols and call paths in one shot.
-- The index is built by `./msrtc.sh mcp index` (parent root) or `pixi run mcp index`.
+- The index is built by `./omnilet.sh mcp index` (parent root) or `pixi run mcp index`.
 
 ### 3. ripgrep (last resort)
 

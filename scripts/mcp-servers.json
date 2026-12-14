@@ -19,7 +19,7 @@
     "notes": "placeholder (disabled in .agents/mcp.json until browser-facing slices need it); same blueprint-carried pin policy -- the 0.0.83 break-on-publish incident is why the pin exists"
   },
   "local-serena": {
-    "kind": "pypi",
+    "kind": "pixi",
     "pkg": "serena-agent",
     "version": "2.1.0",
     "pixi_env": "serena",
@@ -27,6 +27,7 @@
       "serena",
       "--version"
     ],
-    "notes": "isolated pixi env (own python 3.13, no-default-feature); LSP-backed exploration seat added by T6.1"
+    "notes": "isolated pixi env (own python 3.13, no-default-feature); LSP-backed exploration seat added by T6.1. kind=pixi is the DISTRIBUTION (env present + version), launcher= is how it STARTS -- two separate fields, because keying launch off kind gave three readers three different answers (fixed 2026-12-14)",
+    "launcher": "scripts/serena-launch.sh"
   }
 }

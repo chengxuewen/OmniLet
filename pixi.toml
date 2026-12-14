@@ -43,10 +43,14 @@ gate-cargo-deny = { cmd = "cargo deny --manifest-path Cargo.toml check" }   # T9
 mcp-selftest = { cmd = "python3 scripts/mcp-selftest.py" }
 memory-rotate = { cmd = "python3 scripts/memory-rotate.py" }   # dry run; --apply moves the block
 ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe", "gate-agent-tests", "gate-cargo-deny"] }
-agents = { cmd = "python3 scripts/agents-cli.py status" }
+# `mcp` / `agents` are subcommand CLIs: the task names the SCRIPT, and pixi appends
+# the trailing words, so `./omnilet.sh mcp setup` and `./omnilet.sh agents sync` work.
+# The flat aliases below (mcp-setup / agent-sync / gate-*) stay for `ci` and the docs.
+agents = { cmd = "python3 scripts/agents-cli.py" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
 gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)
 language-gate = { cmd = "python3 scripts/language-gate.py" }   # 14-B: tracked prose stays English (functional/historical/grace exemptions in-script)
+mcp = { cmd = "python3 scripts/mcp-cli.py" }
 mcp-setup = { cmd = "python3 scripts/mcp-cli.py setup" }
 mcp-status = { cmd = "python3 scripts/mcp-cli.py status" }
 hooks-install = { cmd = "git config core.hooksPath .githooks" }

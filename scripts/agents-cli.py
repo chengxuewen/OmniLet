@@ -6,7 +6,9 @@ Delegates to the two existing single-source CLIs (no logic is reimplemented):
   check   -> agent-links.py check   + skills-links.py check   (exit = max)
   status  -> both checks, output shown, ALWAYS exit 0 (read-only)
 
-`omnilet.sh agents <sub>` works automatically (pure passthrough).
+`omnilet.sh agents <sub>` works automatically (pure passthrough, the pixi task is
+`python3 scripts/agents-cli.py` with no fixed subcommand). Bare `omnilet.sh agents`
+means `status`.
 The old tasks (agent-sync / gate-agents / gate-skills) stay as aliases; `ci` keeps
 the two gates separate so the CONSTRAINTS gate list does not change.
 
@@ -33,13 +35,17 @@ def _run(script, command, extra):
 
 
 def main(argv):
-    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+    if len(argv) > 1 and argv[1] in ("-h", "--help"):
         print(__doc__.strip())
         return 0
-    command = argv[1]
+    # Bare invocation means `status` (the old `agents` task's behaviour). A typo'd or
+    # unknown subcommand exits 2 instead of printing help and claiming success -- an
+    # exit-0 no-op is indistinguishable from a real sync to any caller.
+    command = argv[1] if len(argv) > 1 else "status"
     if command not in SUBCOMMANDS:
-        print(__doc__.strip())
-        return 0
+        print("agents: unknown subcommand %r (expected one of: %s)"
+              % (command, " / ".join(SUBCOMMANDS)), file=sys.stderr)
+        return 2
     extra = argv[2:]
     if command == "sync":
         return max(_run(AGENT_LINKS, "sync", extra), _run(SKILLS_LINKS, "sync", extra))

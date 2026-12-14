@@ -54,8 +54,6 @@ def launch_command(name, spec):
     if spec.get("kind") == "pixi":
         binary = os.path.join(ac.ROOT, ".pixi", "envs", spec["pixi_env"], "bin", spec["probe"][0])
         return [binary] + list(spec.get("args") or spec["probe"][1:])
-    if spec.get("kind") == "pypi":
-        return ["bash", "scripts/serena-launch.sh"]
     return None
 
 

@@ -50,6 +50,19 @@ class ProbeClassifyTest(unittest.TestCase):
             if spec.get("kind") == "npm":
                 self.assertTrue(spec.get("version"), name)
 
+    def test_registry_kinds_are_one_of_two(self):
+        # Guards PIT-14: `kind` is read by mcp-cli, gate-mcp and mcp-probe. A third
+        # spelling ("pypi") read as valid by only one of them sent a pypi package down
+        # the npm install path -- green everywhere it was not exercised.
+        reg = self.mod.registry()
+        for name, spec in reg.items():
+            kind = spec.get("kind")
+            self.assertIn(kind, ("npm", "pixi"), name)
+            if kind == "pixi":
+                self.assertTrue(spec.get("pixi_env") and spec.get("probe"), name)
+            if kind == "npm":
+                self.assertTrue(spec.get("pkg"), name)
+
 
 if __name__ == "__main__":
     unittest.main()
