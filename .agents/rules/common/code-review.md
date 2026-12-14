@@ -31,7 +31,7 @@ Before marking code complete:
 - [ ] Files &lt;800 lines: verify with `wc -l` on changed files
 - [ ] No deep nesting (&gt;4 levels): check indent depth in diff
 - [ ] Errors handled explicitly: `grep -c 'unwrap()'` must be 0 in changed .rs
-- [ ] No hardcoded secrets: run `scripts/scan-hardcode.sh` or `/security-hardening`
+- [ ] No hardcoded secrets: run `/security-hardening`
 - [ ] No dbg!/console.log: `grep -r 'dbg!(' crates/` must return 0
 - [ ] Tests exist: `cargo test --workspace`
 - [ ] Coverage &gt;=80%: `cargo tarpaulin --workspace`
@@ -120,5 +120,4 @@ This rule works with:
 
 - [testing.md](testing.md) - Test coverage requirements
 - [security.md](security.md) - Security checklist
-- [git-workflow.md](git-workflow.md) - Commit standards
 - [agents.md](agents.md) - Agent delegation

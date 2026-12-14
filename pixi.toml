@@ -31,8 +31,11 @@ gate-generated = { cmd = "python3 scripts/check-generated-tracked.py" }
 gate-rules-lint = { cmd = "python3 scripts/rules-lint.py" }
 gate-memory-budget = { cmd = "python3 scripts/check-memory-budget.py" }
 gate-numbering = { cmd = "python3 scripts/check-numbering.py" }
+gate-prose = { cmd = "python3 scripts/gate-prose.py" }
+gate-no-parent = { cmd = "python3 scripts/check-no-parent.py" }
+gate-scripts-lint = { cmd = "python3 scripts/scripts-lint.py" }
 memory-rotate = { cmd = "python3 scripts/memory-rotate.py" }   # dry run; --apply moves the block
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering"] }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint"] }
 agents = { cmd = "python3 scripts/agents-cli.py status" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
 gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)

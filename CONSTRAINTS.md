@@ -52,4 +52,7 @@ without removing that class is the failure it guards against.
 7. `gate-rules-lint`
 8. `gate-memory-budget`
 9. `gate-numbering`
+10. `gate-prose`
+11. `gate-no-parent`
+12. `gate-scripts-lint`
 <!-- END:ci-gates -->

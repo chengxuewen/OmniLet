@@ -7,7 +7,7 @@
 |---|---|---|
 | Run a task | `./omnilet.sh <task>` (or `pixi run <task>`) | `pixi run <task>` with PolyOrch's own `pixi.toml` |
 | See the task list | `pixi task list` | `pixi task list` (different list) |
-| Governance gates | `pixi run ci` / `pixi run ci-all` | PolyOrch's own `scripts/gate.sh` |
+| Governance gates | `pixi run ci` / `pixi run ci-all` | `PolyOrch/scripts/gate.sh` |
 | Regenerate agent layers | `pixi run agent-sync` | not applicable — PolyOrch has its own `.agents/` |
 
 Rules:

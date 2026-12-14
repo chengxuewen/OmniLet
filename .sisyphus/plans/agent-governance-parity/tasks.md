@@ -251,9 +251,19 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P3: The remaining structural gates
+## Phase P3: The remaining structural gates — DONE 2026-12-14
 
-- [ ] **T3.1 `scripts/gate-prose.py`** — one corpus, three predicates (Adjudication 18-B: merged)
+> 1. `gate-prose` merged `docs-links` + `promises` (Adjudication 18-B), reusing the
+>    language gate's corpus. The first run found real defects (a wrong relative link in
+>    `rules/README.md`, a dangling `git-workflow.md` bullet, a stale `scripts/scan-hardcode.sh`
+>    reference) — fixed, not allowlisted. Ported/historical trees are exempt for the path
+>    predicate (their paths are quotations), not for counts.
+> 2. `check-no-parent` was re-specified: upstream forbids a submodule naming its parent; here
+>    the real hazard is a machine-specific absolute path. `PolyOrch/` and `.refinfo/` are
+>    declared relations and stay allowed.
+> 3. `ci` 9 → 12 (three gates, not four — the prose merge removed one).
+
+- [x] **T3.1 `scripts/gate-prose.py`** — one corpus, three predicates (Adjudication 18-B: merged)
   - Corpus + exemption classes are **reused from `scripts/language-gate.py`** (one file enumeration, one
     exemption table — two tables that must agree is exactly the failure this merge removes).
   - Predicate 1: every relative markdown link resolves (fences stripped).
@@ -268,15 +278,15 @@ P10 needs every other batch (it measures the whole).
     `crates/nope/src/lib.rs` → `[path]`; claim "21 ci members" in `status.md` → `[count]`; **denominator**:
     zero files scanned → exit 2.
 
-- [ ] **T3.3 `scripts/check-no-parent.py`**
+- [x] **T3.3 `scripts/check-no-parent.py`**
   - Ours: hard gate (no `PolyOrch/` paths, no parent-worktree literals in `.agents/`)
   - Submodule: report-only (we cannot fix a foreign repo; card 7)
   - Verify: green; **planted red**: add `PolyOrch/scripts/gate.sh` into a skill body → red naming the line
 
-- [ ] **T3.4 `scripts/scripts-lint.py`** (`bash -n`, `ast.parse`, orphan check)
+- [x] **T3.4 `scripts/scripts-lint.py`** (`bash -n`, `ast.parse`, orphan check)
   - Verify: green on 27+ scripts; **planted red**: break a `fi` in `mcp-launch.sh` → red naming the file; restore
 
-- [ ] **T3.5 Wire P3 gates into `ci` and regenerate `CONSTRAINTS.md`**
+- [x] **T3.5 Wire P3 gates into `ci` and regenerate `CONSTRAINTS.md`**
   - Verify: `pixi run ci` green; `pixi run ci-all` prints one table with every member
   - `ci` members: 10 → 13 (`gate-prose`, `gate-no-parent`, `gate-scripts-lint`)
 
