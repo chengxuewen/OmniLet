@@ -198,6 +198,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D22: slice2 web/container adjudication bundle — honest hypothesis downgrades + D15-4 reconciliation (2026-10-26, user-adjudicated one by one; 6 cards, all A)
 - D23: Agent-governance program adjudicated — full toolchain port + repo-wide English migration (2026-11-06, user-adjudicated one by one; 15 cards incl. 4 expert-panel conflicts)
 - D24: Machine anchors bind to stable ids, never to doc wording; contract-doc living face is the EN primary (2026-11-11, user-adjudicated one by one; governance walkthrough cards 1-4)
+- D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
