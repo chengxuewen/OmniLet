@@ -1,9 +1,0 @@
-{
-  "skills_root": ".agents/skills",
-  "forbidden_dirs": [".trae/skills"],
-  "targets": [
-    { "label": "codebuddy", "skills_dir": ".codebuddy/skills", "enabled": false, "notes": "placeholder; enable = per-host verification batch (D23 ruling 6-A)" },
-    { "label": "claude", "skills_dir": ".claude/skills", "enabled": false, "notes": "not used yet" }
-  ],
-  "notes": "No host skill face is enabled today: Qoder natively discovers .agents/skills (in-session proof 2026-11-06) and opencode reads SKILL.md via its own config. skills-links.py is carried for future hosts only."
-}

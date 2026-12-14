@@ -69,6 +69,18 @@ OmniLet/
 - NEVER widen the frozen WebViewBackend trait surface without an explicit decision (ten-method freeze, D12-add4; the two pump slots were earned by hardest-consumer measurement, D19).
 - `.refinfo/` research clones (e.g. `.refinfo/kraken-repo/`, evidence for `docs/reference/kraken.md`) are read-only reference material — do not import, build, or treat as project code.
 
+## AGENT GOVERNANCE OWNERSHIP
+
+- **Editable sources** live in `.agents/` (`rules/`, `skills/`, `agents/`, `teams/`, `memorys/`,
+  `shell/`) plus `scripts/agent-targets.json`. Edit there, then `pixi run agent-sync`.
+- **Generated projections** (`AGENTS.md` marker regions, `SKILL.md`, `CONSTRAINTS.md`,
+  `.qoder/rules/`, `.opencode/agents/`, the mcp segment of `.opencode/opencode.json`) are never
+  hand-edited; `gate-generated` enforces tracked-XOR-ignored and `gate-agents` catches drift.
+- **Command namespaces** differ from the submodule: see `.agents/shell/entry.md`
+  (`./omnilet.sh <task>` here, `pixi run <task>` inside `PolyOrch/`).
+- The `PolyOrch` submodule's `.agents/` is **not** inherited (card 7-A — our layer is richer and
+  inheritance would be a regression). `pixi run drift-report` prints where the two differ.
+
 ## COMMANDS
 
 `./omnilet.sh <task>` ≡ `pixi run <task>` (front door: PATH/TMPDIR fallbacks

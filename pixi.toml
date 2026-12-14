@@ -36,4 +36,5 @@ language-gate = { cmd = "python3 scripts/language-gate.py" }   # 14-B: tracked p
 mcp-setup = { cmd = "python3 scripts/mcp-cli.py setup" }
 mcp-status = { cmd = "python3 scripts/mcp-cli.py status" }
 hooks-install = { cmd = "git config core.hooksPath .githooks" }
+drift-report = { cmd = "python3 scripts/drift-report.py" }   # informational: agent layer vs PolyOrch submodule (card 7-A)
 ci-all = { cmd = "bash scripts/ci-all.sh" }   # no-early-exit full sweep (anti hand-picked subsets)

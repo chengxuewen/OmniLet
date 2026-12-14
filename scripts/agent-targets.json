@@ -66,7 +66,8 @@
       "accepts_types": [
         "stdio"
       ],
-      "filter_disabled": false
+      "filter_disabled": false,
+      "skills_dir": ".codebuddy/skills"
     },
     {
       "label": "trae",
@@ -127,7 +128,8 @@
       "accepts_types": [
         "stdio"
       ],
-      "filter_disabled": false
+      "filter_disabled": false,
+      "skills_dir": ".claude/skills"
     },
     {
       "label": "cursor",
@@ -165,5 +167,8 @@
       ],
       "filter_disabled": false
     }
+  ],
+  "skills_forbidden_dirs": [
+    ".trae/skills"
   ]
 }

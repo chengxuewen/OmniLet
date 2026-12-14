@@ -2,7 +2,7 @@
 """Check and repair the per-host skill activation layer.
 
 Single source: <repo>/.agents/skills/<name>/SKILL.md -- the only editable copy.
-Targets: declared in scripts/skills-targets.json. A target directory may only
+Targets: the `skills_dir` hosts declared in scripts/agent-targets.json (v2). A target directory may only
 contain relative symlinks back to the canonical tree; in copy mode it may
 contain generated copies whose hashes are recorded in a link map.
 
@@ -32,7 +32,7 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CONFIG_PATH = os.path.join(ROOT, "scripts", "skills-targets.json")
+CONFIG_PATH = os.path.join(ROOT, "scripts", "agent-targets.json")
 COPY_MAP_PATH = os.path.join(ROOT, ".codebuddy", "skills-link-map.json")
 BACKUP_KEEP = 5
 
@@ -49,10 +49,12 @@ RED = (MISSING, DANGLING, EXISTS, WRONG_ABS, WRONG_CROSS, WRONG_FOREIGN, EXTRA, 
 
 
 def load_config():
+    """One config file (T0.5): the skills targets are the hosts declaring `skills_dir`."""
     with open(CONFIG_PATH, "r") as handle:
         data = json.load(handle)
     skills_root = os.path.join(ROOT, data["skills_root"])
-    return skills_root, data["targets"], data.get("forbidden_dirs") or []
+    targets = [h for h in data.get("hosts", []) if h.get("skills_dir")]
+    return skills_root, targets, data.get("skills_forbidden_dirs") or []
 
 
 def check_forbidden(forbidden):
