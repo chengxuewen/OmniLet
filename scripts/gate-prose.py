@@ -56,12 +56,12 @@ PENDING = set()  # both agent faces exist now (P4); keep the mechanism for futur
 # this repo — exempt for the path/link predicates only (counts stay gated).
 # Quoted / historical / ported trees: [path] is a quotation there (upstream examples,
 # predecessor scripts), while [link] is only relaxed where the body is a vendored copy.
-PATH_QUOTED = ["docs/reference/**", "docs/superpowers/**", ".agents/skills/**",
+PATH_QUOTED = ["docs/reference/**", ".agents/skills/**",
                ".agents/rules/**", ".agents/memorys/**"]
 # Submodule contents are declared relations, not our paths: a default clone does not
 # check them out, so requiring them would red every fresh clone (found by T10.2).
 SUBMODULES = ["PolyOrch/**"]
-LINK_QUOTED = ["docs/reference/**", "docs/superpowers/**", ".agents/skills/**"]
+LINK_QUOTED = ["docs/reference/**", ".agents/skills/**"]
 # Histories keep their original formatting (C4 exemption class): pre-C2 entries and
 # dated archives are evidence, not living prose.
 # C2 scope: the glyph ban is enforced on the surface this program authors (the agent

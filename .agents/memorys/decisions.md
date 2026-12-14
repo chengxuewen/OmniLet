@@ -77,6 +77,11 @@
 
 - **Verification warts recorded**: wry README raw fetch 404'd (branch name; evidence base = winit FEATURES.md same-day + predecessor archive battle-tested combo) — acceptable per snapshot discipline (one primary source + archive corroboration).
 
+- **Addendum (quoted, recovered 2026-12-14)**: the D9-3 discussion's aside on the window layer, verbatim,
+  because it lived only in an untracked shadow copy (`.omo/plans/container-core-wry/design.md:35`, deleted the
+  same day): "winit 的 fork... 二选一即可". The ruling it qualifies is the tracked adjudication 3 above;
+  this line keeps the user's own words, per C4's verbatim-quotation class.
+
 ## D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
 
 - **Adjudication 1 — DSL syntax = Vue-like template** (user ruling A): `<template>` + directives, uni-app-style. Rationale: WeChat is the baseline target (D5) and WXML is Vue-like — zero learning for the largest target population; uni-app's market verdict (41.6k stars); structured templates = shortest path through the compile pipeline (template→WXML/DOM/DisplayList); v-if/v-for map 1:1 to wx:if/wx-for. React population served by "TS logic layer fully generic, template layer uses OmniLet template" positioning. Reactivity layer = @vue/reactivity (framework-independent, uni-app same choice). JSX rejected: forces runtime-rendering depths incompatible with the table-driven philosophy; dual-syntax (C) = doubled pipeline + test surface, no MVP.

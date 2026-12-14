@@ -175,6 +175,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - C3: Ruling landing = all-surface sync (prevents adjudicated questions from being reopened)
 - C4: Repo language boundary — every tracked byte is English, Chinese lives in AI-session chat (2026-11-06 D23 ruling 14-B; scope widened 2026-12-14 by D27)
 - C9: Automatic lesson consolidation
+- C10: Docs tree placement — living specs, plans, records, tool state (2026-12-14, D28)
 - C5: intentional void — id never used; gap kept so history is append-only and never renumbered
 - C6: intentional void — id never used; gap kept so history is append-only and never renumbered
 - C7: intentional void — id never used; gap kept so history is append-only and never renumbered

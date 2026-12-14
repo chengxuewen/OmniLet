@@ -94,7 +94,6 @@ node_modules
 /pixi.bat
 /pixi.ps1
 .sisyphus/*
-!.sisyphus/plans/
 .omo/*
 !.omo/omo.jsonc
 

@@ -21,9 +21,10 @@ Exemption classes (every hit must live in exactly one; the gate is green only th
   FUNCTIONAL  file-level, permanent. User-ruling verbatim quotes (decision
               ledgers keep the original words as evidence), and skill bodies — Chinese
               trigger phrases ARE the routing function (host intent matching), not debt.
-  HISTORICAL  permanent. Dated SDD snapshots under docs/superpowers/ and the 17 dated
-              competitor profiles under docs/reference/ — archives, not living docs;
-              rewriting a dated record is worse than leaving it.
+  HISTORICAL  permanent. The 17 dated competitor profiles under docs/reference/ — archives,
+              not living docs; rewriting a dated record is worse than leaving it. (The
+              docs/superpowers/ snapshots left this class when they became plan records in
+              2026-12-14; the tree itself is gone.)
   RECORD      permanent, the eleven named records migrated on 2026-12-14: three plans
               plus the eight slice-2 evidence files that came with them. A named list,
               never a directory wildcard: a wildcard would legalize any future Chinese
@@ -77,8 +78,6 @@ FUNCTIONAL = [
 ]
 
 HISTORICAL = [
-    "docs/superpowers/*",           # dated SDD snapshots — archives, not living docs
-    "docs/superpowers/**",
     "docs/reference/*",             # batch-5.3 ruling: 17 dated competitor profiles are
     "docs/reference/**",            # research records, not living docs (README migrated)
 ]
