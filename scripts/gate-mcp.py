@@ -26,6 +26,8 @@ import sys
 
 import agent_common as ac
 
+probe_mod = None  # loaded below (filename has a hyphen)
+
 PREFIX = "GATE-MCP"
 CFG = os.path.join(ac.ROOT, ".agents", "mcp.json")
 REGISTRY = os.path.join(ac.ROOT, "scripts", "mcp-servers.json")
@@ -64,6 +66,14 @@ def main():
     red = 0
     yellow = 0
     skip_env = 0
+    blocked = 0
+    global probe_mod
+    import importlib.util
+    spec_probe = importlib.util.spec_from_file_location(
+        "mcp_probe", os.path.join(ac.ROOT, "scripts", "mcp-probe.py"))
+    probe_mod = importlib.util.module_from_spec(spec_probe)
+    spec_probe.loader.exec_module(probe_mod)
+    probe = probe_mod.probe
     # The pixi-on-GUI-PATH precondition only guards launcher-shaped targets
     # (mcp-launch.sh execs `pixi run ...`; the O5 regression). Named-shape faces
     # (opencode's with-node.sh bridge) never call pixi, so a machine without
@@ -114,35 +124,28 @@ def main():
                 print("        %s" % tail[-1])
             red += 1
             continue
-        # npm kind: unchanged -- start the server through the pinned launcher.
-        # Invoke the launcher directly (node is in the pixi env) instead of nesting
-        # `pixi run` -- a nested pixi is not on PATH inside a task (review #18).
-        cmd = ["node", "scripts/mcp-serve.mjs", "--from", "scripts/mcp-servers.json", "--name", name]
-        print(" [PROBE] %-14s %s" % (name, " ".join(cmd)))
-        try:
-            proc = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True,
-                                  text=True, timeout=TIMEOUT)
-        except subprocess.TimeoutExpired:
-            print(" [ RED  ] %-14s timeout after %ds" % (name, TIMEOUT))
-            red += 1
+        # npm kind: real protocol handshake (T6.3). "Process starts" is not health:
+        # a server that starts and answers nothing used to read green.
+        outcome, detail = probe(name, spec)
+        if outcome == probe_mod.PASS:
+            print(" [ OK   ] %-14s %s" % (name, detail))
             continue
-        if proc.returncode == 0:
-            print(" [ OK   ] %-14s starts" % name)
+        if outcome == probe_mod.BLOCKED:
+            print(" [BLOCKED] %-13s %s (not a pass; install it or keep the seat off)"
+                  % (name, detail))
+            blocked += 1
             continue
-        tail = (proc.stderr or proc.stdout).strip().splitlines()
-        if TOKEN_HINT.search(proc.stderr) or TOKEN_HINT.search(proc.stdout or ""):
+        if TOKEN_HINT.search(detail):
             print(" [ SKIP ] %-14s missing credential (expected in CI)" % name)
             yellow += 1
             continue
-        print(" [ RED  ] %-14s exit=%d" % (name, proc.returncode))
-        if tail:
-            print("        %s" % tail[-1])
+        print(" [ RED  ] %-14s %s" % (name, detail))
         red += 1
     if red:
         print("%s ✗ %d red" % (PREFIX, red))
         return 1
-    print("%s ✓ (%d green, %d skipped-credential, %d skipped-env)"
-          % (PREFIX, len(servers) - yellow - skip_env, yellow, skip_env))
+    print("%s ✓ (%d green, %d skipped-credential, %d skipped-env, %d environment-blocked)"
+          % (PREFIX, len(servers) - yellow - skip_env - blocked, yellow, skip_env, blocked))
     return 0
 
 

@@ -376,9 +376,22 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P6: MCP depth
+## Phase P6: MCP depth — DONE 2026-12-14
 
-- [ ] **T6.1 serena seat plumbing**
+> 1. The probe is now a real handshake (`initialize` → `notifications/initialized` →
+>    `tools/list` → `tools/call`) with **three** outcomes; `environment-blocked` is reported
+>    separately and never counted as a pass.
+> 2. **serena is live**: isolated pixi env (`no-default-feature = true`, own python 3.13),
+>    pypi pin 2.1.0, launcher addressing the binary by absolute path (a GUI host PATH has no
+>    `.pixi/envs`), verified with a real `tools/call`. Default env unchanged (`pixi run verify`
+>    green, `serena-agent` absent from the default listing).
+> 3. **playwright stays off** (F4-A) but its launcher is fixed: no unversioned install, no
+>    `pkill -f`, pinned path, exit 2 with the remedy when the binary is missing.
+> 4. `mcp-selftest` runs 9 items including three negative legs (absent launcher, dying
+>    launcher, silent launcher).
+> 5. `ci` 13 → 14 (`gate-mcp-probe`).
+
+- [x] **T6.1 serena seat plumbing**
   - Files: `scripts/mcp-servers.json` (pypi `serena-agent == 2.1.0`), `pixi.toml` (`[feature.serena]` isolated env + `mcp-serena` task), launcher wrapper
   - Blocking detail (review M14 + second-round row 5): an explicit `[environments]` table is required,
     **and** the serena env needs `no-default-feature = true` — without it pixi implicitly includes the
@@ -389,7 +402,7 @@ P10 needs every other batch (it measures the whole).
     `pixi list | grep -c serena-agent` = 0 in default; `pixi run -e serena serena --version` = 2.1.0;
     `git diff --stat pixi.lock` explained in the batch message.
 
-- [ ] **T6.2 Seats in `.agents/mcp.json`** — `local-serena` **added/enabled**; `local-playwright` **stays disabled** (F4-A) + `agent-sync`
+- [x] **T6.2 Seats in `.agents/mcp.json`** — `local-serena` **added/enabled**; `local-playwright` **stays disabled** (F4-A) + `agent-sync`
   - Same-commit fix (F4-A): the playwright entry points at the pinned path (`node scripts/mcp-serve.mjs
     --from scripts/mcp-servers.json --name local-playwright`); `.opencode/init-mcp-playwright.mjs` loses
     its unversioned install branch and its `pkill -f` line (review H6).
@@ -397,14 +410,14 @@ P10 needs every other batch (it measures the whole).
     (the pin stays in `scripts/mcp-servers.json`); the launcher file contains no `npm install` without a
     version and no `pkill -f`; `agent-sync` idempotent; enabling later is a one-line flip.
 
-- [ ] **T6.3 `scripts/gate-mcp.py` → real handshake**
+- [x] **T6.3 `scripts/gate-mcp.py` → real handshake**
   - Outcomes: `pass` / `fail` / `environment-blocked`; a `tools/call` must return non-empty content
   - Verify: codegraph `pass`; **planted red**: point the launcher at `false` → `fail` naming the server; playwright → `environment-blocked` (recorded, not masked)
 
-- [ ] **T6.4 `mcp-selftest`** (nine acceptance items incl. negative proofs, backup/restore)
+- [x] **T6.4 `mcp-selftest`** (nine acceptance items incl. negative proofs, backup/restore)
   - Verify: `pixi run mcp-selftest` prints item-level results; the playwright item says `environment-blocked` until a real green run exists
 
-- [ ] **T6.5 `tool-routing.md` seats proven live**
+- [x] **T6.5 `tool-routing.md` seats proven live**
   - Verify: one `codegraph_explore` call and one serena `find_references` call recorded (file:line evidence) in `status.md`
   - `ci` members: 14 → 15 (`gate-mcp-probe`; `gate-mcp` keeps the start-probe leg)
 

@@ -35,8 +35,10 @@ gate-prose = { cmd = "python3 scripts/gate-prose.py" }
 gate-no-parent = { cmd = "python3 scripts/check-no-parent.py" }
 gate-scripts-lint = { cmd = "python3 scripts/scripts-lint.py" }
 gate-agent-lint = { cmd = "python3 scripts/agent-lint.py" }
+gate-mcp-probe = { cmd = "python3 scripts/mcp-probe.py --name local-codegraph" }
+mcp-selftest = { cmd = "python3 scripts/mcp-selftest.py" }
 memory-rotate = { cmd = "python3 scripts/memory-rotate.py" }   # dry run; --apply moves the block
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint"] }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe"] }
 agents = { cmd = "python3 scripts/agents-cli.py status" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
 gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)
@@ -46,3 +48,18 @@ mcp-status = { cmd = "python3 scripts/mcp-cli.py status" }
 hooks-install = { cmd = "git config core.hooksPath .githooks" }
 drift-report = { cmd = "python3 scripts/drift-report.py" }   # informational: agent layer vs PolyOrch submodule (card 7-A)
 ci-all = { cmd = "bash scripts/ci-all.sh" }   # no-early-exit full sweep (anti hand-picked subsets)
+
+[feature.serena.dependencies]
+python = "3.13.*"   # its own interpreter: serena pins 3.13, the default env runs 3.10+
+
+[feature.serena.pypi-dependencies]
+serena-agent = "==2.1.0"
+
+[feature.serena.tasks]
+mcp-serena = "bash scripts/serena-launch.sh"
+
+[environments]
+default = { features = [] }
+# Isolated on purpose: without `no-default-feature` pixi folds rust/node/gtk3 into
+# the serena env too (the opposite of isolation). See card T6.1 / review row 5.
+serena = { features = ["serena"], no-default-feature = true }

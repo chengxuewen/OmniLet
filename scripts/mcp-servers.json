@@ -4,7 +4,10 @@
     "pkg": "@colbymchenry/codegraph",
     "version": "1.6.2",
     "bin": "codegraph",
-    "args": ["serve", "--mcp"],
+    "args": [
+      "serve",
+      "--mcp"
+    ],
     "notes": "re-anchored to the measured working install 2026-11-06 (batch-1 first run probed 1.6.2 green before this pin caught up); bump deliberately with a re-verification, never by wildcard"
   },
   "local-playwright": {
@@ -14,5 +17,16 @@
     "bin": "playwright-mcp",
     "args": [],
     "notes": "placeholder (disabled in .agents/mcp.json until browser-facing slices need it); same blueprint-carried pin policy -- the 0.0.83 break-on-publish incident is why the pin exists"
+  },
+  "local-serena": {
+    "kind": "pypi",
+    "pkg": "serena-agent",
+    "version": "2.1.0",
+    "pixi_env": "serena",
+    "probe": [
+      "serena",
+      "--version"
+    ],
+    "notes": "isolated pixi env (own python 3.13, no-default-feature); LSP-backed exploration seat added by T6.1"
   }
 }

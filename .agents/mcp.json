@@ -3,7 +3,18 @@
     "local-codegraph": {
       "type": "stdio",
       "command": "bash",
-      "args": [".opencode/with-node.sh", "node", ".opencode/init-mcp-codegraph.mjs"]
+      "args": [
+        ".opencode/with-node.sh",
+        "node",
+        ".opencode/init-mcp-codegraph.mjs"
+      ]
+    },
+    "local-serena": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "scripts/serena-launch.sh"
+      ]
     }
   }
 }

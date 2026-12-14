@@ -6,7 +6,7 @@
 | Query type | Tool | Why |
 |---|---|---|
 | Exact text / known symbol / exact citation | native grep / LSP `findReferences` | fastest, explainable (~20 ms class) |
-| Call paths / impact surface / pre-edit blast radius / trait dispatch | LSP (rust-analyzer; `local-serena` when enabled) | type-system-backed; resolves what a text index cannot |
+| Call paths / impact surface / pre-edit blast radius / trait dispatch | LSP (rust-analyzer; `local-serena` — the LSP-backed seat, enabled) | type-system-backed; resolves what a text index cannot |
 | Unfamiliar-area survey / cross-file structure | `codegraph_explore` (`local-codegraph`) | one call returns related symbols + call paths; confirm ambiguous names with LSP before editing |
 | Browser-facing runtime behaviour / console / network | playwright (`local-playwright`) | only face that sees the running page; procedure owned by `browser-testing` |
 

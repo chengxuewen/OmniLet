@@ -77,6 +77,14 @@
         "node",
         ".opencode/init-mcp-openspace.mjs"
       ]
+    },
+    "local-serena": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "bash",
+        "scripts/serena-launch.sh"
+      ]
     }
   },
   "lsp": {
