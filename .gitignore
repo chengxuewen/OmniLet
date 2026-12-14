@@ -120,3 +120,7 @@ target/
 
 # serena LSP cache (isolated env writes here; never commit)
 .serena/
+
+# generator backups (agent_common.py writes <file>.bak-<stamp> before a rewrite):
+# local recovery aid, never a repo artifact
+.opencode/*.bak-*

@@ -15,6 +15,15 @@
       "args": [
         "scripts/serena-launch.sh"
       ]
+    },
+    "local-playwright": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        ".opencode/with-node.sh",
+        "node",
+        ".opencode/init-mcp-playwright.mjs"
+      ]
     }
   }
 }

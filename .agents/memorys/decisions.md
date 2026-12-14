@@ -268,3 +268,26 @@
   C-checks are not self-contained); `design-library` data payload deferred with the console slice.
 - **Consequence**: the governance layer is now the enforcement face (hook + `pixi run ci-all`), and
   every gate carries a planted-red proof in the commit that introduced it.
+
+## D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
+
+- **Trigger**: the host MCP list showed six entries with three `Disabled` and no repo record of what
+  they were. Two of the three came from the reference lineage's wrappers and one was a remote search
+  endpoint, none of them reachable from the repo's single source.
+- **Ruling (user)**: the playwright seat must be usable; `local-openspace`, `local-postgres` and
+  `websearch` may be removed.
+- **Removed**: `local-openspace` (a 95-line inherited wrapper that `npm install`s `openspace-mcp` on
+  first run — an unpinned install at startup, the exact shape review #16 forbids, and it was never
+  enabled), `local-postgres` (needs `POSTGRES_MCP_CONNECTION_STRING`; this repo has no database until
+  the console slice, so it could only ever be a disabled line), and the `websearch` remote entry
+  (proved redundant: a live query answered while that entry was `enabled: false`, so the tool is
+  OpenCode's own, not the MCP's). Both dead launchers are deleted with it.
+- **Switched on**: `local-playwright` moved INTO `.agents/mcp.json`, so the host entry is generated and
+  `gate-mcp` probes it like the other two — 25 tools and a real `browser_find` answer, not just a
+  process start. `scripts/mcp-servers.json` keeps the pin (`@playwright/mcp@0.0.82`).
+- **Supersedes** review fork F4-A's "seat stays off": that fork was protecting against citing an
+  unproven browser TEST tier, and the seat's ability to answer was never the problem. **D24 card 5
+  still stands** — the browser test tier stays labelled unverified until a green run, and enabling the
+  seat does not launder it.
+- **Consequence**: three seats on the same source→generate→gate path, `mcp status`/`mcp setup` cover
+  all three, and the host no longer carries hand-maintained MCP entries that no gate could see.

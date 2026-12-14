@@ -199,6 +199,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D23: Agent-governance program adjudicated — full toolchain port + repo-wide English migration (2026-11-06, user-adjudicated one by one; 15 cards incl. 4 expert-panel conflicts)
 - D24: Machine anchors bind to stable ids, never to doc wording; contract-doc living face is the EN primary (2026-11-11, user-adjudicated one by one; governance walkthrough cards 1-4)
 - D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
+- D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
