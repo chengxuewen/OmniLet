@@ -77,7 +77,7 @@ pixi run pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --
 
 `compileProject({root, outDir, target, mode})` is the programmatic entry
 (orchestration: ingest -> parse -> table rewrite -> codegen -> fail-closed write).
-**参数非冻结（§8 trigger "CLI 参数冻结 = 管线定型后"）**: flag names, the tsx-based
+**Parameters are not frozen (§8 trigger: "CLI parameters freeze = once the pipeline is shaped")**: flag names, the tsx-based
 run route, and the exact dev/prod vendor split (T11 wired the esbuild minify leg:
 prod = minified vendor, all other bytes mode-independent) are reopen-able; the
 emitted *package format* (package files + omnilet.d.ts sidecar + the
@@ -121,26 +121,30 @@ in the behavior tier); `onShow/onHide` ride the top-level options for the
 real-device framework — simulate has no navigation driver for them.
 
 
-## 人眼档 runbook (A1)
+## Human-review tier runbook (A1)
 
-机器三档（单元/golden、结构、行为）全绿；行为档 = simulate 保真声明，**≠ 真机**。
-A1 一级勾选挂在下面这段人工实测上（做完在 `docs/mvp-checklist.md` A1 行勾一级 + 本仓库
-`.agents/memorys/status.md` 记一行结果）。
+The three machine tiers (unit/golden, structural, behavior) are all green; the behavior
+tier is a simulate-fidelity claim, **not a real device**. A1's tier-1 box hangs on the
+manual measurement below (after it passes, tick tier-1 on the A1 row in
+`docs/mvp-checklist.md` and record one line in `.agents/memorys/status.md`).
 
 ```bash
-# 1. 编译 counter 样例到固定目录（产物 = 微信开发者工具可直接导入的包）
+# 1. Build the counter fixture into a fixed dir (the output is a package WeChat DevTools can import directly)
 pixi run pnpm --dir compiler exec tsx src/cli.ts \
-  --dir tests/fixtures/counter --out tests/out [--mode dev|prod]   # exit 0 = 零诊断
+  --dir tests/fixtures/counter --out tests/out [--mode dev|prod]   # exit 0 = zero diagnostics
 ```
 
-2. **Windows/Mac**：微信开发者工具 → 「导入项目」→ 目录选 `compiler/tests/out/`，
-   AppID 用「测试号」。模拟器应渲染：
-   - 一行计数文本，初始 `0`（`v-if="ready"` 恒真分支，样例无切换动作——看不到这段文本即回归）
-   - 两行列表项 `a`、`b`（v-for + :key）
-   - 一个 `+1` 按钮
-3. 点 `+1` 三次 → 计数 `0 → 3`（同一 tick 连点应合并为一次 setData，页面不报错、控制台零红）。
-4. 通过后：`docs/mvp-checklist.md` A1 一级勾选 + status 记「人眼档实测 pass <日期>」。
+2. **Windows/Mac**: WeChat DevTools -> "Import project" -> pick `compiler/tests/out/`, and
+   use the "test account" AppID. The simulator should render:
+   - one line of counter text, initially `0` (the `v-if="ready"` branch is always true and the
+     fixture has no toggle action — not seeing this text is a regression)
+   - two list rows, `a` and `b` (v-for + :key)
+   - one `+1` button
+3. Click `+1` three times -> the count goes `0 -> 3` (rapid clicks in one tick must coalesce
+   into a single setData; the page errors nothing and the console stays clean).
+4. On a pass: tick tier-1 on A1 in `docs/mvp-checklist.md` and record
+   "human-review tier measured pass <date>" in status.
 
-产物构成（`tests/out/`）：`app.json`/`app.js` + `pages/index/index.{wxml,js,wxss,json}` +
-包根 `omnilet-runtime.js`（vendor 垫片）；`omnilet.d.ts`/`omnilet.manifest.json` 为侧车，
-微信侧忽略不报错。
+Output shape (`tests/out/`): `app.json`/`app.js` + `pages/index/index.{wxml,js,wxss,json}` +
+the package-root `omnilet-runtime.js` (vendor shim); `omnilet.d.ts`/`omnilet.manifest.json`
+are sidecars that the WeChat side ignores without error.

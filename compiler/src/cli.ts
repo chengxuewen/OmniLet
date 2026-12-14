@@ -2,7 +2,7 @@
 // compileProject, print diagnostics (human text), exit 0/1 by ok. NOTHING else:
 // watch/incremental/pretty-errors are §8 reopen items.
 //
-// Run (README usage; 参数非冻结 — §8 trigger "CLI 参数冻结 = 管线定型后"):
+// Run (README usage; parameters not frozen — §8 trigger "CLI parameters freeze = once the pipeline is shaped"):
 //   pixi run pnpm --dir compiler exec tsx src/cli.ts --dir <src> --out <pkg> [--mode dev|prod] [--target wechat|web]
 import { fileURLToPath } from 'node:url'
 import { realpathSync } from 'node:fs'

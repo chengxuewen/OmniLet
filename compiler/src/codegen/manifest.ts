@@ -1,8 +1,8 @@
 // Task 10 (compile-slice1): omnilet.manifest.json sidecar (package root; WeChat
-// ignores unknown files — own-container + audit consume it, spec §2 落点具名).
+// ignores unknown files — the own-container path + audit consume it, spec §2 names the landing spot).
 //
 // The 4xx capability gate (checkCapabilities vs rule-schema capabilities.json,
-// D17 编号即许可) runs in compileProject BEFORE this emitter is called: a build
+// D17: the number IS the permission) runs in compileProject BEFORE this emitter is called: a build
 // reaching emitManifest has only REGISTERED words. `capabilities` = sorted union
 // of every page's ol:requires — sorted because a sidecar feeding an audit log
 // must be byte-deterministic, not ingestion-order-dependent.

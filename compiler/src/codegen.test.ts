@@ -1,5 +1,5 @@
 // Task 10 (compile-slice1): codegen family + full-chain golden + the Babel
-// module-boundary redline (spec §2: "@babel 只准住 codegen/js.ts"; the regenerator
+// module-boundary redline (spec §2: "@babel may only live in codegen/js.ts"; the regenerator
 // dead-branch volume is a T12 assembly item — this slice enforces the boundary).
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

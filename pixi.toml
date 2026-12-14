@@ -49,7 +49,7 @@ ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "lang
 agents = { cmd = "python3 scripts/agents-cli.py" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
 gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)
-language-gate = { cmd = "python3 scripts/language-gate.py" }   # 14-B: tracked prose stays English (functional/historical/grace exemptions in-script)
+language-gate = { cmd = "python3 scripts/language-gate.py" }   # C4/D27: every tracked byte stays English (exemption classes in-script)
 mcp = { cmd = "python3 scripts/mcp-cli.py" }
 mcp-setup = { cmd = "python3 scripts/mcp-cli.py setup" }
 mcp-status = { cmd = "python3 scripts/mcp-cli.py status" }

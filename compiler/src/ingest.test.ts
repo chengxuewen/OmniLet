@@ -1,5 +1,5 @@
 // Task 6 contract: ingest = directory scan + four-file pairing + platform-override
-// SELECTION + ol:requires collection. Override deep-resolution (IR 覆写区) is T8.
+// SELECTION + ol:requires collection. Override deep-resolution (the IR override zone) is T8.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

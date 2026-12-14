@@ -1,6 +1,8 @@
 // Task 6: ingest — directory scan, four-file pairing, platform-override SELECTION,
-// ol:requires collection. 覆写消解发生在这里（配对选择层，dsl-spec §5 / 设计 §2 步[1]）；
-// IR 内覆写区消费选择结果属 T8。红线1前半：产物零 #ifdef 由"编译前选文件"保证。
+// ol:requires collection. Override resolution happens here (the pairing selection layer,
+// dsl-spec §5 / design §2 step [1]); consuming that selection inside the IR override zone
+// belongs to T8. Redline 1, first half: zero #ifdef in the output is guaranteed by
+// "select the files before compiling".
 //
 // Deliberately dumb: no JSON validation, no template parsing — diagnostics are T7+.
 // Authoring errors of the missing-required-file class throw IngestError (CLI surfaces).

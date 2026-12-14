@@ -1,5 +1,5 @@
 // Task 10 (compile-slice1): generated facade .d.ts (TYPE tier input, spec §6:
-// "生成的门面 .d.ts 被 tsc --noEmit 消费"). This is an OUT-sidecar build artifact
+// "the generated facade .d.ts is consumed by tsc --noEmit"). This is an OUT-sidecar build artifact
 // (omnilet.d.ts next to the package files, WeChat never reads it), NOT the vendor
 // runtime itself — the T11 shim under compiler/runtime/wechat/ must match these
 // signatures, they are the authoring-side promise of the D21 facade vocabulary

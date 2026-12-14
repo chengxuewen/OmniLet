@@ -3,10 +3,10 @@
 // redlines; dsl-spec §5 + D21 engineering line: dead-code elimination runs
 // BEFORE Babel lowering — the mpx regenerator trap as the cautionary source).
 //
-//   P1 缺卷           schema-legal row whose golden dir is absent   -> 302
-//   P2 话术变异        negative-copy edit must follow the DATA table -> render
-//   P3 词表交集        v-X / ol:X base-word collision                -> 303
-//   P4 DCE 顺序        async stuffed in the DEAD branch (base index.ts that
+//   P1 missing-volume  schema-legal row whose golden dir is absent   -> 302
+//   P2 copy-mutation   negative-copy edit must follow the DATA table -> render
+//   P3 wordlist-clash  v-X / ol:X base-word collision                -> 303
+//   P4 dce-ordering    async stuffed in the DEAD branch (base index.ts that
 //                      lost to index.wechat.ts) must never reach Babel:
 //                      zero dead bytes + zero regenerator helpers in output
 //
@@ -110,7 +110,7 @@ describe('gate P4: DCE 顺序 — dead-branch elimination precedes Babel lowerin
       '<view><text>{{ n }}</text><button @tap="inc">+1</button></view>\n',
     )
     // DEAD branch: the base index.ts losing to index.wechat.ts (dsl-spec §5
-    // 覆写消解 at the file-selection layer = this slice's DCE). Stuffed with
+    // override resolution at the file-selection layer = this slice's DCE). Stuffed with
     // async/await + the sentinel: any leak past selection into (or through)
     // Babel shows as dead bytes or regenerator helpers in the artifact.
     writeFileSync(

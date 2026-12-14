@@ -1,5 +1,5 @@
 // Slice-2 Task 5: web facade — the SAME dsl-spec §1 four author words as the
-// wechat facade (runtime/wechat/facade.ts), on the same §10 三原语 standard
+// wechat facade (runtime/wechat/facade.ts), on the same §10 three-primitive standard
 // tier (@vue/reactivity): observe = effect() tracking, write = proxy set trap,
 // flush = the dom-adapter's microtask batch (Task 6). The emitted require head
 // binds only the names the author actually imports; effect/toRaw are internals

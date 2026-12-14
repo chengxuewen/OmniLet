@@ -2,7 +2,7 @@
 // (1xx/2xx/3xx/4xx). The full "each segment >= 1 row" matrix assertion is T12;
 // this file guarantees a representative EXISTS per family. Expected wording is
 // diffed byte-equal against renderExpect(id) — the T4 single source, never a
-// second copy of the话术.
+// a second copy of the wording.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'

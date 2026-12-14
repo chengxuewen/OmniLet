@@ -170,7 +170,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - C1: Architecture-decision comparison format
 - C2: Conversation symbol ban - circled numbers forbidden
 - C3: Ruling landing = all-surface sync (prevents adjudicated questions from being reopened)
-- C4: Repo language boundary — English for tracked prose, Chinese for AI sessions (2026-11-06, D23 ruling 14-B)
+- C4: Repo language boundary — every tracked byte is English, Chinese lives in AI-session chat (2026-11-06 D23 ruling 14-B; scope widened 2026-12-14 by D27)
 - C9: Automatic lesson consolidation
 - C5: intentional void — id never used; gap kept so history is append-only and never renumbered
 - C6: intentional void — id never used; gap kept so history is append-only and never renumbered
@@ -200,6 +200,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D24: Machine anchors bind to stable ids, never to doc wording; contract-doc living face is the EN primary (2026-11-11, user-adjudicated one by one; governance walkthrough cards 1-4)
 - D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
 - D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
+- D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

@@ -1,7 +1,7 @@
 // Task 11 (compile-slice1): the esbuild vendor leg — runtime/wechat/vendor-entry.ts
 // -> the `omnilet-runtime.js` package-root artifact (RUNTIME_VENDOR slot that
 // codegen/js.ts require-paths point at). esbuild is the compiler-side bundler
-// assigned by spec §7 (D5: 打包 esbuild); per-mode bundle is cached in-process.
+// assigned by spec §7 (D5: bundled with esbuild); per-mode bundle is cached in-process.
 // mode semantics (slice 1): dev = readable bundle; prod = same code, esbuild
 // minify (the leg promised by the T10 prod-throw comment). All other emitted
 // bytes are mode-independent (js.ts `ponytail:` note stays true).

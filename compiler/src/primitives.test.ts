@@ -1,4 +1,4 @@
-// Task 8: per-primitive worked examples (the brief's "附录实例" obligation, encoded).
+// Task 8: per-primitive worked examples (the brief's "appendix examples" obligation, encoded).
 // Each primitive gets (a) a direct PRIMITIVES call pinning its fixed-point behavior
 // and (b) an end-to-end fragment through rewrite() where a shipped row exercises it.
 // classPrefix/lifecyclePassthrough rows landed in T9: the visitor paths are pinned

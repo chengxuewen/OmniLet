@@ -10,7 +10,7 @@ export const CAPABILITY_UNREGISTERED = 401
 /**
  * Validate collected ol:requires words (ingest, T6) against the registered
  * capability vocabulary (rule-schema capabilities.json = single source; D17:
- * 编号即许可, 申报词 = 授权词 = 审计词 — zero mapping table).
+ * the number IS the permission, and the declared word = the granting word = the audit word — zero mapping table).
  * Dedup keeps first-occurrence order; every unknown word gets one 401 Diag.
  * The caller (T10 compileProject) turns non-empty output into a manifest refusal.
  */

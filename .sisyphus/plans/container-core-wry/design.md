@@ -32,7 +32,7 @@ main(--dir) → manifest verify (schema-shape check, sig placeholder) → sandbo
 |---|---|---|
 | wry compatibility | wry's own examples target winit | same lineage (wry's sibling from Tauri) |
 | maturity | widest community | stable, Tauri production |
-| D9-3 ruling says "winit+wry+wgpu" | ✓ literal | tao was implicitly permitted ("winit 的 fork... 二选一即可" — D9-3 discussion) |
+| D9-3 ruling says "winit+wry+wgpu" | ✓ literal | tao was implicitly permitted (the D9-3 discussion allowed winit's fork — either one was fine) |
 
 **Spike verdict rule**: whichever passes wry-embed + resize + clean-exit spike first with less code wins; loser recorded with reason. D9-3 literal reading favors winit; tao is the documented fallback (one-line amendment if tao wins).
 

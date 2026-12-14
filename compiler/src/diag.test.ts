@@ -7,7 +7,7 @@ import { NEGATIVE_ENTRIES, negativeEntries, renderExpect, diag } from './diag'
 // T4 contract: negative entries AS DATA — anchor revised by D24.
 // What this file cross-checks is the doc's ROW SET AND ORDER, pinned by the language-neutral
 // `Id` column of docs/dsl-spec.md §2. It never anchors on prose wording: an earlier revision
-// matched each row's Chinese 形态 text against `form`, and the day that table was rendered in
+// matched each row's Chinese "form" wording against `form`, and the day that table was rendered in
 // English (batch 5.3) the check went red for a reason that was not a defect.
 // The Chinese copy the compiler prints (message / hint) is authored in diag.ts — product output
 // for Chinese DSL authors, not documentation prose (D24).

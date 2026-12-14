@@ -1,83 +1,83 @@
-# omnilet-container SDD（行为条款）
+# omnilet-container SDD (behavioral clauses)
 
-> 条款头 `## CEF-NN:` = 追溯锚点；测试注释 `// spec: CEF-NN`。
-> 来源标注：crash-witnessed = 2026-10-19 spike 现场（cef_backend T1/T2），非二手知识。
+> Clause heads `## CEF-NN:` are the trace anchors; test comments cite `// spec: CEF-NN`.
+> Provenance marks: `crash-witnessed` = observed on the 2026-10-19 spike (cef_backend T1/T2), not second-hand knowledge.
 
-## CEF-01: boot-order（进程启动合同）
+## CEF-01: boot-order (process launch contract)
 
-- **前置**：任何 cef C-API 调用之前
-- **操作**：必须依次：`load libcef.so`（loader 解析）→ `api_hash(sys::CEF_API_VERSION_LAST, 0)`（上下文握手）→ `Args::new()` → `App` 对象构造（wrap_app 产物先于 execute_process 存在）→ `execute_process(Some(main_args), Some(&mut app), null)`
-- **预期**：browser 进程 execute_process 返回 -1；子进程返回 ≥0 后原样退出（不再触碰 CEF）
-- **边界**（全部 crash-witnessed）：
-  - api_hash 前调 `cef_command_line_create` → 内部 wrap null → immediate_crash（SIGTRAP）
-  - execute_process 传 `None` app → `CefApp_CToCpp invalid version -1` crash（cef-rs examples/osr 的 Some(&mut app) 写法是规范形）
-- **验证**：`omnilet-cef/examples/cef_lifecycle.rs`（contract-API 全生命周期，2026-10-19 painted=true）
-- **补充（2026-10-19 crash-witnessed）**：**进程内 cargo test 不可用**——libtest 的 `--ignored/--test-threads` 等参数会被 Chromium 命令行解析器 CHECK 崩溃（`Unrecognized option: 'type'` + SIGTRAP）。CEF 生命周期验证**只能走独立进程 example**；test-matrix T1 对 omnilet-cef 的覆盖 = 编译/纯函数层，行为验证在 example lane（CI 自动化 = 未来 CEF-CI 切片，runner 需 pixi 依赖 + `cargo run --example`）
+- **Precondition**: before any CEF C-API call
+- **Operation**: strictly in this order: `load libcef.so` (loader resolution) → `api_hash(sys::CEF_API_VERSION_LAST, 0)` (context handshake) → `Args::new()` → `App` object construction (the wrap_app product exists before execute_process) → `execute_process(Some(main_args), Some(&mut app), null)`
+- **Expected**: the browser process's execute_process returns -1; a child process returns >= 0 and then exits untouched (no further CEF calls)
+- **Boundary** (all crash-witnessed):
+  - calling `cef_command_line_create` before api_hash → internal wrap null → immediate_crash (SIGTRAP)
+  - passing a `None` app to execute_process → `CefApp_CToCpp invalid version -1` crash (cef-rs examples/osr's `Some(&mut app)` form is the canonical shape)
+- **Verification**: `crates/omnilet-cef/examples/cef_lifecycle.rs` (contract-API full lifecycle, 2026-10-19 painted=true)
+- **Addendum (2026-10-19, crash-witnessed)**: **in-process cargo test is unusable** — libtest's `--ignored/--test-threads` flags are parsed by Chromium's command-line parser and CHECK-crash (`Unrecognized option: 'type'` + SIGTRAP). CEF lifecycle verification **can only run through the standalone example process**; test-matrix T1's coverage of omnilet-cef = compile/pure-function layer, behavioral verification lives in the example lane (CI automation = a future CEF-CI slice; the runner needs pixi deps + `cargo run --example`)
 
-## CEF-02: headless-launch（无 X 启动合同）
+## CEF-02: headless-launch (no-X launch contract)
 
-- **前置**：无 $DISPLAY 环境（服务器/CI/裸工控）
-- **操作**：`on_before_command_line_processing` 注入两开关：`headless=new` **且** `ozone-platform=headless`（单加 headless 不够——Ozone 平台层仍选 x11，crash-witnessed）
-- **预期**：initialize 返回 1；OSR 帧经 `on_paint` 送达
-- **边界**：GPU/EGL 会打一串 `Could not open the default X display` ERROR 日志后**回落软件 GL 成功**——错误日志非失败信号，判定只看 painted/像素（T2 实测：非黑采样 1924 帧成立）
-- **验证**：spike rc=0 断言 `painted && nonblack>10`
+- **Precondition**: no `$DISPLAY` (server/CI/bare industrial box)
+- **Operation**: `on_before_command_line_processing` injects two switches: `headless=new` **and** `ozone-platform=headless` (headless alone is not enough — the Ozone platform layer still selects x11, crash-witnessed)
+- **Expected**: initialize returns 1; OSR frames arrive through `on_paint`
+- **Boundary**: GPU/EGL logs a burst of `Could not open the default X display` ERROR lines and then **falls back to software GL successfully** — the error log is not a failure signal; judge by painted/pixels only (T2 measured: non-black sampling held across 1924 frames)
+- **Verification**: spike rc=0 asserts `painted && nonblack>10`
 
-## CEF-03: loader-path（库搜索合同）
+## CEF-03: loader-path (library search contract)
 
-- **前置**：dev 环境 `cargo run --example`（二进制在 examples/ 子目录）
-- **操作**：`LD_LIBRARY_PATH=target/debug`（libcef.so 落位于此）；CEF 资源路径显式 `resources_dir_path`/`locales_dir_path` 指 target/debug
-- **预期**：loader 解析 libcef.so 成功
-- **边界**：**产品化条款未定**——发布形态需 rpath `$ORIGIN`（polyorch 构建面注入）或安装树布局；届时新增条款修订本条，spike 环境 hack 不得渗入产品 bin
-- **验证**：ldd 无 not found
+- **Precondition**: dev environment `cargo run --example` (the binary sits in an examples/ subdirectory)
+- **Operation**: `LD_LIBRARY_PATH=target/debug` (libcef.so lands there); CEF resource paths point explicitly at target/debug through `resources_dir_path`/`locales_dir_path`
+- **Expected**: the loader resolves libcef.so
+- **Boundary**: **the productized clause is undecided** — a release build needs rpath `$ORIGIN` (injected on the PolyOrch build face) or an install-tree layout; that lands as a new clause amending this one, and the spike environment's hack must not leak into the product binary
+- **Verification**: ldd reports no "not found"
 
-## CEF-04: runtime-deps（交付依赖清单）
+## CEF-04: runtime-deps (delivery dependency list)
 
-- **操作**：目标系统运行时 = libcef.so 的 ldd 闭包（本实测 30+：libnss3/libgbm/libdrm/libasound/atk/cups/gtk3 系/gnutls 系…，全 Ubuntu-20.04-最小桌面满足）
-- **预期**：桌面/工控精简发行版安装本清单即可跑（无 conda/apt 版本冲突时）
-- **边界**：完整清单由 CI/打包面生成（distribution slice 固化成机器可查的 deb 依赖字段）；conda-forge 提供 webkit2gtk-4.1 的路径**已死**（glibc 2.34 墙，D16 定案走 CEF 后此路不再需要）
-- **验证**：`ldd target/debug/libcef.so | grep 'not found'` 空
+- **Operation**: the target system's runtime = libcef.so's ldd closure (30+ here: libnss3/libgbm/libdrm/libasound/atk/cups/gtk3 family/gnutls family…, all satisfied by Ubuntu 20.04 minimal desktop)
+- **Expected**: a slim desktop/industrial distribution runs after installing this list (absent conda/apt version conflicts)
+- **Boundary**: the full list is generated by CI/packaging (the distribution slice freezes it into machine-checkable deb dependency fields); the conda-forge path that provided webkit2gtk-4.1 is **dead** (glibc 2.34 wall; D16 settled on CEF, so that road is no longer needed)
+- **Verification**: `ldd target/debug/libcef.so | grep 'not found'` is empty
 
-## CEF-05: security-stance（沙箱立场声明）
+## CEF-05: security-stance (sandbox position statement)
 
-- **操作**：`Settings.no_sandbox = true`（cef-rs 默认姿态，feature=sandbox 才开 Chromium 进程沙箱）
-- **预期**：OmniLet 的安全承诺**始终且仅仅**在 omnilet 层（D8 链条：签名 fail-closed / 权限三层 / 白名单过滤器 / 渲染进程崩溃域隔离）；CEF 进程沙箱是它的内部加固选项，**不是也不被当作**产品的安全边界
-- **边界**：将来若启用 CEF sandbox feature（分发安全审计要求），独立决策不在此改
-- **验证**：Settings 字段构造 + 本条款评审记录
+- **Operation**: `Settings.no_sandbox = true` (cef-rs's default posture; the feature=sandbox flag is what turns on Chromium's process sandbox)
+- **Expected**: OmniLet's security promise is **always and only** at the omnilet layer (D8 chain: signature fail-closed / three-layer permissions / allowlist filter / renderer crash-domain isolation); the CEF process sandbox is an internal hardening option and is **not, and is not to be treated as,** the product's security boundary
+- **Boundary**: enabling the CEF sandbox feature later (distribution security audit requirement) is a separate decision, not a change here
+- **Verification**: Settings field construction + this clause's review record
 
-## CEF-06: offline serving lane（目录级离线包供带）
+## CEF-06: offline serving lane (directory-level offline package serving)
 
-- **操作（2026-10-20 改版，同步内存供带）**：`load_offline_dir(dir)` 持目录；RRH `resource_handler` 回调 → `resolve_omnilet(url)`（遍历防护=omnilet-protocol 语义）→ 文件整读内存 → `OfflineResHandler`（`wrap_resource_handler!`）同步供带：`process_request` 即 `cont()` 返 1；`response_headers` 设 status 200 + **bare mime**（见 PIT-1）+ `set_charset("utf-8")` + `response_length=真实字节数`；`read` 拷块，读空返 0。scheme 在 boot 时注册（STANDARD|LOCAL|SECURE|CORS 位组合，CEF-01 时序）。
-  - 旧 ResourceManager async directory-provider 路线**废弃**：external-pump headless 下 provider 永不完成（2026-10-19 root-cause）；StreamResourceHandler 路线**废弃**：供空流（同轮 paint 探针实证）。
-- **预期**：omnilet:// 请求命中 serving 计数（`offline_served()>0`）且页面像素终态可证——lifecycle example `green=true pixel=(0,170,68)`（2026-10-20 实测）；`omnilet-protocol::resolve` 的遍历防护语义即 serving 语义（unit 测试双端同源）
-- **边界（cef-rs 154 字符串考古结论，勿再踩）**：`Request::url()` 返回 `CefStringUserfreeUtf16`——**无 as_str/Display**；唯一取串路 `CefStringUtf16::from(&u).as_slice() → String::from_utf16_lossy`（helper `cef_url_str`）。utf8 系才有 as_str
-- **验证**：`examples/cef_lifecycle.rs` LIFECYCLE-RESULT（painted + served 双断言，2026-10-19 实测 `painted=true offline_served=1`）
+- **Operation (2026-10-20 revision, synchronous in-memory serving)**: `load_offline_dir(dir)` holds the directory; the RRH `resource_handler` callback → `resolve_omnilet(url)` (traversal guard = omnilet-protocol semantics) → whole file read into memory → `OfflineResHandler` (`wrap_resource_handler!`) serves synchronously: `process_request` calls `cont()` and returns 1 immediately; `response_headers` sets status 200 + **bare mime** (see PIT-1) + `set_charset("utf-8")` + `response_length` = real byte count; `read` copies chunks, returns 0 at EOF. The scheme is registered at boot (STANDARD|LOCAL|SECURE|CORS bit combination, CEF-01 ordering).
+  - The old ResourceManager async directory-provider route is **abandoned**: under the external-pump headless setup the provider never completes (2026-10-19 root-cause); the StreamResourceHandler route is **abandoned**: it serves an empty stream (proven by the paint probe in the same round).
+- **Expected**: omnilet:// requests hit the serving counter (`offline_served()>0`) and the page's final pixels are provable — lifecycle example `green=true pixel=(0,170,68)` (2026-10-20 measured); `omnilet-protocol::resolve`'s traversal-guard semantics ARE the serving semantics (unit tests share both ends)
+- **Boundary (cef-rs 154 string archaeology conclusion, do not re-trip)**: `Request::url()` returns `CefStringUserfreeUtf16` — **no as_str/Display**; the only string route is `CefStringUtf16::from(&u).as_slice() → String::from_utf16_lossy` (helper `cef_url_str`). Only the utf8 family has as_str
+- **Verification**: `crates/omnilet-cef/examples/cef_lifecycle.rs` LIFECYCLE-RESULT (painted + served double assertion, 2026-10-19 measured `painted=true offline_served=1`)
 
-## CEF-07: browser→render 任务通道行为发现（T7 现场，2026-10-19）
+## CEF-07: browser→render task channel behavior findings (T7 scene, 2026-10-19)
 
-- **实测（headless=new + OSR 软渲染 + external pump + no_sandbox，cef-rs 154.5 / cef 154.0.34 / Linux）**：
-  - `CefFrame::SendProcessMessage`：**活**（双向，channel 送达，canary 实证）
-  - `V8Context::eval`（render 本地）：**活**（retval 可读，typeof 实测回传）
-  - `CefFrame::ExecuteJavaScript`（browser 发起）：**不发**（同 IPC 底座上无效果；was_hidden/set_focus 唤醒无效；脚本 url 有/无均无效）
-  - cef-rs message_router wrapper `on_context_created`：**cefQuery 一直在装**（V8 原生注册成功；旧条"未出现"=用已死的 frame-execute 腿探测造成的误读，2026-10-20 D20 探针翻案）
-- **决定**：omnilet 桥协议**自建于已验证通道**（process message 双向 + render 本地 V8Context::eval 回调派发），不依赖 frame-execute，暂不依赖 message_router wrapper；V8 函数注入 leg 待 cef-rs V8 factory 辅助可用性核实（无 helper 则退 fetch 型桥：omnilet://__bridge XHR，RRH 同步应答）
-- **验证面**：lifecycle example bridge 段保持"expected-blocked"形态（hits=0 不算失败），协议 lane 落地后翻绿为正式门禁
-- **附**：PAGE-PIXEL 证明形态保留（offline 页中心像素精确匹配供带内容 = 端到端内容验证，T6 强化）
+- **Measured (headless=new + OSR software rendering + external pump + no_sandbox, cef-rs 154.5 / cef 154.0.34 / Linux)**:
+  - `CefFrame::SendProcessMessage`: **alive** (both directions, channel delivered, canary-proven)
+  - `V8Context::eval` (render-local): **alive** (retval readable, typeof echoed back in the measurement)
+  - `CefFrame::ExecuteJavaScript` (browser-initiated): **not sent** (no effect on the same IPC base; was_hidden/set_focus wakeups ineffective; with or without a script url)
+  - cef-rs message_router wrapper `on_context_created`: **cefQuery was always installed** (V8 native registration succeeded; the old "absent" line was a misreading produced by probing through the dead frame-execute leg — overturned by the 2026-10-20 D20 probe)
+- **Decision**: the omnilet bridge protocol is **built on the verified channels** (process message both directions + render-local V8Context::eval callback dispatch), not on frame-execute, and not yet on the message_router wrapper; the V8 function-injection leg waits on availability verification of a cef-rs V8 factory helper (without a helper, fall back to a fetch-shaped bridge: omnilet://__bridge XHR, RRH answering synchronously)
+- **Verification face**: the lifecycle example's bridge section keeps the "expected-blocked" shape (hits=0 is not a failure); the protocol lane turns it green as a formal gate once it lands
+- **Addendum**: the PAGE-PIXEL proof shape is kept (offline page center pixel exactly matches served content = end-to-end content verification, strengthened by T6)
 
-## CEF-08: windowless OSR 必须禁 GPU compositing（2026-10-20 黑帧调查）
+## CEF-08: windowless OSR must disable GPU compositing (2026-10-20 black-frame investigation)
 
-- **规则**：`on_before_command_line_processing` 必须 `append_switch("disable-gpu-compositing")`（与 CEF-02 双开关并列）。
-- **症状签名**：GPU 合成器提交面与 OnPaint 缓冲不同块内存——OnPaint 收**全帧 alpha=0 的透明黑**或闪烁白帧；alpha 非 0 像素计数 = 0 是本征指纹（中心采样不够，别信单点）。
-- **实测**：加开关后导航清屏白闪消失；像素 proof 稳定。
+- **Rule**: `on_before_command_line_processing` must `append_switch("disable-gpu-compositing")` (alongside CEF-02's two switches).
+- **Symptom signature**: the GPU compositor's commit surface and the OnPaint buffer are different memory — OnPaint receives a **full frame of alpha=0 transparent black**, or flickering white frames; an alpha-nonzero pixel count of 0 is the intrinsic fingerprint (center sampling is not enough, do not trust a single point).
+- **Measured**: with the switch added, the navigation clear-to-white flash disappeared; the pixel proof is stable.
 
-## CEF-09: cage — nav/resource/popup 三闸 fail-closed（2026-10-20 T8 落地）
+## CEF-09: cage — nav/resource/popup three gates fail-closed (2026-10-20, T8 landed)
 
-- **操作**：`on_before_browse`（top-nav 白名单外 → return 1 + audit 行）、`on_before_resource_load`（子资源 out-of-list → block）、`OnQuery`（popup → deny + audit）三闸接 D13 默认策略；决策层 = `cage.rs` 纯逻辑（decide_navigation/resource/popup + audit），零 CEF 依赖。
-- **预期**：改策经 `set_request_filter`/`set_navigation_policy`（WebViewBackend trait 面）→ cage.rs 单点读写；闸判定跑在 read 锁内（并发纪律同 bridge registry）。
-- **边界**：audit 行 = 进程 stderr 一行制（layer+kind+URL+reason）；结构化审计总线属 console 侧切片，不在本层。
-- **验证**：`cargo test -p omnilet-cef`（4 decide/audit case 绿）；live 面 = lifecycle example 无 popup/越闸导航误伤（rc=0 全程）。
+- **Operation**: `on_before_browse` (top-nav outside the allowlist → return 1 + audit line), `on_before_resource_load` (sub-resource out of list → block), `OnQuery` (popup → deny + audit) — three gates wired to D13's default policy; the decision layer = `cage.rs` pure logic (decide_navigation/resource/popup + audit), zero CEF dependency.
+- **Expected**: policy changes go through `set_request_filter`/`set_navigation_policy` (the WebViewBackend trait face) → cage.rs single-point read/write; gate decisions run inside the read lock (concurrency discipline same as the bridge registry).
+- **Boundary**: the audit line is one line per event on the process stderr (layer+kind+URL+reason); a structured audit bus belongs to the console slice, not this layer.
+- **Verification**: `cargo test -p omnilet-cef` (4 decide/audit cases green); live face = the lifecycle example shows no popup/cross-gate navigation misfire (rc=0 throughout).
 
-## CEF-10: message_router wrapper 的 cefQuery 双 callback 硬要求 + eval 输出槽非空（2026-10-20 D20 探针终审）
+## CEF-10: message_router wrapper's two-callback cefQuery requirement + non-null eval output slots (2026-10-20 D20 probe, final)
 
-- **规则一（PIT-3）**：cef-rs `RendererSideV8Handler` 对 cefQuery 对象的 `onSuccess`/`onFailure` 走 `value_bykey → is_function` 校验；缺省成员回读 undefined 触发 type-function guard → **静默不发消息（JS 无异常）**。门面 BOOTSTRAP_JS 必须两个 callback 都给（内部吞掉即可）。
-- **规则二（PIT-4）**：`CefV8Context::eval` 的 retval/exception 输出槽任一为 null → C 层**返回 false 且不设异常**。两个槽永远传 Some(&mut Option<...>) 容器。
-- **验证**：lifecycle example T7 acceptance（hits=3 + echo_roundtrip=true）；违反任一条表现为"eval 成功但消息消失"，本条即诊断手册。
+- **Rule one (PIT-3)**: cef-rs `RendererSideV8Handler` validates the cefQuery object's `onSuccess`/`onFailure` through `value_bykey → is_function`; a missing member reads back undefined and trips the type-function guard → **sends nothing, silently (JS sees no exception)**. The facade's BOOTSTRAP_JS must provide both callbacks (swallowing internally is fine).
+- **Rule two (PIT-4)**: if either of `CefV8Context::eval`'s retval/exception output slots is null, the C layer **returns false and sets no exception**. Always pass `Some(&mut Option<...>)` containers for both slots.
+- **Verification**: lifecycle example T7 acceptance (hits=3 + echo_roundtrip=true); violating either rule manifests as "eval succeeded but the message vanished" — this clause is the diagnostic manual.

@@ -24,11 +24,17 @@ Listing options for the user to choose without the above analysis is forbidden.
 
 **Check**: `grep -rn "<old-ruling keyword>" docs/ .agents/` lands in the same commit as the new decisions entry (visible via `git show --stat`).
 
-## C4: Repo language boundary — English for tracked prose, Chinese for AI sessions (2026-11-06, D23 ruling 14-B)
+## C4: Repo language boundary — every tracked byte is English, Chinese lives in AI-session chat (2026-11-06 D23 ruling 14-B; scope widened 2026-12-14 by D27)
 
-**Constraint**: all repo-tracked prose (docs/, memory ledgers, rules, skills, plan artifacts, tracked-config comments) is written in English; Chinese lives in AI-session communication only. Functional-CJK exemptions (kept verbatim, not translated): quotations of source documents (the whitepaper ZH archive, user-ruling quotes inside decisions entries), proper nouns and product names (OmniLet 万应, 等保/MLPS), and pre-C2 historical ledger formatting (circled digits in old entries). Entries from D23 on are English by discipline, not by translation.
+**Constraint**: every tracked byte a human reads is English — docs (including `crates/*/SDD.md` and `compiler/README.md`), memory ledgers, rules, skills, plan artifacts under `.sisyphus/`, and comments in tracked source/config. Chinese exists in exactly one place: AI-session conversation. The exceptions are functional classes, not debt:
 
-**Check**: the language gate (agent-governance batch 5) scans tracked docs for CJK outside the exemption list; until it lands, `grep -rnP "[\x{4e00}-\x{9fff}]" docs/ .agents/memorys/` must only hit exemption-class lines.
+- **product data**: compiler diagnostic copy (`message`/`hint`, product output for Chinese DSL authors) and the Chinese trigger phrases inside skill bodies (they ARE the routing key for Chinese instructions)
+- **verbatim quotations**: user-ruling wording kept inside a decisions entry as evidence
+- **historical archives**: the 17 dated competitor profiles under `docs/reference/`, the dated SDD snapshots under `docs/superpowers/`, and the `docs/*.zh.md` originals (the authoritative side of each translation pair, D2)
+- **the product name** 万应, which stays inside English prose by the terminology ruling
+- **pre-C2 ledger formatting**: circled digits in entries written before the ban — append-only history, never rewritten
+
+**Check**: `pixi run language-gate` scans every `*.md` under `docs/`, `.agents/`, `crates/`, `compiler/`, `.sisyphus/` and the repo root, plus comment lines in tracked source/config (the exemption lists live in the script; a file leaves `GRACE` the moment it is migrated). `gate-prose` deliberately keeps the narrower corpus of live docs — plan records cite the counts and paths of the day they were written, so machine predicates over them red a defect-free artifact (PIT-9).
 
 ## C9: Automatic lesson consolidation
 

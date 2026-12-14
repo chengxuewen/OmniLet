@@ -47,7 +47,7 @@ export function defaultGoldenRoot(): string {
 }
 
 /**
- * Hardcoded base-directive domain (dsl-spec §1 反丑纪律): the Vue v- family words
+ * Hardcoded base-directive domain (dsl-spec §1 anti-ugly discipline): the Vue v- family words
  * the kernel always owns. ol: may NEVER claim any of these — ol:/v- vocabularies
  * are disjoint by definition, and ol: must not invade the basic-directive domain.
  */

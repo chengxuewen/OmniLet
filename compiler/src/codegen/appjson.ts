@@ -1,6 +1,6 @@
 // Task 10 (compile-slice1): app.json merge + page .json emission.
 //
-// app.json merge rule (spec §2 "作者透传、生成注入、冲突=报错"), kept honest-minimal:
+// app.json merge rule (spec §2: the author passes through, the build injects, conflict = error), kept honest-minimal:
 //   - author file passes through verbatim (every key, author order kept);
 //   - `pages` is the compiler-owned key: absent -> generated from ingest (sorted);
 //     present -> must NAME THE SAME SET the scanner found (author order wins, it

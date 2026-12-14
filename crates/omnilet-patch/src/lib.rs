@@ -54,8 +54,8 @@ impl Patch {
 
     /// Structural validation only: known version + legal RFC 6901 pointers
     /// (empty, or starting with '/'; no NULs). We do NOT invent a path
-    /// grammar — the RFC is the spec (D15-1: "路径语法要设计+规范" answered
-    /// by adopting the standard).
+    /// grammar — the RFC is the spec (D15-1 asked for a designed, specified path
+    /// syntax; adopting the standard answers it).
     pub fn validate(&self) -> Result<(), PatchError> {
         if self.schema_version != PATCH_SCHEMA_VERSION {
             return Err(PatchError::UnsupportedVersion(self.schema_version));

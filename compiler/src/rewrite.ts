@@ -199,12 +199,12 @@ export function classPrefixPolicy(tables: TableSet): { prefix: string; exempt: R
 }
 
 /**
- * Template-side static class rewrite (D5 add3-1: 编译器自动加前缀，业务手写免前缀).
+ * Template-side static class rewrite (D5 add3-1: the compiler adds the prefix, hand-written business code stays prefix-free).
  * `box` -> `omnilet-box`; words with an exempt styleRules row and already-prefixed
  * words pass through. The prefix lives in the styleRules `class` row (primitive
  * classPrefix) — css codegen reads the SAME row, so template classes and prefixed
  * wxss selectors can never drift apart. Only static class values are visible here;
- * dynamic :class strings are author responsibility (§2 替代写法: script 层切换 class 名).
+ * dynamic :class strings are author responsibility (§2 substitute spelling: switch the class name in the script layer).
  */
 export function classPrefix(value: string, tables: TableSet): string {
   const { prefix, exempt } = classPrefixPolicy(tables)
@@ -293,7 +293,7 @@ export const PRIMITIVES: Record<NonNullable<TableRow['primitive']>, (job: PrimJo
     paths: [],
   }),
 
-  // js-side hook passthrough (lifecycleMap rows, T9); identity = "词表直通".
+  // js-side hook passthrough (lifecycleMap rows, T9); identity = "the word list passes through".
   lifecyclePassthrough: (job, row) => ({
     attrs: [{ k: row.t ?? row.s, v: job.raw }],
     diagnostics: [],
@@ -465,7 +465,7 @@ function walkElement(el: PNode, outerScope: ForScope, ctx: RewriteCtx): OutNode 
     if (p.name.startsWith('ol:')) continue
     const v = p.value?.content ?? ''
     if (p.name === 'is' && /\{\{/.test(v)) {
-      // 运行时拼接组件名 (§2 dynamic-component, 101): parse keeps the attr value as
+      // runtime-concatenated component name (§2 dynamic-component, 101): parse keeps the attr value as
       // literal text, so `{{` here is the concat form. Attr dropped, element kept
       // (same conservative granularity as model-sugar). The `<{{tag}}>` spelling is
       // reddened earlier by the LOCKED parser itself (1xx parse family).

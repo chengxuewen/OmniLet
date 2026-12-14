@@ -35,8 +35,8 @@ export const wechatTables: RawTableSet = {
   eventMap: [
     { kind: 'eventMap', s: '@tap', t: 'bindtap', primitive: 'valueMap', golden: 'g007' },
   ],
-  // Page hooks first, App-level onLaunch last (dsl-spec §1 生命周期: 沿用微信原名).
-  // No `t` = identity passthrough (词表直通); js-side volumes land with codegen (T10).
+  // Page hooks first, App-level onLaunch last (dsl-spec §1 lifecycle: WeChat's own names are kept).
+  // No `t` = identity passthrough (the word list passes straight through); js-side volumes land with codegen (T10).
   lifecycleMap: [
     { kind: 'lifecycleMap', s: 'onLoad', primitive: 'lifecyclePassthrough', golden: 'g026' },
     { kind: 'lifecycleMap', s: 'onShow', primitive: 'lifecyclePassthrough', golden: 'g027' },
@@ -59,7 +59,7 @@ export const wechatTables: RawTableSet = {
     { kind: 'exprWhitelist', s: 'UnaryExpression', t: '!, -, +', golden: 'g016' },
     { kind: 'exprWhitelist', s: 'ConditionalExpression', golden: 'g017' },
   ],
-  // rpx identity on WeChat (spec §4: 对齐微信 750 设计稿; web targets convert in their
+  // rpx identity on WeChat (spec §4: aligned to WeChat's 750-wide design draft; web targets convert in their
   // own slice). class row = the single prefix source both template rewrite (T9
   // classPrefix()) and css codegen (T10) read — same-source word table. selector:*
   // rows are the css selector whitelist (spec §3), consumed via selectorWhitelist();

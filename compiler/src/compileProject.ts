@@ -93,7 +93,7 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
 
   // app level: wechat merges app.json (+ app.js); web emits no app.json — the
   // entry is main.js (app.ts present) and the shell index.html carries the
-  // pages. app.ts absent -> no main.js (web 包无 app 级行为, plan Task 4).
+  // pages. app.ts absent -> no main.js (the web package has no app-level behavior, plan Task 4).
   if (isWeb) {
     if (units.app.ts !== null) {
       const appJs = emitAppEntryJs(units.app.ts)

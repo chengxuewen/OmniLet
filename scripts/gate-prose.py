@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""GATE-PROSE: one corpus, three predicates (Adjudication 18-B merge).
+"""GATE-PROSE: one enumeration, three predicates (Adjudication 18-B merge).
 
-The corpus is `language-gate.py`'s: tracked *.md under docs/, .agents/, and the repo root.
-Reusing it (instead of a second enumeration with its own exemptions) is the whole point
-of the merge — two corpora drift, one cannot.
+The corpus is `language-gate.prose_files()`: tracked *.md under docs/, .agents/, and the
+repo root. Reusing the enumeration (instead of a second one with its own exemptions) is
+the whole point of the merge — two enumerations drift, one cannot.
+
+Why this is NOT language-gate's full corpus (widened 2026-12-14 to crates/, compiler/,
+.sisyphus/): plan records cite the counts and paths of the day they were written. A
+measured probe over that widened set produced 47 findings, all correct-as-records —
+"5 members" when ci had 5, a planned `scripts/gate-gen.py` that never shipped, a
+planted `crates/nope/src`. Machine predicates over a dated record red a defect-free
+artifact (PIT-9). Chinese scanning and link/count checking are different questions.
 
 Predicates, each labelled so a red stays attributable:
   [link]  a relative markdown link resolves
@@ -103,7 +110,7 @@ def main():
         return ac.EXIT_GUARD
     scanned = 0
     findings = []
-    for rel in lg.tracked_files():
+    for rel in lg.prose_files():
         scanned += 1
         path = os.path.join(ac.ROOT, rel)
         try:
