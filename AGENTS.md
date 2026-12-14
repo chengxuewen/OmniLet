@@ -184,8 +184,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 1 older entry omitted (read the full file)
-- D<N>: <decision title> (YYYY-MM-DD)
+- ... 2 older entries omitted (read the full file)
 - D6: Console stack + test matrix settled (2026-10-16, user-adjudicated one by one)
 - D7: PolyOrch adopted as unified build orchestrator (2026-10-16, user ruling "全盘借鉴 VisiaEngine 方式")
 - D8: Hot-update chain hardening (2026-10-16, user-adjudicated one by one; doc-audit O-3 bundle, 5 adjudications)
@@ -210,6 +209,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
 - D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
 - D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
+- D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

@@ -499,3 +499,29 @@
 - The 2026-11-11 cause recorded here ("`/tmp` turned read-only") was wrong: the real causes were
   Playwright 1.52's ESM loader deadlock under a `type: module` package, a 1.3 MB stub Chromium, and
   two ESM-shaped constructs in the spec. The bisect is in `browser-tier-blocker.md`.
+
+## D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
+
+- **Trigger**: the expert panel found zero signature verification in the tree while C3 ("tampered
+  samples always rejected") is a release red-line, and the manifest's `signature.value` was the
+  base64 of the word "demo". Before any code, one thing was undefined: **which bytes are signed**.
+- **F1 — detached signature (user ruling C)**: sign the exact bytes of `manifest.json`; the signature
+  moves to `manifest.sig` carrying `algorithm`, `keyId`, `value`. Rejected: JCS/RFC 8785 canonical
+  JSON (needs a byte-identical implementation in TS and Rust — the exact place two sides drift) and
+  a custom deterministic text payload (a second format to keep documented and aligned).
+- **F2 — `ring`**: already in `Cargo.lock` at 0.17.14 as a transitive dependency, so a direct edge
+  adds zero crates, and it supplies both Ed25519 verification and SHA-256. Node's built-in `crypto`
+  signs on the compiler side (measured: 64-byte signature, verify true), so no TS dependency either.
+- **F3 — dev key (user ruling A)**: a TEST-ONLY keypair is committed so a fresh clone still runs the
+  documented `--dir examples/demo-app` smoke and the browser tier's container leg; a release build
+  must receive a production public key from outside the repo or refuse to start, enforced by a
+  machine check. Rejected: zero keys in the repo (breaks every documented load path until a signing
+  script runs) and optional verification (violates fail-closed and C3).
+- **Schema consequence**: `signature` leaves manifest v1 and a `manifest-sig` schema is added. The
+  only consumers are in this repo (compiler emits, container reads, rule-schema validates) and all
+  three move in the same slice; `schemaVersion` stays 1 because nothing was ever shipped to an
+  external consumer. This amends D8-1's frozen field list and is recorded here rather than silently.
+- **Not decided here**: production key custody (KMS/HSM, D8-2) belongs to the console slice (E2);
+  dual-key rollover needs the verifier to honour `keyId`, and this slice pins one dev key and
+  records the second slot as unimplemented.
+- **Plan of record**: `docs/plans/package-signature/PLAN.md` (five slices, execution gate closed).
