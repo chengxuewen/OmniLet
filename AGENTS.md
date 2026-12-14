@@ -155,16 +155,16 @@ file. Read the source file before acting on a rule you are unsure about.
 - C3: Ruling landing = all-surface sync (prevents adjudicated questions from being reopened)
 - C4: Repo language boundary — English for tracked prose, Chinese for AI sessions (2026-11-06, D23 ruling 14-B)
 - C9: Automatic lesson consolidation
+- C5: intentional void — id never used; gap kept so history is append-only and never renumbered
+- C6: intentional void — id never used; gap kept so history is append-only and never renumbered
+- C7: intentional void — id never used; gap kept so history is append-only and never renumbered
+- C8: intentional void — id never used; gap kept so history is append-only and never renumbered
 
 ### decisions
 - full text: `.agents/memorys/decisions.md`
+- archive (rotated out): `.agents/memorys/decisions-archived.md`
 - Format example
 - D<N>: <decision title> (YYYY-MM-DD)
-- D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
-- D2: Product definition settled — whitepaper v1.0 + architecture baseline v0.1 (2026-10-16, user ruling)
-- D3: Engine/container tech stack settled — Rust dual-mode architecture (2026-10-16, user ruling)
-- D4 (log-only, research artifact): reference-library evidence base landed (2026-10-16, team research)
-- D5: Compile-side stack settled — 3-target MVP compiler, table-driven engine, monorepo (2026-10-16, user ruling via adjudication walkthrough)
 - D6: Console stack + test matrix settled (2026-10-16, user-adjudicated one by one)
 - D7: PolyOrch adopted as unified build orchestrator (2026-10-16, user ruling "全盘借鉴 VisiaEngine 方式")
 - D8: Hot-update chain hardening (2026-10-16, user-adjudicated one by one; doc-audit O-3 bundle, 5 adjudications)

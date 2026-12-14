@@ -27,11 +27,17 @@ MEMORY_FILES = {
     "conventions": ".agents/memorys/conventions.md",
     "decisions": ".agents/memorys/decisions.md",
     "pitfalls": ".agents/memorys/pitfalls.md",
+    # rotation archives (F5-B): citations into an archived entry must resolve, so
+    # the archive is part of the id space exactly like its active file.
+    "decisions-archived": ".agents/memorys/decisions-archived.md",
+    "pitfalls-archived": ".agents/memorys/pitfalls-archived.md",
 }
 HEADING = {
     "conventions": re.compile(r"^#{2,3}\s+(C\d+)\b"),
     "decisions": re.compile(r"^#{2,3}\s+(D\d+)\b"),
     "pitfalls": re.compile(r"^#{2,3}\s+(PIT-\d+)\b"),
+    "decisions-archived": re.compile(r"^#{2,3}\s+(D\d+)\b"),
+    "pitfalls-archived": re.compile(r"^#{2,3}\s+(PIT-\d+)\b"),
 }
 REF = re.compile(r"(?<![A-Za-z0-9])(?:C\d+|D\d+|PIT-\d+)(?![A-Za-z0-9])")
 # Append-only discipline: a heading whose ID is followed by an addendum/correction

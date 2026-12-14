@@ -71,7 +71,7 @@ Ownership rules (enforced in prose + gates):
 | `scripts/agent-lint.py` | role/team schema gate (frontmatter keys, allowed tools, read-only ⇒ no write tools, model alias present) | 1 |
 | `scripts/check-generated-tracked.py` | tracked XOR ignored, paths derived from `hosts[]` (upstream mechanism) | 2 |
 | `scripts/gate-prose.py` | one corpus (reused from `language-gate.py`) + three predicates: link resolution, cited-path existence (both syntaxes), count claims — labelled `[link]`/`[path]`/`[count]` (Adjudication 18-B merge) | 4 |
-| `scripts/check-numbering.py` | ledger continuity + registered-void placeholders (`VOID_D={9,10,12}`, `VOID_C={5,6,7,8}`) + high-water-mark agreement | 4 |
+| `scripts/check-numbering.py` | ledger continuity + registered-void placeholders (`VOID_C={5,6,7,8}` only — D9/D10/D12 exist as `###` entries) + high-water-mark agreement | 4 |
 | — (merged into `gate-prose.py`) | the promise predicates are predicates 2 and 3 of `gate-prose.py`; no separate script | 4 |
 | `scripts/check-memory-index.py` | one bullet per ledger entry + pointer to the source file | 4 |
 | `scripts/check-memory-budget.py` | resident `instructions` estimate ≤ hard cap; per-file contribution table (F13 enforcer) | 3 |
@@ -109,7 +109,7 @@ Ownership rules (enforced in prose + gates):
 | `pixi.toml` | `ci` grows to 17 members, all named `gate-*`: `gate-generated`, `gate-rules-lint`, `gate-memory-budget`, `gate-numbering`, `gate-memory-index`, `gate-prose`, `gate-no-parent`, `gate-scripts-lint`, `gate-agent-lint`, `gate-mcp-probe`, `gate-agent-tests`, `gate-cargo-deny` (+ the 5 existing). Plus `ruff`, `cargo-deny`, the `serena` env (`no-default-feature`), and non-member tasks: `drift-report`, `mcp-selftest`, `commit-lint` (hook), `agent-tests` (alias) | 1-10 |
 | `.agents/rules/common/{agents,constraints,development-workflow,testing}.md` | roster in-repo + quotas; annex table; `- Memory:` trailer + hook-shadow note; gate-can-bite clause | 1/3/8 |
 | `.agents/rules/common/edit-safety.md` | **shrunk** to resident discipline (≈10 000 chars / ≈2 500 tok, F3-A) with an index into `edit-safety-cases.md` | 3 |
-| `.agents/memorys/{decisions,conventions,pitfalls}.md` | append void placeholder lines (D9/D10/D12, C5-C8); rotation ships with **firing** thresholds (F5-B: decisions 60 000, pitfalls 40 000) + archive files + citation resolution extended | 4 |
+| `.agents/memorys/{decisions,conventions,pitfalls}.md` | append void placeholder lines (C5-C8 only; D9/D10/D12 exist as `###` entries); rotation ships with **firing** thresholds (F5-B: decisions 60 000, pitfalls 40 000) + archive files + citation resolution extended | 4 |
 | `.agents/memorys/status.md` | per-batch state + measured budget | all |
 | `.agents/skills/TRIGGERS.md` | ~17 new routing rows (bidirectional coverage) | 5 |
 | `.agents/skills/context-engineering/SKILL.md` | absorb `repo-triage` (task→layer→files) | 5 |

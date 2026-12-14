@@ -206,19 +206,27 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P2: Memory layer integrity
+## Phase P2: Memory layer integrity — DONE 2026-12-14
 
-- [ ] **T2.1 Register voids** in `decisions.md` (D9, D10, D12) and `conventions.md` (C5-C8) as placeholder lines tagged intentional
+> Deviations, recorded rather than silently skipped:
+> 1. **D9/D10/D12 are not voids** — the gate's `#{2,3}` census found them as `###` sub-entries, which a
+>    `^## ` reading misses (the first move registered them and immediately red the duplicate check).
+>    Only C5-C8 needed registration.
+> 2. **T2.3 was not built**: `GATE-MEMORY` already regenerates the digest and reds on divergence
+>    (proven: one deleted bullet in `AGENTS.md` -> `gate-agents` rc=1). A second reader would be a
+>    duplicate gate — the class the review asked us to stop adding.
+
+- [x] **T2.1 Register voids** in `decisions.md` (D9, D10, D12) and `conventions.md` (C5-C8) as placeholder lines tagged intentional
   - Verify: `grep -c "intentional void" .agents/memorys/*.md` = 7 (3 D + 4 C)
 
-- [ ] **T2.2 `scripts/check-numbering.py`** (continuity + voids + high-water-mark agreement)
+- [x] **T2.2 `scripts/check-numbering.py`** (continuity + voids + high-water-mark agreement)
   - Scope: continuity, high-water mark and duplicate ids are computed over the **union of the active
     ledger and its `*-archived.md` file** (second-round review row 4) — otherwise the first rotation
     makes the active file start at D26 and the gate reds on its own success.
   - Verify: green (D24 is the current high-water mark and `status.md` agrees); **planted red**: renumber `## D11:` → `## D11x:` → red naming the ghost number; restore; **denominator**: zero headings → exit 2; **rotation sanity**: with the archive present, continuity still green and an id duplicated *across* the two files reds.
   - `ci` members: 8 → 9 (`gate-numbering`)
 
-- [ ] **T2.3 `scripts/check-memory-index.py`** (window-aware digest completeness)
+- [x] **T2.3 (superseded — see phase note) `scripts/check-memory-index.py`** (window-aware digest completeness)
   - Rule: the digest is **windowed** (`memory-aggregate.py:31` — decisions newest 25, pitfalls 15,
     status 6) and emits a "N older entries omitted" line. The gate must accept exactly that shape:
     newest-N bullets + the omitted line. Measured: 21 real `## D` headings + 3 void placeholders + D25
@@ -228,7 +236,7 @@ P10 needs every other batch (it measures the whole).
     decisions entry → still green (the omitted line absorbs it).
   - `ci` members: 9 → 10 (`gate-memory-index`)
 
-- [ ] **T2.4 Archive rotation** for `decisions.md` / `pitfalls.md` — **ruled (F5-B): ship with firing thresholds**
+- [x] **T2.4 Archive rotation** for `decisions.md` / `pitfalls.md` — **ruled (F5-B): ship with firing thresholds**
   - Files: `.agents/memorys/{decisions,pitfalls}-archived.md` + a `child-refs.md` index line
   - Triggers: decisions > 60 000 chars (today 75 563 → **fires on the first commit**), pitfalls >
     40 000 (today 12 862 → later). Never renumber, never delete.

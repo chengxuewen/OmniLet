@@ -45,3 +45,10 @@ Listing options for the user to choose without the above analysis is forbidden.
 | edit-tool usage lesson | `rules/common/edit-safety.md` |
 
 **Principle**: don't wait for the user to ask. Once a consolidatable experience is recognized, update proactively. Better over-record than omit.
+
+**Registered voids (intentional numbering gaps)**
+
+## C5: intentional void — id never used; gap kept so history is append-only and never renumbered
+## C6: intentional void — id never used; gap kept so history is append-only and never renumbered
+## C7: intentional void — id never used; gap kept so history is append-only and never renumbered
+## C8: intentional void — id never used; gap kept so history is append-only and never renumbered

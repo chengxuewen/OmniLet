@@ -51,4 +51,5 @@ without removing that class is the failure it guards against.
 6. `gate-generated`
 7. `gate-rules-lint`
 8. `gate-memory-budget`
+9. `gate-numbering`
 <!-- END:ci-gates -->

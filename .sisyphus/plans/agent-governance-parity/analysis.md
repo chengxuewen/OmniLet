@@ -88,7 +88,7 @@ Legend — Verdict: **P** = port as-is (rename only), **A** = adapt (mechanism p
 | ID | Upstream gate | Enforces | OmniLet today | Verdict |
 |---|---|---|---|---|
 | R29 | `check_docs_links.py` (**merged into the R33 gate by Adjudication 18-B**) | Every relative link in user-facing docs resolves | none (0 dead links verified by hand once, batch 5.3) | **P** |
-| R30 | `check_docs_numbers.py` + `check_numbering.py` | D/PIT number continuity inside each ledger's active range; high-water marks agree with `D<max>` claims | none — **note**: our ledger has legitimate gaps (D9, D10, D12 absent) | **A** (declared-gap allowlist) |
+| R30 | `check_docs_numbers.py` + `check_numbering.py` | D/PIT number continuity inside each ledger's active range; high-water marks agree with `D<max>` claims | none — **note**: measured by the ported gate, the only real gaps are **C5-C8**; D9/D10/D12 exist as `###` sub-entries (a `^## ` census misses them) | **A** (declared-gap = C5-C8 only) |
 | R31 | `check_memory_ownership.py` (194) | Active budget, child index, citations, cross-repo ownership | none — this is the missing enforcer behind F13 | **A** |
 | R32 | `check_memory_index.py` | Ledger index stays navigable (one bullet per entry + pointer) | digest is generated, no gate | **P** |
 | R33 | `check_promises.py` → `gate-prose.py` (merged with R29) | Cited in-repo paths exist; count claims match a fact countable without building | none (D24 card 2 downgraded CI claims by hand) | **P** |

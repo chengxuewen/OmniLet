@@ -63,7 +63,8 @@ def _windowed(items, limit):
 def _build_block(memorys_root):
     rels = sorted(
         rel for rel in ac.iter_rel_files(memorys_root, ".md")
-    )
+        if not os.path.splitext(rel)[0].endswith("-archived")
+    )  # archives are read on demand, never digested (F5-B)
     parts = [
         "",
         "## AGENT MEMORY (generated digest -- full text in `.agents/memorys/*.md`, read on demand)",
@@ -76,6 +77,10 @@ def _build_block(memorys_root):
         name = os.path.splitext(rel)[0]
         parts.append("### %s" % name)
         parts.append("- full text: `.agents/memorys/%s`" % rel)
+        archive = os.path.join(memorys_root, os.path.splitext(rel)[0] + "-archived.md")
+        if os.path.isfile(archive):
+            parts.append("- archive (rotated out): `.agents/memorys/%s-archived.md`"
+                         % os.path.splitext(rel)[0])
         for item in _windowed(_digest(os.path.join(memorys_root, rel)), WINDOW.get(name)):
             parts.append(item)
         parts.append("")
