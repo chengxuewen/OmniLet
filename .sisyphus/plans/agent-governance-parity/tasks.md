@@ -543,22 +543,26 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P10: Acceptance + write-back
+## Phase P10: Acceptance + write-back — DONE 2026-12-14
 
-- [ ] **T10.1 `docs/agents/governance-surfaces.md`** (surface → generator → gate → truth source)
+> Fresh clone + `agent-sync` + `ci` green. The leg found two defects worth their own PITs
+> (PIT-12 submodule path predicate, PIT-13 unstaged lockfile) and both were fixed before
+> closing. Declared unverified: Windows entry, playwright browser leg, `ci.yml` execution.
+
+- [x] **T10.1 `docs/agents/governance-surfaces.md`** (surface → generator → gate → truth source)
   - Verify: `pixi run gate-prose` green; every row's path exists
 
-- [ ] **T10.2 Fresh-clone simulation**
+- [x] **T10.2 Fresh-clone simulation**
   - File: none modified (temp worktree only)
   - Verify: temp worktree + `git clean -xdf` + `pixi run agent-sync` + `pixi run ci` → green with no local state
 
-- [ ] **T10.3 `D25` decision entry + `status.md` rewrite**
+- [x] **T10.3 `D25` decision entry + `status.md` rewrite**
   - Content: the 10 rulings (+ the review forks F1-F6 as they are ruled), measured before/after
     resident budget, `ci` 5 → **18** (not 19 — review M1), skill count 23 → 40, and the review's
     carried risks (playwright leg, Windows entry, vacuous-green denominators now gated).
   - Verify: `check-numbering` green (D25 is the new high-water mark and `status.md` says so); `gate-prose` green on the numbers claimed
 
-- [ ] **T10.4 Final sweep**
+- [x] **T10.4 Final sweep**
   - File: `.agents/memorys/status.md` (acceptance record) + every batch's commit message
   - Verify: `pixi run ci-all` — one table, 17 members, zero red; every member's planted-red proof recorded in its commit message; `status.md` states what is **not** verified (Windows end-to-end, playwright browser leg)
 
