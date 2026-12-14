@@ -17,6 +17,8 @@ Exit codes: 0 clean, 1 findings, 2 guard violation.
 import os
 import sys
 
+import re
+
 import agent_common as ac
 
 PREFIX = "GATE-MEMORY"
@@ -30,14 +32,28 @@ END = "<!-- END:agents-memory -->"
 # hub to 28.6 KB, inside the 1.4 KB that separates the warn line from the hard cap.
 WINDOW = {"pitfalls": 15, "status": 6, "decisions": 25}
 
+# An entry whose heading sits at `###` is invisible to the reader below, and therefore
+# invisible to every session: D9/D10/D12 vanished this way for weeks while the file
+# looked complete (2026-12-14 audit). The digest is a navigable INDEX, so the guard
+# asks one question -- is every id that exists also in the index?
+ENTRY_ID = re.compile(r"^#{2,3}\s+((?:D|C)\d+|PIT-\d+)\b")
+
 
 def _digest(path):
     """One bullet per `## ` entry (title only), so AGENTS.md stays a navigable
     index instead of a 300 KB full-text dump. Full text lives in the source file."""
     out = []
     seen: dict[str, int] = {}
+    indexed: set[str] = set()
+    deeper: dict[str, int] = {}
     with open(path) as handle:
-        for line in handle:
+        for lineno, line in enumerate(handle, 1):
+            m = ENTRY_ID.match(line)
+            if m:
+                if line.startswith("## "):
+                    indexed.add(m.group(1))
+                else:
+                    deeper.setdefault(m.group(1), lineno)
             if line.startswith("## "):
                 heading = line[3:].strip()
                 key = heading.split(":", 1)[0].strip()
@@ -48,6 +64,16 @@ def _digest(path):
                     )
                 seen[key] = len(out) + 2  # approximate line number, good enough for the message
                 out.append("- " + heading)
+    missing = {k: v for k, v in deeper.items() if k not in indexed}
+    if missing:
+        detail = ", ".join("%s (line %d)" % (k, v) for k, v in sorted(missing.items()))
+        raise SystemExit(
+            "%s \u2717 %d entr%s invisible to the resident digest: %s -- the heading sits "
+            "at `###` while the reader keys on `## `; promote it, or keep it as an addendum "
+            "under an existing `## ` entry" % (PREFIX, len(missing),
+                                              "y is" if len(missing) == 1 else "ies are",
+                                              detail)
+        )
     return out
 
 
