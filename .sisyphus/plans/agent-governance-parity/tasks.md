@@ -337,9 +337,18 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P5: Skills (17 ports + 1 merge)
+## Phase P5: Skills (17 ports + 1 merge) — DONE 2026-12-14
 
-- [ ] **T5.1 Port 5 core skills** — `test-driven-development`, `code-review-and-quality`, `debugging-and-error-recovery`, `expert-panel-review`, `parallel-subagent-delivery`
+> Ported by copy-then-adapt (mechanism kept, product content adapted), with a provenance banner.
+> Deviations recorded:
+> 1. **design-library ships its SKILL.md only** — the 3.7 MB CSV payload is deferred to the console
+>    slice (skill marked `inoperative`, machine-visible, re-enable steps in its description).
+> 2. The four console-track skills are `inoperative` with the same re-enable protocol.
+> 3. Upstream ledger ids inside ported bodies (`C45`/`C53`/`PIT-246`…) were neutralised: they point at
+>    another repo's history and cannot resolve here (`rule-ref` caught them on the first commit).
+> 4. Roles were re-pointed at the ported skills (P4 had cited the pre-existing ones as a placeholder).
+
+- [x] **T5.1 Port 5 core skills** — `test-driven-development`, `code-review-and-quality`, `debugging-and-error-recovery`, `expert-panel-review`, `parallel-subagent-delivery`
   - Rule: `skill-lint` check 9 is bidirectional and has **no** `--allow-missing-trigger` flag, so each
     skill lands with its TRIGGERS row in the same commit (review M13).
   - Rule (F6-A): a ported skill **cites** the resident rule it depends on (`see rules/common/testing.md`)
@@ -348,20 +357,20 @@ P10 needs every other batch (it measures the whole).
     (`grep -rni "mediaservo\|visiaengine" --include=SKILL.md .agents/skills/ | grep -v "license:\|source:\|donor:"` = 0)
     so `license: MIT`, `source:` and `donor:` attribution survives (review H7).
 
-- [ ] **T5.2 Port 5 core skills** — `plan-brief`, `mechanism-porting`, `reuse-first`, `documentation-and-adrs`, `deprecation-and-migration`
+- [x] **T5.2 Port 5 core skills** — `plan-brief`, `mechanism-porting`, `reuse-first`, `documentation-and-adrs`, `deprecation-and-migration`
   - Verify: same as T5.1
 
-- [ ] **T5.3 Port 3 core skills** — `branch-isolation-and-closeout`, `shipping-and-launch` (adapted to red-lines R1/R2/R3 in `docs/test-matrix.md`), `lsp-code-analysis`
+- [x] **T5.3 Port 3 core skills** — `branch-isolation-and-closeout`, `shipping-and-launch` (adapted to red-lines R1/R2/R3 in `docs/test-matrix.md`), `lsp-code-analysis`
   - Verify: same; `shipping-and-launch` cites the three red-lines by their ids, not by prose paraphrase
 
-- [ ] **T5.4 Port 4 console-track skills** — `ui-ux-review`, `ui-conformance`, `design-system`, `design-library` (status-labelled dormant)
+- [x] **T5.4 Port 4 console-track skills** — `ui-ux-review`, `ui-conformance`, `design-system`, `design-library` (status-labelled dormant)
   - Verify: registry Status column shows the label; `design-library`'s `data/` + scripts land, its test task added only if it ships code
   - If `design-library` ships scripts: add `design-tests` task and run it
 
-- [ ] **T5.5 Merge `repo-triage` into `context-engineering`**
+- [x] **T5.5 Merge `repo-triage` into `context-engineering`**
   - Verify: `context-engineering/SKILL.md` has a "task → layer → files" section; no new skill directory; TRIGGERS has one owner for triage intents
 
-- [ ] **T5.6 TRIGGERS rows + registry regeneration**
+- [x] **T5.6 TRIGGERS rows + registry regeneration**
   - Verify: `pixi run gate-skills` green (bidirectional coverage: 40 dirs ↔ owners); `SKILL.md` shows 40 rows; each new row's trigger phrase is unique (`sort | uniq -d` empty)
   - `ci` members: unchanged (14 — skills add no check member)
 

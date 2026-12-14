@@ -4,7 +4,7 @@ description: Build and CI surface: `pixi.toml`, `cmake/`, the PolyOrch wiring, `
 mode: subagent
 read_only: false
 tools: [read, grep, glob, shell, write, edit]
-skills: [ci-cd-automation]
+skills: [ci-cd-automation, shipping-and-launch]
 ---
 
 # build-ci

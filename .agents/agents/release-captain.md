@@ -4,7 +4,7 @@ description: Release and pin work: submodule pointers, tags, changelog decisions
 mode: subagent
 read_only: false
 tools: [read, grep, glob, shell, write, edit]
-skills: [ci-cd-automation, doc-audit]
+skills: [shipping-and-launch, documentation-and-adrs]
 ---
 
 # release-captain

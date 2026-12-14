@@ -40,3 +40,20 @@ Status column flips back automatically.
 | Create a specialized subagent | `create-subagent` | host-shipped (no repo directory) |
 | Render .canvas.tsx visual artifacts | `canvas` | host-shipped; slash-command only; no current use case |
 | Deploy web projects to Vercel | `vercel-deploy` | host-shipped; no deployment plan in current scope |
+| Write a failing test first, then the minimal fix | `test-driven-development` | Rust/protocol changes; pairs with the test matrix |
+| Review a diff on five axes with finding labels | `code-review-and-quality` | Before merge; adversarial second pass |
+| Debug a failing test, build, gate or runtime behaviour | `debugging-and-error-recovery` | Reproduce → localize → minimal fix → guard |
+| Multi-role panel review of ONE artifact | `expert-panel-review` | Independence first; disagreements kept |
+| Dispatch independent tasks to parallel subagents | `parallel-subagent-delivery` | One implementer per task; review after each |
+| Compress a long plan into a brief or task graph | `plan-brief` | Status card + ruling ledger + open items |
+| Execute a user-ruled adoption of an external mechanism | `mechanism-porting` | Mechanism, never content |
+| Prove the existing face cannot take it before building | `reuse-first` | Four-step evidence chain |
+| Record a decision durably / fix drifting docs | `documentation-and-adrs` | D-series + link checks |
+| Deprecate or migrate a surface safely | `deprecation-and-migration` | Alias window, then guarded removal |
+| Isolate a risky change in a worktree, then close it | `branch-isolation-and-closeout` | Verify → base → integration menu |
+| Prepare a release, tag or production handoff | `shipping-and-launch` | Gates + pins + rollback |
+| Semantic impact analysis before editing a symbol | `lsp-code-analysis` | LSP seat first, codegraph fallback |
+| Review a UI surface for usability/accessibility | `ui-ux-review` | Dormant (console code-zero) |
+| Pixel-diff an implemented surface against its design | `ui-conformance` | Dormant (no prototype yet) |
+| Govern design tokens / component styling | `design-system` | Dormant (token layer absent) |
+| Explore styles, palettes, typography, industry rules | `design-library` | Dormant (data payload deferred) |

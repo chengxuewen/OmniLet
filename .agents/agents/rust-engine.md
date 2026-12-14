@@ -4,7 +4,7 @@ description: Rust workspace implementation: the contract crates (`render`/`webvi
 mode: subagent
 read_only: false
 tools: [read, grep, glob, shell, write, edit]
-skills: [test-harness, think-before-act]
+skills: [test-driven-development, debugging-and-error-recovery]
 ---
 
 # rust-engine

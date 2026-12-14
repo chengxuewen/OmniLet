@@ -4,7 +4,7 @@ description: CEF lifecycle, offline serving, OSR and the cage (`crates/omnilet-c
 mode: subagent
 read_only: false
 tools: [read, grep, glob, shell, write, edit]
-skills: [think-before-act, performance-optimization]
+skills: [debugging-and-error-recovery, think-before-act]
 ---
 
 # cef-container

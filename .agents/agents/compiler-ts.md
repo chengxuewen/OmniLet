@@ -4,7 +4,7 @@ description: Compile-side TypeScript: `compiler/`, `runtime/`, `packages/` (tabl
 mode: subagent
 read_only: false
 tools: [read, grep, glob, shell, write, edit]
-skills: [incremental-implementation, context-engineering]
+skills: [incremental-implementation, test-driven-development]
 ---
 
 # compiler-ts

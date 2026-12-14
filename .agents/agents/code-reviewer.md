@@ -4,7 +4,7 @@ description: Read-only review of a diff: correctness, security, maintainability,
 mode: subagent
 read_only: true
 tools: [read, grep, glob]
-skills: [security-hardening, code-simplification]
+skills: [code-review-and-quality, expert-panel-review]
 ---
 
 # code-reviewer

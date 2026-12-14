@@ -4,7 +4,7 @@ description: Read-only challenge of any claim, conclusion or report that must be
 mode: subagent
 read_only: true
 tools: [read, grep, glob]
-skills: [source-driven-development]
+skills: [source-driven-development, lsp-code-analysis]
 ---
 
 # evidence-critic

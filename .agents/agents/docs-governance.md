@@ -4,7 +4,7 @@ description: Governance ownership: `.agents/`, `scripts/`, and the generated hos
 mode: subagent
 read_only: false
 tools: [read, grep, glob, shell, write, edit]
-skills: [source-driven-development, context-engineering]
+skills: [source-driven-development, mechanism-porting, documentation-and-adrs]
 ---
 
 # docs-governance
