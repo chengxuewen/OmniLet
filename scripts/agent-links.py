@@ -38,7 +38,9 @@ skills_index = _load_layer("skills-index")
 constraints_index = _load_layer("constraints-index")
 mcp_file_guard = _load_layer("mcp-file-guard")
 opencode_instructions = _load_layer("opencode-instructions")
-LAYERS = [rules_links, mcp_links, memory_aggregate, skills_index, constraints_index, mcp_file_guard, opencode_instructions]
+agents_links = _load_layer("agents-links")
+LAYERS = [rules_links, mcp_links, agents_links, memory_aggregate, skills_index,
+          constraints_index, mcp_file_guard, opencode_instructions]
 
 
 def main(argv):

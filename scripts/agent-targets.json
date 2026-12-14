@@ -107,7 +107,8 @@
       "kind": "qoder",
       "file": ".qoder/rules",
       "surfaces": [
-        "rules"
+        "rules",
+        "agents"
       ],
       "accepts_types": [],
       "filter_disabled": false,
@@ -115,7 +116,9 @@
         "common-constraints",
         "common-security",
         "common-edit-safety"
-      ]
+      ],
+      "agents_source": ".agents/agents",
+      "agents_target": ".qoder/agents"
     },
     {
       "label": "claude",
@@ -164,13 +167,16 @@
       "file": ".opencode/opencode.json",
       "surfaces": [
         "instructions",
-        "mcp"
+        "mcp",
+        "agents"
       ],
       "accepts_types": [
         "local",
         "remote"
       ],
-      "filter_disabled": false
+      "filter_disabled": false,
+      "agents_source": ".agents/agents",
+      "agents_target": ".opencode/agents"
     }
   ],
   "skills_forbidden_dirs": [

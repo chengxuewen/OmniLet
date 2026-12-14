@@ -115,3 +115,5 @@ target/
 .claude/
 .cursor/
 
+# host projection of .agents/agents (card T4.5)
+.opencode/agents/

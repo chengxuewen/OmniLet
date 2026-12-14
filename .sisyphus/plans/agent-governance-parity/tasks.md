@@ -292,26 +292,32 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P4: Roles + teams + agent lint + quotas
+## Phase P4: Roles + teams + agent lint + quotas — DONE 2026-12-14
 
-- [ ] **T4.1 Verify model aliases before writing role frontmatter** (never write a model id from memory)
+> Deviations: **T4.1 model aliases were omitted** — the gateway aliases exist only in
+> `.opencode/agent-model-tiers.md` and could not be probe-verified here, so no role writes a
+> `model:` field (a host falls back to the session model). Recorded as an open item, not faked.
+> Role `skills:` cite skills that exist today; P5 swaps in the ported ones.
+> `ci` 12 → 13.
+
+- [x] **T4.1 Verify model aliases before writing role frontmatter** (never write a model id from memory)
   - File: none modified (read-only probe of the provider's model list)
   - Verify: alias resolves via the provider's model list; record the two aliases used (premium / fast)
 
-- [ ] **T4.2 Role schema doc — `.agents/agents/README.md` with an explicit `SKIP` (review H4)**
+- [x] **T4.2 Role schema doc — `.agents/agents/README.md` with an explicit `SKIP` (review H4)**
   - Why: the ported linter scans **every** `*.md` in `.agents/agents/` and requires `name == stem`, so
     a README reds it and inflates the role count to 10.
   - Verify: schema table lists every frontmatter key `agent-lint` enforces; `agent-lint` prints
     "9 roles" with the README present; `SKIP = {"README"}` is stated in the script's docstring.
 
-- [ ] **T4.3 Nine role files**
+- [x] **T4.3 Nine role files**
   - `docs-governance`, `rust-engine`, `cef-container`, `compiler-ts`, `console-ts`, `build-ci`, `code-reviewer` (read-only), `evidence-critic` (read-only), `release-captain`
   - Verify: each 25-40 lines; `read_only: true` roles list no write/edit tools
 
-- [ ] **T4.4 Five team intents** (`routing`, `delivery-review`, `interface`, `design-system`, `agent-infrastructure`)
+- [x] **T4.4 Five team intents** (`routing`, `delivery-review`, `interface`, `design-system`, `agent-infrastructure`)
   - Verify: every member named in a team resolves to a real role file; `routing.md` classifies into four categories with no overlap
 
-- [ ] **T4.5 `scripts/agents-links.py`** + wire into `agent-links.py LAYERS`
+- [x] **T4.5 `scripts/agents-links.py`** + wire into `agent-links.py LAYERS`
   - Policy (same commit, second-round review row 6): `.opencode/agents/` is a host projection, so it is
     **gitignored** (consistent with `.qoder/`); `.gitignore` gains the line, and the emitted files are
     never tracked. Declare `agents_source`/`agents_target` for opencode here (moved out of T0.1).
@@ -319,13 +325,13 @@ P10 needs every other batch (it measures the whole).
     byte-identical; `opencode.json` gains the agents segment without touching `model`/`plugin`/`lsp`;
     `python3 scripts/check-generated-tracked.py` green (tracked XOR ignored holds for the new path).
 
-- [ ] **T4.6 `scripts/agent-lint.py` + quota check**
+- [x] **T4.6 `scripts/agent-lint.py` + quota check**
   - File: `scripts/agent-lint.py` (new); quota rows read from `.agents/agents/README.md`
   - Verify: green with `README.md` present and "9 roles" printed (not 10); **planted red** ×2:
     unknown frontmatter key → red; add a 10th **real role file** → red naming the cap. Also assert the
     denominator: 0 role files → exit 2, never green (review H9).
 
-- [ ] **T4.7 `rules/common/agents.md` "Available Agents" points at the new roster**
+- [x] **T4.7 `rules/common/agents.md` "Available Agents" points at the new roster**
   - Verify: `grep -c "\.agents/agents/" .agents/rules/common/agents.md` ≥ 1
   - `ci` members: 13 → 14 (`gate-agent-lint`; the quota check lives inside it)
 

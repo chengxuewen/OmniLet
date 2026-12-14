@@ -34,7 +34,7 @@ SKIP_PREFIX = ("http://", "https://", "mailto:", "#")
 COUNT = re.compile(r"(?<![\d.])(\d+)\s+(?:ci\s+)?(members|skills)\b")
 ARROW = re.compile(r"(?:\u2192|->)\s*(\d+)\s+(?:ci\s+)?(members|skills)\b")
 # paths this program deliberately creates later; each entry is removed when it lands
-PENDING = {".agents/agents", ".opencode/agents"}
+PENDING = set()  # both agent faces exist now (P4); keep the mechanism for future phases
 # Ported bodies and dated research profiles describe OTHER trees (upstream examples,
 # competitor packages). Their links/backticked paths are quotations, not claims about
 # this repo — exempt for the path/link predicates only (counts stay gated).

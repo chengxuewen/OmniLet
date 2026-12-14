@@ -55,4 +55,5 @@ without removing that class is the failure it guards against.
 10. `gate-prose`
 11. `gate-no-parent`
 12. `gate-scripts-lint`
+13. `gate-agent-lint`
 <!-- END:ci-gates -->
