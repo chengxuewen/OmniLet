@@ -47,9 +47,12 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P0: Schema v2 (blocks every other batch)
+## Phase P0: Schema v2 (blocks every other batch) — DONE 2026-12-14
 
-- [ ] **T0.0 Gate naming + `ci-all` denominator (review B1 — do this first)**
+> Landed in three commits: `1a7cb4b` (T0.0), `bc4c0cf` (T0.1-T0.4), `525d300` (T0.5-T0.7).
+> Proofs in the commit messages; one new pitfall (PIT-10) came out of T0.4's planted red.
+
+- [x] **T0.0 Gate naming + `ci-all` denominator (review B1 — do this first)**
   - File: `scripts/ci-all.sh`
   - Rule: every *new* check-class task is named `gate-*`; the **two** grandfathered names `rule-ref`
     and `language-gate` (plus the existing `gate-*` set) keep their names — renaming them would break
@@ -63,7 +66,7 @@ P10 needs every other batch (it measures the whole).
     `ci.depends-on` while removing a real member → the denominator assert fires and names the missing
     member; delete the stub and restore the member immediately after the proof.
 
-- [ ] **T0.1 Rewrite `scripts/agent-targets.json` to v2 `hosts[]`**
+- [x] **T0.1 Rewrite `scripts/agent-targets.json` to v2 `hosts[]`**
   - File: `scripts/agent-targets.json`
   - Keep as host-level extension keys: `langs`, `rule_descriptions`, `quote_descriptions`, `rules_mode`, `rules_files`, `router_card`, `mcp_shape`, `mcp_launcher*`, `optional`, `structured_compare`
   - Keep as **policy keys** (they are not derivable from `surfaces`; dropping them silently turns
@@ -82,7 +85,7 @@ P10 needs every other batch (it measures the whole).
   - Delete: `generated_tracked` array; fold `skills-targets.json` into `hosts[]`
   - Verify: `python3 -c "import json;d=json.load(open('scripts/agent-targets.json'));assert d['version']==2 and d['hosts']"`; hosts labelled exactly `codebuddy, trae, qoder, claude, cursor, opencode`
 
-- [ ] **T0.2 Host resolution helper in `agent_common.py`**
+- [x] **T0.2 Host resolution helper in `agent_common.py`**
   - File: `scripts/agent_common.py`
   - Add `load_hosts(root)`, `host_paths(host)` (derives projection paths from `surfaces`, mirroring
     upstream's FIELDS logic), and the resident-budget constants **as ruled (F1-A)**:
@@ -94,7 +97,7 @@ P10 needs every other batch (it measures the whole).
   - Note: `agent-links.py list` prints the layer list, not hosts; the host count is asserted by the
     one-liner above (review M12).
 
-- [ ] **T0.3 Migrate all eight readers** (review B2 — "four" was wrong)
+- [x] **T0.3 Migrate all eight readers** (review B2 — "four" was wrong)
   - File: `scripts/agent-links.py` (**`cfg["targets"]` → host lookup; without this every gate dies
     with `KeyError`**), `rules-links.py`, `mcp-links.py`, `mcp-file-guard.py`, `skills-links.py`,
     `gate-mcp.py`, `opencode-instructions.py`, `skills-index.py`
@@ -105,24 +108,24 @@ P10 needs every other batch (it measures the whole).
     `pixi run gate-mcp`, `rule-ref`, `gate-skills` green; planted red: rename `hosts`→`targets_v2` in a
     scratch copy → every reader exits 2 (guard), not 0.
 
-- [ ] **T0.4 `scripts/check-generated-tracked.py`** (derived paths, tracked XOR ignored)
+- [x] **T0.4 `scripts/check-generated-tracked.py`** (derived paths, tracked XOR ignored)
   - File: `scripts/check-generated-tracked.py`
   - Verify: green on the real tree; **planted red**: `git add -f .qoder/rules/common-security/RULE.mdc`
     (now tracked **and** ignored) → red naming that path; `git reset -- .qoder` → green.
     (`git rm --cached` cannot work: `.qoder/` is wholly ignored and `git ls-files .qoder` is empty — review M16.)
 
-- [ ] **T0.5 `.gitignore` parity + delete `scripts/skills-targets.json`**
+- [x] **T0.5 `.gitignore` parity + delete `scripts/skills-targets.json`**
   - Verify: `python3 scripts/check-generated-tracked.py` green; `grep -rn "skills-targets" scripts/ pixi.toml .github/` → 0 hits
   - `ci` members: 5 → 6
 
-- [ ] **T0.6 Hub-headroom check before the registry grows**
+- [x] **T0.6 Hub-headroom check before the registry grows**
   - Why: `agent_common.HUB_LIMIT = 30000` chars governs `AGENTS.md`; P4 (roles) and P5 (17 skills)
     both add digest rows.
   - Verify: record `wc -c AGENTS.md` before (today 15 295) and after P5; must stay ≤ 24 000. If it
     crosses, the answer is a shorter digest (pointers, not one-liners), not a raised limit — raising it
     is a decision, not a fix.
 
-- [ ] **T0.7 Card 7 deliverables: drift report + namespace doc + ownership paragraph (review H10 — was missing)**
+- [x] **T0.7 Card 7 deliverables: drift report + namespace doc + ownership paragraph (review H10 — was missing)**
   - File: `scripts/drift-report.py` (new), `.agents/shell/entry.md` (new), `AGENTS.md` (one paragraph)
   - Drift report: for every basename present in both `.agents/` and `PolyOrch/.agents/`, print
     `same | differs(<changed lines>)`. Naming rule: it is called **`drift-report`**, not `gate-*` —
