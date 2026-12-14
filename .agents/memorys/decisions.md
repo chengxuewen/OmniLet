@@ -362,6 +362,63 @@
 - **Not done here (declared, not implied)**: no plan text rewritten or translated; C10 (placement
   matrix) lands with the gates that enforce it; `docs/agents/` untouched; `.omo/run-continuation/`
   untouched; the parity plan's 3 unchecked boxes recorded as an open item rather than resolved.
+- **Amendment 2026-12-14 (four-role panel + two more cards)**: the panel reviewed the plan and returned
+  1 fail / 3 pass-with-conditions, 17 merged findings after dedupe. Two were structural and went back to
+  the user as cards:
+  - **F-A (ruled A)**: the record exemption is a **named list of three files**, no `_archive/**` wildcard
+    (a wildcard would legalize any future Chinese plan the moment it is archived, breaking F2 inside one
+    release cycle). Measured CJK characters: compile-slice1 plan 1963, its design 2334, slice2 plan 3952,
+    slice2 design **0** — so three files, not four. Second half of the ruling is a writing rule: plans
+    cite ruling ids (D-numbers) instead of pasting Chinese text; the original words live in this ledger,
+    which is already a FUNCTIONAL file.
+  - **F-B (ruled A)**: the prose corpus exclusion covers **plan directories only**
+    (`docs/plans/<slug>/**`); `docs/plans/README.md` and `docs/README.md` stay inside the corpus. The
+    exclusion that landed mid-review (`a164f9c`) was the right motive at the wrong scope — it un-guarded
+    the one live file in the new home.
+- **Panel findings that changed the plan's substance** (v1 -> v2): five program directories would have
+  arrived without a `PLAN.md`, leaving the "status header" half of F4 with no home; `.superpowers/sdd`
+  holds 454 lines of per-task reports that are **not** regenerable, so they are moved rather than distilled;
+  `scripts/mcp-cli.py:10` and `scripts/skills-links.py:18` cite `.omo/plans/2026-10-28-*.md` paths that have
+  never existed in this repo (a dead pointer, not a reason to keep the shadow copies); the resident budget
+  had 214 tok of headroom, so the placement matrix goes to `docs/AGENTS.md` (on-demand) and `conventions.md`
+  gets a four-line pointer; and the plan's own acceptance arithmetic was wrong (moving files inside `ROOTS`
+  is count-neutral, not minus 18).
+- **Revised plan of record**: `docs/plans/docs-tree-reorg/PLAN.md` v2 carries the disposition table — every
+  merged finding mapped to the step that closes it. Execution gate still **not opened**.
+- **Corrected by v3 (2026-12-14, after a second four-role panel; all four returned fail on v2)**:
+  - The v2 rescue step was built on `.superpowers/sdd/**/*.md` (8 files, ~454 lines). Those files vanished at
+    17:05 inside the review window; the directory is gitignored, so nothing in git can show or restore them.
+    PIT-17 records it. The fact they supported — the Playwright tier never ran green, with its measurements —
+    already lives in `status.md` item 6 and needs no external file.
+  - Exemption, stated once and correctly: a `RECORD` class of **three exact path literals** wired into
+    `language-gate.main()` (list + branch + `exempt` dict + summary), **no `_archive/**` wildcard**; prose
+    exclusion covers plan **directories** only, so `docs/plans/README.md` and `docs/README.md` stay in the
+    corpus. Any sentence elsewhere in this entry implying a wildcard or four files is superseded by this one.
+  - The index has **eight rows** (4 live + 4 archived; this plan is one of the four live). The five new `PLAN.md` headers belong to
+    the five program directories, including the two archived ones — v2 named the two directories that already
+    arrive with a `PLAN.md`, which would have overwritten a 995-line record.
+  - Operations total **29** (22 `git mv` + 5 headers + 2 indexes); the budget measures 17 824 / 18 000
+    (176 tok), not 17 786 / 214.
+  - `.omo/plans/container-core-wry/design.md:35` holds the only verbatim copy of a user ruling; it is appended
+    to the D9 entry before the shadow copies are deleted. The RECORD list stays at three.
+- **Third card set, same day (ruled one by one, all A)**: **R1** the three RECORD files accept English edits
+  only from 2026-12-14 (the exemption covers what was written, not what will be written; a new quotation goes
+  into this ledger, never into a plan). **R2** `agent-governance` is archived as
+  `superseded by agent-governance-parity` with its 14 open boxes left untouched — 10 were completed by the
+  later programs, 1 was downgraded by D24 (the CI drift leg has never run), 1 awaits the user's whitepaper
+  pair review, and 2 are scope guards ("crates untouched", "TS sources untouched") that no one can tick.
+  **R3** the two shipped scripts citing `.omo/plans/2026-10-28-*.md` lose the citation instead of gaining a
+  replacement document: those files never existed here, and each docstring already states the rules it cites.
+  Net effect on the plan of record: `docs/plans/` holds 4 live + 4 archived directories, still eight index
+  rows.
+- **Fourth card set, same day (ruled one by one, both A)**: **C1 landing shape** = three commits (S1 gate
+  wiring, S2 the move, S3 cleanup), each carrying its own proofs, because this program's two failure modes —
+  a gate judged wrong and files moved wrong — need separate evidence to localize. `revert` granularity is the
+  second reason; PIT-13 (a lockfile that never got staged, development tree green / clone red) is the
+  precedent against doing it in one commit. **C2 evidence placement** = all 8 recovered files into
+  `plans/slice2-web-container/evidence/sdd/`, with the plan header plus the index as the only status source;
+  a `progress.md` promoted to a plan root would be a second status surface, which is the defect F4 exists to
+  remove.
 
 ## D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
 
@@ -384,3 +441,31 @@
   text; the note annotates the rendering, it does not reword the definition).
 - **No new mechanism**: the fail-closed point is the existing capability boundary
   (`omnilet.<capability>.<method>` registration, D17) — no wire change, no new event.
+
+### D29 correction note (2026-12-14, expert panel; appended — the body above is unchanged)
+
+- **The "No new mechanism" line is false and is withdrawn.** It claimed the fail-closed point already
+  exists at the `omnilet.<capability>.<method>` boundary. That boundary validates the NAME SHAPE only
+  (`crates/omnilet-cef/src/lib.rs:560-577`); dispatch looks the method up in a process-global registry
+  and invokes it with no grant, no declaration and no app identity — `_browser`/`_frame` are discarded
+  (`crates/omnilet-cef/src/bridge.rs:41-58`). A name-shape check cannot refuse an ungranted call.
+- **What D29 therefore requires**: a grant store, a prompt channel, and a first-use interception point
+  in front of dispatch. None exists today. Registered as open item **P3 (permission lane)**.
+- **What survives unchanged**: the granularity ruling itself — capability word as the authorization
+  unit, app-level prompting, never per-call, and "the update applies rather than being held".
+- **Panel provenance**: correctness + security officers falsified the line with file:line; the evidence
+  officer classified D29 as a ruling rather than a false fact. Both readings are kept: D29 IS a ruling,
+  AND one sentence inside it made a falsifiable claim about code that turned out to be false.
+- **Still unruled (do not infer)**: how D29's first-use prompt interacts with D5-add5's sensitivity
+  tiers (low-sensitivity = grant on declaration; enterprise host = auto-grant). Walked separately.
+
+### D29 scope note (2026-12-14, panel card 3; appended)
+
+- **Tier model wins on whether to prompt.** D29's "prompts on first use" is narrowed to: a capability
+  added by a hot update is **never silently inherited**; whether a prompt is raised is decided by
+  D5-add5's layers (low-sensitivity = grant on declaration; enterprise host = auto-grant; high-sensitivity
+  = prompt). Reading D29 as "always prompt" would have overturned D5-add5 without saying so.
+- **Still unruled, registered not decided**: grant state on rollback/downgrade to a version declaring
+  fewer capabilities; remove-then-re-add of a word; semantic expansion of an already-granted word;
+  and the absence of a signed `appId` in manifest v1 (identity is the package directory name today).
+  All four are inputs to open item P3, and are listed in architecture §6-b's "not yet ruled" cells.

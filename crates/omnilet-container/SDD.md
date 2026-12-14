@@ -119,7 +119,7 @@
 | Environment | Status | Evidence |
 |---|---|---|
 | Headless: no `$DISPLAY`, server/CI/bare industrial box | **proven** | CEF-02 (`headless=new` + `ozone-platform=headless`, software-GL fallback, non-black sampling over 1924 frames) |
-| X11 display present | **proven** | T2 spike on the build host |
+| X11 display present | **assumed** — never measured | T2 ran `headless software OSR, zero X` (cef-backend tasks.md); the X11 window variant was only ever "Optional … if DISPLAY available" and has no execution record. The design note that called it "verified via T2" overstated its own experiment |
 | Wayland | **assumed** — XWayland path only, never measured here | design note in the cef-backend plan; not a test result |
 | Ubuntu 20.04 minimal desktop satisfies the runtime closure | **proven, one point** — a measurement, not a distro matrix | CEF-04 (`libcef.so` ldd closure, 30+ entries) |
 | Any other distribution | `unmeasured` | — |
@@ -128,6 +128,6 @@
 | GPU floor for the HMI self-draw mode (wgpu adapter class) | `unmeasured` | — |
 | Machine-readable runtime dependency list | **promised, not produced** | CEF-04 defers it to the distribution slice (registered as A20) |
 
-- **Why this clause exists in this shape**: three environment facts are proven and were scattered across two documents and one plan file, while the questions a customer actually asks (minimum CPU/RAM/GPU, which distros) have never been measured. Writing plausible numbers would convert an unmeasured guess into a product promise; writing nothing leaves the proven rows uncitable. The table above is the honest third option.
+- **Why this clause exists in this shape**: two environment facts are proven (headless, and the Ubuntu 20.04 dependency closure) and were scattered across two documents and one plan file, while the questions a customer actually asks (minimum CPU/RAM/GPU, which distros) have never been measured. Writing plausible numbers would convert an unmeasured guess into a product promise; writing nothing leaves the proven rows uncitable. The table above is the honest third option.
 - **Consequence for docs**: `tech-whitepaper` §9 lists performance *targets*, not floors — do not cite them as minimum requirements.
-- **Registered gap**: measuring the floor is open item G6 in `.agents/memorys/status.md` (trigger: the first external host integration or the first release artifact, whichever comes first).
+- **Registered gap**: measuring the floor — and the X11 row, which is an assumption until a windowed example runs against a real display — is open item G6 in `.agents/memorys/status.md` (trigger: the first external host integration or the first release artifact, whichever comes first).
