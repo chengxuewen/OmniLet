@@ -43,7 +43,8 @@ MEMORY_TRAILER = re.compile(r"(?m)^- Memory:\s*(.+)$")
 
 DURABLE = ("crates/", "compiler/", "runtime/", "packages/", "console/", "scripts/",
            "docs/", ".agents/rules/", ".agents/skills/", ".agents/agents/", ".agents/teams/",
-           "cmake/", ".github/", ".githooks/", "pixi.toml", "Cargo.toml", "CMakeLists.txt",
+           "cmake/", ".github/", ".githooks/", "pixi.toml", "pixi.lock", "Cargo.toml",
+           "Cargo.lock", "deny.toml", "clippy.toml", "CMakeLists.txt",
            "AGENTS.md", "SKILL.md", "CONSTRAINTS.md")
 
 

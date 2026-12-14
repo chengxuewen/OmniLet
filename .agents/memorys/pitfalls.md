@@ -101,3 +101,11 @@
 - **Solution**: submodule paths (`PolyOrch/**`) are a declared relation, exempt from the path predicate. If a workflow needs them verified, that is `git submodule update --init` + a separate check, not this gate.
 - **Verification**: fresh clone (`git clone --no-hardlinks .`) + `pixi run agent-sync` + `pixi run ci` green after the exemption; the dev tree stays green.
 - **Forbidden**: shipping a path/link predicate without running it once on a fresh clone. A dev tree with submodules and local artifacts checked out hides exactly this class.
+
+## PIT-13: A lockfile left unstaged passes every dev-tree gate and reds the fresh clone (2026-12-14, GOV-PARITY T10.2)
+
+- **Symptom**: `gate-cargo-deny` was green in the working tree and failed in a clean clone with the four advisories the P9 batch had supposedly cleared — the clone resolved the old `serde_json` 1.0.154 and `rustls-webpki` 0.103.15.
+- **Root cause**: the two `cargo update` bumps had been run but `Cargo.lock` was never staged. Every gate reads the working tree, so the dev tree carried the fixed lock while the repo carried the vulnerable one. The batch's "advisories cleared" claim was true of the machine and false of the repo.
+- **Solution**: commit the lockfile with the manifest change (the first rule in `constraints.md`, restated); `commit-lint` now lists `Cargo.lock`, `pixi.lock`, `deny.toml` and `clippy.toml` as durable paths so a lock-only change cannot slip in unexplained.
+- **Verification**: `git status` clean after the batch; fresh clone + `pixi run ci` green; the supply-chain gate reads the clone's lock, not the author's.
+- **Forbidden**: claiming a dependency fix from a working tree; running a "verification" that never leaves the directory where the fix was made.

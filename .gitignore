@@ -117,3 +117,6 @@ target/
 
 # host projection of .agents/agents (card T4.5)
 .opencode/agents/
+
+# serena LSP cache (isolated env writes here; never commit)
+.serena/
