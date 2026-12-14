@@ -93,3 +93,11 @@
 - **Solution**: address the binary by absolute path in the launcher (`$ROOT/.pixi/envs/<env>/bin/<tool>`), and exit 2 with the install remedy when it is missing, so the caller can classify `environment-blocked` instead of `fail`.
 - **Verification**: probe passes with a real `tools/call` (`initial_instructions`); the same launcher fails only when the env is genuinely uninstalled (exit 2, printed as blocked).
 - **Forbidden**: shipping an MCP launcher that resolves its binary through PATH, or accepting "it works when I run it by hand" as evidence that it works under the host.
+
+## PIT-12: A path predicate that reaches into a submodule reds every fresh clone (2026-12-14, GOV-PARITY T10.2)
+
+- **Symptom**: the clean-clone acceptance leg failed on a defect-free tree: `[path] .agents/shell/entry.md:10 -> PolyOrch/scripts/gate.sh`. The dev tree passed because the submodule happened to be checked out.
+- **Root cause**: `git clone` without `--recursive` leaves the submodule directory empty. A gate that verifies "cited in-repo paths exist" therefore depends on a *setup step*, not on the repo's own contents — the tree is correct and the gate is wrong.
+- **Solution**: submodule paths (`PolyOrch/**`) are a declared relation, exempt from the path predicate. If a workflow needs them verified, that is `git submodule update --init` + a separate check, not this gate.
+- **Verification**: fresh clone (`git clone --no-hardlinks .`) + `pixi run agent-sync` + `pixi run ci` green after the exemption; the dev tree stays green.
+- **Forbidden**: shipping a path/link predicate without running it once on a fresh clone. A dev tree with submodules and local artifacts checked out hides exactly this class.

@@ -44,6 +44,9 @@ PENDING = set()  # both agent faces exist now (P4); keep the mechanism for futur
 # predecessor scripts), while [link] is only relaxed where the body is a vendored copy.
 PATH_QUOTED = ["docs/reference/**", "docs/superpowers/**", ".agents/skills/**",
                ".agents/rules/**", ".agents/memorys/**"]
+# Submodule contents are declared relations, not our paths: a default clone does not
+# check them out, so requiring them would red every fresh clone (found by T10.2).
+SUBMODULES = ["PolyOrch/**"]
 LINK_QUOTED = ["docs/reference/**", "docs/superpowers/**", ".agents/skills/**"]
 # Histories keep their original formatting (C4 exemption class): pre-C2 entries and
 # dated archives are evidence, not living prose.
@@ -132,6 +135,8 @@ def main():
                 continue  # historical/quoted trees: their paths are not our claims
             for token in BACKTICK.findall(line):
                 tok = token.strip()
+                if any(fnmatch.fnmatch(tok, pat) for pat in SUBMODULES):
+                    continue  # a declared submodule, not a path this repo owns
                 if not PATHISH.match(tok) or any(ch in tok for ch in "*<>{}"):
                     continue
                 if tok.rstrip("/") in PENDING:
