@@ -65,9 +65,19 @@ The Feature Implementation Workflow describes the development pipeline: research
 <optional body>
 ```
 
-Types: feat, fix, refactor, docs, test, chore, perf, ci
+Types: feat, fix, refactor, docs, test, chore, perf, ci   <!-- read by scripts/commit-lint.py -->
 
 Note: Attribution disabled globally via ~/.claude/settings.json.
+
+## Commit-time gates (installed 2026-12-14)
+
+- `.githooks/commit-msg` judges the message being born: `type(scope): summary`, subject <=120
+  chars (warn 100), body as bullets, and the memory disposition of the staged set.
+- Durable path staged without a staged ledger entry? Add a trailer:
+  `- Memory: <entry or file>` or `- Memory: none (<why, 20+ chars>)`. Nothing staged prints
+  `skipped`, never a bare pass.
+- `pixi run hooks-install` sets `core.hooksPath .githooks`. That switch **shadows `.git/hooks`
+  entirely** — any third-party hook tool that installs there will be silently ignored.
 
 ## Pull Request Workflow
 

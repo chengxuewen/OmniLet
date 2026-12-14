@@ -445,9 +445,16 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P8: Commit pipeline
+## Phase P8: Commit pipeline — DONE 2026-12-14
 
-- [ ] **T8.1 `scripts/commit-lint.py`** (shape **as ruled (F2-B)**; hard 120 / soft 100; trailers exempt)
+> `commit-msg` judges the message being born (shape + memory disposition of the staged
+> set); `pre-commit` keeps the generated-surface and citation legs. The type vocabulary is
+> read from `development-workflow.md`, never hardcoded. An empty staged set prints
+> `skipped (no staged change)` and the verdict line says `(memory: skipped)` — never a bare
+> pass. History is never walked (D24-1). The hook was exercised end to end: a bad message
+> is rejected with the remedy, a good one lands.
+
+- [x] **T8.1 `scripts/commit-lint.py`** (shape **as ruled (F2-B)**; hard 120 / soft 100; trailers exempt)
   - Shape: subject must match `type(scope): summary`; the allowed type list is **read from
     `rules/common/development-workflow.md`** (single source, never hardcoded in the script); merge,
     revert, `fixup!` and `squash!` subjects skip; history is never walked (D24-1).
@@ -457,12 +464,12 @@ P10 needs every other batch (it measures the whole).
     without a blank line → red; a `Signed-off-by:` trailer line > 100 → pass; one real subject that
     satisfies the ruled shape → pass.
 
-- [ ] **T8.2 `.githooks/commit-msg`**
+- [x] **T8.2 `.githooks/commit-msg`**
   - Verify: `pixi run hooks-install`; a scratch commit with a bad subject is rejected and the remedy
     line names `commit-lint`; a `--no-verify` commit is recorded by the `post-commit` "ungated" marker
     (review H8 — the bypass is *not* visible in `git log` unless we write it somewhere).
 
-- [ ] **T8.3 Memory-disposition leg in `.githooks/commit-msg`** (review B4 — not `pre-commit`)
+- [x] **T8.3 Memory-disposition leg in `.githooks/commit-msg`** (review B4 — not `pre-commit`)
   - Why: `pre-commit` runs before the message exists; reading `.git/COMMIT_EDITMSG` there judges the
     **previous** message, and merges skip `pre-commit` entirely. `commit-msg` receives `$1` (the file)
     and `git diff --cached --name-only` still works there.
@@ -474,7 +481,7 @@ P10 needs every other batch (it measures the whole).
     chars and end with a file path or ledger id); stage a memory edit → pass; a merge commit is judged
     too (not skipped); `git commit --amend --no-edit` prints the explicit skip line.
 
-- [ ] **T8.4 `development-workflow.md`**: `- Memory:` trailer + `core.hooksPath` shadow note + **the allowed type list**
+- [x] **T8.4 `development-workflow.md`**: `- Memory:` trailer + `core.hooksPath` shadow note + **the allowed type list**
   - Rule (F2-B): the gate reads the type list from this file (`feat|fix|refactor|docs|test|chore|perf|ci`
     plus any type the rule file already legitimises); the script hardcodes nothing.
   - Budget note (second-round row 12): this file is resident and the P1 headroom is ~900 tok, so the

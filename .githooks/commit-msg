@@ -1,0 +1,23 @@
+#!/bin/sh
+# commit-msg — the gate that judges the message being born (T8.2/T8.3).
+#
+# Runs at the only moment the message exists: `pre-commit` cannot see it (reading
+# .git/COMMIT_EDITMSG there judges the PREVIOUS message). Installed by
+# `pixi run hooks-install` through core.hooksPath, so no copy step is needed.
+#
+# What it checks: subject shape (type from rules/common/development-workflow.md,
+# measured length caps, body form) and the memory disposition of the staged set.
+# It never walks history (D24-1).
+set -u
+cd "$(git rev-parse --show-toplevel)" || exit 1
+PY=python3
+command -v python3 >/dev/null 2>&1 || PY="pixi run python3"
+if ! $PY scripts/commit-lint.py --message-file "$1" --memory; then
+    echo ""
+    echo "commit-msg: message rejected (remedy above)."
+    echo "  shape:   type(scope): summary, blank line, bullets; types from rules/common/development-workflow.md"
+    echo "  memory:  stage a .agents/memorys/ entry, or add '- Memory: <entry or path>' /"
+    echo "           '- Memory: none (<why, 20+ chars>)'"
+    exit 1
+fi
+exit 0
