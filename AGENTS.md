@@ -1,6 +1,6 @@
 # PROJECT KNOWLEDGE BASE
 
-**Generated:** 2026-10-20 | **Branch:** master (2f0f6cc; bootstrap f19490b)
+**Generated:** 2026-12-14 | **Branch:** master (bootstrap f19490b; the commit id is deliberately not cited — a hash cannot be correct in the same commit that writes it)
 
 ## OVERVIEW
 
@@ -11,7 +11,7 @@ OmniLet（万应）— multi-end light-app container platform ("compile-time mul
 ```
 OmniLet/
 ├── AGENTS.md          # this file
-├── SKILL.md           # skills registry: 23 project skills + global plugins + rules/memory division
+├── SKILL.md           # skills registry: 40 project skills + global plugins + rules/memory division
 ├── LICENSE-MIT        # dual license (MIT OR Apache-2.0, Open Core per architecture invariant ⑥)
 ├── LICENSE-APACHE     # ←
 ├── CMakeLists.txt     # assembly layer: PolyOrch orchestration skeleton (D7)
@@ -24,7 +24,7 @@ OmniLet/
 ├── docs/              # ALL project knowledge lives here (see docs/AGENTS.md)
 │   ├── whitepaper.md          # product definition v1.0.1 EN rendering (pair: .zh.md verbatim authoritative, D2)
 │   ├── tech-whitepaper.md     # engine tech V4.0.1 (Rust dual-mode, engine matrix, flavor-split metrics, D3+D5)
-│   ├── architecture.md        # design baseline v0.2: 6 invariants; §⑦ stack table COMPLETE (D3/D5/D6)
+│   ├── architecture.md        # design baseline v0.1: 6 invariants; §⑦ stack table COMPLETE (D3/D5/D6)
 │   ├── test-matrix.md         # 4-tier pyramid + 3 release red-lines (D6)
 │   ├── mvp-checklist.md       # MVP acceptance: 21 entries (B0) + 7 exclusions, v1.0 (D6 errata 2)
 │   ├── dsl-spec.md            # DSL contract skeleton (G3): template/units/negative-list
@@ -46,13 +46,14 @@ OmniLet/
 | Competitor / prior art | `docs/reference/README.md` index | each file: snapshot-dated, UNCERTAIN-marked |
 | Current phase / next step | `.agents/memorys/status.md` | loaded every turn |
 | Test/release gates | `docs/test-matrix.md` | 4 tiers + red-lines R1/R2/R3 (D6) |
-| MVP done-definition | `docs/mvp-checklist.md` | 20 acceptance + 7 exclusions; entry change = new decision |
+| MVP done-definition | `docs/mvp-checklist.md` | 21 acceptance + 7 exclusions; entry change = new decision |
 | DSL contract (template/units/negative list) | `docs/dsl-spec.md` | skeleton at scaffold; grows with compiler slices |
 | Dev shell (B0) spec | `docs/devtools-spec.md` | winit+wry+wgpu shell; automator driver contract |
-| Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D24 (D24 = machine anchors bind to ids, never to doc wording) |
+| Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D27 (D24 = machine anchors bind to ids, never to doc wording) |
 | CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..10; single source for landed behavior |
 | Current plan status (cef-backend) | `.sisyphus/plans/cef-backend/tasks.md` | T1-T11 done (T7 live via D20 ruling A) |
-| Current plan status (agent-governance) | `.sisyphus/plans/agent-governance/tasks.md` | Three artifacts complete 2026-11-06 (D23: rulings 1-15 + expert panel); implementation pending go; 5 batches |
+| Current plan status (agent-governance) | `.sisyphus/plans/agent-governance/tasks.md` | D23 plan complete; implementation shipped as the D25 parity program (59/59, harness green 2026-12-14) |
+| Current plan status (agent-governance-parity) | `.sisyphus/plans/agent-governance-parity/` | COMPLETE 2026-12-14 (D25): resident 17 010 tok, ci 16 members, 40 skills, 9 roles, 3 MCP seats |
 | Pitfalls | `.agents/memorys/pitfalls.md` + `rules/common/edit-safety.md` | append-only / live rules |
 
 ## CONVENTIONS (this project only)
@@ -185,7 +186,10 @@ file. Read the source file before acting on a rule you are unsure about.
 - D6: Console stack + test matrix settled (2026-10-16, user-adjudicated one by one)
 - D7: PolyOrch adopted as unified build orchestrator (2026-10-16, user ruling "全盘借鉴 VisiaEngine 方式")
 - D8: Hot-update chain hardening (2026-10-16, user-adjudicated one by one; doc-audit O-3 bundle, 5 adjudications)
+- D9: Architecture benchmark batch (2026-10-19, user-adjudicated one by one; 3-lane benchmark vs uniapp/taro/chameleon/finclip/wechat/lynx/hippy + WeChat CI docs same-day)
+- D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
 - D11: Environment management = pixi single-source (2026-10-19, user ruling; resolves D1's suspended pixi question at its recorded timing)
+- D12 draft-bundle (evidence accumulating, user-adjudicated in parts): Linux platform strategy
 - D13: web-view nesting model (2026-10-19, user-adjudicated one by one, 5 cards)
 - D14: HMI-mode platform matrix (2026-10-19, user ruling A; supersedes D13-3's Apple-merged wording)
 - D15: Dual-thread data flow package (2026-10-19, user-adjudicated one by one, 4 cards)

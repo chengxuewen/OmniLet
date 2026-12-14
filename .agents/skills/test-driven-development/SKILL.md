@@ -42,7 +42,7 @@ description: Red-green-refactor for OmniLet Rust and protocol work: write the fa
 6. **Refactor with the test green.** Keep the public contract fixed.
 7. **Run the gates.**
    ```bash
-   pixi run check
+   pixi run lint
    pixi run test
    pixi run ci
    ```

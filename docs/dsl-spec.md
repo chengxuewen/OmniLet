@@ -100,7 +100,7 @@ The @omnilet/runtime shim ↔ container-SDK-version compatibility matrix (GAP-5)
 - Registration format: `omnilet.<capability>.<method>` (a non-conforming name is rejected at registration).
 - **One word, three uses**: the capability segment = the manifest permission-declaration word = the authorization-decision word = the audit-log word. Zero mapping tables.
 - The business-facing shape aligns with `chrome.<api>.<method>`; the wx.* compatibility surface is a separate product-strategy topic (not yet ruled).
-- **First landed word**: `storage` (`omnilet.storage.get/set`, registered on the T7 bridge; dispatch/receive paths measured live; the JS-visible leg awaits the CEF-07 injection ruling — see SDD CEF-07).
+- **First landed word**: `storage` (`omnilet.storage.get/set`, registered on the T7 bridge; dispatch/receive paths measured live; the JS-visible leg landed with D20 ruling A (`6f18578`) — see SDD CEF-07/CEF-10).
 
 ## 10. The Reactive Socket (three primitives; D21 Card 1 interface, written down)
 

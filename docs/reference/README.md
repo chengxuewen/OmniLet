@@ -33,14 +33,13 @@ Purpose: the design-evidence baseline for the container SDK / multi-end compilat
 | document | subject | one sentence | relevance |
 |------|------|--------|:-----:|
 | [uniapp.md](uniapp.md) | DCloud uni-app / uni-app x | largest cross-platform framework: the conditional-compilation paradigm + uts compiling to Kotlin/Swift (closest to the in-house container goal) | ★★★ |
-| [uniapp-compiler-internals.md](uniapp-compiler-internals.md) | uni-app compiler internals (source level) | Vue3/Vue2 compile chain + platform rule-table locations + setData diff runtime scale + conditional compilation + style pipeline; corrects the "Vue2 static / Vue3 runtime" misstatement | ★★★ |
+| [uniapp-compiler-internals.md](uniapp-compiler-internals.md) | uni-app compiler internals (source level) | Vue3/Vue2 compile chain + platform rule-table locations + setData diff runtime scale + conditional compilation + style pipeline; both generations are static translation + diff runtime, and the real boundary of abandoning pure static is the long-tail capability list; measured cost of a 177KB runtime fork; corrects the "Vue2 static / Vue3 runtime" misstatement | ★★★ |
 | [taro.md](taro.md) | JD Taro 3.x/4.x | React-family cross-platform: a hybrid compile-time + runtime smoothing architecture | ★★★ |
 | [chameleon.md](chameleon.md) | Didi Chameleon | **archived (measured: updates stopped 2023-01)**: the death-lesson sample of a purely proprietary DSL with no ecosystem | ★☆☆ |
 | [mpx.md](mpx.md) | Didi mpx | case file of Vue syntax + a **MobX** engine: setData dual optimization / four-dimensional conditional compilation / regenerator pitfalls | ★★★ |
 | [glass-easel.md](glass-easel.md) | WeChat official component framework | exparser successor: three-backend protocol + **Rust template compiler whitelist AST** + the synchronous setData precedent | ★★★ |
 | [kbone.md](kbone.md) | WeChat official adapter | the DOM/BOM shim school self-reports the **1000-node red line** — official counter-evidence against the D10-2 static route | ★★☆ |
 | [remax.md](remax.md) | Alibaba Remax | the React runtime school, **dead four years**: turbo-render static extraction = a converged corpse drifting toward the static school | ★☆☆ |
-| [uniapp-compiler-internals.md](uniapp-compiler-internals.md) | DCloud uni-app compiler internals | uni-app source-level map: both generations are static translation + diff runtime; the real boundary of abandoning pure static = the long-tail capability list; the measured cost of a 177KB runtime fork | ★★★ |
 | [dsl-design-space.md](dsl-design-space.md) | cross-review synthesis | nine axes × occupants × measured consequences + the OmniLet per-axis stance table (compile-slice design input) | ★★★ |
 
 ### Self-rendering engines (architecture isomorphs of the in-house container's self-drawn mode) — lane: engines

@@ -11,7 +11,7 @@
 
 ## 1. B0 desktop dev shell
 
-**Definition**: the standard-mode host (wry desktop container) doubles as the dev tool — three dev-mode switches:
+**Definition**: the standard-mode host (CefBackend on Linux per D18; wry on Windows/macOS) doubles as the dev tool — three dev-mode switches:
 
 | switch | behavior | consumer |
 |------|------|--------|

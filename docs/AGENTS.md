@@ -9,7 +9,7 @@ OmniLet's single source of product/engineering truth; the only project content u
 | Product definition / scope | `whitepaper.md` | v1.0.1 pair — `.zh.md` is the verbatim authoritative original (D2), `.md` is the EN rendering; content edits only via decision |
 | Engine/container tech | `tech-whitepaper.md` | V4.0.1, user ruling (D3+D5): Rust dual-mode render, three-engine matrix, flavor-split metrics |
 | Architecture invariants (6) | `architecture.md` header | outrank all diagrams; ③ carries reference-library evidence |
-| Open tech selections | `architecture.md` §⑦ | 4 rows pending → D5 |
+| Technology selections | `architecture.md` §⑦ | table complete (D3/D5/D6/D12–D14); D12-add2/D16/D18 errata applied 2026-12-14 — never cite the pre-errata rows |
 | Competitor profiles | `reference/README.md` index → 17 profiles | 4 groups: hosts / benchmark / frameworks / engines; profiles are dated snapshots kept in Chinese (HISTORICAL gate class) |
 
 ## CONVENTIONS (this dir only)
@@ -30,4 +30,4 @@ OmniLet's single source of product/engineering truth; the only project content u
 ## NOTES
 
 - Profiling evidence clones live in `.refinfo/` (e.g. `.refinfo/kraken-repo/`); the profile files are the citable surface, the clones are disposable.
-- Tech-stack rows in architecture.md §⑦ flip ⬜→✅ only via decisions.md entries (next: D5).
+- Tech-stack rows in architecture.md §⑦ change only via decisions.md entries (D5 closed the last open row).

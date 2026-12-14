@@ -13,7 +13,7 @@ skills: [ci-cd-automation, shipping-and-launch]
 
 ## Owns
 
-read-only: reviews, does not own a path
+`pixi.toml` (tasks + environments), `CMakeLists.txt`, `cmake/`, `.githooks/`, `.github/`.
 
 ## Discipline
 

@@ -59,8 +59,8 @@ Rules:
 4. **Check language.** English unless a line is an explicit trigger/translation.
 5. **Run the docs gates.**
    ```bash
-   pixi run book-check
-   pixi run doc-links
+   pixi run gate-prose
+   pixi run language-gate
    pixi run ci
    ```
 6. **Record the decision** if the change alters a contract or a gate.

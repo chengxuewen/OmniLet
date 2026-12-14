@@ -22,14 +22,14 @@ Read the user message and classify it:
 | Class | Keywords | Default recommendation |
 |------|--------|---------|
 | **Implement** | "添加"/"实现"/"创建"/"修改" | `/think-before-act` + `/test-driven-development` |
-| **Fix** | "修复"/"bug"/"错误"/"不工作" | `/systematic-debugging` |
-| **Refactor** | "重构"/"优化"/"简化"/"清理" | `/think-before-act` + `/remove-ai-slops` |
+| **Fix** | "修复"/"bug"/"错误"/"不工作" | `/debugging-and-error-recovery` |
+| **Refactor** | "重构"/"优化"/"简化"/"清理" | `/think-before-act` + `/code-simplification` |
 | **Design** | "设计"/"架构"/"方案"/"怎么做" | `/brainstorming` + `/openspec-propose` |
 | **Adjudication** | "裁决逐项过"/"一个个来"/"不要一起列出"/"walk the options one by one" | `/adjudication-walkthrough` |
-| **Test** | "测试"/"E2E"/"覆盖率" | `/test-driven-development` + `/playwright` |
+| **Test** | "测试"/"E2E"/"覆盖率" | `/test-driven-development` + `/browser-testing` |
 | **Docs** | "文档"/"README"/"说明" | `/doc-audit` |
-| **Security** | "安全"/"权限"/"认证" | `/security-review` |
-| **Explore** | "调研"/"对比"/"有什么方案" | `/ecosystem-scan` + librarian agent |
+| **Security** | "安全"/"权限"/"认证" | `/security-hardening` |
+| **Explore** | "调研"/"对比"/"有什么方案" | `/ecosystem-scan` + an `explore` subagent |
 | **Ambiguous** | no clear keyword | propose 2-3 possible directions and let the user choose |
 
 ### Step 2: Context Check

@@ -29,12 +29,12 @@ description: OmniLet release checklist: full gates, version/tag policy, changelo
 
 | Check | Command / evidence |
 |---|---|
-| Focused gates | `pixi run check` / `pixi run test` |
-| Full gate | `pixi run all-gates` |
-| Agent layer | `pixi run agent-tools` |
+| Focused gates | `pixi run lint` / `pixi run test` |
+| Full gate | `pixi run ci-all` |
+| Agent layer | `pixi run gate-agents` |
 | MCP | `pixi run gate-mcp` (3 servers, no orphans) |
-| Docs/book | `pixi run book-check` |
-| Protocol | `pixi run gate-openapi` / WS contract tests |
+| Docs/book | `pixi run gate-prose` / `pixi run language-gate` |
+| Protocol | not wired yet — no REST/WS surface exists; lands with the console slice |
 | Weak network | the agreed profile/scenario, if the release changes media behavior |
 | Tree state | clean worktree; no untracked artifacts |
 | Submodule pin | the pointer matches the intended commit |

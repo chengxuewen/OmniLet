@@ -69,7 +69,7 @@ Do not inflate nits into blockers; do not bury a blocker among nits.
 3. **Check the contract.** Public API, WS/REST shape, config, FFI, error codes.
 4. **Run the gates if available.**
    ```bash
-   pixi run check
+   pixi run lint
    pixi run test
    pixi run ci
    ```

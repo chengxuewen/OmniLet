@@ -6,7 +6,7 @@ This repo's skills come in two layers: **global plugin skills** (not distributed
 
 Loaded by the `superpowers`, `ponytail`, `oh-my-openagent`, and `context-mode` plugins (assembly point: `.opencode/opencode.json` → `plugin`). Generic methodology, applicable to all projects; not duplicated here.
 
-## Project Skills (23, under `.agents/skills/`)
+## Project Skills (40, under `.agents/skills/`)
 
 The routing trigger surface = each SKILL.md frontmatter's `description`; agents activate them automatically by task context, no manual invocation needed.
 

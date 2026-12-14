@@ -118,7 +118,7 @@ Before submitting work touching multiple languages/modules:
 | `think-before-act` | Context selection IS part of its "investigate before acting" discipline |
 | `api-interface-design` | Context-engineering informs protocol contracts |
 | `test-harness` | Cross-module testing needs correct per-module context |
-| `lesson-memory` (C9) | New multi-language pitfalls → write to `pitfalls.md` |
+| `lesson-review` (rule C9 `lesson-memory`) | New multi-language pitfalls → write to `pitfalls.md` |
 
 ## Task → Skill Routing
 
@@ -127,12 +127,12 @@ After recognizing user intent, proactively suggest loading the matching skill:
 | Keywords/scenario | Suggested skill | Trigger condition |
 |------------|---------|---------|
 | "实现/添加/创建 + 功能" (implement/add/create + feature) | `incremental-implementation` | cross-file changes |
-| "修复/bug/报错/不工作" (fix/bug/error/not working) | `systematic-debugging` | runtime errors |
+| "修复/bug/报错/不工作" (fix/bug/error/not working) | `debugging-and-error-recovery` | runtime errors |
 | "怎么用/文档/API + 库名" (how-to-use/docs/API + library name) | `source-driven-development` | external dependencies |
 | "写测试/测试失败" (write tests/tests failing) | `test-driven-development` | testing-related |
 | "页面/UI/前端/仪表盘" (page/UI/frontend/dashboard) | `browser-testing` | browser changes |
 | "安全/密钥/认证/漏洞" (security/secret/auth/vulnerability) | `security-hardening` | security-related |
-| "审查/review/检查代码" (review/check code) | code-review rules | after code changes |
+| "审查/review/检查代码" (review/check code) | `code-review-and-quality` | after code changes |
 | "性能/慢/卡顿/延迟" (performance/slow/lag/latency) | `performance-optimization` | performance issues |
 | "架构/设计/trait/协议" (architecture/design/trait/protocol) | `api-interface-design` | API design |
 | "切换/上下文/语言" (switch/context/language) | `context-engineering` | multi-language tasks |

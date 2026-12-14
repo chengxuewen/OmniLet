@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-10-20 | Phase: 2 done (D10/D11) + cef-backend slices T1-T6/T8/T9 green | Branch: master (072a12b)
+**Generated**: 2026-12-14 | Phase: 4 done-slice1 (compile-side) + cef-backend T1-T11 green + agent-governance D23/D25/D26/D27 landed | Branch: master
 
 ## Overview
 
@@ -8,7 +8,7 @@
 |----|------|
 | Project | OmniLet (万应) — multi-end light-app container platform ("compile-time multi-end + runtime container"); definition = docs/whitepaper.md v1.0 (D2) |
 | Tech stack | **Engine/container = Rust** (D3): standard mode = CefBackend Linux (D18) + wry win/mac (winmac-wry slice); self-built GPU HMI mode (skia-safe/vello + wgpu + taffy), rquickjs/rusty_v8 logic layer, C ABI host integration. Compile-side stack: compiler = table-driven + kernel-replaceable (Babel v1 → SWC v2), MVP targets = WeChat/Web/own-container, monorepo (D5); console = TS full-stack (Node+React+PostgreSQL, monorepo console/), test matrix = 4-tier pyramid + 3 release red-lines (D6) |
-| Docs | whitepaper v1.0 + tech-whitepaper V4.0 + architecture v0.2 + reference/ (18 files: +mpx/glass-easel/kbone/remax profiles + dsl-design-space nine-axis comparison synthesis 2026-10-21; +uniapp-compiler-internals source-level compiler map 2026-10-21) + test-matrix.md (D6) + crates/omnilet-container/SDD.md (CEF-01..10) |
+| Docs | whitepaper v1.0.1 + tech-whitepaper V4.0.1 + architecture v0.1 + reference/ (18 files: +mpx/glass-easel/kbone/remax profiles + dsl-design-space nine-axis comparison synthesis 2026-10-21; +uniapp-compiler-internals source-level compiler map 2026-10-21) + test-matrix.md (D6) + crates/omnilet-container/SDD.md (CEF-01..10) |
 | Source | live workspace: 8 crates (contract render/webview/patch/channel/jsengine/protocol + omnilet-cef with cage.rs + omnilet-container) + TS monorepo cells (compiler/runtime/packages/rule-schema/console, code at zero) — cef slices green (lifecycle example rc=0 pixel-proof, container --dir smoke); PolyOrch submodule + CMake assembly (D7) |
 | Agent toolchain | ported and neutralized from VisiaEngine (D1); rules/rust/ + rust-analyzer now CORRECT per D3; archive at `.refinfo/VisiaEngine/` |
 
@@ -21,8 +21,8 @@
 | 1 engine stack decision (Rust dual-mode) | done (D3) |
 | 1b compile-side + console + test-matrix decisions | done (D5 + D6) |
 | 2 repo scaffold | done (D10/D11; scaffold-monorepo plan executed) |
-| 3 cef-backend slices (T1-T6/T8/T9) | green 2026-10-20 (072a12b); T7 expected-blocked (CEF-07) |
-| 4 compile-side first slice (D5 track) | done-slice1 2026-10-21 (compile-slice1 plan T0-T12): machine three tiers green (~205 compiler tests: unit/golden + structural + behavior-simulate) + gates.test.ts four-probe assembly; human-review tier pending (runbook compiler/README.md → A1 tier-1) |
+| 3 cef-backend slices (T1-T11) | green 2026-10-20 (072a12b); T7 landed 2026-10-20 after D20 ruling A (6f18578) |
+| 4 compile-side first slice (D5 track) | done-slice1 2026-10-21 (compile-slice1 plan T0-T12): machine three tiers green (235 compiler tests: unit/golden + structural + behavior-simulate) + gates.test.ts four-probe assembly; human-review tier pending (runbook compiler/README.md → A1 tier-1) |
 
 ## Next steps
 
@@ -37,10 +37,12 @@
 
 8. **Language boundary widened to the whole repo 2026-12-14** (D27, C4 amplified in place): `language-gate` went from 192 files (`*.md` under `docs/`, `.agents/`, root) to **359** — `crates/`, `compiler/`, `.sisyphus/` joined, plus comment lines in tracked source/config with a declared `shortcut:` for trailing comments. Migrated: `crates/omnilet-container/SDD.md` (62 of 83 lines were Chinese while AGENTS.md calls it the CEF single source), `compiler/README.md`, three `.sisyphus/plans` files, 38 code comments. `gate-prose` keeps the narrow corpus on purpose — a probe over the widened set returned 47 findings on records that are correct as records (PIT-9). Kept Chinese by class: compiler diagnostic copy, skill trigger phrases, ledger ruling quotations, dated profiles/snapshots/`.zh.md` originals, 万应. Side find: `SDD.md` cited a non-existent `examples/cef_lifecycle.rs` for two months because `crates/` was outside every corpus.
 
+9. **Full doc-audit 2026-12-14** (4 parallel lanes: decisions / consistency / agent-system / gaps, plus a phase pass): 20 findings. **A1-A14 corrected** in this batch — the worst was structural: `architecture.md` §⑦ taught the ruled-out architecture (`Chrome --app=` fallback, "no bundled CEF", Flatpak as the standard-mode form, wry-Linux) for two months after D12-add2/D16/D18, because the errata those decisions queued was never landed; the resident digest silently omitted D9/D10/D12 (written as `###`, the generator reads `## `); five skills handed out seven `pixi run` names that do not exist; two resident headers were 38 commits stale. **A15-A20 are design gaps awaiting adjudication** (threat model, scheme-flag contract, crash-domain/degradation, environment baseline, permission granularity, distribution/update slice ownership) — deliberately NOT written, since prose would decide them.
+
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 
 **At scaffold**: G3 DSL/API-surface doc skeleton (docs/dsl-spec.md; rule tables must not become the de-facto spec) · toolchain pins (G2, registered in Next steps) · S3 §4.2 sample-code path-traversal annotation (one-off, with next tech-whitepaper touch)
-**At phase-2 modules**: R2 sandbox resource quotas (minimal form with sandbox module) · R3 multi-version retention advanced option · O1 console ops spec (backup/DR/alerting/console authn) · U1 SDK-self upgrade strategy (highest-risk upgrade path of a hot-update product) · G4 SDK health/liveness watchdog
+**At phase-2 modules**: R2 sandbox resource quotas (minimal form with sandbox module) · R3 multi-version retention advanced option · O1 console ops spec (backup/DR/alerting/console authn) · O2 console event schema + audit bus (D8 registered it; CEF-09 defers the structured audit bus here — fold into O1's scope when the console slice starts) · U1 SDK-self upgrade strategy (highest-risk upgrade path of a hot-update product) · G4 SDK health/liveness watchdog
 **Standing observations**: finclip-style compliance materials (MLPS/等保, ISO — at commercial-edition start) · 3-flavor CI macOS-runner cost · mvp-checklist exclusion-list review triggers (any exclusion re-proposal = new decision)
 
 ## Archive note

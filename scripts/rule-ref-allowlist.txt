@@ -28,4 +28,3 @@ PIT-69  # source: .refinfo/VisiaEngine/.agents/memorys/pitfalls.md 2026-11-06 ed
 C15  # source: .refinfo/VisiaEngine/.agents/memorys/conventions.md 2026-11-06 AGENTS.md anti-pattern band mention; heading verified
 C21  # source: .refinfo/VisiaEngine/.agents/memorys/conventions.md 2026-11-06 edit-safety near-miss citation; heading verified
 C24  # source: .refinfo/VisiaEngine/.agents/memorys/conventions.md 2026-11-06 AGENTS.md anti-pattern band mention; heading verified
-D25  # source: .refinfo/VisiaEngine/.agents/memorys/decisions.md 2026-11-06 AGENTS.md anti-pattern band mention; heading verified

@@ -13,7 +13,7 @@ skills: [shipping-and-launch, documentation-and-adrs]
 
 ## Owns
 
-read-only: reviews, does not own a path
+Submodule pointers (`PolyOrch`), release tags, changelog entries, and the release-checklist run.
 
 ## Discipline
 

@@ -31,7 +31,7 @@ description: Systematic debugging for OmniLet: reproduce, capture evidence, loca
 ### 1. Reproduce deterministically
 
 ```bash
-pixi run check
+pixi run lint
 pixi run test
 cargo test -p <crate> <test_name> -- --nocapture
 RUST_BACKTRACE=1 cargo test -p <crate> <test_name>
@@ -53,10 +53,10 @@ RUST_BACKTRACE=1 cargo test -p <crate> <test_name>
 | Layer | Typical evidence | First probe |
 |---|---|---|
 | Rust crate | panic, type error, failing unit test | `cargo test -p <crate>` |
-| C ABI / FFI | crash at the boundary, ABI mismatch | `pixi run gate-abi` / `check-cxx` |
-| SFU / mediasoup | transport, ICE, RTP, worker logs | server logs + `gate-mediasoup` |
-| Admin Dashboard | console/network error, stale UI | browser devtools + `pixi run check` |
-| Agent/tooling | generator drift, gate red | `pixi run agent-tools` |
+| C ABI / FFI | crash at the boundary, ABI mismatch | no ABI gate exists yet — `pixi run test` + a hand diff of the bindgen output |
+| CEF container | boot/serving/OSR regression | `cargo run -p omnilet-cef --example cef_lifecycle` (SDD CEF-01..10) |
+| Console surface | network error, stale UI | browser devtools (the console slice has not started) |
+| Agent/tooling | generator drift, gate red | `pixi run gate-agents` |
 | Weak network | latency/loss-dependent failure | `scripts/weaknet` profile + scenario |
 
 ### 4. Narrow
@@ -83,7 +83,7 @@ The guard must fail without the fix and pass with it.
 ### 7. Verify and recover
 
 ```bash
-pixi run check
+pixi run lint
 pixi run test
 pixi run ci
 ```

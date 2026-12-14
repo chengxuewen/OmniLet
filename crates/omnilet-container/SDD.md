@@ -60,7 +60,7 @@
   - `CefFrame::ExecuteJavaScript` (browser-initiated): **not sent** (no effect on the same IPC base; was_hidden/set_focus wakeups ineffective; with or without a script url)
   - cef-rs message_router wrapper `on_context_created`: **cefQuery was always installed** (V8 native registration succeeded; the old "absent" line was a misreading produced by probing through the dead frame-execute leg — overturned by the 2026-10-20 D20 probe)
 - **Decision**: the omnilet bridge protocol is **built on the verified channels** (process message both directions + render-local V8Context::eval callback dispatch), not on frame-execute, and not yet on the message_router wrapper; the V8 function-injection leg waits on availability verification of a cef-rs V8 factory helper (without a helper, fall back to a fetch-shaped bridge: omnilet://__bridge XHR, RRH answering synchronously)
-- **Verification face**: the lifecycle example's bridge section keeps the "expected-blocked" shape (hits=0 is not a failure); the protocol lane turns it green as a formal gate once it lands
+- **Verification face**: since 2026-10-20 (D20 ruling A, `6f18578`) the bridge lane is **live** — the lifecycle example reports `hits=3` + `echo_roundtrip=true`, and that is the formal gate. The earlier "expected-blocked (hits=0 is not a failure)" shape is history, kept only as the pre-D20 record.
 - **Addendum**: the PAGE-PIXEL proof shape is kept (offline page center pixel exactly matches served content = end-to-end content verification, strengthened by T6)
 
 ## CEF-08: windowless OSR must disable GPU compositing (2026-10-20 black-frame investigation)

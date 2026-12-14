@@ -63,7 +63,7 @@
 - D5 addendum 4 "待核验" wording → designer status fully adjudicated (MVP-excluded) as of the same session; wording predates the checklist finalization.
 - Both corrections verified by doc-audit decision lane (2026-10-16).
 
-### D9: Architecture benchmark batch (2026-10-19, user-adjudicated one by one; 3-lane benchmark vs uniapp/taro/chameleon/finclip/wechat/lynx/hippy + WeChat CI docs same-day)
+## D9: Architecture benchmark batch (2026-10-19, user-adjudicated one by one; 3-lane benchmark vs uniapp/taro/chameleon/finclip/wechat/lynx/hippy + WeChat CI docs same-day)
 
 - **Core verdict (3 lanes cross-confirmed)**: zero weaknesses in core chains (compiler/container/hot-update/security all survived benchmark; several ahead-of-market: golden-file kernel swap unique in industry, D8 chain exceeds FinClip public practice, IR-layer #ifdef resolution beats uni-app source-level). All gaps are either undesigned surfaces or core↔console/tooling SEAM parts — consistent with design-phase status.
 
@@ -77,7 +77,7 @@
 
 - **Verification warts recorded**: wry README raw fetch 404'd (branch name; evidence base = winit FEATURES.md same-day + predecessor archive battle-tested combo) — acceptable per snapshot discipline (one primary source + archive corroboration).
 
-### D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
+## D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
 
 - **Adjudication 1 — DSL syntax = Vue-like template** (user ruling A): `<template>` + directives, uni-app-style. Rationale: WeChat is the baseline target (D5) and WXML is Vue-like — zero learning for the largest target population; uni-app's market verdict (41.6k stars); structured templates = shortest path through the compile pipeline (template→WXML/DOM/DisplayList); v-if/v-for map 1:1 to wx:if/wx-for. React population served by "TS logic layer fully generic, template layer uses OmniLet template" positioning. Reactivity layer = @vue/reactivity (framework-independent, uni-app same choice). JSX rejected: forces runtime-rendering depths incompatible with the table-driven philosophy; dual-syntax (C) = doubled pipeline + test surface, no MVP.
 
@@ -93,7 +93,7 @@
 - **Solver lessons (recorded)**: pnpm 11 requires nodejs >=24.16 (conda-forge had no <25 candidates matching our initial >=22,<23 pin) → nodejs pin relaxed to ">=22" floor with solver resolving 26.x; `[project]` → `[workspace]` (pixi 0.77 deprecation).
 - **rust-toolchain.toml role**: retained but reduced to channel lock semantics inside pixi env (not a second toolchain source).
 - **Impact**: G2 obligation (toolchain pins) fulfilled via pixi.lock + pixi.toml (stronger form); package.json engines floors unchanged; all CI/dev commands run through `pixi run` from here.
-### D12 draft-bundle (evidence accumulating, user-adjudicated in parts): Linux platform strategy
+## D12 draft-bundle (evidence accumulating, user-adjudicated in parts): Linux platform strategy
 
 - **Adjudicated (2026-10-19, ruling B)**: WebView-backend abstraction layer ADOPTED — current slice refactors wry call-sites into a `WebViewBackend` trait (interface abstraction, ~half-task); additional backends (CEF/Chrome-app/servo-port) are TRIGGER-BASED, trigger = D12 ruling confirming "Ubuntu 20.04 + standard mode" is a required market. Precedent alignment: invariant ③ / D9 Renderer-interface philosophy (same muscle); wry lib.rs L301 documents its own multi-backend preparation (cef/servo ports).
 - **Evidence baseline for the final D12 ruling** (registered): Tauri issue #9039 (OPEN, official) "Tauri v2 has constrained compatibility on Linux" — Ubuntu 20.04/RHEL build-blocked (soup3→gio 2.70, glibc 2.34 wall); #9662 reverse-wall (4.0 gone from new distros); #8021/#9278 20.04-only behavior bugs; industry answers = new-distros native / Flatpak / stay-on-old-framework (Tauri v1 holdouts exist).
@@ -220,7 +220,7 @@
 ## D23: Agent-governance program adjudicated — full toolchain port + repo-wide English migration (2026-11-06, user-adjudicated one by one; 15 cards incl. 4 expert-panel conflicts)
 
 - **Context**: full predecessor-governance comparison (.refinfo MediaServo / remote_control_host_computer / VisiaEngine) walked as 11 adjudication cards; expert-panel review (5 roles, sequential track, 19 findings: C0/H4/M9/L6) surfaced 4 conflicts, adjudicated as cards 12-15. Complete record lives in `.sisyphus/plans/agent-governance/proposal.md` (adjudication table + panel summary + re-sequenced batch skeleton).
-- **Headlines**: full VE-style layered toolchain port (dispatcher + six layer generators, single-source sync/check, neutralization gate); opencode adoption narrowed to mcp segment (12-A — no instructions generator exists in any blueprint); server-github deleted + npm pins locked (3-B); CI governance step on BOTH jobs, materialize-then-gate (4-A/15-A); CMake version from Cargo.toml + FATAL guard (5-A); hosts = Qoder + opencode only, Qoder rule-face PROBE precedes layer shape (6-A + F16, D35 discipline); pre-commit + CONSTRAINTS.md (7-A); pixi ci/ci-all + python>=3.10 in deps, no fallback chain (8-B/13-A); TRIGGERS.md + inoperative skill labels (9-A); omnilet.sh thin passthrough (10-A).
+- **Headlines**: full VE-style layered toolchain port (dispatcher + six layer generators, single-source sync/check, neutralization gate); opencode adoption narrowed to mcp segment (12-A — no instructions generator exists in any blueprint); server-github deleted + npm pins locked (3-B); CI governance step on BOTH jobs, materialize-then-gate (4-A/15-A); CMake version from Cargo.toml + FATAL guard (5-A); hosts = Qoder + opencode only, Qoder rule-face PROBE precedes layer shape (6-A + F16, predecessor D35 discipline); pre-commit + CONSTRAINTS.md (7-A); pixi ci/ci-all + python>=3.10 in deps, no fallback chain (8-B/13-A); TRIGGERS.md + inoperative skill labels (9-A); omnilet.sh thin passthrough (10-A).
 - **14-B (repo language)**: FULL-REPO English migration — Chinese lives in AI sessions only. Whitepaper gets an EN primary with the ZH verbatim original archived; THIS ruling is the dated D2 addendum (user-voiced, not a silent edit). New memory entries written in English from D23 on; D1-D22 titles+bodies undergo a one-time translation surgery with diff/numbering/ref-assertion protocol (F10). PolyOrch submodule untouched (outside repo boundary). Language gate joins the check chain.
 - **Landing**: proposal.md + design.md + tasks.md all complete (2026-11-06, second-pass panel review applied); implementation pending user go; ~5 batches (port → sources+stop-bleeding → hosts+commit-gate → task surface+front door → skill audit+English migration+closeout), each independently stoppable, compile-side mainline preempts at any boundary.
 - **Deferred (explicit, never silently dropped)**: serena; CodeBuddy/Trae/claude/cursor enablement; CMakePresets lanes; mdBook; devcontainer; PolyOrch cross-repo memory refs; JS version surfaces; check_promises/check_docs_links ports (P2 register, re-adjudicated when each surface lands).

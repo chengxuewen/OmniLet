@@ -159,13 +159,13 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 | Domain | Ruling | Basis |
 |---|---|---|
 | Container core language/toolchain | **Rust** (rustfmt/clippy discipline in force via rules/rust/) | D3 / tech-whitepaper §1.2 |
-| Render base | **dual mode**: standard = wry (system WebView) · HMI = in-house (skia-safe/vello + wgpu) | D3 / tech-whitepaper §4–§5 |
+| Render base | **dual mode**: standard = CefBackend on Linux (D18), wry on Windows/macOS · HMI = in-house (skia-safe/vello + wgpu) | D3+D18 / tech-whitepaper §4–§5 |
 | JS engine | **three-engine matrix** (D5): iOS=JSC · Android/Linux/Win/DevTools=rusty_v8 · embedded lite flavor=rquickjs · Hermes removed (the ObjC glue bridge is a declared exception) | D5 addendum / tech-whitepaper §3.2 |
 | DSL→render mapping | compile-time **Display List binary instruction stream** (HMI mode; dirty-rect redraws) | D3 / tech-whitepaper §5.3 |
 | Local web capability | **OSR on-demand embedding**: Linux=WPE (DMA-BUF) · Windows=WebView2 Composition | D3 / tech-whitepaper §5.4 |
 | Host integration | C ABI boundary (cbindgen + opaque pointers); Qt=winId() · Flutter=PlatformView/ExternalTexture | D3 / tech-whitepaper §6 |
-| Fallback | system-native first, external browser last resort (Chrome --app=); **no bundled CEF** | D3 / tech-whitepaper §7 |
-| Linux distribution | standard mode = **Flatpak** · HMI mode = bare binary / lightweight AppImage | D3 / tech-whitepaper §8 |
+| Fallback | system-native first (wry on Windows/macOS); Linux standard mode **bundles CEF** as the default kernel — the external-browser "Chrome --app=" tier is removed | D3+D12-add2+D16+D18 |
+| Linux distribution | standard mode = a shipped tree carrying the CEF runtime (deb/rpm dependency fields at the distribution slice) · **Flatpak demoted to an optional packaging form** (D16) · HMI mode = bare binary / lightweight AppImage | D16 / tech-whitepaper §8 |
 | Mini-program-side language | unified DSL/TS (developer-facing; compiled to each target) | whitepaper v1.0 |
 | Multi-end compile engine implementation | **table-driven + swappable kernel** (v1 Babel → rule-table assets → v2 SWC); MVP targets = WeChat/Web/own container | ✅ D5 |
 | Management console stack | **TS full-stack**: Node (Hono/NestJS) + React + PostgreSQL (console/ joins the monorepo; package distribution goes over CDN, not through the console) | ✅ D6 |
@@ -173,6 +173,8 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 | Testing | **four-tier pyramid + three red-lines** (docs/test-matrix.md; T4 all-platform: Win/Linux/macOS/iOS/Android/Web) | ✅ D6 |
 
 > The whole table is ruled (D3/D5/D6/D12–D14, all user-adjudicated). New selections always go through a new decisions.md entry; revising this table requires citing the decision number.
+>
+> ⚠️ **Errata sweeps 2026-12-14 (D12-add2, D16, D18)**: the Fallback, Linux distribution and Render-base rows above were rewritten to the ruled positions. The pre-errata wording (external-browser `Chrome --app=` last resort, "no bundled CEF", Flatpak as the standard-mode form, wry-Linux) came from the D3 era and survived in this table for two months after the rulings that killed it — the D12-add2 §7.1 errata was queued and never landed. Revision history holds the original text.
 
 **Platform support matrix (D14+D16 merged edition)**:
 
