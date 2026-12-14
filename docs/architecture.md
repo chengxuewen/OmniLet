@@ -161,7 +161,7 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 5. **Update safety** — staging + atomic switch (a fully verified staging becomes current in one step; the first law is that the current version is always runnable); crash-loop auto-rollback after N=3 with a telemetry report; N=1 retention (multi-version is an advanced option, R3); a server-signed version-disable list as a faster kill-switch than rollback.
 6. **Audit** — every sensitive operation is recorded. The line format and the bus are registered as console-slice items (O1 ops spec, O2 event schema).
 
-> **Ruled vs landed (2026-12-14 panel)**: links 2-5 above are the D8 ruling, not a description of the binary. Today the audit line carries `kind/url/rule` — no app, no timestamp — and is written to **stdout** while SDD CEF-09 specifies stderr; runtime signature verification does not exist (the entry checks that `manifest.json` is present); and the network filter is armed only in the lifecycle example, never in the shipped container. These are code gaps, registered in SDD CEF-12's gap list, not doc defects.
+> **Ruled vs landed (2026-12-14 panel)**: links 2-5 above are the D8 ruling, not a description of the binary. Today the audit line carries `kind/app/url/rule/ts` on stderr (fixed 2026-12-14); runtime signature verification still does not exist (the entry checks that `manifest.json` is present); and the network filter is armed only in the lifecycle example, never in the shipped container. These are code gaps, registered in SDD CEF-12's gap list, not doc defects.
 
 ### ⑥-b Threat model (in scope, and explicitly declined)
 

@@ -73,7 +73,8 @@
 
 - **Operation**: `on_before_browse` (top-nav outside the allowlist → return 1 + audit line), `on_before_resource_load` (sub-resource out of list → block), `OnQuery` (popup → deny + audit) — three gates wired to D13's default policy; the decision layer = `cage.rs` pure logic (decide_navigation/resource/popup + audit), zero CEF dependency.
 - **Expected**: policy changes go through `set_request_filter`/`set_navigation_policy` (the WebViewBackend trait face) → cage.rs single-point read/write; gate decisions run inside the read lock (concurrency discipline same as the bridge registry).
-- **Boundary**: the audit line is one line per event on the process stderr (layer+kind+URL+reason); a structured audit bus belongs to the console slice, not this layer.
+- **Fail-closed on the error paths (2026-12-14, panel finding)**: a gate that cannot read its request, or cannot take the cage read lock (poisoned), **blocks** and records `rule=cage-unavailable`; it does not allow. A policy setter that cannot take the write lock records `[AUDIT] error kind=policy-set …` instead of failing silently — with the gates fail-closed, an unapplied policy leaves the process blocking, not open.
+- **Boundary**: the audit line is one line per event on the process **stderr** — `[AUDIT] blocked kind=… app=… url=… rule=… ts=…` (app = the package directory name until manifest v1 carries a signed appId, open item P3; ts = epoch millis). A structured audit bus belongs to the console slice, not this layer.
 - **Verification**: `cargo test -p omnilet-cef` (4 decide/audit cases green); live face = the lifecycle example shows no popup/cross-gate navigation misfire (rc=0 throughout).
 
 ## CEF-10: message_router wrapper's two-callback cefQuery requirement + non-null eval output slots (2026-10-20 D20 probe, final)
@@ -117,12 +118,13 @@
   2. The bridge is injected into every V8 context with no origin or app binding, and the cage lets
      `data:` through unconditionally as an "own lane" — latent until the web-view slice or an opened
      navigation policy makes third-party frames reachable.
-  3. The three cage gates fail OPEN on their error paths: a poisoned lock or a failed URL extraction
-     returns allow/continue, and the policy setters silently no-op on a poisoned lock.
+  3. ~~The three cage gates fail OPEN on their error paths~~ — **FIXED 2026-12-14**: all three block
+     on a poisoned lock or a missing request, the setters record an audit error instead of no-oping,
+     and two unit tests pin the reason and the audit shape (CEF-09).
   4. No runtime signature verification anywhere; the entry check is presence-only.
   5. The network filter is armed only in the lifecycle example, never in the shipped container.
-  6. The audit line carries `kind/url/rule` (no app, no timestamp) and is written to stdout while
-     CEF-09 specifies stderr.
+  6. ~~The audit line carries no app/timestamp and goes to stdout~~ — **FIXED 2026-12-14**: the line
+     is `kind/app/url/rule/ts` on stderr, and the formatter is a pure function with a unit test.
 - **Registered gap**: the implementation is tracked as open item G5 in `.agents/memorys/status.md`; its trigger is the first host consumer that must react to a failure (at the latest the MVP monitoring acceptance, whitepaper §3.3 "crashes, white screens").
 
 ## CEF-13: runtime environment contract — what is proven, what is not (2026-12-14, audit A18)

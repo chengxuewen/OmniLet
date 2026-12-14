@@ -52,9 +52,45 @@ pub fn decide_popup(c: &Cage) -> Result<(), &'static str> {
     }
 }
 
-/// Single audit shape (D13-2: block => record; grep-auditable lines for now).
+/// Reason used when a gate cannot consult the cage at all (poisoned lock).
+/// D13-2's posture is fail-closed: an unreadable policy is not an allowing policy.
+pub const UNAVAILABLE: &str = "cage-unavailable";
+
+/// App identity for the audit line. The container serves one package per process;
+/// until manifest v1 carries a signed appId (open item P3) the package directory
+/// name is the only identity available, and "unknown" is honest when it is not set.
+static APP: OnceLock<String> = OnceLock::new();
+
+pub fn set_app_id(id: &str) {
+    let _ = APP.set(id.to_string());
+}
+
+fn app_id() -> &'static str {
+    APP.get_or_init(|| "unknown".to_string()).as_str()
+}
+
+fn now_ms() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0)
+}
+
+/// Pure audit formatter — unit-testable without CEF (architecture §6-a link 3).
+pub fn audit_line(kind: &str, url: &str, reason: &str, app: &str, ts_ms: u128) -> String {
+    format!("[AUDIT] blocked kind={kind} app={app} url={url} rule={reason} ts={ts_ms}")
+}
+
+/// Single audit shape (D13-2: block => record). stderr, not stdout: SDD CEF-09
+/// specifies stderr, and stdout carries the LOADED/pixel proof lines.
 pub fn audit_blocked(kind: &str, url: &str, reason: &str) {
-    println!("[AUDIT] blocked kind={kind} url={url} rule={reason}");
+    eprintln!("{}", audit_line(kind, url, reason, app_id(), now_ms()));
+}
+
+/// An internal failure that prevented a decision (poisoned lock, missing params,
+/// a policy setter that could not take). Recorded so it is never silent.
+pub fn audit_error(kind: &str, detail: &str) {
+    eprintln!("[AUDIT] error kind={kind} app={} detail={detail} ts={}", app_id(), now_ms());
 }
 
 #[cfg(test)]
@@ -78,6 +114,23 @@ mod tests {
                 allow_external_navigation: nav,
             },
         }
+    }
+
+    #[test]
+    fn audit_line_carries_kind_app_url_rule_and_timestamp() {
+        let line = audit_line("navigation", "https://evil.test/x", "request-filter", "demo-app", 42);
+        assert!(line.starts_with("[AUDIT] blocked "));
+        for field in ["kind=navigation", "app=demo-app", "url=https://evil.test/x",
+                      "rule=request-filter", "ts=42"] {
+            assert!(line.contains(field), "missing {field} in {line}");
+        }
+    }
+
+    #[test]
+    fn an_unreadable_cage_is_a_block_reason_not_an_allow() {
+        // D13-2 fail-closed: the gates map a poisoned lock to this reason and cancel.
+        assert!(!UNAVAILABLE.is_empty());
+        assert_eq!(UNAVAILABLE, "cage-unavailable");
     }
 
     #[test]

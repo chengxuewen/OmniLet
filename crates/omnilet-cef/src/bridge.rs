@@ -216,8 +216,11 @@ wrap_life_span_handler! {
             // kind+decision is the load-bearing record): keep the shape honest
             let _ = target_url;
             let url = "«popup»";
-            let Ok(c) = crate::cage::cage().read() else { return 0 };
-            if let Err(reason) = crate::cage::decide_popup(&c) {
+            let reason = match crate::cage::cage().read() {
+                Ok(c) => crate::cage::decide_popup(&c).err(),
+                Err(_) => Some(crate::cage::UNAVAILABLE),
+            };
+            if let Some(reason) = reason {
                 crate::cage::audit_blocked("popup", url, reason);
                 return 1;
             }

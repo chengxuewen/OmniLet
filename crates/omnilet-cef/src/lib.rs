@@ -283,13 +283,17 @@ wrap_resource_request_handler! {
             callback: Option<&mut Callback>,
         ) -> ReturnValue {
             let (Some(b), Some(f), Some(r), Some(cb)) = (browser, frame, request, callback) else {
-                return ReturnValue::CONTINUE;
+                // D13-2 fail-closed: a gate that cannot read its request must not allow it.
+                crate::cage::audit_error("resource", "missing request/callback params");
+                return ReturnValue::CANCEL;
             };
             // T8 gate first (off-list resources never reach further)
             let url = cef_url_str(&r.url());
-            if let Ok(c) = crate::cage::cage().read()
-                && let Err(reason) = crate::cage::decide_resource(&url, &c)
-            {
+            let reason = match crate::cage::cage().read() {
+                Ok(c) => crate::cage::decide_resource(&url, &c).err(),
+                Err(_) => Some(crate::cage::UNAVAILABLE),
+            };
+            if let Some(reason) = reason {
                 crate::cage::audit_blocked("resource", &url, reason);
                 return ReturnValue::CANCEL;
             }
@@ -317,10 +321,14 @@ wrap_request_handler! {
         ) -> i32 {
             // D13-2 navigation gate (1 = cancel)
             let Some(url) = request.map(|r| cef_url_str(&r.url())) else {
-                return 0;
+                crate::cage::audit_error("navigation", "missing request");
+                return 1;
             };
-            let Ok(c) = crate::cage::cage().read() else { return 0 };
-            if let Err(reason) = crate::cage::decide_navigation(&url, &c) {
+            let reason = match crate::cage::cage().read() {
+                Ok(c) => crate::cage::decide_navigation(&url, &c).err(),
+                Err(_) => Some(crate::cage::UNAVAILABLE),
+            };
+            if let Some(reason) = reason {
                 crate::cage::audit_blocked("navigation", &url, reason);
                 return 1;
             }
@@ -534,6 +542,11 @@ impl WebViewBackend for CefBackend {
     }
 
     fn load_offline_dir(&mut self, dir: &std::path::Path) -> Result<(), WebviewError> {
+        // Audit identity: the package directory name until manifest v1 carries a signed
+        // appId (open item P3). Recorded once, at load, so every audit line names an app.
+        if let Some(name) = dir.file_name().and_then(|n| n.to_str()) {
+            cage::set_app_id(name);
+        }
         self.offline_dir = Some(dir.to_path_buf());
         *self.serving.root.lock().map_err(|_| WebviewError::Lifecycle("serving poisoned".into()))? =
             Some(dir.to_path_buf());
@@ -581,14 +594,18 @@ impl WebViewBackend for CefBackend {
     }
 
     fn set_request_filter(&mut self, filter: RequestFilter) {
-        if let Ok(mut c) = cage::cage().write() {
-            c.filter = Some(filter);
+        match cage::cage().write() {
+            Ok(mut c) => c.filter = Some(filter),
+            // The gates fail closed on an unreadable cage, so a failed setter leaves the
+            // process blocking rather than allowing — but it must never be silent.
+            Err(_) => cage::audit_error("policy-set", "request filter not applied (cage poisoned)"),
         }
     }
 
     fn set_navigation_policy(&mut self, policy: NavigationPolicy) {
-        if let Ok(mut c) = cage::cage().write() {
-            c.policy = policy;
+        match cage::cage().write() {
+            Ok(mut c) => c.policy = policy,
+            Err(_) => cage::audit_error("policy-set", "navigation policy not applied (cage poisoned)"),
         }
     }
 
