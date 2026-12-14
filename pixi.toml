@@ -15,6 +15,7 @@ gtk3 = "*"                        # CEF Linux links GTK3 (conda gtk3 ships heade
 cmake = "*"                       # cef-sys assembles the CEF distribution via cmake
 ninja = "*"
 python = ">=3.10"                 # D23 13-A: agent toolchain runs on the locked env, never on runner system interpreters
+ruff = "*"                        # agent-toolchain lint (T7.1): correctness rules only, see scripts/ruff.toml
 
 [tasks]
 verify = { cmd = "rustc --version && cargo --version && node --version && pnpm --version" }
@@ -36,9 +37,10 @@ gate-no-parent = { cmd = "python3 scripts/check-no-parent.py" }
 gate-scripts-lint = { cmd = "python3 scripts/scripts-lint.py" }
 gate-agent-lint = { cmd = "python3 scripts/agent-lint.py" }
 gate-mcp-probe = { cmd = "python3 scripts/mcp-probe.py --name local-codegraph" }
+gate-agent-tests = { cmd = "bash scripts/tools-check.sh" }
 mcp-selftest = { cmd = "python3 scripts/mcp-selftest.py" }
 memory-rotate = { cmd = "python3 scripts/memory-rotate.py" }   # dry run; --apply moves the block
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe"] }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe", "gate-agent-tests"] }
 agents = { cmd = "python3 scripts/agents-cli.py status" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
 gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)

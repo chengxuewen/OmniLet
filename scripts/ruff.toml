@@ -1,0 +1,6 @@
+# Agent toolchain lint scope (T7.1).
+# Correctness only: E4 (imports), E7 (statements), E9 (runtime), F (pyflakes).
+# Opinionated rewrites (formatting, percent-format, regex aliases) stay off so the
+# gate reports defects, not style preferences.
+[lint]
+select = ["E4", "E7", "E9", "F"]

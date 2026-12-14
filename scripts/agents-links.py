@@ -10,7 +10,6 @@ Exit codes match the other layers: 0 clean/actions applied, 1 findings, 2 guard.
 """
 
 import os
-import shutil
 import sys
 
 import agent_common as ac

@@ -423,18 +423,23 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P7: Tooling tests + linter
+## Phase P7: Tooling tests + linter — DONE 2026-12-14
 
-- [ ] **T7.1 `ruff` + `scripts/ruff.toml`** (`select = ["E4","E7","E9","F"]`)
+> Ten unit files under `scripts/test_*.py` (37 tests), `ruff` limited to correctness
+> (`E4/E7/E9/F`), and a watchdog task. One ruff finding was a real defect family: the
+> `findings` variable in `memory-aggregate` was dead — the branch reported directly, so the
+> variable only ever confused a reader. `ci` 14 → 15.
+
+- [x] **T7.1 `ruff` + `scripts/ruff.toml`** (`select = ["E4","E7","E9","F"]`)
   - Verify: `pixi run ruff check scripts/` clean after fixes; every fix is a real defect, not a style edit
 
-- [ ] **T7.2 Test files 1-5** — `test_common`, `test_cli_behavior`, `test_agents_render`, `test_agent_lint`, `test_skills_surface`
+- [x] **T7.2 Test files 1-5** — `test_common`, `test_cli_behavior`, `test_agents_render`, `test_agent_lint`, `test_skills_surface`
   - Verify: `python3 -m unittest discover -s scripts -p 'test_*.py'` green
 
-- [ ] **T7.3 Test files 6-10** — `test_mcp_gate`, `test_docs_numbers`, `test_quota_gate`, `test_dual_context`, `test_mcp_browser` (browser case skips explicitly with a reason)
+- [x] **T7.3 Test files 6-10** — `test_mcp_gate`, `test_docs_numbers`, `test_quota_gate`, `test_dual_context`, `test_mcp_browser` (browser case skips explicitly with a reason)
   - Verify: same; skip is reported as skip, never as pass
 
-- [ ] **T7.4 `scripts/tools-check.sh` + `gate-agent-tests` task**
+- [x] **T7.4 `scripts/tools-check.sh` + `gate-agent-tests` task**
   - Verify: green; **planted red**: introduce an always-true assertion in a gate → its test red; restore
   - `ci` members: 15 → 16 (`gate-agent-tests`)
 

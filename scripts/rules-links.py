@@ -20,9 +20,9 @@ import agent_common as ac
 
 PREFIX = "GATE-RULES"
 
-import hashlib
-import re
-import shutil
+import hashlib  # noqa: E402  (kept after PREFIX by original layout)
+import re  # noqa: E402
+import shutil  # noqa: E402
 
 _FM = re.compile(r"^---\n.*?\n---\n", re.DOTALL)
 

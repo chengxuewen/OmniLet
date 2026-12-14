@@ -16,7 +16,6 @@ usage: python3 scripts/check-generated-tracked.py
 exit: 0 clean, 1 findings, 2 guard
 """
 
-import os
 import subprocess
 import sys
 

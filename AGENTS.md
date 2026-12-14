@@ -213,6 +213,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-8: CMake MATCHES silently rejects POSIX character classes — `[[:space:]]` never matches (2026-11-06, agent-governance batch 2, CMake version single-source)
 - PIT-9: A check that greps translatable prose goes red on a defect-free artifact — anchor machine checks on stable ids and structure (2026-11-11, batch 5.3 fallout, D24)
 - PIT-10: `git check-ignore` hides the very state a "tracked XOR ignored" gate must catch (2026-12-14, GOV-PARITY T0.4)
+- PIT-11: A PATH-dependent MCP launcher passes every local probe and dies in the host (2026-12-14, GOV-PARITY T6.1)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

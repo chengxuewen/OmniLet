@@ -85,3 +85,11 @@
 - **Solution**: query the ignore *rule* instead of the index: `git check-ignore --no-index -q <path>` (matches the pattern regardless of tracking), then compare with the tracked set (`git ls-files <path>` being non-empty). Fail on both directions: ignored+tracked, and neither-tracked-nor-ignored. Guard an empty derived path set with exit 2.
 - **Verification**: planted red A `git add -f .qoder/rules/common-security/RULE.mdc` → rc=1 naming the file; planted red B `git rm --cached CONSTRAINTS.md` → rc=1 naming the path; restore → rc=0 with per-path state printed.
 - **Forbidden**: shipping a tracked-XOR-ignored (or any "is this path ignored") gate without a forced-add negative proof; using plain `check-ignore` where tracked files may exist under the path.
+
+## PIT-11: A PATH-dependent MCP launcher passes every local probe and dies in the host (2026-12-14, GOV-PARITY T6.1)
+
+- **Symptom**: the serena seat probed `fail` with "no initialize response within 60s" while `pixi run -e serena serena --version` answered instantly. The launcher was `exec serena …`, i.e. it relied on `serena` being on PATH.
+- **Root cause**: a pixi environment only puts its `bin/` on PATH for processes *it* starts. An MCP host spawns the launcher with the GUI-inherited PATH, where `.pixi/envs/<env>/bin` is absent — so `exec serena` fails inside the child that nobody is watching. Locally it works whenever the shell happens to have the env activated, which is exactly why it survives review.
+- **Solution**: address the binary by absolute path in the launcher (`$ROOT/.pixi/envs/<env>/bin/<tool>`), and exit 2 with the install remedy when it is missing, so the caller can classify `environment-blocked` instead of `fail`.
+- **Verification**: probe passes with a real `tools/call` (`initial_instructions`); the same launcher fails only when the env is genuinely uninstalled (exit 2, printed as blocked).
+- **Forbidden**: shipping an MCP launcher that resolves its binary through PATH, or accepting "it works when I run it by hand" as evidence that it works under the host.

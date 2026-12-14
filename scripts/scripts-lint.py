@@ -15,7 +15,6 @@ exit: 0 clean (orphans warn only), 1 syntax findings, 2 guard
 
 import ast
 import os
-import re
 import subprocess
 import sys
 

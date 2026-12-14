@@ -62,7 +62,6 @@ def main():
     with open(REGISTRY) as handle:
         registry = json.load(handle)
     host_path = _host_path()
-    env = dict(os.environ, PATH=host_path)
     red = 0
     yellow = 0
     skip_env = 0

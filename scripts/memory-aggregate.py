@@ -114,16 +114,13 @@ def run(command, targets, cfg, dry_run):
         return ac.EXIT_OK
 
     if region is None:
-        findings = True  # block not present yet
+        # block not present yet: check reports and sync writes below
         if command == "check":
             print(" [ FIX ] hub %s (memory region absent)" % cfg["memory_hub"])
             print("%s ✗ hub needs repair (run: agent-links.py sync)" % PREFIX)
             return ac.EXIT_FINDINGS
     else:
-        if region.strip() == block.strip():
-            findings = False
-        else:
-            findings = True
+        if region.strip() != block.strip():
             if command == "check":
                 print(" [ FIX ] hub %s (memory region drift)" % cfg["memory_hub"])
                 print("%s ✗ hub needs repair (run: agent-links.py sync)" % PREFIX)

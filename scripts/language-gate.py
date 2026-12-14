@@ -75,7 +75,7 @@ def tracked_files():
 
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    args = parser.parse_args(argv[1:])
+    parser.parse_args(argv[1:])
 
     scanned = 0
     exempt = {"functional": 0, "historical": 0, "grace": 0}

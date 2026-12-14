@@ -13,7 +13,6 @@ exit: 0 clean, 1 findings, 2 guard violation. Highest exit code wins.
 """
 
 import importlib.util
-import json
 import os
 import sys
 
