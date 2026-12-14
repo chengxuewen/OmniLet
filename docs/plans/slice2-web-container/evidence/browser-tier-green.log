@@ -1,0 +1,16 @@
+(node:273211) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+[1A[2K(node:273235) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+
+[1A[2K[1/6] tests/browser/web-behavior.test.ts:42:5 › initial 0 / a / b rendered from the compiled package
+[1A[2K[2/6] tests/browser/web-behavior.test.ts:49:5 › tap +1 x3 -> 3; same-tick double-tap merges into one repaint
+[1A[2K[3/6] tests/browser/web-behavior.test.ts:59:5 › detach freezes rendering
+[1A[2K[4/6] tests/browser/web-behavior.test.ts:71:5 › localStorage mode (no cefQuery surface) persists a storage value
+[1A[2K[5/6] tests/browser/web-behavior.test.ts:81:5 › container closed loop: headless run on the compiled web package proves LOADED probe=OK
+[1A[2K[6/6] tests/browser/web-behavior.test.ts:98:5 › no store directory leaked into the package (invariant-6)
+[1A[2K  6 passed (3.6s)

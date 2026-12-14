@@ -50,7 +50,7 @@ This registry is part of the OmniLet repository: core content is open source und
 | `openspec-apply-change` | operative | Implement tasks from an OpenSpec change. |
 | `openspec-archive-change` | operative | Archive a completed change in the experime... |
 | `openspec-explore` | operative | Enter explore mode — a thinking partner fo... |
-| `openspec-propose` | operative | Propose a new change with structured artif... |
+| `openspec-propose` | operative | Propose a new change as one PLAN.md main d... |
 | `openspec-sync-specs` | operative | Sync delta specs from a change to main specs. |
 | `parallel-subagent-delivery` | operative | Dispatch work to subagents inside one sess... |
 | `performance-optimization` | operative | Generic performance profiling and optimiza... |

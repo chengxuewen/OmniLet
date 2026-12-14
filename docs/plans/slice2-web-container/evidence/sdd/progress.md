@@ -30,3 +30,23 @@ own library deps resolve (ldd: 0 "not found"), so the block is the toolchain/tem
 Do NOT treat the browser-behavior legs (initial render / tap merge / detach freeze / localStorage /
 container closed loop / invariant-6 leak check) as proven. Next session with a writable temp dir:
 `cd compiler && pixi run pnpm exec playwright test` — green washes the label off, red is a real finding.
+
+## 2026-12-14 — the label washes off (D24 card 5's condition met)
+
+`cd compiler && pixi run pnpm exec playwright test` → **6 passed (3.6 s)**, and
+`pixi run pnpm --dir compiler test` → **235 passed (235)** in the same tree. Both outputs are
+saved beside this file (`browser-tier-green.log`, `vitest-235-green.log`).
+
+The 2026-11-11 attribution to a read-only `/tmp` was wrong. Three stacked causes, all measured
+(`browser-tier-blocker.md` has the bisect table):
+1. Playwright 1.52's ESM loader path deadlocks under a `type: module` package — fixed by a `.cts`
+   config plus a `tests/browser/` directory whose own package.json says commonjs;
+2. the cached Chromium was a 1.3 MB stub and the headless shell was absent — the full build was
+   downloaded and extracted, and the config pins `channel: 'chromium'`;
+3. the spec itself had two ESM/await defects: `import.meta.url` (flips the file back to ESM) and an
+   in-process `await import()` of an ESM module (same deadlock) — now `__dirname` and a real CLI
+   compile in a child process. The artifact is still the real compiler's output.
+
+One genuine spec bug surfaced on the first real run: the detach test clicked a button that
+`detach()` legitimately removes, with an unbounded auto-wait, burning the 30 s test timeout.
+The click is now bounded to 1 s; the product behaviour was correct (`host.innerHTML = ''`).

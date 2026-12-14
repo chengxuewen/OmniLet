@@ -8,6 +8,6 @@ export default defineConfig({
     // web-behavior.test.ts is the Playwright tier (`playwright test`); vitest
     // must not pick it up (its @playwright/test imports + container leg are
     // not vitest-shaped).
-    exclude: ['**/node_modules/**', 'tests/web-behavior.test.ts'],
+    exclude: ['**/node_modules/**', 'tests/browser/**'],
   },
 })

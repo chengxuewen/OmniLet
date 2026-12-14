@@ -124,3 +124,7 @@ target/
 # local recovery aid, never a repo artifact — the pattern is global because backups
 # land wherever a projection is rewritten (root hubs, .qoder/rules, .opencode/agents)
 *.bak-*
+
+# Playwright run artifacts (regenerable; the kept evidence is the saved log in the plan dir)
+compiler/test-results/
+compiler/playwright-report/

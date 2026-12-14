@@ -7,12 +7,14 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
-const SRC = dirname(fileURLToPath(import.meta.url))
-const COMPILER = join(SRC, '..')
+// CJS on purpose: this dir's package.json says commonjs (Playwright 1.52's ESM path
+// deadlocks under a type:module package). import.meta.url would flip the file back to ESM.
+const SRC = __dirname
+const TESTS = join(SRC, '..')
+const COMPILER = join(TESTS, '..')
 const REPO = join(COMPILER, '..')
 const CONTAINER_BIN = join(REPO, 'target', 'debug', 'omnilet-container')
 
@@ -22,9 +24,14 @@ let storeDir: string
 test.beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'omnilet-pw-pkg-'))
   storeDir = `${out}-omnilet-data` // Task 8 sibling-dir convention (out's parent's child)
-  const { compileProject } = await import('../src/compileProject')
-  const r = await compileProject({ root: join(SRC, 'fixtures', 'counter'), outDir: out, target: 'web' })
-  if (!r.ok) throw new Error(`compile failed: ${JSON.stringify(r.diagnostics)}`)
+  // Compile through the real CLI in a child process, not by importing compileProject:
+  // a dynamic import() of an ESM module from this CJS spec takes Playwright 1.52's ESM
+  // loader path, which deadlocks here (measured 2026-12-14, see evidence/browser-tier-blocker.md).
+  // The artifact is still the real compiler's output — test-matrix honesty is unchanged.
+  const r = spawnSync('pixi', ['run', 'pnpm', '--dir', 'compiler', 'exec', 'tsx', 'src/cli.ts',
+    '--dir', join(TESTS, 'fixtures', 'counter'), '--out', out, '--target', 'web'],
+    { cwd: REPO, encoding: 'utf8' })
+  if (r.status !== 0) throw new Error(`compile failed: ${r.stdout ?? ''}${r.stderr ?? ''}`)
 })
 
 test.afterAll(async () => {
@@ -54,7 +61,9 @@ test('detach freezes rendering', async ({ page }) => {
   await page.waitForSelector('#app span')
   await page.evaluate(() => (window as unknown as { omnilet: { page: { detach: () => void } } }).omnilet.page.detach())
   const before = await page.locator('#app').innerHTML()
-  await page.locator('#app button').click({ force: true }).catch(() => {})
+  // detach clears the region by design (dom-adapter: host.innerHTML = ''), so the button is
+  // legitimately gone; an unbounded click auto-wait would burn the whole test timeout.
+  await page.locator('#app button').click({ force: true, timeout: 1000 }).catch(() => {})
   const after = await page.locator('#app').innerHTML()
   expect(after).toBe(before) // region cleared + frozen — no repaint after detach
 })

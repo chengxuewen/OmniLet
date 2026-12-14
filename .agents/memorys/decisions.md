@@ -490,3 +490,12 @@
   fewer capabilities; remove-then-re-add of a word; semantic expansion of an already-granted word;
   and the absence of a signed `appId` in manifest v1 (identity is the package directory name today).
   All four are inputs to open item P3, and are listed in architecture §6-b's "not yet ruled" cells.
+
+### D24 note (2026-12-14): card 5's condition met — the browser tier ran green
+
+- `playwright test` 6/6 in 3.6 s and vitest 235/235 in the same tree; both logs are tracked under
+  `docs/plans/slice2-web-container/evidence/`. The UNVERIFIED label is washed off per card 5's own
+  condition, and the tier may now be cited as proof.
+- The 2026-11-11 cause recorded here ("`/tmp` turned read-only") was wrong: the real causes were
+  Playwright 1.52's ESM loader deadlock under a `type: module` package, a 1.3 MB stub Chromium, and
+  two ESM-shaped constructs in the spec. The bisect is in `browser-tier-blocker.md`.
