@@ -48,4 +48,5 @@ without removing that class is the failure it guards against.
 3. `rule-ref`
 4. `gate-skills`
 5. `language-gate`
+6. `gate-generated`
 <!-- END:ci-gates -->

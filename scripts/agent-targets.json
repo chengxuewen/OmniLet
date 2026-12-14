@@ -1,4 +1,13 @@
 {
+  "version": 2,
+  "expected_hosts": [
+    "codebuddy",
+    "trae",
+    "qoder",
+    "claude",
+    "cursor",
+    "opencode"
+  ],
   "rules_root": ".agents/rules",
   "memorys_root": ".agents/memorys",
   "mcp_source": ".agents/mcp.json",
@@ -8,15 +17,21 @@
   "skills_registry": "SKILL.md",
   "constraints_hub": "CONSTRAINTS.md",
   "mcp_file_guard": ".mcp.json",
-  "generated_tracked": ["AGENTS.md", "CONSTRAINTS.md", ".opencode/opencode.json", "SKILL.md"],
-  "targets": [
+  "hosts": [
     {
       "label": "codebuddy",
       "enabled": false,
       "rules_dir": ".codebuddy/rules",
       "rules_mode": "mdc",
-      "langs": ["common","rust"],
-      "always_on_rules": ["common-constraints","common-security","common-edit-safety"],
+      "langs": [
+        "common",
+        "rust"
+      ],
+      "always_on_rules": [
+        "common-constraints",
+        "common-security",
+        "common-edit-safety"
+      ],
       "rule_descriptions": {
         "common-agents": "Use when delegating to subagents or writing agent memory -- the execution gate and memory-update duties are non-negotiable.",
         "common-code-review": "Use when reviewing a diff or PR -- severity labels and the small-change discipline.",
@@ -41,14 +56,27 @@
       "notes": "DISABLED placeholder (D23 ruling 6-A: enable = per-host verification batch first). Kept fully-shaped because qoder inherits this emitter config via rules_inherit_from -- the entry is a config source, not an active layer. langs deliberately minimal (common+rust, the live surfaces); extend per-language when compile-side TS/web/cpp/python faces land, with descriptions written then (a rule emitted without a description is unfetchable in tiered hosts).",
       "mcp_file": ".mcp.json",
       "mcp_shape": "mcpServers",
-      "mcp_launcher": true
+      "mcp_launcher": true,
+      "kind": "codebuddy",
+      "file": ".codebuddy/rules",
+      "surfaces": [
+        "rules",
+        "mcp"
+      ],
+      "accepts_types": [
+        "stdio"
+      ],
+      "filter_disabled": false
     },
     {
       "label": "trae",
       "enabled": false,
       "rules_dir": ".trae/rules",
       "rules_mode": "copy",
-      "rules_files": ["common/constraints.md", "common/security.md"],
+      "rules_files": [
+        "common/constraints.md",
+        "common/security.md"
+      ],
       "router_card": true,
       "mcp_file": ".trae/mcp.json",
       "mcp_shape": "mcpServers",
@@ -56,7 +84,17 @@
       "mcp_launcher_absolute": true,
       "optional": true,
       "structured_compare": true,
-      "notes": "DISABLED placeholder (D23 ruling 6-A). Shape carried from blueprint so enabling later is a flip + verification, not a rewrite."
+      "notes": "DISABLED placeholder (D23 ruling 6-A). Shape carried from blueprint so enabling later is a flip + verification, not a rewrite.",
+      "kind": "trae",
+      "file": ".trae/rules",
+      "surfaces": [
+        "rules",
+        "mcp"
+      ],
+      "accepts_types": [
+        "stdio"
+      ],
+      "filter_disabled": false
     },
     {
       "label": "qoder",
@@ -64,7 +102,14 @@
       "rules_dir": ".qoder/rules",
       "rules_inherit_from": "codebuddy",
       "optional": true,
-      "notes": "activation layer, gitignored; the team's primary AI entry. Tier semantics per blueprint runtime probe (same host family): alwaysApply:true => always-on; alwaysApply:false + description => model-decision; no glob tier; .mdc and <rule>/RULE.mdc layouts both readable, hence codebuddy emitter reuse via rules_inherit_from. Skills face NOT generated here: Qoder natively discovers .agents/skills (in-session proof 2026-11-06). optional = absent layer is SKIP (fresh clone / CI). ALWAYS-ON BUDGET NOTE (D23 ruling 6-A + panel F13): three always-on rules land only after the batch-3 probe measures their context cost; probe conclusion precedes layer shape."
+      "notes": "activation layer, gitignored; the team's primary AI entry. Tier semantics per blueprint runtime probe (same host family): alwaysApply:true => always-on; alwaysApply:false + description => model-decision; no glob tier; .mdc and <rule>/RULE.mdc layouts both readable, hence codebuddy emitter reuse via rules_inherit_from. Skills face NOT generated here: Qoder natively discovers .agents/skills (in-session proof 2026-11-06). optional = absent layer is SKIP (fresh clone / CI). ALWAYS-ON BUDGET NOTE (D23 ruling 6-A + panel F13): three always-on rules land only after the batch-3 probe measures their context cost; probe conclusion precedes layer shape.",
+      "kind": "qoder",
+      "file": ".qoder/rules",
+      "surfaces": [
+        "rules"
+      ],
+      "accepts_types": [],
+      "filter_disabled": false
     },
     {
       "label": "claude",
@@ -72,7 +117,17 @@
       "notes": "not used yet",
       "rules_dir": ".claude/rules",
       "mcp_file": ".claude/mcp.json",
-      "mcp_shape": "mcpServers"
+      "mcp_shape": "mcpServers",
+      "kind": "claude",
+      "file": ".claude/rules",
+      "surfaces": [
+        "rules",
+        "mcp"
+      ],
+      "accepts_types": [
+        "stdio"
+      ],
+      "filter_disabled": false
     },
     {
       "label": "cursor",
@@ -80,14 +135,35 @@
       "notes": "not used yet",
       "rules_dir": ".cursor/rules",
       "mcp_file": ".cursor/mcp.json",
-      "mcp_shape": "mcpServers"
+      "mcp_shape": "mcpServers",
+      "kind": "cursor",
+      "file": ".cursor/rules",
+      "surfaces": [
+        "rules",
+        "mcp"
+      ],
+      "accepts_types": [
+        "stdio"
+      ],
+      "filter_disabled": false
     },
     {
       "label": "opencode",
       "enabled": true,
       "opencode_file": ".opencode/opencode.json",
       "mcp_shape": "named",
-      "notes": "secondary AI entry. Adoption is NARROW (D23 ruling 12-A): only the mcp segment is generated from .agents/mcp.json via the pin registry; the instructions list stays hand-written and is existence-checked -- no instructions generator exists in any blueprint. The existing hand-written model/plugin/lsp segments are preserved untouched by mcp-links (segment merge, not whole-file rewrite)."
+      "notes": "secondary AI entry. Adoption is NARROW (D23 ruling 12-A): only the mcp segment is generated from .agents/mcp.json via the pin registry; the instructions list stays hand-written and is existence-checked -- no instructions generator exists in any blueprint. The existing hand-written model/plugin/lsp segments are preserved untouched by mcp-links (segment merge, not whole-file rewrite).",
+      "kind": "opencode",
+      "file": ".opencode/opencode.json",
+      "surfaces": [
+        "instructions",
+        "mcp"
+      ],
+      "accepts_types": [
+        "local",
+        "remote"
+      ],
+      "filter_disabled": false
     }
   ]
 }

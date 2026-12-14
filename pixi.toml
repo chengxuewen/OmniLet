@@ -27,7 +27,8 @@ lint = { cmd = "cargo clippy --workspace -- -D warnings" }
 gate-agents = { cmd = "python3 scripts/agent-links.py check" }
 gate-mcp = { cmd = "python3 scripts/gate-mcp.py" }
 rule-ref = { cmd = "python3 scripts/rule-ref-lint.py" }
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate"] }
+gate-generated = { cmd = "python3 scripts/check-generated-tracked.py" }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated"] }
 agents = { cmd = "python3 scripts/agents-cli.py status" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
 gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)

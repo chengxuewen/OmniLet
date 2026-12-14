@@ -98,8 +98,9 @@ def run(command, targets, cfg, dry_run):
     # ABSENT: a stray file would be dead config drifting against the single
     # source. The guard flips back to existence+shape checking the day a
     # mcp_file-shaped host is enabled.
-    with open(os.path.join(ac.ROOT, "scripts", "agent-targets.json")) as handle:
-        targets = json.load(handle).get("targets", [])
+    if not targets:
+        print("%s ✗ no host declarations passed in (dispatcher contract broken)" % PREFIX)
+        return ac.EXIT_GUARD
     mcp_file_active = any(t.get("enabled") and t.get("mcp_file") for t in targets)
     hub_path = os.path.join(ac.ROOT, hub)
     if not mcp_file_active:

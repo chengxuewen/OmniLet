@@ -153,6 +153,39 @@ HUB_LIMIT = 30000
 HUB_WARN = 28500  # 95% of the limit: the hub must keep headroom for new entries
 
 
+def load_hosts(root):
+    """Parse the v2 host declarations (scripts/agent-targets.json).
+
+    Returns (cfg, hosts). Callers must treat an empty host list as a guard
+    violation, never as "nothing to check": a renamed key must not read green.
+    """
+    cfg = load_json(os.path.join(root, "scripts", "agent-targets.json"))
+    return cfg, cfg.get("hosts", [])
+
+
+def host_paths(host):
+    """Projection paths this host declares, gated by its `surfaces` list.
+
+    Single place that knows which key belongs to which surface, so a host's
+    declaration cannot drift from what gets generated or checked.
+    """
+    surfaces = host.get("surfaces", [])
+    pairs = (
+        ("rules_dir", "rules"),
+        ("mcp_file", "mcp"),
+        ("opencode_file", "instructions"),
+        ("agents_target", "agents"),
+        ("skills_dir", "skills"),
+        ("constraints_target", "constraints"),
+    )
+    out = {}
+    for field, surface in pairs:
+        value = host.get(field)
+        if value and surface in surfaces:
+            out[field] = value
+    return out
+
+
 def hub_budget(path):
     """D47: the hub must fit the host's per-turn injection ceiling.
 

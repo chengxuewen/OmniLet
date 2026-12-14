@@ -69,8 +69,10 @@ def main():
     # (opencode's with-node.sh bridge) never call pixi, so a machine without
     # ~/.pixi/bin on the inherited PATH is not drift here -- scope the check or
     # it false-reds every such environment (this repo: no enabled launcher face).
-    with open(os.path.join(ac.ROOT, "scripts", "agent-targets.json")) as handle:
-        targets = json.load(handle).get("targets", [])
+    _cfg, targets = ac.load_hosts(ac.ROOT)
+    if not targets:
+        print("GATE-MCP ✗ no host declarations (renamed key? expected 'hosts')")
+        return ac.EXIT_GUARD
     launcher_active = any(
         t.get("enabled") and t.get("mcp_file") and t.get("mcp_launcher")
         for t in targets

@@ -47,12 +47,14 @@ def main(argv):
         return 0
     command = argv[1]
     dry_run = command == "dry-run"
-    with open(CONFIG) as handle:
-        cfg = json.load(handle)
-    targets = cfg["targets"]
+    cfg, hosts = ac.load_hosts(ac.ROOT)
+    if not hosts:
+        print("GATE-AGENTS ✗ no host declarations in scripts/agent-targets.json "
+              "(renamed key? expected 'hosts')")
+        return ac.EXIT_GUARD
     worst = 0
     for mod in LAYERS:
-        rc = mod.run(command, targets, cfg, dry_run)
+        rc = mod.run(command, hosts, cfg, dry_run)
         worst = max(worst, rc)
         if worst == ac.EXIT_GUARD:
             break  # guard violation: stop, nothing was written

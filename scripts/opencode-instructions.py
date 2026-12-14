@@ -24,9 +24,11 @@ def run(command, targets, cfg, dry_run):
         print("%s: opencode instructions existence (hand-written list, existence-checked)" % PREFIX)
         return ac.EXIT_OK
     worst = ac.EXIT_OK
+    matched = 0
     for target in targets:
         if not target.get("enabled") or not target.get("opencode_file"):
             continue
+        matched += 1
         path = os.path.join(ac.ROOT, target["opencode_file"])
         if not os.path.isfile(path):
             print("%s ✗ %s missing entirely" % (PREFIX, target["opencode_file"]))
@@ -40,6 +42,9 @@ def run(command, targets, cfg, dry_run):
             for ref in missing:
                 print("%s ✗ %s references missing file: %s" % (PREFIX, target["opencode_file"], ref))
             worst = ac.EXIT_FINDINGS
+    if matched == 0:
+        print("%s ✗ no enabled host declares an opencode_file (declaration drift)" % PREFIX)
+        return ac.EXIT_GUARD
     if worst == ac.EXIT_OK:
         print("%s ✓ all referenced instruction files exist" % PREFIX)
     return worst
