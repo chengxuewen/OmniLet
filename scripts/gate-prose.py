@@ -12,10 +12,12 @@ measured probe over that widened set produced 47 findings, all correct-as-record
 planted `crates/nope/src`. Machine predicates over a dated record red a defect-free
 artifact (PIT-9). Chinese scanning and link/count checking are different questions.
 
-`docs/plans/` is excluded for the same reason: a PLAN cites the tree it intends to build
-(the first one, `docs/plans/docs-tree-reorg/PLAN.md`, names `docs/modules/` and
+Plan **directories** under `docs/plans/<slug>/` are excluded for the same reason: a PLAN
+cites the tree it intends to build (this program's own plan names `docs/modules/` and
 `docs/plans/README.md` before they exist), so a path predicate would red it for being a
-plan. Plans remain in language-gate's CJK corpus.
+plan. The entry files directly under `docs/plans/` are **not** excluded — the index is a
+living document and its links must resolve (F-B ruling, 2026-12-14). Plans remain in
+language-gate's CJK corpus.
 
 Predicates, each labelled so a red stays attributable:
   [link]  a relative markdown link resolves

@@ -419,6 +419,12 @@
   `plans/slice2-web-container/evidence/sdd/`, with the plan header plus the index as the only status source;
   a `progress.md` promoted to a plan root would be a second status surface, which is the defect F4 exists to
   remove.
+- **S1 landed 2026-12-14** (commit 1 of 3): `language-gate` gains a `RECORD` class of three exact paths and a
+  `record` counter in its summary line; `prose_files()` now excludes plan **directories** only, so
+  `docs/plans/README.md` and `docs/README.md` are back inside the prose corpus. Proofs, each run in place
+  before the commit: a Chinese line in a live plan directory -> rc=1; the same file admitted by name ->
+  rc=0 with `1 record` in the summary; a broken link in `docs/plans/README.md` -> `gate-prose` rc=1.
+  Baseline unchanged at 360 scanned / 192 prose files.
 
 ## D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
 

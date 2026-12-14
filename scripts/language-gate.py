@@ -24,6 +24,11 @@ Exemption classes (every hit must live in exactly one; the gate is green only th
   HISTORICAL  permanent. Dated SDD snapshots under docs/superpowers/ and the 17 dated
               competitor profiles under docs/reference/ — archives, not living docs;
               rewriting a dated record is worse than leaving it.
+  RECORD      permanent, three named plan records migrated on 2026-12-14 (F-A ruling).
+              A named list, never a directory wildcard: a wildcard would legalize any
+              future Chinese plan the moment it was archived, which is exactly what F2
+              forbids. New plans are English (C4); a ruling quotation goes into the
+              ledger, which is FUNCTIONAL, not into a plan.
   GRACE       temporary, one line per file, annotated with the owning batch. Migrating
               a file removes its line and the gate tightens automatically. Empty since
               batch 5.3 (all living docs migrated); kept as the mechanism for any
@@ -75,6 +80,15 @@ HISTORICAL = [
     "docs/reference/**",            # research records, not living docs (README migrated)
 ]
 
+# F-A (2026-12-14): the three plan records that were written in Chinese before the
+# boundary existed. Exact paths, no glob: see the RECORD class note in the docstring.
+# Any later `git mv` of one of these must update its line here in the same commit.
+RECORD = [
+    "docs/plans/compile-slice1/PLAN.md",
+    "docs/plans/compile-slice1/design.md",
+    "docs/plans/slice2-web-container/PLAN.md",
+]
+
 GRACE = [
     # empty since batch 5.3: all living docs migrated to EN pairs; the class stays
     # as the mechanism for any future transitional file (one line per file, annotated)
@@ -111,12 +125,14 @@ def cjk_files():
 def prose_files():
     """gate-prose's corpus: live docs only (never plan records — see docstring).
 
-    `docs/plans/` is excluded alongside `.sisyphus/`: a PLAN cites the tree it intends to
-    build (`docs/modules/`, `docs/plans/README.md`), so a path predicate reds it for being
-    a plan (PIT-9). Plans stay in `cjk_files()`, so the language rule still binds them.
+    Plan **directories** are excluded (`docs/plans/<slug>/…`): a PLAN cites the tree it
+    intends to build, so a path predicate reds it for being a plan (PIT-9). The entry
+    files directly under `docs/plans/` are NOT excluded — an index is a living document
+    and its links must resolve (F-B ruling, 2026-12-14). Plans stay in `cjk_files()`, so
+    the language rule still binds them.
     """
     for path in _git_files():
-        if path.startswith("docs/plans/"):
+        if path.startswith("docs/plans/") and "/" in path[len("docs/plans/"):]:
             continue
         if path.endswith(".md") and (path.startswith(PROSE_ROOTS) or "/" not in path):
             yield path
@@ -139,7 +155,7 @@ def main(argv):
     parser.parse_args(argv[1:])
 
     scanned = 0
-    exempt = {"functional": 0, "historical": 0, "grace": 0}
+    exempt = {"functional": 0, "historical": 0, "record": 0, "grace": 0}
     findings = []
     for path in cjk_files():
         scanned += 1
@@ -148,6 +164,9 @@ def main(argv):
             continue
         if _in_patterns(path, HISTORICAL):
             exempt["historical"] += 1
+            continue
+        if _in_patterns(path, RECORD):
+            exempt["record"] += 1
             continue
         grace = _in_patterns(path, GRACE)
         if grace:
@@ -173,8 +192,14 @@ def main(argv):
         return 1
     print(
         "LANGUAGE-GATE ✓ %d file(s) scanned: %d functional, %d historical, "
-        "%d grace"
-        % (scanned, exempt["functional"], exempt["historical"], exempt["grace"])
+        "%d record, %d grace"
+        % (
+            scanned,
+            exempt["functional"],
+            exempt["historical"],
+            exempt["record"],
+            exempt["grace"],
+        )
     )
     return 0
 
