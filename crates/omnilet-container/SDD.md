@@ -121,7 +121,7 @@
   3. ~~The three cage gates fail OPEN on their error paths~~ — **FIXED 2026-12-14**: all three block
      on a poisoned lock or a missing request, the setters record an audit error instead of no-oping,
      and two unit tests pin the reason and the audit shape (CEF-09).
-  4. No runtime signature verification anywhere; the entry check is presence-only.
+  4. ~~No runtime signature verification anywhere~~ — **FIXED 2026-12-14 (D30)**: see CEF-14.
   5. The network filter is armed only in the lifecycle example, never in the shipped container.
   6. ~~The audit line carries no app/timestamp and goes to stdout~~ — **FIXED 2026-12-14**: the line
      is `kind/app/url/rule/ts` on stderr, and the formatter is a pure function with a unit test.
@@ -146,3 +146,24 @@
 - **Why this clause exists in this shape**: two environment facts are proven (headless, and the Ubuntu 20.04 dependency closure) and were scattered across two documents and one plan file, while the questions a customer actually asks (minimum CPU/RAM/GPU, which distros) have never been measured. Writing plausible numbers would convert an unmeasured guess into a product promise; writing nothing leaves the proven rows uncitable. The table above is the honest third option.
 - **Consequence for docs**: `tech-whitepaper` §9 lists performance *targets*, not floors — do not cite them as minimum requirements.
 - **Registered gap**: measuring the floor — and the X11 row, which is an assumption until a windowed example runs against a real display — is open item G6 in `.agents/memorys/status.md` (trigger: the first external host integration or the first release artifact, whichever comes first).
+
+## CEF-14: package authentication at the entry (2026-12-14, D30)
+
+- **Rule**: before anything loads, `--dir` authenticates the package. `manifest.sig` carries an
+  Ed25519 signature over the **exact bytes** of `manifest.json` (detached, D30 F1 — neither side
+  re-serializes, so there is no canonicalization to disagree about). The `keyId` selects a pinned
+  public key; an unknown id is a refusal, never a fallback. Then every listed file's `sha256` and
+  byte size are checked against the manifest.
+- **Fail-closed**: a missing `manifest.sig`, a non-base64 or non-64-byte value, a bad signature, an
+  unknown `keyId`, an unsupported `schemaVersion`, a missing listed file, or a hash/size mismatch
+  each refuse the package with a named error and rc=1. Nothing is best-effort.
+- **Key custody (D30 F3)**: debug builds pin the repository's TEST-ONLY `dev-1` key. A **release**
+  build does not contain those bytes at all — it requires `OMNILET_RELEASE_KEY_ID` and
+  `OMNILET_RELEASE_PUBLIC_KEY_FILE` at compile time, and the build fails without them. Measured:
+  `cargo check --release` without them = rc=101 naming the variable; with them = rc=0.
+- **Verification**: seven unit tests in `crates/omnilet-container/src/verify.rs` (accept, tampered
+  file, tampered manifest, wrong key, missing sig, unknown keyId, the old 4-byte placeholder), plus
+  the measured six-shape tamper matrix in the plan's evidence directory. The lifecycle example and
+  the browser tier's container leg both still pass on a signed package.
+- **Not implemented**: D8-2's second (standby) key slot and rollover notices — the verifier honours
+  `keyId` but only one key is pinned per build; production custody (KMS/HSM) is the console slice (E2).

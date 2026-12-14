@@ -12,6 +12,8 @@ fn main() {
     std::process::exit(run(std::env::args().collect()));
 }
 
+mod verify;
+
 use omnilet_webview::{Bounds, WebViewBackend};
 
 fn run(args: Vec<String>) -> i32 {
@@ -35,9 +37,10 @@ fn run(args: Vec<String>) -> i32 {
         Some("--dir") => match args.get(2) {
             Some(dir) => match std::fs::metadata(dir) {
                 Ok(m) if m.is_dir() => {
-                    // fail-fast on missing manifest (boot order, D8-5 rehearsal)
-                    if !std::path::Path::new(dir).join("manifest.json").exists() {
-                        eprintln!("error: {dir}: no manifest.json (offline package must carry one; fail-closed D8-1)");
+                    // D30: authenticate before anything loads — detached signature over the
+                    // exact manifest bytes, then every listed file's sha256 and size.
+                    if let Err(why) = verify::verify_package(std::path::Path::new(dir)) {
+                        eprintln!("error: {dir}: {why}");
                         return 1;
                     }
                     load_headless(std::path::Path::new(dir))

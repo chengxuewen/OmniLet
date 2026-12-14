@@ -38,9 +38,5 @@
       "hash": "sha256:1309960696cafbb98727eb55dfca62a1cde1033f7a91c77aabe9685f294587b9",
       "size": 241
     }
-  ],
-  "signature": {
-    "algorithm": "ed25519",
-    "value": ""
-  }
+  ]
 }

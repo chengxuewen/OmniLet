@@ -31,7 +31,7 @@ import { checkCapabilities } from './capabilities'
 import { emitAppEntryJs, emitAppJs, emitPageJs, emitPageJsWeb, RUNTIME_VENDOR } from './codegen/js'
 import { emitPageJson, mergeAppJson } from './codegen/appjson'
 import { DTS_FILE, emitDts } from './codegen/dts'
-import { ENVELOPE_FILE, MANIFEST_FILE, emitManifest, emitManifestEnvelope } from './codegen/manifest'
+import { ENVELOPE_FILE, MANIFEST_FILE, SIG_FILE, emitManifest, emitManifestEnvelope, emitManifestSignature } from './codegen/manifest'
 import { emitHtml, emitPageTemplate } from './codegen/html'
 import { emitCss } from './codegen/css'
 import { emitWxml } from './codegen/wxml'
@@ -124,7 +124,10 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
     const envelopeFiles = [...files.entries()]
       .filter(([rel]) => rel !== ENVELOPE_FILE)
       .map(([path, bytes]) => ({ path, bytes }))
-    files.set(ENVELOPE_FILE, emitManifestEnvelope(envelopeFiles, { packageVersion: '0.1.0', minEngineVersion: '0.1.0' }))
+    const envelope = emitManifestEnvelope(envelopeFiles, { packageVersion: '0.1.0', minEngineVersion: '0.1.0' })
+    files.set(ENVELOPE_FILE, envelope)
+    // D30: sign the envelope's exact bytes; the sig is not itself hashed into the envelope.
+    files.set(SIG_FILE, emitManifestSignature(envelope))
   }
 
   const ok = diagnostics.length === 0

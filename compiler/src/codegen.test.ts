@@ -315,6 +315,7 @@ const WEB_FILES = [
   'index.html',
   'main.js',
   'manifest.json',
+  'manifest.sig',
   'omnilet-runtime.js',
   'omnilet.d.ts',
   'omnilet.manifest.json',
@@ -359,13 +360,16 @@ describe('compileProject(counter, --target web) -> g-web-g100-counter-out full-c
       const pageJs = readFileSync(join(tmp, 'pages/index/index.js'), 'utf8')
       expect(pageJs).toContain("require('../../omnilet-runtime.js')")
       expect(pageJs).toContain('createPage(')
-      // envelope: files array = the other 7 package files, sha256:-prefixed, no app.json
+      // envelope: files array = the other 7 CONTENT files (neither the envelope itself nor its
+      // detached signature is hashed into it — D30 F1), sha256:-prefixed, no app.json
       const envelope = JSON.parse(readFileSync(join(tmp, 'manifest.json'), 'utf8')) as {
         schemaVersion: number
         files: { path: string; hash: string }[]
       }
       expect(envelope.schemaVersion).toBe(1)
-      expect(envelope.files.map((f) => f.path)).toEqual(WEB_FILES.filter((f) => f !== 'manifest.json').sort())
+      expect(envelope.files.map((f) => f.path)).toEqual(
+        WEB_FILES.filter((f) => f !== 'manifest.json' && f !== 'manifest.sig').sort(),
+      )
       for (const f of envelope.files) expect(f.hash.startsWith('sha256:')).toBe(true)
       expect(envelope.files.some((f) => f.path === 'app.json')).toBe(false)
     } finally {

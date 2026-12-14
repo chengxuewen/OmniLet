@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnilet.dev/schemas/manifest-sig-v1.json",
+  "title": "OmniLet detached package signature v1",
+  "description": "D30 F1: an Ed25519 signature over the exact bytes of manifest.json, shipped beside it as manifest.sig. keyId selects the pinned public key (D8-2 dual-key); only the dev key is pinned today.",
+  "type": "object",
+  "required": [
+    "algorithm",
+    "keyId",
+    "value"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "algorithm": {
+      "const": "ed25519"
+    },
+    "keyId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "description": "Which pinned public key verifies this signature. The dev key is 'dev-1' (TEST-ONLY, packages/keys)."
+    },
+    "value": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]{86}==$",
+      "description": "base64 of the 64-byte Ed25519 signature. The length is pinned: a 4-byte placeholder must not validate."
+    }
+  }
+}

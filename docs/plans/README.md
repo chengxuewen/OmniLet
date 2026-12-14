@@ -11,7 +11,7 @@
 
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
-| [package-signature](package-signature/PLAN.md) | [PLAN.md](package-signature/PLAN.md) | ⏳ planned | 2026-12-14 | detached signature + file hashes: tampered packages always refused (C3 / red-line R2) |
+| [_archive/package-signature](_archive/package-signature/PLAN.md) | [PLAN.md](_archive/package-signature/PLAN.md) | ✅ delivered | 2026-12-14 | detached signature + file hashes: six tamper shapes refused, C3 ticked, release key gate measured |
 | [_archive/docs-tree-reorg](_archive/docs-tree-reorg/PLAN.md) | [PLAN.md](_archive/docs-tree-reorg/PLAN.md) | ✅ delivered | 2026-12-14 | plans get one home: gate wiring, the move, cleanup — fresh clone green |
 | [compile-slice1](compile-slice1/PLAN.md) | [PLAN.md](compile-slice1/PLAN.md) | ▶ active | 2026-10-21 | WeChat end-to-end thin slice; machine tiers green, A1 human tier open |
 | [slice2-web-container](slice2-web-container/PLAN.md) | [PLAN.md](slice2-web-container/PLAN.md) | ▶ active | 2026-10-26 | web + container targets; Playwright tier has never run green (evidence in `evidence/sdd/`) |

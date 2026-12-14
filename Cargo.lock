@@ -1411,6 +1411,7 @@ dependencies = [
 name = "omnilet-container"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "omnilet-cef",
  "omnilet-channel",
  "omnilet-jsengine",
@@ -1418,6 +1419,7 @@ dependencies = [
  "omnilet-protocol",
  "omnilet-render",
  "omnilet-webview",
+ "ring",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

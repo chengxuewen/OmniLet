@@ -26,9 +26,9 @@
 - [ ] B4 Worker three-tier capability usable (L1 all platforms; L2 vtree-diff dual-mode; L3 architecture-reserved)
 
 ### C. Hot update (D5 add2-3)
-- [ ] C1 offline package = manifest signature + directory-level diff format landed
+- [ ] C1 offline package = manifest signature + directory-level diff format landed — signature half landed 2026-12-14 (D30: detached Ed25519 + per-file sha256, verified at the container entry); the diff-format half is the manifest `files[]` unit (D5 add2-3), tick when that reading is confirmed
 - [ ] C2 full chain: console release → object storage/CDN → SDK diff download → signature verify → silent switch
-- [ ] C3 tampered samples always rejected (fail-closed, measured)
+- [x] C3 tampered samples always rejected (fail-closed, measured) — 2026-12-14, D30: six refusal shapes measured against a freshly compiled package (byte appended, same-size byte flip, sig removed, sig swapped, unknown keyId, manifest edited), each rc=1 with a named error; baseline rc=0 `probe=OK`. Log: `docs/plans/_archive/package-signature/evidence/tamper-matrix.log`
 
 ### D. Security sandbox (invariant ⑤ + D5 add5)
 - [ ] D1 permission three-tier model in effect: manifest declaration → low-sensitivity silent grant → audit-log record

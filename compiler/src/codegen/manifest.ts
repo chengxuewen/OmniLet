@@ -28,9 +28,13 @@ export function emitManifest(allRequires: readonly string[], builtBy = 'omnilet-
 // VALUE placeholder (spec §1 non-goal: no signature verification this slice;
 // the container today only fail-closes on presence). Keys sorted by path —
 // a hash manifest feeding an audit surface must be byte-deterministic.
-import { createHash } from 'node:crypto'
+import { createHash, createPrivateKey, sign as nodeSign } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export const ENVELOPE_FILE = 'manifest.json'
+export const SIG_FILE = 'manifest.sig'
 
 export function emitManifestEnvelope(
   files: readonly { path: string; bytes: string | Uint8Array }[],
@@ -42,5 +46,25 @@ export function emitManifestEnvelope(
       const bytes = typeof f.bytes === 'string' ? Buffer.from(f.bytes, 'utf8') : f.bytes
       return { path: f.path, hash: `sha256:${createHash('sha256').update(bytes).digest('hex')}`, size: bytes.length }
     })
-  return `${JSON.stringify({ schemaVersion: 1, minEngineVersion: pkg.minEngineVersion, packageVersion: pkg.packageVersion, files: list, signature: { algorithm: 'ed25519', value: '' } }, null, 2)}\n`
+  return `${JSON.stringify({ schemaVersion: 1, minEngineVersion: pkg.minEngineVersion, packageVersion: pkg.packageVersion, files: list }, null, 2)}\n`
+}
+
+// D30 F1: the signature is DETACHED and covers the exact bytes of manifest.json, so neither
+// side ever re-serializes anything. F3: the default key is the repository's TEST-ONLY dev key;
+// OMNILET_SIGNING_KEY points a real build at a key that never lives in the repo.
+export const DEV_KEY_ID = 'dev-1'
+
+function signingKeyPath(): string {
+  const fromEnv = process.env.OMNILET_SIGNING_KEY
+  if (fromEnv) return fromEnv
+  const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  return join(repo, 'packages', 'keys', `${DEV_KEY_ID}.private.pem`)
+}
+
+export function emitManifestSignature(manifestBytes: string | Uint8Array): string {
+  const bytes = typeof manifestBytes === 'string' ? Buffer.from(manifestBytes, 'utf8') : manifestBytes
+  const key = createPrivateKey(readFileSync(signingKeyPath()))
+  const value = nodeSign(null, bytes, key).toString('base64')
+  const keyId = process.env.OMNILET_SIGNING_KEY_ID ?? DEV_KEY_ID
+  return `${JSON.stringify({ algorithm: 'ed25519', keyId, value }, null, 2)}\n`
 }

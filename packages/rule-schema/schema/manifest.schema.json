@@ -2,14 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://omnilet.dev/schemas/manifest-v1.json",
   "title": "OmniLet offline-package manifest v1",
-  "description": "Machine contract for the hot-update package manifest. Source of truth: decisions.md D8-1. Consumers: @omnilet/compiler (writer), container SDK verifier (reader).",
+  "description": "Machine contract for the hot-update package manifest. Source of truth: decisions.md D8-1, amended by D30 (F1): the signature is DETACHED \u2014 it lives in manifest.sig and covers the exact bytes of this file, so no canonicalization is needed on either side. Consumers: @omnilet/compiler (writer), container SDK verifier (reader).",
   "type": "object",
   "required": [
     "schemaVersion",
     "minEngineVersion",
     "packageVersion",
-    "files",
-    "signature"
+    "files"
   ],
   "additionalProperties": true,
   "properties": {
@@ -54,24 +53,6 @@
             "type": "integer",
             "minimum": 0
           }
-        }
-      }
-    },
-    "signature": {
-      "type": "object",
-      "required": [
-        "algorithm",
-        "value"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "algorithm": {
-          "const": "ed25519",
-          "description": "Package-level single signing point (D8-2); key rotation via rollover-notice manifests (separate manifest type, same schema family)."
-        },
-        "value": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9+/=]+$"
         }
       }
     }

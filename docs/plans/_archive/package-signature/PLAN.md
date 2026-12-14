@@ -1,7 +1,7 @@
 # Package Signature Verification — C3 / red-line R2
 
-> Status: ⏳ planned | opened 2026-12-14 | rulings D30 (cards 6-7 of the 2026-12-14 adjudication walk)
-> Execution gate: **NOT opened** — nothing below runs until the user says go.
+> Status: ✅ delivered 2026-12-14 | opened 2026-12-14 | rulings D30 (cards 6-7 of the 2026-12-14 adjudication walk)
+> All five slices landed; MVP C3 ticked on the measured tamper matrix. Deviations: the demo smoke's `probe=OK` expectation was wrong (the static demo page has no runtime, so the probe can never fire) — the end-to-end accept path is proven on a compiled package instead.
 > Goal: a tampered offline package is always refused, measured — MVP C3 and release red-line R2.
 > Attachments: none yet; this document is the whole plan until length earns a split (C10).
 

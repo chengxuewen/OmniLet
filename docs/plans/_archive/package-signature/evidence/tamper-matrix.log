@@ -1,0 +1,23 @@
+# C3 / R2 tamper matrix — measured 2026-12-14T11:00:10Z
+# package: compiler/tests/fixtures/counter --target web, signed dev-1; FRESH COMPILE before every case
+
+## baseline (untouched, signed)
+rc=0  LOADED "/tmp/opencode/pkg7" painted served=5 probe=OK
+
+## append one byte to index.html (size + hash change)
+rc=1  error: /tmp/opencode/pkg7: size mismatch for index.html (tampered package)
+
+## flip one byte in pages/index/index.js (SAME SIZE — hash only)
+rc=1  error: /tmp/opencode/pkg7: hash mismatch for pages/index/index.js (tampered package)
+
+## remove manifest.sig
+rc=1  error: /tmp/opencode/pkg7: no manifest.sig (offline package must carry a detached signature; D30)
+
+## replace the signature value
+rc=1  error: /tmp/opencode/pkg7: signature does not verify against the pinned key (package refused)
+
+## unknown keyId (must NOT fall back to the dev key)
+rc=1  error: /tmp/opencode/pkg7: unknown keyId: prod-9 (no pinned public key)
+
+## tamper the manifest itself (add a byte after signing)
+rc=1  error: /tmp/opencode/pkg7: signature does not verify against the pinned key (package refused)

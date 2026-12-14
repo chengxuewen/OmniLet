@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import Ajv2020 from 'ajv/dist/2020'
 import schema from '../schema/manifest.schema.json'
+import sigSchema from '../schema/manifest-sig.schema.json'
 import tableSchema from '../schema/table.schema.json'
 import capabilitiesJson from '../capabilities.json'
 import { loadCapabilities, assertNormalized } from './index'
@@ -8,13 +9,13 @@ import { loadCapabilities, assertNormalized } from './index'
 // D8-1 contract test: a well-formed manifest v1 validates; tampered shapes fail.
 const ajv = new Ajv2020({ allErrors: true })
 const validate = ajv.compile(schema)
+const validateSig = ajv.compile(sigSchema)
 
 const good = {
   schemaVersion: 1,
   minEngineVersion: '0.1.0',
   packageVersion: '1.2.3',
   files: [{ path: 'pages/index.js', hash: 'sha256:' + 'a'.repeat(64), size: 100 }],
-  signature: { algorithm: 'ed25519', value: 'AAAA' },
 }
 
 describe('manifest v1 schema (D8-1 machine contract)', () => {
@@ -31,8 +32,24 @@ describe('manifest v1 schema (D8-1 machine contract)', () => {
   it('rejects malformed hash', () => {
     expect(validate({ ...good, files: [{ path: 'a.js', hash: 'md5:abc', size: 1 }] })).toBe(false)
   })
-  it('rejects unknown signature algorithm', () => {
-    expect(validate({ ...good, signature: { algorithm: 'rsa', value: 'AAAA' } })).toBe(false)
+})
+
+// D30 F1: the signature is detached and covers the exact manifest bytes.
+const goodSig = { algorithm: 'ed25519', keyId: 'dev-1', value: 'A'.repeat(86) + '==' }
+
+describe('manifest.sig schema (D30 detached signature)', () => {
+  it('accepts a 64-byte ed25519 signature with a keyId', () => {
+    expect(validateSig(goodSig)).toBe(true)
+  })
+  it('rejects the old 4-byte placeholder (the demo\'s "ZGVtbw==" shape)', () => {
+    expect(validateSig({ ...goodSig, value: 'ZGVtbw==' })).toBe(false)
+  })
+  it('rejects an unknown algorithm', () => {
+    expect(validateSig({ ...goodSig, algorithm: 'rsa' })).toBe(false)
+  })
+  it('rejects a missing keyId (dual-key selection must be explicit)', () => {
+    const { keyId: _drop, ...rest } = goodSig
+    expect(validateSig(rest)).toBe(false)
   })
 })
 
