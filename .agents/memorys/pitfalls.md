@@ -161,3 +161,22 @@
 - **The lesson, sharpened**: a rollback that mixes tracked and untracked moves must restore the
   untracked side explicitly, and must never `rm -rf` a directory that received untracked content.
   Staging first is what made recovery possible here — by luck, not by design.
+
+## PIT-18: An environmental excuse froze a test tier for a month; a 20-minute bisect found three causes (2026-12-14)
+
+- **Symptom**: the Playwright browser tier was committed UNVERIFIED on 2026-11-11 with the cause
+  recorded as "`/tmp` turned read-only". It stayed unrun for a month, and the recorded cause was
+  cited as the reason not to retry.
+- **Root cause**: the attribution was never tested. A bounded bisect (nine runs, each with a timeout)
+  found three stacked causes, none of them `/tmp`: (1) Playwright 1.52's ESM loader path deadlocks
+  under a `type: module` package — proven by adding that one field to a scratch dir that otherwise
+  passed; (2) the cached Chromium was a **1.3 MB stub** and the headless shell was absent; (3) the
+  spec used `import.meta.url` and an in-process `await import()` of an ESM module, both of which
+  route back into the deadlocking loader.
+- **Solution**: bisect by layer before blaming the environment — runner vs loader vs package type
+  vs browser install vs the spec itself. A minimal probe in a scratch directory separates "the tool
+  is broken here" from "this project's shape breaks it"; then add one variable at a time.
+- **Verification**: `playwright test` 6/6 in 3.6 s and vitest 235/235 in the same tree; logs tracked
+  under `docs/plans/slice2-web-container/evidence/`. The bisect table is in `browser-tier-blocker.md`.
+- **Forbidden**: recording an untested environmental cause as the reason a check stays unrun. If the
+  cause is a guess, label it a guess and name the probe that would confirm it.

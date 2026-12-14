@@ -213,8 +213,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
-- ... 4 older entries omitted (read the full file)
-- PIT-3: cef-rs message_router cefQuery silently sends nothing if either callback is missing (2026-10-20)
+- ... 5 older entries omitted (read the full file)
 - PIT-4: CefV8Context::eval with null output slots → false, no exception (2026-10-20)
 - PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
 - PIT-6: Editor save-failure ghost errors — reported failure is unreliable (landed OR truly failed); verify on disk before any retry (2026-11-06, agent-governance session, three faces)
@@ -229,6 +228,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-15: Generator backups swept into commits — twice, because the ignore rule was narrower than the generator (2026-12-14, session review)
 - PIT-16: A decision's "Impact" line reads like work that happened; nothing ever checked (2026-12-14, full doc audit)
 - PIT-17: Evidence parked in a gitignored directory is not evidence — it vanished mid-review (2026-12-14, docs-tree reorg, v2 panel re-review)
+- PIT-18: An environmental excuse froze a test tier for a month; a 20-minute bisect found three causes (2026-12-14)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`
