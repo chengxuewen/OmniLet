@@ -321,3 +321,66 @@
 - **Proof**: one planted red per new leg (a Chinese line in `crates/**/*.md`, a Chinese `//` comment
   in a `.rs`) each returns rc=1 and the restore returns 0; language-gate 359 files green, gate-prose
   192 files green, compiler suite 235/235, ci-all 16/16, resident budget unchanged.
+
+## D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
+
+- **Trigger**: the docs tree was asked to be tidied against the sibling project's model
+  (`.refinfo/ms_rtc/docs`, whose rule set is `.agents/shell/docs-convention.md`, C45). The living
+  documentation itself was not the problem — the plans were: three homes, two naming laws, two shapes.
+- **Measured before ruling** (2026-12-14): `.sisyphus/plans/` 18 tracked files / 2367 lines in
+  slug directories carrying proposal+design+tasks; `docs/superpowers/` 4 tracked files / 1542 lines
+  in date-prefixed single files; `.omo/plans/` 9 untracked shadow copies, of which 3 had diverged
+  from `.sisyphus` (which was the newer side every time); `status.md` anchored the "Playwright tier
+  never ran green" statement on `.superpowers/sdd/**`, a directory whose own `.gitignore` is `*`, so
+  no clone could read it. Checkbox counts already disagreed with reality: parity showed 3 unchecked
+  against a recorded 59/59 green, compile-slice1 showed 0 unchecked against an open human-review tier.
+- **Rulings (user, one by one, all six walked as cards)**:
+  - F1 shape = **B'**: one `PLAN.md` main document, `design.md` / `tasks.md` / `evidence/` only as
+    attachments when length earns them; three co-equal documents may not be created again.
+  - F2 language = **A**: the four Chinese legacy plans move verbatim and join a permanent record
+    exemption; **new plans are English** (C4 unchanged, no new exception class for future writing).
+  - F3 naming = **B**: directory = slug, no date prefix; the date lives in the index and the header.
+  - F4 archiving = **B**: delivered plans `git mv` into `docs/plans/_archive/`; "delivered" is judged
+    by the status header and the index table, **never** by checkbox counts (they are a progress bar).
+  - F5 tool directories = **B**: delete `.omo/plans/` shadow copies, distil slice2's never-green
+    statement into its plan directory, revoke the `.sisyphus/plans` tracked exception.
+  - F6 `docs/agents/` = **A**: leave the single file; build `docs/modules/` once, when the A15-A20
+    design documents land as a family rather than moving one file twice.
+- **Why the reference model fits**: PEP / Rust RFC / ADR are one artifact with a status field; Kubernetes
+  KEP is a directory with a `README.md` main document plus machine-readable metadata plus optional
+  design attachments; OpenSpec's three co-equal files exist because its tooling writes each one
+  mechanically — a tool contract, not a reading contract. Every system has one canonical document.
+- **Mechanism chosen (stricter than the ruling's minimum)**: the language-gate exemption covers
+  `docs/plans/_archive/**` plus a frozen one-line-per-file list of the four migrated documents, so
+  live plans stay gated and "new plans are English" becomes a machine fact. `gate-prose` excludes
+  `docs/plans/**` — plan records cite the counts and paths of the day they were written, and live
+  plans cite paths that do not exist yet (same measured basis as D27's 47-finding probe).
+- **Ordering (load-bearing)**: gate admission lands BEFORE the records move. Doing it after means the
+  move commit is red, and the fix available at that moment is weakening a gate.
+- **Plan of record**: `docs/plans/docs-tree-reorg/PLAN.md` — itself the first plan in the new shape;
+  three slices (gate admission / the move / cleanup+closeout); execution gate **not opened**.
+- **Not done here (declared, not implied)**: no plan text rewritten or translated; C10 (placement
+  matrix) lands with the gates that enforce it; `docs/agents/` untouched; `.omo/run-continuation/`
+  untouched; the parity plan's 3 unchecked boxes recorded as an open item rather than resolved.
+
+## D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
+
+- **Trigger**: the 2026-12-14 doc audit found the product definition promising grants "at app, page, and
+  API granularity", while the adjudicated model (D5-add5 layer 3 + D17) has one capability word and
+  explicitly rejects per-API prompting. "Page granularity" exists nowhere in the ruling, and re-consent
+  after a hot update had never been ruled at all (zero hits for re-consent/escalation in the tree).
+- **Ruling (user)**:
+  - the **capability word** is the authorization unit — declaration, grant and audit share it (D17);
+  - the prompt is raised at **app granularity**: one prompt per app per capability, never per call;
+  - a signed manifest may add a capability the installed version lacked; the update **applies** rather
+    than being held, and the new capability **prompts on first use** — until granted, the call is
+    refused (fail-closed at the capability boundary).
+- **Rejected alternatives**: holding the update (ties permission changes to delivery, against D8-5's
+  first law that the running version keeps running); silent carry-over (a signed package would grant
+  privileges the user never consented to — WeChat/FinClip inherit silently, and this ruling
+  deliberately does not follow them).
+- **Landed**: `docs/dsl-spec.md` §9 (granularity + hot-update paragraphs); `docs/whitepaper.md` carries
+  an errata note under the permission bullet, with the `.zh.md` original untouched (D2 — verbatim user
+  text; the note annotates the rendering, it does not reword the definition).
+- **No new mechanism**: the fail-closed point is the existing capability boundary
+  (`omnilet.<capability>.<method>` registration, D17) — no wire change, no new event.

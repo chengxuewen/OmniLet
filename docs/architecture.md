@@ -5,7 +5,7 @@
 > Chinese original is authoritative: in any discrepancy, the original rules and this
 > translation yields. Reviewed per file as part of batch-5 migration (card 5.3).
 
-**v0.1 | 2026-10-16** | Inputs: `docs/whitepaper.md` v1.0 + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
+**v0.2 | 2026-12-14** | Revision: §⑥-a/§⑥-b added (D8 trust chain + threat model, audit item A15); §⑦ Fallback / Linux-distribution / Render-base rows errata-swept (D12-add2/D16/D18). Supersedes **v0.1 | 2026-10-16**, the original baseline — Inputs: `docs/whitepaper.md` v1.0 + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
 Status: **design-goal baseline** (zero code). Every component in the diagrams is design intent, not implemented; the actual current state lives in `.agents/memorys/status.md`; decision evolution goes through `.agents/memorys/decisions.md` (D1 registered).
 
 ## Design Invariants (outrank all diagrams)
@@ -153,6 +153,29 @@ Thread contract (the Flutter embedder discipline, same shape):
 ```
 
 Enforcement point of invariant ⑤: signature verification is the only code entry into the sandbox domain — no bypass.
+
+### ⑥-a Trust chain (D8, transcribed)
+
+1. **Sandbox boundary** — signature verification is the only code entry into the sandbox domain, fail-closed (diagram above).
+2. **Key lifecycle** — dual-key anchors: a production key and a standby key, both public keys pinned in the SDK. Rollover rides a special manifest type signed by the standby key, so the production key retires without an SDK release. Private keys never touch console disks (KMS/HSM sign-only): a console breach is not a key breach, and a key leak is answered by an ops rollover runbook, not an emergency SDK ship. The CA cert-chain model is rejected — it is built for many independent signers and there is one; revisit if third-party signers appear.
+3. **Whitelist enforcement** — the native bridge is the single choke point (JS-layer checks are a DX courtesy, never the boundary); match granularity is the registered domain (subdomains covered, no wildcard-prefix bypass); a violation is block + audit line (app/URL/timestamp); dataChannels are **not exempt** and validate the target domain at `bind()` time.
+4. **Transport security** — wss is mandatory (ws is refused at channel setup), standard CA validation is the default, certificate pinning is a host-policy layer-2 option rather than a default (rotation cost), and a subscription token is mandatory: whitelist is the reachability layer, the token is the data-access layer, and they are orthogonal.
+5. **Update safety** — staging + atomic switch (a fully verified staging becomes current in one step; the first law is that the current version is always runnable); crash-loop auto-rollback after N=3 with a telemetry report; N=1 retention (multi-version is an advanced option, R3); a server-signed version-disable list as a faster kill-switch than rollback.
+6. **Audit** — every sensitive operation is recorded. The line format and the bus are registered as console-slice items (O1 ops spec, O2 event schema).
+
+### ⑥-b Threat model (in scope, and explicitly declined)
+
+**Assets**: host app data and native capabilities; the sandbox's storage and code integrity; signing keys; the update channel.
+
+**Actors**: the light-app author (untrusted code, identity trusted once signed); a network attacker on app traffic; a compromised console (must not imply key compromise). Host-process compromise is out of scope by construction — the container is embedded in the host, so the host owns the process.
+
+**In scope**: untrusted light-app code reaching host capabilities; tampered or rolled-back packages; whitelist bypass through the bridge or a dataChannel; downgrade to a disabled version; a console breach that must not yield key material.
+
+**Explicitly declined**: Chromium's own process sandbox (CEF-05 — it is an internal hardening option, not the product's security boundary); escaping WKWebView on iOS (D14 — structurally out of scope); the host's own supply chain.
+
+**Not yet ruled — do not infer**: per-app resource quotas (R2), the console operator authentication model (O1), detection latency for key compromise, and the version-disable list's value when the signing key itself is held by an attacker.
+
+**Mechanism anchors**: `crates/omnilet-cef/src/cage.rs` (nav/resource/popup, SDD CEF-09), `packages/rule-schema/schema/manifest.schema.json` (D8-1), and `docs/test-matrix.md` red-lines R1/R2/T3.
 
 ## ⑦ Technology Selection Status Table (D3/D5/D6 ruled, 2026-10-16 — table complete)
 

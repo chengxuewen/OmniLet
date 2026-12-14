@@ -99,6 +99,8 @@ The @omnilet/runtime shim ↔ container-SDK-version compatibility matrix (GAP-5)
 
 - Registration format: `omnilet.<capability>.<method>` (a non-conforming name is rejected at registration).
 - **One word, three uses**: the capability segment = the manifest permission-declaration word = the authorization-decision word = the audit-log word. Zero mapping tables.
+- **Granularity (2026-12-14, D29)**: the authorization unit is the **capability word** — not a page, not an API call. Declaration, grant and audit all use that one word (D17). The user prompt is raised at **app granularity**: one prompt per app per capability, never per call (D5-add5 layer 3 — prompt fatigue is itself a security incident). "Page granularity" has no counterpart in this model and must not be introduced; the whitepaper's product-level phrase "app, page and API" carries an errata note to that effect.
+- **A hot update that adds a capability (2026-12-14, D29)**: a signed manifest may declare a capability the installed version did not have. The update applies — it is **not** held back — and the new capability is **prompted on first use**, at app granularity, once. Until that prompt is granted the call is refused (fail-closed at the capability boundary). A capability arriving through an unsigned or unverifiable declaration is refused outright (D8: signature is the only code entry).
 - The business-facing shape aligns with `chrome.<api>.<method>`; the wx.* compatibility surface is a separate product-strategy topic (not yet ruled).
 - **First landed word**: `storage` (`omnilet.storage.get/set`, registered on the T7 bridge; dispatch/receive paths measured live; the JS-visible leg landed with D20 ruling A (`6f18578`) — see SDD CEF-07/CEF-10).
 

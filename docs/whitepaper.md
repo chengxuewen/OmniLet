@@ -180,6 +180,7 @@ For designers and operations staff: drag-and-drop page assembly.
 
 - **Sandboxed execution**: light apps run in an isolated sandbox and cannot touch host-sensitive data.
 - **Permission control**: grants at app, page, and API granularity.
+  > ⚠️ **Errata (D29, 2026-12-14)**: "app, page and API granularity" is the product-level phrasing. The authoritative model is one **capability word** (declaration = grant = audit) with **app-level prompting**; page granularity does not exist in the model, and per-API prompting is explicitly rejected (D5-add5 layer 3). A hot update that declares a new capability prompts on its first use. The `.zh.md` original is unchanged — this note annotates the English rendering, it does not reword the definition.
 - **Signature verification**: offline packages are signed to prevent tampering.
 - **Storage isolation**: each light app's storage is independent.
 - **Network allowlist**: restricts which domains a light app may reach.

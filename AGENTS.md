@@ -24,7 +24,7 @@ OmniLet/
 ├── docs/              # ALL project knowledge lives here (see docs/AGENTS.md)
 │   ├── whitepaper.md          # product definition v1.0.1 EN rendering (pair: .zh.md verbatim authoritative, D2)
 │   ├── tech-whitepaper.md     # engine tech V4.0.1 (Rust dual-mode, engine matrix, flavor-split metrics, D3+D5)
-│   ├── architecture.md        # design baseline v0.1: 6 invariants; §⑦ stack table COMPLETE (D3/D5/D6)
+│   ├── architecture.md        # design baseline v0.2: 6 invariants; §⑦ stack table COMPLETE (D3/D5/D6)
 │   ├── test-matrix.md         # 4-tier pyramid + 3 release red-lines (D6)
 │   ├── mvp-checklist.md       # MVP acceptance: 21 entries (B0) + 7 exclusions, v1.0 (D6 errata 2)
 │   ├── dsl-spec.md            # DSL contract skeleton (G3): template/units/negative-list
@@ -50,7 +50,7 @@ OmniLet/
 | DSL contract (template/units/negative list) | `docs/dsl-spec.md` | skeleton at scaffold; grows with compiler slices |
 | Dev shell (B0) spec | `docs/devtools-spec.md` | winit+wry+wgpu shell; automator driver contract |
 | Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D27 (D24 = machine anchors bind to ids, never to doc wording) |
-| CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..10; single source for landed behavior |
+| CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..13; single source for landed behavior |
 | Current plan status (cef-backend) | `.sisyphus/plans/cef-backend/tasks.md` | T1-T11 done (T7 live via D20 ruling A) |
 | Current plan status (agent-governance) | `.sisyphus/plans/agent-governance/tasks.md` | D23 plan complete; implementation shipped as the D25 parity program (59/59, harness green 2026-12-14) |
 | Current plan status (agent-governance-parity) | `.sisyphus/plans/agent-governance-parity/` | COMPLETE 2026-12-14 (D25): resident 17 010 tok, ci 16 members, 40 skills, 9 roles, 3 MCP seats |
@@ -181,7 +181,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- Format example
+- ... 1 older entry omitted (read the full file)
 - D<N>: <decision title> (YYYY-MM-DD)
 - D6: Console stack + test matrix settled (2026-10-16, user-adjudicated one by one)
 - D7: PolyOrch adopted as unified build orchestrator (2026-10-16, user ruling "全盘借鉴 VisiaEngine 方式")
@@ -205,6 +205,8 @@ file. Read the source file before acting on a rule you are unsure about.
 - D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
 - D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
 - D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
+- D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
+- D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
