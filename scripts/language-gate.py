@@ -109,8 +109,15 @@ def cjk_files():
 
 
 def prose_files():
-    """gate-prose's corpus: live docs only (never .sisyphus/ records — see docstring)."""
+    """gate-prose's corpus: live docs only (never plan records — see docstring).
+
+    `docs/plans/` is excluded alongside `.sisyphus/`: a PLAN cites the tree it intends to
+    build (`docs/modules/`, `docs/plans/README.md`), so a path predicate reds it for being
+    a plan (PIT-9). Plans stay in `cjk_files()`, so the language rule still binds them.
+    """
     for path in _git_files():
+        if path.startswith("docs/plans/"):
+            continue
         if path.endswith(".md") and (path.startswith(PROSE_ROOTS) or "/" not in path):
             yield path
 
