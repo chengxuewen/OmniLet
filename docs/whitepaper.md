@@ -276,4 +276,4 @@ OmniLet (万应) is a light-app container platform built for multi-end release a
 
 ---
 
-*Errata record: v1.0.1 (2026-10-16) — per the user rulings in decisions.md D5 addendum 3/4: §2 designer gains a phase note (not in MVP; from Phase 2); §4.2 WebComponent embedding form gains a mechanism-clarification note. Zero change to promised scope.*
+*Errata record: v1.0.1 (2026-10-16; D29 note added 2026-12-14 under §4.5) — per the user rulings in decisions.md D5 addendum 3/4: §2 designer gains a phase note (not in MVP; from Phase 2); §4.2 WebComponent embedding form gains a mechanism-clarification note. Zero change to promised scope.*

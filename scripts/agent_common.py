@@ -195,7 +195,7 @@ def hub_budget(path):
     text = open(path, "r", encoding="utf-8").read()
     chars, nbytes = len(text), len(text.encode("utf-8"))
     if chars > HUB_LIMIT or nbytes > HUB_LIMIT:
-        print("GATE-HUB ✗ %s %d chars / %d bytes > %d (see D47)"
+        print("GATE-HUB ✗ %s %d chars / %d bytes > %d (see predecessor D47)"
               % (os.path.basename(path), chars, nbytes, HUB_LIMIT))
         return False
     if chars > HUB_WARN or nbytes > HUB_WARN:

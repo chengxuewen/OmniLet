@@ -26,11 +26,12 @@ Listing options for the user to choose without the above analysis is forbidden.
 
 ## C4: Repo language boundary — every tracked byte is English, Chinese lives in AI-session chat (2026-11-06 D23 ruling 14-B; scope widened 2026-12-14 by D27)
 
-**Constraint**: every tracked byte a human reads is English — docs (including `crates/*/SDD.md` and `compiler/README.md`), memory ledgers, rules, skills, plan artifacts under `.sisyphus/`, and comments in tracked source/config. Chinese exists in exactly one place: AI-session conversation. The exceptions are functional classes, not debt:
+**Constraint**: every tracked byte a human reads is English — docs (including `crates/*/SDD.md` and `compiler/README.md`), memory ledgers, rules, skills, plan records under `docs/plans/`, and comments in tracked source/config. Chinese exists in exactly one place: AI-session conversation. The exceptions are functional classes, not debt:
 
-- **product data**: compiler diagnostic copy (`message`/`hint`, product output for Chinese DSL authors) and the Chinese trigger phrases inside skill bodies (they ARE the routing key for Chinese instructions)
+- **product data**: compiler diagnostic copy (`message`/`hint`, product output for Chinese DSL authors) and the Chinese trigger phrases inside skill bodies (they ARE the routing key for Chinese instructions). The gate implements this as a **whole-`.agents/` carve-out**, which is wider than the rationale: skill helper code that describes CJK data (book-to-skill's chapter classifiers) is legitimately Chinese, but an ordinary Chinese comment there is not caught either — a declared limit, not a guarantee
 - **verbatim quotations**: user-ruling wording kept inside a decisions entry as evidence
-- **historical archives**: the 17 dated competitor profiles under `docs/reference/`, the dated SDD snapshots under `docs/superpowers/`, and the `docs/*.zh.md` originals (the authoritative side of each translation pair, D2)
+- **historical archives**: the 17 dated competitor profiles under `docs/reference/`, the three plan records named in the gate's `RECORD` class (F-A: a named list, never a directory
+  wildcard), and the `docs/*.zh.md` originals (the authoritative side of each translation pair, D2)
 - **the product name** 万应, which stays inside English prose by the terminology ruling
 - **pre-C2 ledger formatting**: circled digits in entries written before the ban — append-only history, never rewritten
 

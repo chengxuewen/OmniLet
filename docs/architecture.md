@@ -1,9 +1,7 @@
 # OmniLet Architecture Design Baseline
 
 > **Translation note**: this file is the English rendering of the Chinese original
-> `docs/architecture.zh.md` (v0.1, ruling carrier for D1–D16 — see decisions.md). The
-> Chinese original is authoritative: in any discrepancy, the original rules and this
-> translation yields. Reviewed per file as part of batch-5 migration (card 5.3).
+> `docs/architecture.zh.md` (v0.1, ruling carrier for D1–D16 — see decisions.md). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of batch-5 migration (card 5.3).
 
 **v0.2 | 2026-12-14** | Revision: §⑥-a/§⑥-b added (D8 trust chain + threat model, audit item A15); §⑦ Fallback / Linux-distribution / Render-base rows errata-swept (D12-add2/D16/D18). Supersedes **v0.1 | 2026-10-16**, the original baseline — Inputs: `docs/whitepaper.md` v1.0 + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
 Status: **design-goal baseline** (zero code). Every component in the diagrams is design intent, not implemented; the actual current state lives in `.agents/memorys/status.md`; decision evolution goes through `.agents/memorys/decisions.md` (D1 registered).
@@ -163,6 +161,8 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 5. **Update safety** — staging + atomic switch (a fully verified staging becomes current in one step; the first law is that the current version is always runnable); crash-loop auto-rollback after N=3 with a telemetry report; N=1 retention (multi-version is an advanced option, R3); a server-signed version-disable list as a faster kill-switch than rollback.
 6. **Audit** — every sensitive operation is recorded. The line format and the bus are registered as console-slice items (O1 ops spec, O2 event schema).
 
+> **Ruled vs landed (2026-12-14 panel)**: links 2-5 above are the D8 ruling, not a description of the binary. Today the audit line carries `kind/url/rule` — no app, no timestamp — and is written to **stdout** while SDD CEF-09 specifies stderr; runtime signature verification does not exist (the entry checks that `manifest.json` is present); and the network filter is armed only in the lifecycle example, never in the shipped container. These are code gaps, registered in SDD CEF-12's gap list, not doc defects.
+
 ### ⑥-b Threat model (in scope, and explicitly declined)
 
 **Assets**: host app data and native capabilities; the sandbox's storage and code integrity; signing keys; the update channel.
@@ -175,7 +175,7 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 
 **Not yet ruled — do not infer**: per-app resource quotas (R2), the console operator authentication model (O1), detection latency for key compromise, the version-disable list's value when the signing key itself is held by an attacker, and the consent lifecycle (grant state on rollback/downgrade, remove-then-re-add of a capability word, semantic expansion of an already-granted word, and the missing signed `appId` in manifest v1 — identity is the package directory name today). Also unnamed until now: attacker-induced renderer crash as a **downgrade vector** (D8-5 auto-rollback steers version choice, and its detection signal is the unwired one, CEF-12/G5); a breached console's **signing-oracle authority** (it need not steal keys to request signatures on malicious manifests); and cross-app cookie sharing (D13-5) as an accepted cross-app session risk.
 
-**Mechanism anchors**: `crates/omnilet-cef/src/cage.rs` (nav/resource/popup, SDD CEF-09), `packages/rule-schema/schema/manifest.schema.json` (D8-1), and `docs/test-matrix.md` red-lines R1/R2/T3.
+**Mechanism anchors**: `crates/omnilet-cef/src/cage.rs` (nav/resource/popup, SDD CEF-09), `packages/rule-schema/schema/manifest.schema.json` (D8-1), and `docs/test-matrix.md` red-lines R1/R2/R3.
 
 ## ⑦ Technology Selection Status Table (D3/D5/D6 ruled, 2026-10-16 — table complete)
 

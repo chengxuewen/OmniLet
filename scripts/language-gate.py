@@ -59,7 +59,8 @@ TERMS = ["万应"]  # product name kept inside EN prose by the terminology rulin
 # source for CEF behavior, and C4 has named plan artifacts since D23).
 ROOTS = ("docs/", ".agents/", "crates/", "compiler/", ".sisyphus/")
 PROSE_ROOTS = ("docs/", ".agents/")  # gate-prose's corpus — see module docstring
-CODE_SUFFIXES = (".rs", ".ts", ".tsx", ".js", ".mjs", ".py", ".sh", ".toml", ".cmake")
+CODE_SUFFIXES = (".rs", ".ts", ".tsx", ".js", ".mjs", ".py", ".sh", ".toml", ".cmake",
+                 ".yml", ".yaml", ".jsonc", ".html", ".css")
 CODE_BASENAMES = ("CMakeLists.txt",)
 COMMENT_MARKS = ("//", "#", "*", "/*", "<!--", "--")
 
@@ -109,15 +110,19 @@ def _git_files():
 
 def _is_code(path):
     if path.startswith(".agents/"):
-        return False  # skill bodies: functional CJK, exempt as a class
+        # Whole-tree carve-out, wider than "trigger phrases": skill helper code may also
+        # DESCRIBE CJK data (book-to-skill's chapter classifiers quote Chinese ordinals).
+        # Known limit: an ordinary Chinese explanatory comment here is not caught.
+        return False
+    if path.startswith(".githooks/"):
+        return True  # extensionless shell hooks
     return path.endswith(CODE_SUFFIXES) or os.path.basename(path) in CODE_BASENAMES
 
 
 def cjk_files():
     for path in _git_files():
         if path.endswith(".md"):
-            if path.startswith(ROOTS) or "/" not in path:
-                yield path
+            yield path  # every tracked markdown file, no root filter (D27's claim is "every byte")
         elif _is_code(path):
             yield path
 

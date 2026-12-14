@@ -2,8 +2,7 @@
 
 > **Translation note**: this file is the English rendering of the Chinese original
 > `docs/test-matrix.zh.md` (v1.1, user-adjudicated 2026-10-16, incl. T4 platform
-> correction). The Chinese original is authoritative: in any discrepancy, the
-> original rules and this translation yields. Reviewed per file as part of
+> correction). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of
 > batch-5 migration (card 5.3).
 
 **Version**: v1.1 | **Date**: 2026-10-16 | **Nature**: release-gate panorama table (user-adjudicated 2026-10-16, incl. the T4 platform fix)

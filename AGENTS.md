@@ -29,6 +29,8 @@ OmniLet/
 │   ├── mvp-checklist.md       # MVP acceptance: 21 entries (B0) + 7 exclusions, v1.0 (D6 errata 2)
 │   ├── dsl-spec.md            # DSL contract skeleton (G3): template/units/negative-list
 │   ├── devtools-spec.md       # B0 dev-shell spec skeleton (G3)
+│   ├── plans/                 # one directory per round; index = plans/README.md (D28)
+│   ├── agents/                # agent-governance surface map (D25)
 │   └── reference/             # 17 competitor profiles (ZH, HISTORICAL) + README EN/zh pair (snapshot 2026-10-16)
 ├── .agents/           # agent toolchain: memory/rules/skills (see .agents/AGENTS.md)
 ├── .opencode/         # opencode config + MCP bridge scripts + LSP wrappers
@@ -51,9 +53,9 @@ OmniLet/
 | Dev shell (B0) spec | `docs/devtools-spec.md` | winit+wry+wgpu shell; automator driver contract |
 | Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D27 (D24 = machine anchors bind to ids, never to doc wording) |
 | CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..13; single source for landed behavior |
-| Current plan status (cef-backend) | `.sisyphus/plans/cef-backend/tasks.md` | T1-T11 done (T7 live via D20 ruling A) |
-| Current plan status (agent-governance) | `.sisyphus/plans/agent-governance/tasks.md` | D23 plan complete; implementation shipped as the D25 parity program (59/59, harness green 2026-12-14) |
-| Current plan status (agent-governance-parity) | `.sisyphus/plans/agent-governance-parity/` | COMPLETE 2026-12-14 (D25): resident 17 010 tok, ci 16 members, 40 skills, 9 roles, 3 MCP seats |
+| Plan status (every round) | `docs/plans/README.md` | the index is the authority: one row per round, state judged by header not checkboxes (D28) |
+| Current plan (docs tree reorg) | `docs/plans/docs-tree-reorg/PLAN.md` | S1 landed 2026-12-14; S2 in flight |
+| Archived plans | `docs/plans/_archive/` | 4 closed rounds (3 delivered, 1 superseded); each carries a `PLAN.md` header with the outcome |
 | Pitfalls | `.agents/memorys/pitfalls.md` + `rules/common/edit-safety.md` | append-only / live rules |
 
 ## CONVENTIONS (this project only)
@@ -141,7 +143,7 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `openspec-apply-change` | operative | Implement tasks from an OpenSpec change. |
 | `openspec-archive-change` | operative | Archive a completed change in the experime... |
 | `openspec-explore` | operative | Enter explore mode — a thinking partner fo... |
-| `openspec-propose` | operative | Propose a new change with structured artif... |
+| `openspec-propose` | operative | Propose a new change as one PLAN.md main d... |
 | `openspec-sync-specs` | operative | Sync delta specs from a change to main specs. |
 | `parallel-subagent-delivery` | operative | Dispatch work to subagents inside one sess... |
 | `performance-optimization` | operative | Generic performance profiling and optimiza... |

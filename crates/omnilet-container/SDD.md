@@ -59,7 +59,7 @@
   - `V8Context::eval` (render-local): **alive** (retval readable, typeof echoed back in the measurement)
   - `CefFrame::ExecuteJavaScript` (browser-initiated): **not sent** (no effect on the same IPC base; was_hidden/set_focus wakeups ineffective; with or without a script url)
   - cef-rs message_router wrapper `on_context_created`: **cefQuery was always installed** (V8 native registration succeeded; the old "absent" line was a misreading produced by probing through the dead frame-execute leg — overturned by the 2026-10-20 D20 probe)
-- **Decision**: the omnilet bridge protocol is **built on the verified channels** (process message both directions + render-local V8Context::eval callback dispatch), not on frame-execute, and not yet on the message_router wrapper; the V8 function-injection leg waits on availability verification of a cef-rs V8 factory helper (without a helper, fall back to a fetch-shaped bridge: omnilet://__bridge XHR, RRH answering synchronously)
+- **Decision**: the omnilet bridge protocol is **built on the verified channels** (process message both directions + render-local V8Context::eval callback dispatch), not on frame-execute. The wrapper's cefQuery path IS used since D20 — see CEF-10 for its two hard requirements; the V8 function-injection leg waits on availability verification of a cef-rs V8 factory helper (without a helper, fall back to a fetch-shaped bridge: omnilet://__bridge XHR, RRH answering synchronously)
 - **Verification face**: since 2026-10-20 (D20 ruling A, `6f18578`) the bridge lane is **live** — the lifecycle example reports `hits=3` + `echo_roundtrip=true`, and that is the formal gate. The earlier "expected-blocked (hits=0 is not a failure)" shape is history, kept only as the pre-D20 record.
 - **Addendum**: the PAGE-PIXEL proof shape is kept (offline page center pixel exactly matches served content = end-to-end content verification, strengthened by T6)
 
@@ -91,7 +91,7 @@
   - `SECURE` — the origin is a trusted/secure context: `window.isSecureContext === true`, which is what makes `crypto.subtle`, service workers and the secure-only APIs reachable from an offline page.
   - `CORS_ENABLED` — the origin may take part in cross-origin requests under the usual CORS rules.
 - **Why all four**: the lane serves a packaged app from `omnilet://`, so it needs both web-platform features (a secure context) and same-origin asset fetches; without `STANDARD`/`LOCAL` the local package reads as an opaque remote origin and the runtime's module loads fail. `SECURE` is what lets the facade touch `crypto` at all.
-- **Attacker-facing consequence — read before widening anything**: `SECURE` + `CORS_ENABLED` mean code served by the offline handler runs with a trusted origin's privileges. The safety argument therefore rests entirely on (a) the handler being the only thing that can answer on that scheme — CEF-06 synchronous in-memory serving, traversal-guarded by `omnilet-protocol::resolve` — and (b) the nav/resource/popup cage (CEF-09). Registering a second scheme with the same bits, or letting any remote origin answer on `omnilet://`, would hand trusted-origin privileges to foreign content.
+- **Attacker-facing consequence — read before widening anything**: `SECURE` + `CORS_ENABLED` mean code served by the offline handler runs with a trusted origin's privileges. The safety argument therefore rests entirely on (a) the handler being the only thing that can answer on that scheme — CEF-06 synchronous in-memory serving, guarded against `..` segments by `omnilet-protocol::resolve` — a **lexical** check, not canonicalization or symlink containment — and (b) the nav/resource/popup cage (CEF-09). Registering a second scheme with the same bits, or letting any remote origin answer on `omnilet://`, would hand trusted-origin privileges to foreign content.
 - **Attribution note**: the in-code comment cites "D8 serving lane", but D8 never rules on scheme bits. This clause is their ruling surface (recorded 2026-12-14, audit item A16); a change lands here first, then in code.
 - **Verification face**: no in-process unit test is possible — `SchemeRegistrar` is a CEF object and CEF forbids in-process test harnesses (CEF-01 addendum). The available proof is example-level: the lifecycle page asserts `window.isSecureContext === true` plus one cross-origin fetch. **Not yet asserted**; until it is, the bits are documented, not proven.
 
@@ -102,13 +102,13 @@
 
 | Failure class | Host signal (contract) | User-visible fallback | Status 2026-12-14 |
 |---|---|---|---|
-| offline-package load refusal (missing/malformed manifest, path escape) | `Failed { error }` + audit line | host decides (typically an error frame) | container entry fail-closes on the manifest check (T9), but **no `Failed` is emitted** — not wired |
-| renderer subprocess death | `Failed { error }` + relaunch policy | host re-creates the view or shows a crash surface | **not wired**: `on_render_process_terminated` exists nowhere in the tree |
+| offline-package load refusal (missing manifest, path escape) | `Failed { error }` + audit line | host decides (typically an error frame) | the entry check is **existence-only** (`manifest.json` present); no signature, no schema validation, and a *malformed* manifest is refused nowhere at runtime. **No `Failed` is emitted** — not wired |
+| renderer subprocess death | `Failed { error }` + relaunch policy | host re-creates the view or shows a crash surface | **not wired**: `on_render_process_terminated` has no implementation anywhere in the tree (the name survives only in design notes) |
 | navigation / sub-resource / popup blocked by the cage | audit line only — a blocked sub-resource is not a page failure | page continues, degraded | wired (CEF-09, `cage.rs`) |
-| hot-update failure | staging discarded, current version keeps running (D8-5) | none needed — the old version is the fallback | SDK-side design only (update slice, A20) |
-| engine/manifest version mismatch | explicit error, never a crash | launch refused | schema field + validator exist; enforcement lands at the container entry |
+| hot-update failure | staging discarded, current version keeps running (D8-5) | none needed — the old version is the fallback | SDK-side design only (update slice, open item P2) |
+| engine/manifest version mismatch | explicit error, never a crash | launch refused | the schema field exists and a validator runs **inside a test file**, not in the runtime; enforcement at the container entry is future work |
 
-- **The honest summary**: of five failure classes, one is wired end-to-end (the cage), two fail closed without telling the host, and two are design-only. `WebviewEvent::Failed` is declared and **never produced** — a variant nobody emits is worse than a missing one, because it reads as coverage.
+- **The honest summary**: of five failure classes, one is wired end-to-end (the cage); one refuses only a *missing* file and tells the host nothing; three are design-only. `WebviewEvent::Failed` is declared and **never produced** — a variant nobody emits is worse than a missing one, because it reads as coverage.
 - **Verification face**: no in-process test is possible (CEF-01 addendum). Proving renderer death requires killing the child process from the example lane; until that exists, the row above stays "not wired".
 - **Registered gap**: the implementation is tracked as open item G5 in `.agents/memorys/status.md`; its trigger is the first host consumer that must react to a failure (at the latest the MVP monitoring acceptance, whitepaper §3.3 "crashes, white screens").
 
@@ -126,7 +126,7 @@
 | CPU floor | `unmeasured` | — |
 | RAM floor | `unmeasured` | — |
 | GPU floor for the HMI self-draw mode (wgpu adapter class) | `unmeasured` | — |
-| Machine-readable runtime dependency list | **promised, not produced** | CEF-04 defers it to the distribution slice (registered as A20) |
+| Machine-readable runtime dependency list | **promised, not produced** | CEF-04 defers it to the distribution slice (open item P1) |
 
 - **Why this clause exists in this shape**: two environment facts are proven (headless, and the Ubuntu 20.04 dependency closure) and were scattered across two documents and one plan file, while the questions a customer actually asks (minimum CPU/RAM/GPU, which distros) have never been measured. Writing plausible numbers would convert an unmeasured guess into a product promise; writing nothing leaves the proven rows uncitable. The table above is the honest third option.
 - **Consequence for docs**: `tech-whitepaper` §9 lists performance *targets*, not floors — do not cite them as minimum requirements.

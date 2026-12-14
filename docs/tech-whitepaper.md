@@ -2,8 +2,7 @@
 
 > **Translation note**: this file is the English rendering of the Chinese original
 > `docs/tech-whitepaper.zh.md` (V4.0.1, ruling carrier for D3/D5/D16 — see the addenda
-> in decisions.md). The Chinese original is authoritative: in any discrepancy, the
-> original rules and this translation yields. Reviewed per file as part of batch-5
+> in decisions.md). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of batch-5
 > migration (card 5.3).
 
 **Document version**: V4.0.1 (errata: §3.2/§9/§10 engine matrix and metric split aligned, 2026-10-16 doc-audit)
@@ -109,7 +108,7 @@ For regular desktop and mobile apps: minimal package size and fast adoption.
 *   **Render base**: the `wry` crate. It bundles no browser; it drives each OS's native WebView (Windows: WebView2, macOS: WKWebView, Linux: WebKitGTK).
 *   **Responsibility**: parse the mini-program framework's HTML/CSS output, run CSS animations, composite layers, and present to screen.
 
-> ⚠️ **v4.0.3 errata (D16+D18, 2026-12-14)**: the Linux column of the bullet above no longer applies — Linux standard mode runs the **CEF kernel** (bundled `libcef.so`), and wry-Linux support is retired; Windows and macOS keep wry. §4.2 onward (offline package, request interception) holds for both backends.
+> ⚠️ **errata (D16+D18, 2026-12-14)**: the Linux column of the bullet above no longer applies — Linux standard mode runs the **CEF kernel** (bundled `libcef.so`), and wry-Linux support is retired; Windows and macOS keep wry. §4.2 onward (offline package, request interception) holds for both backends.
 
 ### 4.2 Offline-Package Management and Request Interception
 
@@ -212,13 +211,13 @@ Standard mode's `wry` depends on the OS-native WebView; a target machine missing
 | **Windows** | WebView2 | medium (Win7/8 or unpatched) | silently download and run Microsoft's official `WebView2 Bootstrapper` | find a local Edge/Chrome and launch an external browser window with `--app=URL`, talking over WebSocket |
 | **Linux** | WebKitGTK 4.1 | high (old distros / minimal installs) | no silent install like Windows; depends on the package manager | prompt the user to install dependencies, or degrade to local-server + external browser mode |
 
-> ⚠️ **v4.0.3 errata (D16+D18, 2026-12-14)**: the Linux row of this matrix is superseded — the Linux standard-mode engine is the **bundled CEF kernel**, whose runtime dependency closure is listed in `crates/omnilet-container/SDD.md` CEF-04; the "degrade to external browser" fallback is removed on every platform (D12-add2). The Windows row's `--app=URL` last resort is likewise removed; the Bootstrapper tier stands.
+> ⚠️ **errata (D16+D18, 2026-12-14)**: the Linux row of this matrix is superseded — the Linux standard-mode engine is the **bundled CEF kernel**, whose runtime dependency closure is listed in `crates/omnilet-container/SDD.md` CEF-04; the "degrade to external browser" fallback is removed on every platform (D12-add2). The Windows row's `--app=URL` last resort is likewise removed; the Bootstrapper tier stands.
 
 ### 7.2 Why Not Bundle CEF as the Fallback?
 
 CEF would guarantee 100% render consistency everywhere with its own engine, but its 200MB+ footprint betrays the "lightweight SDK" design intent, and `cef-rs`'s multi-process model is very complex to integrate. The strategy stands: **system-native first, external browser as the last resort**.
 
-> ⚠️ **v4.0.3 errata (D16+D18, 2026-12-14)**: this section is superseded for Linux. WebKitGTK's systemic fragmentation (missing dev headers on minimal installs, distro-version divergence, the glibc 2.34 wall on the conda-forge route) outweighed the footprint argument, so Linux standard mode **does bundle CEF** and the external-browser tier is gone (D12-add2). Windows/macOS keep the system-native-first strategy unchanged.
+> ⚠️ **errata (D16+D18, 2026-12-14)**: this section is superseded for Linux. WebKitGTK's systemic fragmentation (missing dev headers on minimal installs, distro-version divergence, the glibc 2.34 wall on the conda-forge route) outweighed the footprint argument, so Linux standard mode **does bundle CEF** and the external-browser tier is gone (D12-add2). Windows/macOS keep the system-native-first strategy unchanged.
 
 ---
 

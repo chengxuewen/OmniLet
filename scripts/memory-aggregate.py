@@ -26,7 +26,7 @@ BEGIN = "<!-- BEGIN:agents-memory -->"
 END = "<!-- END:agents-memory -->"
 
 
-# Per-file digest windows (D47): pitfalls and status are append-only logs that
+# Per-file digest windows (predecessor D47): pitfalls and status are append-only logs that
 # would otherwise push the hub past the host's observed ~30k injection ceiling.
 # decisions joined the windowing on 2026-10-29: 52 entries had already pushed the
 # hub to 28.6 KB, inside the 1.4 KB that separates the warn line from the hard cap.
@@ -78,7 +78,7 @@ def _digest(path):
 
 
 def _windowed(items, limit):
-    """Newest `limit` bullets plus a pointer line for the rest (D47)."""
+    """Newest `limit` bullets plus a pointer line for the rest (predecessor D47)."""
     if not limit or len(items) <= limit:
         return items
     omitted = len(items) - limit

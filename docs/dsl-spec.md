@@ -2,8 +2,7 @@
 
 > **Translation note**: this file is the English rendering of the Chinese original
 > `docs/dsl-spec.zh.md` (compiler contract; ruling carrier D9/D10/D13/D14/D15/D17/D21/D22 —
-> see decisions.md). The Chinese original is authoritative: in any discrepancy, the
-> original rules and this translation yields. Terminology aligns with the English comments
+> see decisions.md). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Terminology aligns with the English comments
 > already living in compiler/src (negative-copy, word-list passthrough, security cage,
 > three primitives). Reviewed per file as part of batch-5 migration (card 5.3).
 

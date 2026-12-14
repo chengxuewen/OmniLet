@@ -2,9 +2,9 @@
 
 > **Translation note**: this file is the English rendering of the Chinese original
 > `docs/devtools-spec.zh.md` (skeleton v0.1 per G3; the B0 implementation rides
-> the container-SDK slices; ruling basis D9-1/D9-3/D5). The Chinese original is
-> authoritative: in any discrepancy, the original rules and this translation
-> yields. Reviewed per file as part of batch-5 migration (card 5.3).
+> the container-SDK slices; ruling basis D9-1/D9-3/D5). The `.zh.md` file is the frozen migration-time original: authoritative for what was
+> said at that date, while THIS file is the living face that later decisions edit (D24 card 4).
+> A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of batch-5 migration (card 5.3).
 
 > **Status**: skeleton (G3; the B0 implementation follows the container-SDK slices).
 > **Ruling basis**: D9-1 (B0 into MVP), D9-3 (winit + wry + wgpu window layer), the D5 engine matrix (DevTools = rusty_v8 → CDP debug protocol).

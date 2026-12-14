@@ -172,7 +172,7 @@ def main():
         print("%s ✗ %s" % (PREFIX, finding))
     if findings:
         return ac.EXIT_FINDINGS
-    print("%s ✓ %d file(s): links resolve, cited paths exist, counts agree, no circled glyphs"
+    print("%s ✓ %d file(s): links resolve, cited paths exist, counts agree, circled glyphs checked in the agent layer"
           % (PREFIX, scanned))
     return ac.EXIT_OK
 

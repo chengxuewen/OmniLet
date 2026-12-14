@@ -1,9 +1,9 @@
 # OmniLet MVP Acceptance Checklist
 
 > **Translation note**: this file is the English rendering of the Chinese original
-> `docs/mvp-checklist.zh.md` (v1.0, final, user-adjudicated 2026-10-16). The Chinese
-> original is authoritative: in any discrepancy, the original rules and this
-> translation yields. Reviewed per file as part of batch-5 migration (card 5.3).
+> `docs/mvp-checklist.zh.md` (v1.0, final, user-adjudicated 2026-10-16). The `.zh.md` file is the frozen migration-time original: authoritative for what was
+> said at that date, while THIS file is the living face that later decisions edit (D24 card 4).
+> A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of batch-5 migration (card 5.3).
 
 **Version**: v1.0 (final, user-adjudicated 2026-10-16) | **Date**: 2026-10-16
 **Nature**: definition of MVP done (tier-1 entries are stable; changing an entry = a new decision entry, guarding against scope creep)
