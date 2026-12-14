@@ -430,6 +430,10 @@
   eleven files (three plans + eight evidence), and an evidence directory never inherits the exemption — a new
   file in it must be named in the same commit. This is the first gap three review panels could not see, because
   they simulated the move while the evidence was still untracked and therefore outside every corpus.
+- **Program closed 2026-12-14**: S1 `8bb848e`, S2 `79da79b`, S3 `4be2a0a`, accepted on a fresh clone of `4be2a0a`
+  (`agent-sync` + `ci` = 23 checks green, 8 `PLAN.md` resolved under `docs/plans`). `language-gate` 449 files with
+  **11 record** / 18 historical; `gate-prose` 190; tracked tool state = `.omo/omo.jsonc`; resident budget
+  17 978 -> 17 125. The plan moved to `docs/plans/_archive/docs-tree-reorg/` in the same commit that closed it.
 - **S1 landed 2026-12-14** (commit 1 of 3): `language-gate` gains a `RECORD` class of three exact paths and a
   `record` counter in its summary line; `prose_files()` now excludes plan **directories** only, so
   `docs/plans/README.md` and `docs/README.md` are back inside the prose corpus. Proofs, each run in place

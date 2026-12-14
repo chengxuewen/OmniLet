@@ -37,7 +37,7 @@
 
 8. **Language boundary = whole repo 2026-12-14** (D27; C4 amplified in place): `language-gate` 192 -> **359** files (`crates/`, `compiler/`, `.sisyphus/` + comment lines in source/config); migrated SDD, compiler README, 3 plan files and 38 code comments; `gate-prose` keeps the narrow live-docs corpus on purpose (widening it returned 47 findings on records that are correct as records -- PIT-9). Chinese kept by class: diagnostic copy, skill trigger phrases, ledger quotations, dated archives, 万应.
 9. **Doc-audit + expert panel 2026-12-14**: 20 audit findings corrected (worst: architecture §7 taught the D12-add2/D16/D18-killed architecture for two months; the digest silently dropped D9/D10/D12; 7 phantom `pixi run` names in 5 skills). Then a 4-role panel on my own output: D29's "no new mechanism" withdrawn, X11 downgraded from proven, tiers win over blanket prompting; SDD CEF-11/12/13 + D29 + G5/G6/G7/P1/P2/P3 landed; digest-completeness guard added.
-10. **Docs tree reorg executing** (D28, 12 cards): S1 landed (`8bb848e`, RECORD class, prose narrowed to plan dirs); S2 in flight (22 mv + 8 evidence + 5 headers + 2 indexes + sweep); S3 = cleanup + fresh clone. Plan: docs/plans/docs-tree-reorg/PLAN.md.
+10. **Docs tree reorg COMPLETE 2026-12-14** (D28, 12 cards): `docs/plans/_archive/docs-tree-reorg/PLAN.md` — `8bb848e` gate wiring, `79da79b` the move (22 records + 8 evidence + 5 headers + 2 indexes + 12-surface sweep), `4be2a0a` cleanup. Fresh clone green; 449 scanned / 11 record / 190 prose; budget 17 125.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

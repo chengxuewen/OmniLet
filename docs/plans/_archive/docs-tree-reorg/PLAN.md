@@ -1,6 +1,6 @@
 # Docs Tree Reorg — Plans Get One Home
 
-> Status: ▶ active | opened 2026-12-14 | v5.1, revised 2026-12-14 (round-2 panel + R1-R3 + round-3 panel)
+> Status: ✅ delivered 2026-12-14 | opened 2026-12-14 | v5.2 (three commits: `8bb848e`, `79da79b`, `4be2a0a`)
 > Rulings: F1-F6 + F-A + F-B + R1-R3, user-adjudicated one by one, 2026-12-14.
 > Execution gate: **NOT opened**.
 > Counts were measured 2026-12-14 and are not maintained; re-measure before acting. `/tmp` went read-only
@@ -298,6 +298,24 @@ cd "${TMPDIR:-/tmp}/omni-clone" && pixi run agent-sync && pixi run ci
 | RECORD literals are live-path-bound, so the first archive reds the gate | gate-ops | `docs/AGENTS.md` rule 7 + §8 row |
 | The C4 sweep row would have falsified `conventions.md:37` (corpus text, still true) | gate-ops | S2 sweep row scoped to `:29,:33` |
 | `.gitignore` guard checked tracked state only | gate-ops | S3 step 2 adds `find .sisyphus -type f` |
+
+## 9b. Delivered — measured at closeout (2026-12-14)
+
+| Claim | Measured |
+|---|---|
+| `language-gate` | 449 files: 56 functional, 18 historical, **11 record**, 0 grace |
+| `gate-prose` | 190 files, rc=0 — and `docs/plans/README.md` is inside it |
+| Move neutrality | 449 before S3 and 449 after — the 22 records changed address, not corpus size |
+| Index coverage | 8 rows, zero missing (the loop skips `_archive` itself) |
+| Tracked tool state | `.omo/omo.jsonc` only |
+| Resident budget | 17 978 -> **17 125** (history moved to the ledger it duplicated) |
+| Fresh clone | `4be2a0a` + `agent-sync` + `ci` -> rc=0, 23 checks, `docs/plans` resolves with 8 `PLAN.md` |
+| Evidence | 8 files recovered, moved into `plans/slice2-web-container/evidence/sdd/`, named in `RECORD` (F-A2) |
+
+What landed that the plan did not predict: the evidence is Chinese, so F-A2 added it to `RECORD` by name (three
+panels simulated the move while that evidence was still untracked and outside every corpus); and the budget
+breached its cap twice mid-execution, which is why `status.md` item 6 was compressed into the ledger pointer it
+already duplicated.
 
 ## 10. Open items
 

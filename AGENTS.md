@@ -54,8 +54,8 @@ OmniLet/
 | Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D27 (D24 = machine anchors bind to ids, never to doc wording) |
 | CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..13; single source for landed behavior |
 | Plan status (every round) | `docs/plans/README.md` | the index is the authority: one row per round, state judged by header not checkboxes (D28) |
-| Current plan (docs tree reorg) | `docs/plans/docs-tree-reorg/PLAN.md` | S1 landed 2026-12-14; S2 in flight |
-| Archived plans | `docs/plans/_archive/` | 4 closed rounds (3 delivered, 1 superseded); each carries a `PLAN.md` header with the outcome |
+| Last delivered plan (docs tree reorg) | `docs/plans/_archive/docs-tree-reorg/PLAN.md` | ✅ 2026-12-14: three commits, fresh clone green, 8 plan dirs indexed |
+| Archived plans | `docs/plans/_archive/` | 5 closed rounds (4 delivered, 1 superseded); each carries a `PLAN.md` header with the outcome |
 | Pitfalls | `.agents/memorys/pitfalls.md` + `rules/common/edit-safety.md` | append-only / live rules |
 
 ## CONVENTIONS (this project only)
