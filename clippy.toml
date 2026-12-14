@@ -1,0 +1,8 @@
+# clippy.toml — tool-level clippy settings (T9.1).
+#
+# Lint *levels* live in Cargo.toml `[workspace.lints.clippy]`; this file carries the
+# knobs those lints read. Keep it small: a knob nobody measured is a knob that will
+# be copied into the next repo unexamined.
+#
+# The workspace MSRV is the floor, not the toolchain pin (see pixi.toml).
+msrv = "1.86"

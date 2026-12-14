@@ -58,4 +58,5 @@ without removing that class is the failure it guards against.
 13. `gate-agent-lint`
 14. `gate-mcp-probe`
 15. `gate-agent-tests`
+16. `gate-cargo-deny`
 <!-- END:ci-gates -->

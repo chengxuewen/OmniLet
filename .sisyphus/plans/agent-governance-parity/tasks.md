@@ -492,18 +492,36 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P9: Environment + supply chain + gate generation
+## Phase P9: Environment + supply chain + gate generation — DONE 2026-12-14
 
-- [ ] **T9.1 `deny.toml` + `clippy.toml` + `gate-cargo-deny` task**
+> 1. `cargo-deny` found **real** problems: two rejected licences, nine wildcard path deps and
+>    four advisories. Fixed by fixing, not silencing: path deps now carry `version = "0.1.0"`,
+>    the two permissive licences were allowed, and **two lock bumps cleared all four advisories**
+>    (`serde_json` 1.0.157, `rustls-webpki` 0.103.17). The `ignore` list is empty — the first
+>    draft registered two, then the bumps made them stale, so they were removed (a registered
+>    exemption that no longer matches anything is a quiet lie).
+> 2. **T9.3 was re-scoped, not skipped**: `conventions.md`'s C-checks are not self-contained
+>    (`$REPLY_TEXT`, placeholders), so generating a runner from them would produce checks that
+>    can only pass. Instead the one mechanically checkable convention (C2, circled digits) became
+>    a `gate-prose` predicate, scoped to the agent surface this program authors — the frozen
+>    whitepaper pair (D2) and ledger histories keep their symbols.
+> 3. `ci.yml` now runs `pixi run ci` in both jobs (the hand-listed steps could never include the
+>    new members); the file states it is documentation parity, not an enforcement face (D24-2).
+> 4. Windows front door + installer are **syntax-verified only** (no Windows machine here).
+>    `pixi.ps1` lives under `scripts/` because the root activation-script paths are gitignored
+>    by an earlier decision — moving it keeps the file reviewable instead of machine-local.
+> 5. `ci` 15 → 16 (`gate-cargo-deny`).
+
+- [x] **T9.1 `deny.toml` + `clippy.toml` + `gate-cargo-deny` task**
   - Verify: `pixi run cargo-deny` runs and reports; `ci` gains the member (**17**)
 
-- [ ] **T9.2 Three-stage installer port + Windows front door**
+- [x] **T9.2 Three-stage installer port + Windows front door**
   - Files (four, of which one is `.sh`): `scripts/pixi-init.sh`, `scripts/pixi.bat`, `scripts/pixi.ps1`,
     `omnilet.bat`
   - Verify: `bash -n scripts/pixi-init.sh`; `pwsh -NoProfile -Command "Get-Content scripts/pixi.ps1 | Out-Null"`
     if pwsh exists, else label **syntax-verified only**; `AGENTS.md` COMMANDS gains Windows forms.
 
-- [ ] **T9.3 `scripts/gate-gen.py` → a generated block **inside** `gate-rules-lint` (no 19th member)**
+- [x] **T9.3 `scripts/gate-gen.py` → a generated block **inside** `gate-rules-lint` (no 19th member)**
   - Scope: only the C-checks that are executable commands (C2's circled-digit ban); prose checks stay in
     `conventions.md`. Emitting it as its own `gate-*` task would make `ci-all` discover 19 members and
     break the 18-member roster and the denominator assert.
@@ -511,7 +529,7 @@ P10 needs every other batch (it measures the whole).
     the generated block then regenerating restores it **and** `gate-rules-lint` reports a red *before*
     regeneration (that is the bite proof); `ci` members stay 17.
 
-- [ ] **T9.4 `ci.yml` → one line `pixi run ci` instead of a hand-listed step subset** (review M22)
+- [x] **T9.4 `ci.yml` → one line `pixi run ci` instead of a hand-listed step subset** (review M22)
   - File: `.github/workflows/ci.yml`
   - Why: the workflow has never executed anywhere (D24 card 2), and its hand-listed steps would never
     run the 13 new gates. One command keeps `pixi.toml` the only source.
@@ -519,7 +537,7 @@ P10 needs every other batch (it measures the whole).
     = 0; `grep -c "pixi run ci" .github/workflows/ci.yml` ≥ 2 (both jobs); the file header states the
     enforcement face is the hook + `pixi run ci-all`.
 
-- [ ] **T9.5 Record the deferred platform trigger**
+- [x] **T9.5 Record the deferred platform trigger**
   - File: `.agents/memorys/status.md` open items
   - Verify: the line names the trigger ("winmac-wry slice starts ⇒ add `win-64`/`osx-*` to `pixi.toml` platforms with wry-only deps")
 

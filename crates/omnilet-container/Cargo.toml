@@ -12,13 +12,13 @@ path = "src/main.rs"
 # default posture; security promises live at the omnilet layer (D8 chain) — stance
 # recorded in SDD. wry never returns to Linux (retired per D16; Win/Mac = winmac-wry slice).
 [dependencies]
-omnilet-render = { path = "../omnilet-render" }
-omnilet-webview = { path = "../omnilet-webview" }
-omnilet-channel = { path = "../omnilet-channel" }
-omnilet-patch = { path = "../omnilet-patch" }
-omnilet-jsengine = { path = "../omnilet-jsengine" }
-omnilet-protocol = { path = "../omnilet-protocol" }
-omnilet-cef = { path = "../omnilet-cef" }
+omnilet-render = { path = "../omnilet-render", version = "0.1.0" }
+omnilet-webview = { path = "../omnilet-webview", version = "0.1.0" }
+omnilet-channel = { path = "../omnilet-channel", version = "0.1.0" }
+omnilet-patch = { path = "../omnilet-patch", version = "0.1.0" }
+omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0" }
+omnilet-protocol = { path = "../omnilet-protocol", version = "0.1.0" }
+omnilet-cef = { path = "../omnilet-cef", version = "0.1.0" }
 winit = "0.30"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

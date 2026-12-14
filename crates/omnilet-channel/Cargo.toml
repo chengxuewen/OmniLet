@@ -9,7 +9,7 @@ license.workspace = true
 # for invariant-3 semantic equality). Real envelopes (WebView postMessage
 # JSON / HMI shared-memory binary) implement Downstream/Upstream later.
 [dependencies]
-omnilet-patch = { path = "../omnilet-patch" }
+omnilet-patch = { path = "../omnilet-patch", version = "0.1.0" }
 
 [dev-dependencies]
 serde_json = "1"

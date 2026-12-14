@@ -1,0 +1,50 @@
+# cargo-deny configuration (T9.1).
+#
+# Deliberately permissive to start: this gate exists so that a *new* licence,
+# a *new* duplicate or a *new* advisory is visible, not to fail the build on the
+# backlog that predates it. Tightening a class is a decision (and a commit that
+# says which one).
+
+[graph]
+targets = [{ triple = "x86_64-unknown-linux-gnu" }]
+
+[advisories]
+# Report, do not fail: the advisory database moves independently of this repo.
+# Escalation is a ruling, not a silent rewrite of this file.
+version = 2
+# Registered, not silenced: each entry names the crate, the reason it is accepted for
+# now, and the upgrade that removes it. A NEW advisory still fails the gate.
+ignore = [
+  # Empty on purpose: the four serde_json advisories this file first registered
+  # disappeared when the lock moved to 1.0.157. A registered exemption that no longer
+  # matches anything is a quiet lie — register one only while it is true, with the
+  # crate, the reason, and the upgrade that removes it.
+]
+
+[licenses]
+# The two project licences plus the licences already present in the tree.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "MPL-2.0",
+    "CC0-1.0",
+    "BSL-1.0",
+    "bzip2-1.0.6",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "warn"

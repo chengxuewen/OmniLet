@@ -32,6 +32,8 @@ PATHISH = re.compile(r"^(?:\./)?(?:docs|crates|compiler|runtime|packages|console
 SKIP_PREFIX = ("http://", "https://", "mailto:", "#")
 # only the FINAL number of an arrow chain counts ("5 -> 17 members" is one claim)
 COUNT = re.compile(r"(?<![\d.])(\d+)\s+(?:ci\s+)?(members|skills)\b")
+# conventions.md C2: circled digits render illegibly in this user's environment.
+CIRCLED = re.compile(r"[\u2460-\u24ff]")
 ARROW = re.compile(r"(?:\u2192|->)\s*(\d+)\s+(?:ci\s+)?(members|skills)\b")
 # paths this program deliberately creates later; each entry is removed when it lands
 PENDING = set()  # both agent faces exist now (P4); keep the mechanism for future phases
@@ -43,6 +45,16 @@ PENDING = set()  # both agent faces exist now (P4); keep the mechanism for futur
 PATH_QUOTED = ["docs/reference/**", "docs/superpowers/**", ".agents/skills/**",
                ".agents/rules/**", ".agents/memorys/**"]
 LINK_QUOTED = ["docs/reference/**", "docs/superpowers/**", ".agents/skills/**"]
+# Histories keep their original formatting (C4 exemption class): pre-C2 entries and
+# dated archives are evidence, not living prose.
+# C2 scope: the glyph ban is enforced on the surface this program authors (the agent
+# layer + the generated hubs). Product docs and ledgers keep their historical symbols —
+# the whitepaper pair is frozen (D2) and rewriting it to satisfy a lint is the tail
+# wagging the dog.
+GLYPH_SCOPE = [".agents/rules/**", ".agents/skills/**", ".agents/agents/**",
+               ".agents/teams/**", "AGENTS.md", "SKILL.md", "CONSTRAINTS.md"]
+GLYPH_QUOTED = ["docs/**", ".agents/memorys/**", ".agents/rules/common/edit-safety.md",
+                ".agents/rules/common/edit-safety-cases.md"]
 
 
 def load_language_gate():
@@ -101,6 +113,11 @@ def main():
         path_quote = any(fnmatch.fnmatch(rel, pat) for pat in PATH_QUOTED)
         link_quote = any(fnmatch.fnmatch(rel, pat) for pat in LINK_QUOTED)
         for lineno, line in strip_fences(text):
+            in_scope = any(fnmatch.fnmatch(rel, pat) for pat in GLYPH_SCOPE)
+            exempt = any(fnmatch.fnmatch(rel, pat) for pat in GLYPH_QUOTED)
+            if CIRCLED.search(line) and in_scope and not exempt:
+                findings.append("[glyph] %s:%d has a circled-number glyph (conventions.md C2)"
+                                % (rel, lineno))
             for target in ([] if link_quote else LINK.findall(line)):
                 t = target.split(" ", 1)[0].strip()
                 if t.startswith(SKIP_PREFIX) or t.startswith("<"):
@@ -136,7 +153,8 @@ def main():
         print("%s ✗ %s" % (PREFIX, finding))
     if findings:
         return ac.EXIT_FINDINGS
-    print("%s ✓ %d file(s), links resolve, cited paths exist, counts agree" % (PREFIX, scanned))
+    print("%s ✓ %d file(s): links resolve, cited paths exist, counts agree, no circled glyphs"
+          % (PREFIX, scanned))
     return ac.EXIT_OK
 
 
