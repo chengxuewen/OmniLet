@@ -49,4 +49,6 @@ without removing that class is the failure it guards against.
 4. `gate-skills`
 5. `language-gate`
 6. `gate-generated`
+7. `gate-rules-lint`
+8. `gate-memory-budget`
 <!-- END:ci-gates -->

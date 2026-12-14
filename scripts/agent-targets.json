@@ -103,14 +103,19 @@
       "rules_dir": ".qoder/rules",
       "rules_inherit_from": "codebuddy",
       "optional": true,
-      "notes": "activation layer, gitignored; the team's primary AI entry. Tier semantics per blueprint runtime probe (same host family): alwaysApply:true => always-on; alwaysApply:false + description => model-decision; no glob tier; .mdc and <rule>/RULE.mdc layouts both readable, hence codebuddy emitter reuse via rules_inherit_from. Skills face NOT generated here: Qoder natively discovers .agents/skills (in-session proof 2026-11-06). optional = absent layer is SKIP (fresh clone / CI). ALWAYS-ON BUDGET NOTE (D23 ruling 6-A + panel F13): three always-on rules land only after the batch-3 probe measures their context cost; probe conclusion precedes layer shape.",
+      "notes": "activation layer, gitignored; the team's primary AI entry. Tier semantics per blueprint runtime probe (same host family): alwaysApply:true => always-on; alwaysApply:false + description => model-decision; no glob tier; .mdc and <rule>/RULE.mdc layouts both readable, hence codebuddy emitter reuse via rules_inherit_from. Skills face NOT generated here: Qoder natively discovers .agents/skills (in-session proof 2026-11-06). optional = absent layer is SKIP (fresh clone / CI). ALWAYS-ON BUDGET NOTE (D23 ruling 6-A + panel F13): three always-on rules land only after the batch-3 probe measures their context cost; probe conclusion precedes layer shape. TIER DECISION (T1.8, 2026-12-14): communication / tool-routing / platform are ON-DEMAND only for every host — they are not in opencode instructions[] and not in qoder always_on_rules, because the resident budget sits at ~17.2k of an 18k cap (F1-A).",
       "kind": "qoder",
       "file": ".qoder/rules",
       "surfaces": [
         "rules"
       ],
       "accepts_types": [],
-      "filter_disabled": false
+      "filter_disabled": false,
+      "always_on_rules": [
+        "common-constraints",
+        "common-security",
+        "common-edit-safety"
+      ]
     },
     {
       "label": "claude",

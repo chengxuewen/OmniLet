@@ -28,7 +28,9 @@ gate-agents = { cmd = "python3 scripts/agent-links.py check" }
 gate-mcp = { cmd = "python3 scripts/gate-mcp.py" }
 rule-ref = { cmd = "python3 scripts/rule-ref-lint.py" }
 gate-generated = { cmd = "python3 scripts/check-generated-tracked.py" }
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated"] }
+gate-rules-lint = { cmd = "python3 scripts/rules-lint.py" }
+gate-memory-budget = { cmd = "python3 scripts/check-memory-budget.py" }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget"] }
 agents = { cmd = "python3 scripts/agents-cli.py status" }
 agent-sync = { cmd = "python3 scripts/agents-cli.py sync" }
 gate-skills = { cmd = "python3 scripts/skill-lint.py" }   # on the chain since TRIGGERS.md landed (batch 5)

@@ -139,17 +139,20 @@ P10 needs every other batch (it measures the whole).
 
 ---
 
-## Phase P1: Rules + resident budget (the F13 payoff)
+## Phase P1: Rules + resident budget (the F13 payoff) — DONE 2026-12-14
 
-- [ ] **T1.1 Always-on annex into `constraints.md`**
+> Resident 24 228 → 17 268 tok (measured by `gate-memory-budget`). Cases file 38.0k chars,
+> all 35 headings preserved. `ci` 6 → 8.
+
+- [x] **T1.1 Always-on annex into `constraints.md`**
   - File: `.agents/rules/common/constraints.md`
   - Five bottom-line rows (verify-then-stop / never weaken a gate / never hand-edit a generated layer / no batch without explicit authorization / every conclusion carries evidence), inside `BEGIN:always-on-core` markers
   - Verify: table has exactly 5 rows, indices sequential
 
-- [ ] **T1.2 `scripts/rules-lint.py`** (annex parses; layer-2 folders; gate-site count)
+- [x] **T1.2 `scripts/rules-lint.py`** (annex parses; layer-2 folders; gate-site count)
   - Verify: green; **planted red**: delete row 4 → red naming "annex indices not sequential"; restore
 
-- [ ] **T1.3 Split `edit-safety.md`** → resident discipline + on-demand cases
+- [x] **T1.3 Split `edit-safety.md`** → resident discipline + on-demand cases
   - Files: `.agents/rules/common/edit-safety.md` (shrink to discipline + index), `.agents/rules/common/edit-safety-cases.md` (cases, verbatim)
   - Boundary rule **as ruled (F3-A — split by irreversibility cost)**: resident = the tool-selection
     tables + the ~8 rules whose violation is *unrecoverable* (batch replace without uniqueness check,
@@ -166,7 +169,7 @@ P10 needs every other batch (it measures the whole).
   - Verify: zero `### N.` heading lost (count before == after across both files); every index entry
     resolves in whichever of the two files owns it; the measured resident size is recorded.
 
-- [ ] **T1.4 `scripts/check-memory-budget.py`** (resident estimate + per-file table)
+- [x] **T1.4 `scripts/check-memory-budget.py`** (resident estimate + per-file table)
   - Counted set (must be stated in the gate's own output): the `.opencode/opencode.json` instructions
     list only (F1-A). Root `AGENTS.md` is auto-injected too but has its own `HUB_LIMIT` gate; the gate
     prints it as an information line. `.agents/AGENTS.md` is **not** injected and is not counted
@@ -178,24 +181,24 @@ P10 needs every other batch (it measures the whole).
     20 KB to a resident rule → red naming the file; **denominator guard**: an empty instructions list
     exits 2, never "0 tok ✓".
 
-- [ ] **T1.5 Three new rules: `communication.md`, `tool-routing.md`, `platform.md`** (licence + provenance preserved)
+- [x] **T1.5 Three new rules: `communication.md`, `tool-routing.md`, `platform.md`** (licence + provenance preserved)
   - Content: communication (5 clauses, conclusion-first); tool-routing (grep/LSP/codegraph/browser seat matrix + "one retrieval path per question"); platform (CEF Linux standard mode per D16, glibc wall, win/mac = wry per D18, pixi linux-64 today)
   - Verify: `gate-agents` green after `agent-sync`; qoder rule dir count grows by 3; `rule_descriptions`
     entries added for tiered hosts; the brand grep is **prose-scoped** (`license:`, `source:`, `donor:`
     exempt) so upstream attribution survives (review H7); any executable C-check the ported text claims
     is either implemented or the claim is deleted (review M23).
 
-- [ ] **T1.6 Rewrite `rules/common/agents.md`** (roster in-repo, quotas, execution gate kept)
+- [x] **T1.6 Rewrite `rules/common/agents.md`** (roster in-repo, quotas, execution gate kept)
   - Verify: no `~/.claude/agents` reference remains (`grep -rn "claude/agents" .agents/ AGENTS.md` = 0); quota table parses (consumed by T4.6)
 
-- [ ] **T1.7 `opencode.json` instructions re-cut**
+- [x] **T1.7 `opencode.json` instructions re-cut**
   - Decision boundary: keep `status.md` + `conventions.md` resident (D23 "loaded every turn"); re-list the rule files after the split
   - Verify: `python3 scripts/opencode-instructions.py` green; `check-memory-budget` under hard cap —
     note the measured headroom is only ~900 tok (68 372 chars ≈ 17 093 tok vs the 18 000 cap), so any
     new resident file needs a matching cut in the same commit.
   - `ci` members: 6 → 8 (`gate-rules-lint`, `gate-memory-budget`)
 
-- [ ] **T1.8 Decide the always-on tier of the three new rules (qoder face)**
+- [x] **T1.8 Decide the always-on tier of the three new rules (qoder face)**
   - Why: qoder's `alwaysApply` tier injects bodies verbatim; three new always-on rules would add
     ~1.5k tokens to a context we just spent a batch shrinking (D23 ruling 6-A: probe before tier).
   - Verify: `tool-routing` + `communication` decision recorded in `agent-targets.json` notes with the

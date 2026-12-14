@@ -15,20 +15,26 @@ This path is configured in `.opencode/opencode.json`. Do NOT use memory_create_e
 
 ## Available Agents
 
-Located in `~/.claude/agents/`:
+Roles are **in-repo** files under `.agents/agents/` (rendered to each host's agents face;
+`agent-lint` validates them). The former external roster was retired — it had no anchor here.
 
-| Agent | Purpose | When to Use |
-|-------|---------|-------------|
-| planner | Implementation planning | Complex features, refactoring |
-| architect | System design | Architectural decisions |
-| tdd-guide | Test-driven development | New features, bug fixes |
-| code-reviewer | Code review | After writing code |
-| security-reviewer | Security analysis | Before commits |
-| build-error-resolver | Fix build errors | When build fails |
-| e2e-runner | E2E testing | Critical user flows |
-| refactor-cleaner | Dead code cleanup | Code maintenance |
-| doc-updater | Documentation | Updating docs |
-| rust-reviewer | Rust code review | Rust projects |
+| Role | Purpose | Read-only |
+|------|---------|:---------:|
+| docs-governance | `.agents/`, `scripts/`, generated layers — the only role that edits them | |
+| rust-engine | `crates/**` (contract crates + container) | |
+| cef-container | CEF lifecycle, serving, OSR, cage | |
+| compiler-ts | `compiler/`, `runtime/`, `packages/` | |
+| console-ts | `console/` | |
+| build-ci | `pixi.toml`, `cmake/`, PolyOrch wiring | |
+| code-reviewer | Five-axis review of a diff | yes |
+| evidence-critic | Challenges any claim lacking file:line | yes |
+| release-captain | Pins, release, parent-shell gates | |
+
+## Quotas
+
+- Hard cap: **9 roles**. A 10th role needs a fresh ruling, not a file.
+- A read-only role may list only read/grep/glob tools — no write, edit, shell or task.
+- One owner per surface: only `docs-governance` edits `scripts/` and `.agents/`.
 
 ## Immediate Agent Usage
 
