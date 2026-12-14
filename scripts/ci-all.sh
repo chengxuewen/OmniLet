@@ -5,7 +5,9 @@
 # live in pixi.toml only — single source).
 #
 # Check-class naming convention: tasks named gate-*, rule-ref, or language-gate.
-# Exit: 0 all green, 1 any red (the table is printed regardless).
+# Every new check-class task MUST be named gate-* — discovery reads that regex,
+# so an unprefixed check is invisible to the sweep (T0.0, GOV-PARITY).
+# Exit: 0 all green, 1 any red, 2 the discovered set does not match `ci`.
 set -u
 cd "$(dirname "$0")/.."
 
@@ -19,6 +21,22 @@ note_for() {
 mapfile -t GATES < <(pixi task list 2>/dev/null | tail -n +2 | awk '{print $1}' | grep -E '^gate-|^rule-ref$|^language-gate$' | sort)
 if [ "${#GATES[@]}" -eq 0 ]; then
     echo "ci-all: no check-class tasks discovered (pixi task list parsing broken?)"
+    exit 2
+fi
+
+# Denominator assert (T0.0): the discovered set must equal the `ci` chain exactly.
+# Two failure modes it kills: a new check task whose name the regex cannot see
+# (silently never swept), and a member declared in `ci` that no task provides.
+depends=$(sed -n 's/^ci *= *{ *depends-on *= *\[\([^]]*\)\].*/\1/p' pixi.toml \
+    | tr ',' '\n' | tr -d '" ' | grep -v '^$' | sort)
+gates=$(printf '%s\n' "${GATES[@]}" | sort)
+if [ "$gates" != "$depends" ]; then
+    echo "ci-all: discovered check set != pixi.toml 'ci' depends-on"
+    diff <(printf '%s\n' "$depends") <(printf '%s\n' "$gates") \
+        | grep -E '^[<>]' \
+        | sed -e 's/^< /  declared in ci, not discovered: /' \
+              -e 's/^> /  discovered, not in ci: /'
+    echo "  fix: name check tasks gate-* , or add/remove the member in pixi.toml [tasks] ci"
     exit 2
 fi
 
