@@ -133,3 +133,31 @@
 - **Solution**: a decision that says something will be extended/annotated/queued must land that edit in the SAME batch, or register it as a named open item with a trigger. Reading an Impact line during an audit means checking the named surface, never assuming it.
 - **Verification**: `grep -n "errata queued\|extends:\|pending registration\|queued for" .agents/memorys/decisions*.md` — each hit must point at a surface that already carries the change, or at a registered item. The 2026-12-14 run found three hits: two were live obligations with nothing behind them (D8's §⑥ promise and D12-add2's §7.1 errata) and are now landed; the third is an archived historical note about the D6 errata batch, which did happen.
 - **Forbidden**: writing a future-tense obligation inside a decision's Impact and treating the entry as its own completion record.
+
+## PIT-17: Evidence parked in a gitignored directory is not evidence — it vanished mid-review (2026-12-14, docs-tree reorg, v2 panel re-review)
+
+- **Symptom**: `.superpowers/sdd/2026-10-26-slice2-web-container/` held 8 markdown files (`progress.md`, 4 task briefs, 3 task reports, ~454 lines) plus 3 commit-range diffs. `status.md` item 6 cited `progress.md` as the substrate for the "Playwright tier never ran green" statement, and a fresh plan (v2) promised to *move* those 8 files into `docs/plans/slice2-web-container/` rather than distil them. Between writing v2 and its re-review the 8 markdown files disappeared (directory mtime 2026-12-14 17:05); only the 3 regenerable diffs remain. The re-review found the plan's central rescue step had no subject: 8 of its 37 operations, and one of its disposition rows, referred to files that no longer existed. `git` cannot help — nothing there was ever tracked.
+- **Root cause**: evidence lived in a tool directory whose own `.gitignore` is `*`. Untracked means (a) unrecoverable once deleted, (b) invisible to every gate (`git ls-files` is the corpus for `language-gate`/`gate-prose`), and (c) safe to delete by any session that decides the directory is scratch. The load-bearing sentence pointed *at* the file instead of living in a tracked document, so the claim outlived its substrate without anyone noticing.
+- **Solution**: (1) the substrate of a cited claim must be tracked before it is cited — the sentence belongs in a tracked document (`status.md` item 6 already carries the full fact: 550s hang, zero browser children, empty log, libs resolve), with the raw log as an optional extra; (2) any plan step that moves or cites existing files asserts existence in its own acceptance (`test -f` per source path), so a vanished source reds the check instead of quietly shrinking the work; (3) tool directories hold no project content (C45/W2', the same rule that produced D25's neutrality constraint).
+- **Verification**: `find .superpowers -name '*.md' | wc -l` = 0 today, `find .superpowers -type f` = 3 `.diff` + `.gitignore`; `grep -rn 'superpowers/sdd' .agents docs AGENTS.md` must resolve only to history/ledger mentions, never as a live pointer; every plan in `docs/plans/` that claims to move files must carry a per-file existence assertion.
+- **Forbidden**: citing a gitignored path as the substrate of a statement; writing a plan step that moves files without an existence assertion; treating "it is still on disk" as durability.
+
+### PIT-17 correction note (2026-12-14, appended — the body above is unchanged)
+
+- **The evidence was recovered, byte-exact.** All 8 markdown files are back at
+  `.superpowers/sdd/2026-10-26-slice2-web-container/`: `progress.md` (3931 B), 4 task briefs
+  (4201 / 5060 / 6760 / 5994 B), 3 task reports (3673 / 5656 / 7936 B). Total **454 lines**,
+  which matches the figure the reorg plan itself recorded. The three `.diff` files were never moved.
+- **How they were lost — not by the gitignore**: a concurrent execution moved them into
+  `docs/plans/slice2-web-container/` and staged them, then rolled the program back. `git checkout --`
+  restores TRACKED paths only; the `rm -rf` of the newly created directory deleted the moved
+  untracked files with it. The gitignore made them invisible to `git status`, so the rollback
+  looked clean while it was destroying content.
+- **How they came back**: they had been `git add`-ed before the rollback, so their bytes existed as
+  git objects. `git fsck --lost-found` listed the dangling blobs; each was matched by its first-line
+  heading and written back under its original name. Nothing was retyped or reconstructed.
+- **Correction to a live premise**: any plan step dropped because "the evidence vanished" rests on a
+  premise that no longer holds — the files exist and can be moved as originally planned.
+- **The lesson, sharpened**: a rollback that mixes tracked and untracked moves must restore the
+  untracked side explicitly, and must never `rm -rf` a directory that received untracked content.
+  Staging first is what made recovery possible here — by luck, not by design.

@@ -210,8 +210,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
-- ... 3 older entries omitted (read the full file)
-- PIT-2: example wrote data:-URL-style %23 into a real HTML file → illegal CSS color, transparent background (2026-10-20, the true black-frame root cause)
+- ... 4 older entries omitted (read the full file)
 - PIT-3: cef-rs message_router cefQuery silently sends nothing if either callback is missing (2026-10-20)
 - PIT-4: CefV8Context::eval with null output slots → false, no exception (2026-10-20)
 - PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
@@ -226,6 +225,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-14: A shared registry field read by three tools with three vocabularies — and an entry point nobody registered (2026-12-14, user-reported `./omnilet.sh mcp setup`)
 - PIT-15: Generator backups swept into commits — twice, because the ignore rule was narrower than the generator (2026-12-14, session review)
 - PIT-16: A decision's "Impact" line reads like work that happened; nothing ever checked (2026-12-14, full doc audit)
+- PIT-17: Evidence parked in a gitignored directory is not evidence — it vanished mid-review (2026-12-14, docs-tree reorg, v2 panel re-review)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`
