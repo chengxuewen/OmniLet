@@ -110,6 +110,19 @@
 
 - **The honest summary**: of five failure classes, one is wired end-to-end (the cage); one refuses only a *missing* file and tells the host nothing; three are design-only. `WebviewEvent::Failed` is declared and **never produced** — a variant nobody emits is worse than a missing one, because it reads as coverage.
 - **Verification face**: no in-process test is possible (CEF-01 addendum). Proving renderer death requires killing the child process from the example lane; until that exists, the row above stays "not wired".
+- **Code-gap list (2026-12-14 expert panel; registered, NOT fixed by a doc audit)**: these are
+  implementation gaps the panel verified in code, kept here so no clause reads as coverage.
+  1. No grant/authorization check in bridge dispatch — the registry is keyed by method name and
+     `_browser`/`_frame` are discarded (open item P3).
+  2. The bridge is injected into every V8 context with no origin or app binding, and the cage lets
+     `data:` through unconditionally as an "own lane" — latent until the web-view slice or an opened
+     navigation policy makes third-party frames reachable.
+  3. The three cage gates fail OPEN on their error paths: a poisoned lock or a failed URL extraction
+     returns allow/continue, and the policy setters silently no-op on a poisoned lock.
+  4. No runtime signature verification anywhere; the entry check is presence-only.
+  5. The network filter is armed only in the lifecycle example, never in the shipped container.
+  6. The audit line carries `kind/url/rule` (no app, no timestamp) and is written to stdout while
+     CEF-09 specifies stderr.
 - **Registered gap**: the implementation is tracked as open item G5 in `.agents/memorys/status.md`; its trigger is the first host consumer that must react to a failure (at the latest the MVP monitoring acceptance, whitepaper §3.3 "crashes, white screens").
 
 ## CEF-13: runtime environment contract — what is proven, what is not (2026-12-14, audit A18)
