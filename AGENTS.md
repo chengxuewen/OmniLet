@@ -203,8 +203,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
-- ... 1 older entry omitted (read the full file)
-- PIT-{n}: Title (date)
+- ... 2 older entries omitted (read the full file)
 - PIT-1: CEF Response mime_type carrying a "; charset=..." parameter → text/plain fallback (2026-10-20)
 - PIT-2: example wrote data:-URL-style %23 into a real HTML file → illegal CSS color, transparent background (2026-10-20, the true black-frame root cause)
 - PIT-3: cef-rs message_router cefQuery silently sends nothing if either callback is missing (2026-10-20)
@@ -219,6 +218,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-12: A path predicate that reaches into a submodule reds every fresh clone (2026-12-14, GOV-PARITY T10.2)
 - PIT-13: A lockfile left unstaged passes every dev-tree gate and reds the fresh clone (2026-12-14, GOV-PARITY T10.2)
 - PIT-14: A shared registry field read by three tools with three vocabularies — and an entry point nobody registered (2026-12-14, user-reported `./omnilet.sh mcp setup`)
+- PIT-15: Generator backups swept into commits — twice, because the ignore rule was narrower than the generator (2026-12-14, session review)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

@@ -14,8 +14,10 @@ Design notes (see .omo/plans/2026-10-28-mcp-lifecycle-cli.md):
 - `setup` is the ONLY explicit installer (`--save-exact`); the launcher still
   installs when a binary is missing (panel first run / clean clone), but the
   launcher no longer reinstalls on pin drift -- it fails with a hint instead.
-- Pins live in scripts/mcp-servers.json (single source); package.json /
-  package-lock.json / node_modules are gitignored local echoes.
+- Pins live in scripts/mcp-servers.json (single source). package-lock.json /
+  node_modules are gitignored local echoes; the root package.json IS tracked (the
+  workspace manifest), so a `setup` that installs can leave it dirty -- revert it
+  unless the pin itself moved.
 """
 
 import argparse

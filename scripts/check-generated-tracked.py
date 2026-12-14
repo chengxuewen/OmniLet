@@ -79,6 +79,17 @@ def main():
         else:
             state = "ignored" if ignored else "%d tracked file(s)" % len(tracked)
             print(" [ OK  ] %-40s %s" % (path, state))
+
+    # Generator backups (`<name>.bak-<stamp>`, written by agent_common.backup_name before
+    # any rewrite) are a local recovery aid. Two batches swept one into a commit before
+    # `*.bak-*` was ignored at all (PIT-15), so this is checked rather than assumed.
+    strays = [p for p in git("ls-files").stdout.decode().splitlines() if ".bak-" in p]
+    if strays:
+        print("%s ✗ %d tracked backup(s): %s" % (PREFIX, len(strays), strays[0]))
+        worst = ac.EXIT_FINDINGS
+    else:
+        print(" [ OK  ] %-40s no tracked generator backups" % "*.bak-*")
+
     if worst == ac.EXIT_OK:
         print("%s ✓ %d projection(s) tracked-XOR-ignored" % (PREFIX, len(paths)))
     return worst

@@ -122,5 +122,6 @@ target/
 .serena/
 
 # generator backups (agent_common.py writes <file>.bak-<stamp> before a rewrite):
-# local recovery aid, never a repo artifact
-.opencode/*.bak-*
+# local recovery aid, never a repo artifact — the pattern is global because backups
+# land wherever a projection is rewritten (root hubs, .qoder/rules, .opencode/agents)
+*.bak-*
