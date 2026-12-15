@@ -11,7 +11,7 @@ OmniLet（万应）— multi-end light-app container platform ("compile-time mul
 ```
 OmniLet/
 ├── AGENTS.md          # this file
-├── SKILL.md           # skills registry: 40 project skills + global plugins + rules/memory division
+├── SKILL.md           # skills registry: 44 project skills + global plugins + rules/memory division
 ├── LICENSE-MIT        # dual license (MIT OR Apache-2.0, Open Core per architecture invariant ⑥)
 ├── LICENSE-APACHE     # ←
 ├── CMakeLists.txt     # assembly layer: PolyOrch orchestration skeleton (D7)
@@ -19,8 +19,16 @@ OmniLet/
 ├── PolyOrch/          # build orchestrator (git submodule gitee @dc80a3e v0.7.3, D7; rust+node faces wire at scaffold)
 ├── pixi.toml + pixi.lock      # D11 environment single-source (rust+node+pnpm, locked)
 ├── Cargo.toml + Cargo.lock    # rust workspace (members under crates/)
+├── clippy.toml + deny.toml    # lint + dependency-policy config (T9.1; gate-cargo-deny reads deny.toml)
+├── package.json + pnpm-workspace.yaml + pnpm-lock.yaml + tsconfig.base.json   # TS monorepo root (workspaces over compiler/runtime/packages/console)
+├── omnilet.sh + omnilet.bat   # single front door, pass-through to pixi (Linux + Windows)
+├── CONSTRAINTS.md             # what "done" means: anti-gaming rules + generated gate list (source: pixi.toml)
 ├── crates/                    # 8 crates: contract (render/webview/patch/channel/protocol/jsengine) + omnilet-cef (CefBackend, cage.rs inside) + omnilet-container (bin)
 ├── examples/demo-app/         # offline-package sample (manifest.json + index.html)
+├── compiler/                  # TS compile-side: table-driven compiler (web/wechat rules, runtime), CLI src/cli.ts, golden + browser tests (compile-slice1)
+├── runtime/                   # TS runtime cell — stub today (package.json + smoke test)
+├── packages/                  # TS shared packages: rule-schema (manifest/app/sig schemas + capabilities.json) + keys (TEST-ONLY dev-1 signing keypair, D30)
+├── console/                   # TS console cell — stub today (package.json + smoke test); console UI slice not open
 ├── docs/              # ALL project knowledge lives here (see docs/AGENTS.md)
 │   ├── whitepaper.md          # product definition v1.0.1 EN rendering (pair: .zh.md verbatim authoritative, D2)
 │   ├── tech-whitepaper.md     # engine tech V4.0.1 (Rust dual-mode, engine matrix, flavor-split metrics, D3+D5)
@@ -33,6 +41,8 @@ OmniLet/
 │   ├── agents/                # agent-governance surface map (D25)
 │   └── reference/             # 17 competitor profiles (ZH, HISTORICAL) + README EN/zh pair (snapshot 2026-10-16)
 ├── .agents/           # agent toolchain: memory/rules/skills (see .agents/AGENTS.md)
+├── .githooks/         # commit-msg + pre-commit gate (installed by pixi run hooks-install)
+├── .github/           # workflows/ci.yml (CI mirror of the local gate chain)
 ├── .opencode/         # opencode config + MCP bridge scripts + LSP wrappers
 ├── .omo/              # omo.jsonc only
 └── .refinfo/          # (gitignored) predecessor projects' full archives, read-only
