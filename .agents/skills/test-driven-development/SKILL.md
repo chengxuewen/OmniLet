@@ -52,12 +52,12 @@ description: Red-green-refactor for OmniLet Rust and protocol work: write the fa
 | Behavior | Test |
 |---|---|
 | Pure Rust logic | unit test in the crate |
-| Input-space edge cases | `proptest` |
-| Stable output shape | `insta` snapshot |
-| WS/REST contract | protocol test with serde round-trip |
+| Input-space edge cases | table-driven unit cases (no `proptest` crate in this lock) |
+| Stable output shape | a golden file compared in-test (no `insta` crate in this lock) |
+| Wire contract | serde round-trip test on the frame types |
 | Cross-crate integration | integration test with a minimal fixture |
-| SFU/media path | focused integration test; keep it deterministic |
-| UI data path | browser or data assertion, not a screenshot-only check |
+| CEF container path | `--dir` smoke and the browser-tier container leg |
+| UI data path | `compiler/tests/browser/` on the compiled package, not a skeleton page |
 
 ## Rules
 

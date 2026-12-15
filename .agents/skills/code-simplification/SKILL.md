@@ -37,13 +37,9 @@ spot complexity → find the reason → legitimate reason? → YES: keep, add a 
 When keeping justified complexity, mark it with a comment:
 
 ```rust
-// chesterton: BufferPool uses unsafe zero-copy because the &[u8] emitted by the
-// GStreamer appsink must be forwarded directly to the WebRTC TrackLocal to avoid memcpy latency.
-// Tried the safe Vec<u8> copy approach → 1080p60 frame-drop rate went from 0% → 1.2%.
-// git: a1b2c3d "zero-copy buffer pool for 60fps stability"
-unsafe {
-    pool.copy_to_track(track, data);
-}
+// chesterton: WebViewBackend keeps two pump slots (D19) even though CefBackend drives only one —
+// wry's message loop needs the second on win/mac. Collapsing it would shrink the trait at the
+// cost of the win/mac backend's threading model (D12-add4 froze the surface at ten methods).
 ```
 
 ## Rule of 500
@@ -83,20 +79,19 @@ let mut data: Vec<Box<dyn Trait>> = Vec::new();
 // ponytail: RefCell suffices for single-thread; switch to RwLock for real multithreading
 ```
 
-### WebRTC backend abstraction layer
+### Backend abstraction layer (cef vs wry)
 
 ```rust
-// BEFORE: duplicated glue code per backend
-#[cfg(feature = "backend-webrtc-rs")]
-fn create_pc() -> RTCPeerConnection { ... }
-#[cfg(feature = "backend-webrtc-sys")]
-fn create_pc() -> RTCPeerConnection { ... }
-#[cfg(feature = "backend-stub")]
-fn create_pc() -> RTCPeerConnection { ... }
+// BEFORE: the backend difference leaks into a shared helper
+#[cfg(target_os = "linux")]
+fn create_backend() -> Result<Box<dyn WebViewBackend>, WebviewError> { Ok(Box::new(CefBackend::new())) }
+#[cfg(not(target_os = "linux"))]
+fn create_backend() -> Result<Box<dyn WebViewBackend>, WebviewError> { Ok(Box::new(WryBackend::new())) }
 
-// AFTER: extract the common part to a shared module; backends implement only the differences
-// chesterton: the three-backend cfg duplication is the architectural cost of the D15 decision;
-// it cannot be eliminated, only minimized by compressing it into backend/ submodules.
+// AFTER: keep the difference inside the backend module and the frozen trait; only the platform
+// selection stays cfg-gated.
+// chesterton: the platform split is the architectural cost of D16/D18 (cef on Linux, wry on
+// win/mac); it cannot be eliminated, only confined to the selection point.
 ```
 
 ### Config path simplification

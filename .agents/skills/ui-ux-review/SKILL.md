@@ -20,19 +20,19 @@ description: Structured interface-quality review method. Use when evaluating a U
 
 - Reviewing a UI surface or a frontend diff for quality (not just correctness).
 - Asked "is this UI good / accessible / consistent?"
-- Before signing off a visual change (the `web-frontend` role hands off here).
+- Before signing off a visual change (the `console-ts` role hands off here).
 
 ## Method (run in order, capture evidence as you go)
 
 0. **Self-serve capture.** Drive the browser yourself (Playwright is in the
    toolchain) -- do not wait for someone to paste screenshots. When a prototype
-   exists under `www/prototype/`, capture it too: the prototype screenshot is
+   exists under `console/` (prototype), capture it too: the prototype screenshot is
    the expected output the implementation is compared against.
 1. **Three states.** Inspect the surface in **empty**, **error**, and **loading**
    states — not just the happy path. A surface that only works when full of data is
    not done. Screenshot each state that is reachable.
 2. **Contrast + motion.** Check text/background contrast for primary, secondary, and muted
-   text (the `--ms-color-text*` tokens on their surfaces). Flag any pair below the
+   text (the console's text tokens, once the token layer exists). Flag any pair below the
    readable threshold; muted-on-white is the usual offender. Motion respects
    `prefers-reduced-motion`, and no information is conveyed by motion or color alone.
 3. **Focus order & keyboard.** Tab through interactive elements: order matches the
@@ -62,10 +62,10 @@ description: Structured interface-quality review method. Use when evaluating a U
 - Every finding cites a screenshot or a `file:line`; no evidence -> mark it
   "speculation", not a finding (evidence-critic standard).
 - Read-only: do not edit the UI under review. Implementation belongs to
-  `web-frontend`; this review only reports.
+  `console-ts`; this review only reports.
 
 ## Boundaries
 
-- Functional correctness / tests -> `browser-testing` and `web-frontend`, not here.
+- Functional correctness / tests -> `browser-testing` and `console-ts`, not here.
 - Token mechanics (adding/renaming tokens) -> `design-system`.
 - This skill reviews; it does not self-approve its own implementation.

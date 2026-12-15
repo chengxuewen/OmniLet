@@ -16,7 +16,7 @@ description: Semantic pre-change impact analysis for OmniLet: find definitions, 
 
 - Before changing a public trait, enum, or function used across crates.
 - Before touching the C ABI/FFI surface or a wire contract.
-- Before renaming a symbol shared by server, SFU, and UI.
+- Before renaming a symbol shared across crates and their consumers (container, TS compiler/runtime).
 - Before removing a plugin/media extension point.
 - 用户说“改这个会影响谁 / 找实现 / 找引用 / 调用链 / 影响面” <!-- c49:trigger -->
 
@@ -69,7 +69,7 @@ prune it manually; state that the LSP was unavailable.
 
 ## Workflow
 
-1. **Name the symbol and the intended change.** One sentence: "change `Plugin::start` signature" or "remove `SignalingMessage::Legacy`".
+1. **Name the symbol and the intended change.** One sentence: "change `WebViewBackend::load` signature" or "remove `Patch::merge`".
 2. **Find the definition.** Confirm the owning crate and the exact item.
 3. **Find implementors and references.** Trait first, then callers.
 4. **Read the call paths.** Identify entry points (server, FFI, UI) and teardown paths.
@@ -80,9 +80,9 @@ prune it manually; state that the LSP was unavailable.
    | Rust crates | implementors, callers, feature flags |
    | C ABI / FFI | exported symbols, ownership, C++ callers |
    | Wire | serde shape, versioning, client compatibility |
-   | Admin Dashboard | WS/REST consumer, state/store, playback |
+   | TS consumer | compiler/runtime consumers of the generated types |
    | Tests | contract tests that must change |
-   | Gates | `check`, `test`, `gate-abi`, `gate-openapi`, `book-check` |
+   | Gates | `pixi run cargo test --workspace`, `pixi run ci-all` |
 
 6. **List what must change and what must not.** A symbol with no external caller is internal; a trait implementor outside the crate is a contract.
 7. **Stop if the blast radius exceeds the slice.** Split by contract; do not edit 20 files in one pass.
@@ -90,14 +90,12 @@ prune it manually; state that the LSP was unavailable.
 ## Worked Example (OmniLet)
 
 ```bash
-CG=scripts/agents/node_modules/.mcp/local-codegraph/node_modules/.bin/codegraph
-"$CG" query "Plugin"
+node_modules/.bin/codegraph query "WebViewBackend"
 ```
 
-Observed result: the trait `Plugin` at
-`crates/omnilet-cef/src/lib.rs:1`, plus `PluginKind`, `PluginManager`,
-and `PluginCapability`. That is the minimum map; the next step is
-`find_implementations` in serena and `node Plugin` for the call trail.
+Observed result: the trait `WebViewBackend` at `crates/omnilet-webview/src/lib.rs:87`,
+plus its implementors (`CefBackend` in `crates/omnilet-cef`). That is the minimum map;
+the next step is `find_implementations` in serena and the call trail from `load_offline_dir`.
 
 ## Output Format
 

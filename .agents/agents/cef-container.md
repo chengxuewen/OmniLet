@@ -1,6 +1,6 @@
 ---
 name: cef-container
-description: CEF lifecycle, offline serving, OSR and the cage (`crates/omnilet-cef`, `omnilet-container` SDD CEF-01..13).
+description: CEF lifecycle, offline serving, OSR and the cage (`crates/omnilet-cef`, `omnilet-container` SDD CEF-01..14).
 mode: subagent
 read_only: false
 tools: [read, grep, glob, shell, write, edit]

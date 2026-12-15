@@ -16,8 +16,8 @@ description: Systematic debugging for OmniLet: reproduce, capture evidence, loca
 
 - A test, build, clippy, or `pixi run ci` / `all-gates` segment is red.
 - Runtime behavior is wrong but nothing crashes (silent bug).
-- An Admin Dashboard or SFU symptom appears without a clear stack trace.
-- A weak-network scenario regresses.
+- A compiled web package misbehaves in the browser, or the CEF container paints/serves/probes wrongly, with no stack trace.
+- A browser-tier spec regresses.
 - 用户说“调试 / 复现 / 定位根因 / 回归 / 先别改” <!-- c49:trigger -->
 
 ## Do Not Use
@@ -38,8 +38,8 @@ RUST_BACKTRACE=1 cargo test -p <crate> <test_name>
 ```
 
 - Write the exact command and the exact failure text.
-- If it is intermittent, record the rate and the conditions (profile, stream mode, browser, network).
-- For weak-network or SFU symptoms, capture the profile and the scenario before changing code.
+- If it is intermittent, record the rate and the conditions (package, browser, viewport, timing).
+- For browser-tier symptoms, capture the failing spec and the compiled package before changing code.
 
 ### 2. Capture evidence before editing
 
@@ -54,10 +54,10 @@ RUST_BACKTRACE=1 cargo test -p <crate> <test_name>
 |---|---|---|
 | Rust crate | panic, type error, failing unit test | `cargo test -p <crate>` |
 | C ABI / FFI | crash at the boundary, ABI mismatch | no ABI gate exists yet — `pixi run test` + a hand diff of the bindgen output |
-| CEF container | boot/serving/OSR regression | `cargo run -p omnilet-cef --example cef_lifecycle` (SDD CEF-01..13) |
+| CEF container | boot/serving/OSR regression | `cargo run -p omnilet-cef --example cef_lifecycle` (SDD CEF-01..14) |
 | Console surface | network error, stale UI | browser devtools (the console slice has not started) |
 | Agent/tooling | generator drift, gate red | `pixi run gate-agents` |
-| Weak network | latency/loss-dependent failure | `scripts/weaknet` profile + scenario |
+| Browser tier | compiled web package misbehaves | the Playwright spec under `compiler/tests/browser/` |
 
 ### 4. Narrow
 

@@ -31,7 +31,7 @@ This registry is part of the OmniLet repository: core content is open source und
 | `book-to-skill` | inoperative | Converts books and documents (PDF, EPUB, D... |
 | `brainstorming` | operative | Socratic pre-build exploration: find out w... |
 | `branch-isolation-and-closeout` | operative | Isolate a long or risky change in a worktr... |
-| `browser-testing` | operative | Internal web dashboard verification via Pl... |
+| `browser-testing` | operative | Browser-level verification for OmniLet wit... |
 | `ci-cd-automation` | operative | Generic CI/CD pipeline management: Docker... |
 | `code-review-and-quality` | operative | Review OmniLet changes on five axes (corre... |
 | `code-simplification` | operative | Reduce complexity in Rust/TS code. |

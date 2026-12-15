@@ -31,8 +31,8 @@ description: Fourth layer of the UI workflow -- pixel-diff the implemented surfa
 ## Hard constraints (machine-enforced, not self-discipline)
 - **C1 dual evidence**: any UI "done/aligned" claim MUST attach prototype screenshot +
   implementation screenshot + diff ledger. No images = NOT done.
-- **C2 conformance script**: `node www/scripts/ui-conformance.mjs --page <p> --mode demo|real`
-  (pngjs+pixelmatch). Baseline is the PROTOTYPE, never the app-vs-itself. Run per slice.
+- **C2 conformance script**: a pixel-diff script lands with the console slice (none exists yet —
+  the console is code-zero). Baseline is the PROTOTYPE, never the app-vs-itself. Run per slice.
 - **C3 gate**: CRITICAL layout diffs must be fixed; pixel-level residue is recorded as a
   ledger (debt), not silently accepted. The checkpoint report must include mismatchPct.
 - **MCP in-loop**: use local-playwright to navigate/operate/screenshot the REAL deployed

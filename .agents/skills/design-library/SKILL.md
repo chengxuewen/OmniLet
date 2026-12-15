@@ -49,7 +49,7 @@ Positive handoffs: token/theme landing -> `design-system`; acceptance ->
 Write-disk ban: running the engine in-repo FORBIDS `--persist`/`--preview`
 (they write MASTER.md / tokens.json / tokens.css / preview.html into the
 cwd). Output goes to stdout / `--json`, or into a plan's `evidence/` draft
-area only. NEVER point output at `www/packages/ui/` or `docs/`.
+area only. NEVER point output at tracked source (`crates/`, `compiler/`, `packages/`) or `docs/`.
 
 Evidence standard: every recommendation cites its CSV row or
 data-provenance.json (bottom line #5).

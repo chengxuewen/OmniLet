@@ -14,23 +14,12 @@
   - JS: volume for `~/.npm` or use npm ci with a layer-cached `node_modules`.
 - First full dependency build of a heavy native tree inside Docker can take 15–30 minutes (vs. minutes natively) — cache aggressively, measure against a clean build.
 
-## UDP Port Ranges
+## No Media Plane / No UDP Port Mapping
 
-- RTC / media worker processes need a dedicated UDP port range. Open the range in `docker-compose` / firewall mapping:
-
-  ```yaml
-  ports:
-    - "<start>-<end>:<start>-<end>/udp"
-  ```
-
-- Default ranges are usually wide for development; for production, narrow the range to the minimum needed for expected concurrent sessions — fewer ports reduce the firewall surface.
-
-## ICE/STUN Required for Local P2P (if using WebRTC)
-
-- WebRTC (even on localhost) requires **ICE negotiation** with STUN to discover candidate pairs. Without a STUN server, localhost connections fail because no candidate pairs are formed.
-- **Development setup**: Run a STUN server locally (`coturn`, `stuntman`), or configure the transport to use a host-loopback ICE candidate.
-- **Common gotcha**: Host and client on the same machine assume localhost WebRTC "just works" — it does not. ICE must be configured explicitly even for loopback.
-- ICE-Lite (server-side) reduces the handshake to one round trip but still requires the client to send a STUN binding request.
+This repo has no media plane (no WebRTC, no UDP transport): the engine is a CEF webview plus a
+local bridge. The UDP-port and ICE/STUN sections that existed in the ported donor rule were
+removed rather than carried as dead advice. If a UDP or media transport ever lands, bring the
+port-range mapping and NAT-traversal notes back with a decision behind them.
 
 ## curl / Proxy Pitfalls (host shell)
 

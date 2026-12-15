@@ -119,8 +119,8 @@ CRITICAL items found in review must be fixed. LOW items may be recorded as techn
 |------|----------|-----------|
 | Unit | logic errors | `cargo test` |
 | Integration | interface mismatch | `cargo test --test '*'` |
-| E2E | broken user paths | Playwright / Python WS scripts |
-| Acceptance | unmet requirements | manual verification / pixi run test-sfu |
+| E2E | broken user paths | Playwright (`compiler/tests/browser/`) and container `--dir` runs |
+| Acceptance | unmet requirements | `docs/mvp-checklist.md` items with a measured proof |
 
 ---
 

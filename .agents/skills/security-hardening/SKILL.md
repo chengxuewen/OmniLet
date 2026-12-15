@@ -251,23 +251,26 @@ grep -rn '#\[serde(deny_unknown_fields)\|unknown_fields\|additional_properties' 
 grep -rn 'from_slice\|from_str\|unmarshal\|json.loads' <src>/ --include='*.rs'
 ```
 
-## Phase 4: Media transport security (if the project involves it)
+## Phase 4: Host boundary security (CEF bridge, offline protocol, package authentication)
 
-For real-time media / port-heavy transports (WebRTC-class systems are typical) — the method is generic:
+This workspace has no media plane. Its untrusted-input surfaces are the CEF bridge, the
+`omnilet://` offline resolver, and the package manifest — check those instead:
 
 ```bash
-# 1. is the media port range controlled (not 0-65535 wide open)
-grep -rn 'min_port\|max_port\|port_range\|rtp' <src>/ --include='*.rs'
+# 1. bridge dispatch: is a capability gated by more than the method-name shape?
+grep -rn 'register_bridge\|BridgeHandler\|storage' crates/omnilet-cef/src/bridge.rs
 
-# 2. does transport establishment require auth (token/handshake validation)
-grep -rn 'transport.*auth\|token\|dtls\|ice' <src>/ --include='*.rs'
+# 2. offline resolver: does \`..\` or an absolute path escape the package dir?
+grep -rn 'fn resolve\|\.\.' crates/omnilet-protocol/src/lib.rs
 
-# 3. does session/room creation require permission
-grep -rn 'create.*session\|create.*room' <src>/ --include='*.rs'
-
-# 4. publisher/subscriber permission isolation (is reading another's stream authorized?)
-grep -rn 'peer_id\|publisher\|subscriber\|producer\|consumer' <src>/ --include='*.rs'
+# 3. package authentication before load (signature + per-file sha256)
+grep -rn 'verify_package\|manifest.sig' crates/omnilet-container/src/verify.rs
 ```
+
+- The cage (`crates/omnilet-cef/src/cage.rs`) owns navigation/resource/popup decisions; a
+  fail-open cage is a security bug (SDD CEF-12 gap list, G7).
+- Package verification is fail-closed (D30, CEF-14). Any bypass is blocking.
+
 
 ## Phase 5: Dependency audit
 
@@ -281,20 +284,17 @@ grep -rn 'unsafe' <src>/ --include='*.rs' | grep -v '// SAFETY:'
 # rule: every unsafe block must carry a // SAFETY: comment explaining why it is safe
 ```
 
-## Phase 6: Web UI / Dashboard security
+## Phase 6: Embedded web content security (the offline package in a webview)
 
 ```bash
-# 1. does the Dashboard require auth
-grep -rn 'auth\|login\|redirect.*login' <src>/ --include='*.rs'
+# 1. navigation policy: can a URL leave the offline package?
+grep -rn 'decide_navigation\|NavigationPolicy' crates/omnilet-cef/src/
 
-# 2. is there CSRF protection
-grep -rn 'csrf\|xsrf\|same_site' <src>/ --include='*.rs'
+# 2. resource filter: only the package's own scheme/paths allowed?
+grep -rn 'decide_resource\|RequestFilter' crates/omnilet-cef/src/
 
-# 3. is CORS strict (never * in production)
-grep -rn 'access-control\|allow_origin\|cors' <src>/ --include='*.rs'
-
-# 4. Content Security Policy
-grep -rn 'content-security\|CSP\|frame-ancestors' <src>/ --include='*.rs'
+# 3. bridge surface exposed to page JS: which handlers, what shape of argument?
+grep -rn 'register_bridge\|OmniletRph\|OmniletLsp' crates/omnilet-cef/src/bridge.rs
 ```
 
 ## Security checklist (OWASP Top 10 aligned)

@@ -126,7 +126,7 @@ immediately**. Member briefs and output formats are identical to Track 1.
 | Contract / API / protocol | Contract officer | `api-interface-design` |
 | Release / deploy | Ops-observability officer | `doc-audit` gap dimension (health checks / metrics / rollback) |
 | Performance / resources | Performance-cost officer | `performance-optimization` |
-| Weak-network / transport | Weak-network measurement officer | `weaknet-testing` |
+| Browser-facing behaviour | Browser-tier officer | `browser-testing` |
 
 **Diversity hard requirement** (ChatEval): roles must truly differ in
 **lens / input focus / output format**; if all roles share one persona or one
@@ -253,4 +253,4 @@ Next: [fix CRITICAL / user adjudicates conflicts / proceed]
 | `think-before-act` | Owns "act or not / convene or not" (the gate); calls this engine on complex changes |
 | `adjudication-walkthrough` | Receives this engine's conflict items for item-by-item verdicts |
 | `doc-audit` | Parallel; its Team Mode section references this execution model, its 5 dimensions stay its own |
-| Lens skills | `code-review-and-quality` / `security-hardening` / `api-interface-design` / `performance-optimization` / `weaknet-testing` provide ready-made scenario views |
+| Lens skills | `code-review-and-quality` / `security-hardening` / `api-interface-design` / `performance-optimization` / `browser-testing` provide ready-made scenario views |

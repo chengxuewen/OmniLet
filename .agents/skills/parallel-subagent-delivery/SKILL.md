@@ -47,11 +47,12 @@ rulings, and the ledger that survives compaction.
 | Task reviewer | `code-reviewer`; add `evidence-critic` when the claim is the deliverable | task-scoped verdict: spec compliance **and** quality |
 | Final reviewer | `code-reviewer` on the strongest model the roster offers | whole-branch verdict before closeout |
 
-Map the task to a role by artifact surface: `crates/` -> `rust-core`;
-`bindings/` or C++ glue -> `ffi-abi`; `cmake/`, `pixi.toml`, gates -> `build-ci`;
-`www/` -> `web-frontend`; `deploy/`, `docker/` -> `deploy-ops`; measurement ->
-`e2e-weaknet`; `scripts/agents/` -> `agent-infra`. No registered role owns the
-surface means the task is mis-triaged: go to `repo-triage` first.
+Map the task to a role by artifact surface: `crates/` -> `rust-engine`;
+`crates/omnilet-cef` and the container -> `cef-container`; `compiler/`, `runtime/`,
+`packages/` -> `compiler-ts`; `console/` -> `console-ts`; `pixi.toml`, `cmake/`, the
+gate chain -> `build-ci`; `.agents/`, `scripts/` -> `docs-governance`; release, pins
+and the front door -> `release-captain`. No registered role owns the surface means
+the task is mis-triaged: go to `repo-triage` first.
 
 ## Forbidden
 

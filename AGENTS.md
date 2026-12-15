@@ -4,7 +4,7 @@
 
 ## OVERVIEW
 
-OmniLet（万应）— multi-end light-app container platform ("compile-time multi-end + runtime container"). **Scaffolded and slicing**: Rust workspace under `crates/` (contract crates + omnilet-cef/omnilet-container live), CEF-Backend Linux standard-mode slices T1-T6/T8-T10 green (pixel-proved offline serving + PolyOrch lane), agent toolchain + PolyOrch assembly in place. Stacks all decided: engine/container = **Rust dual-mode** (D3, Linux standard = CefBackend per D16/D18), compile-side = table-driven compiler (D5), console = TS full-stack (D6), build = PolyOrch submodule (D7). Next: compile-side slices (D5 轨道) or the open post-plan slices (binary-envelope perf / winmac-wry / HMI-Renderer consumer).
+OmniLet（万应）— multi-end light-app container platform ("compile-time multi-end + runtime container"). **Scaffolded and slicing**: Rust workspace under `crates/` (contract crates + omnilet-cef/omnilet-container live), CEF-Backend Linux standard-mode slices T1-T11 green (pixel-proved offline serving + PolyOrch lane), compile-slice1 done-slice1 (compiler, 235 tests; human-review tier pending), agent toolchain + PolyOrch assembly in place. Stacks all decided: engine/container = **Rust dual-mode** (D3, Linux standard = CefBackend per D16/D18), compile-side = table-driven compiler (D5), console = TS full-stack (D6), build = PolyOrch submodule (D7). Next: the open post-plan slices (binary-envelope perf / winmac-wry / HMI-Renderer consumer) or compile-slice2 candidates.
 
 ## STRUCTURE
 
@@ -61,11 +61,11 @@ OmniLet/
 | MVP done-definition | `docs/mvp-checklist.md` | 21 acceptance + 7 exclusions; entry change = new decision |
 | DSL contract (template/units/negative list) | `docs/dsl-spec.md` | skeleton at scaffold; grows with compiler slices |
 | Dev shell (B0) spec | `docs/devtools-spec.md` | winit+wry+wgpu shell; automator driver contract |
-| Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D27 (D24 = machine anchors bind to ids, never to doc wording) |
-| CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..13; single source for landed behavior |
+| Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D31 (D1-D5 archived; D24 = machine anchors bind to ids, never to doc wording) |
+| CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..14; single source for landed behavior |
 | Plan status (every round) | `docs/plans/README.md` | the index is the authority: one row per round, state judged by header not checkboxes (D28) |
-| Last delivered plan (docs tree reorg) | `docs/plans/_archive/docs-tree-reorg/PLAN.md` | ✅ 2026-12-14: three commits, fresh clone green, 8 plan dirs indexed |
-| Archived plans | `docs/plans/_archive/` | 5 closed rounds (4 delivered, 1 superseded); each carries a `PLAN.md` header with the outcome |
+| Last delivered plan (package signature) | `docs/plans/_archive/package-signature/PLAN.md` | ✅ 2026-12-14: detached Ed25519 + per-file sha256, six tamper shapes refused, MVP C3 ticked |
+| Archived plans | `docs/plans/_archive/` | 6 closed rounds (5 delivered, 1 superseded); each carries a `PLAN.md` header with the outcome |
 | Pitfalls | `.agents/memorys/pitfalls.md` + `rules/common/edit-safety.md` | append-only / live rules |
 
 ## CONVENTIONS (this project only)
@@ -134,7 +134,7 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `book-to-skill` | inoperative | Converts books and documents (PDF, EPUB, D... |
 | `brainstorming` | operative | Socratic pre-build exploration: find out w... |
 | `branch-isolation-and-closeout` | operative | Isolate a long or risky change in a worktr... |
-| `browser-testing` | operative | Internal web dashboard verification via Pl... |
+| `browser-testing` | operative | Browser-level verification for OmniLet wit... |
 | `ci-cd-automation` | operative | Generic CI/CD pipeline management: Docker... |
 | `code-review-and-quality` | operative | Review OmniLet changes on five axes (corre... |
 | `code-simplification` | operative | Reduce complexity in Rust/TS code. |

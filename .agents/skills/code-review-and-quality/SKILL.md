@@ -37,10 +37,10 @@ fallback row is mandatory, not optional).
 | `crates/**` pure Rust backend | Five axes only; mount a lens only on sensitive surfaces |
 | `docs/**` prose/docs | doc-audit (semantic consistency); links/numbering are gates |
 | `.agents/**` skills/rules | repo-audit (mechanical) + doc-audit (semantic) |
-| `www/**` frontend/UI | ui-ux-review (token changes mount design-system) |
+| `compiler/**` / `runtime/**` / `packages/**` (TS) | five axes; mount `test-driven-development`, and `browser-testing` when behaviour reaches a browser |
 | Security-sensitive (auth/PSK/JWT/crypto/security rules) | security-hardening |
-| Performance-sensitive (media pipeline/latency) | performance-optimization |
-| Network/transport (webrtc/signaling/ws) | weaknet-testing (when measuring) |
+| Performance-sensitive (container boot, patch merge, large packages) | performance-optimization |
+| Wire/protocol (`omnilet-channel` frames, `omnilet-patch` ops, manifest schema) | `api-interface-design` + a golden round-trip test |
 | **Mixed / unclear** | **All lenses, one pass each (fallback)** |
 
 ## Five Axes

@@ -57,7 +57,7 @@ The subagent gets a clean context, reads the files fresh, and applies all change
 Before implementing ANY architectural change (protocol, data flow, transport mode, API contract):
 - **ALWAYS ask the user first** using the `question` tool with explicit options
 - **NEVER fall back to an alternative architecture** without user approval
-- **NEVER silently switch** from the agreed architecture (e.g., SFU → P2P) even if it seems "easier"
+- **NEVER silently switch** from the agreed architecture (e.g., CEF → wry on Linux — D16/D18 retired that) even if it seems "easier"
 - **NEVER implement a workaround** that changes the system's design without explicit user consent
 
 If the agreed approach fails, report the failure and ask: "Approach X failed because of Y. Suggest switching to Z. Proceed?"

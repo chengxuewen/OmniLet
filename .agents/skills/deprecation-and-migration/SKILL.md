@@ -15,8 +15,8 @@ description: Deprecate and migrate OmniLet surfaces safely: mark the old surface
 ## Trigger Conditions
 
 - Removing or renaming a Rust public API, trait, or config key.
-- Changing a WS `SignalingMessage` variant or a REST payload.
-- Replacing an Admin Dashboard contract or a CLI verb.
+- Changing a wire frame shape (`DownFrame` / `EventFrame`) or a `Patch` op.
+- Replacing a compiler CLI surface (`compiler/src/cli.ts`) or a generated runtime API (`omnilet-runtime.js`).
 - A consumer-facing behavior needs a compatibility window.
 - 用户说“弃用 / 迁移 / 移除旧接口 / 兼容窗口” <!-- c49:trigger -->
 
@@ -45,7 +45,7 @@ rg "<old_symbol_or_field>" crates www scripts docs
 ```
 
 - Separate in-repo consumers from external ones.
-- For WS/REST, check the protocol docs and the Admin Dashboard client.
+- For wire/schema changes, check `docs/architecture.md` section 3, `packages/rule-schema/schema/`, and both sides: compiler emits, container verifies.
 - For config keys, check sample configs and deployment docs.
 
 ### 2. Choose the mechanism
@@ -53,8 +53,8 @@ rg "<old_symbol_or_field>" crates www scripts docs
 | Surface | Mechanism |
 |---|---|
 | Rust API | `#[deprecated(note = "...")]`, re-export alias, or a shim |
-| WS message | accept both shapes; emit the new shape; log the old one |
-| REST endpoint | keep the route, add `Deprecation`/`Sunset` headers, forward |
+| Wire frame | accept both shapes; emit the new shape; log the old one |
+| Manifest schema field | accept old + new in the verifier; warn once; document precedence |
 | Config key | accept old + new; warn once; document precedence |
 | CLI verb | alias to the new verb; print a one-line warning |
 
