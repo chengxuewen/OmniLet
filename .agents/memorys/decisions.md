@@ -566,3 +566,25 @@
   `SKILL.md` and `AGENTS.md` registries; `pixi run ci-all` → `0 red / 16 check tasks`; resident
   `17 360 / 18 000`; zero remaining references to the 6 retired ids outside archives. PIT-19 records
   the removal-discipline lesson this ruling applied.
+
+## D32: D31 follow-up — active-plan dead pointers fixed, brainstorming visual + spec self-review restored (2026-12-15, user-adjudicated one by one; 2 cards)
+- **Context**: two leftovers from the superpowers plugin removal and D31 card 6. (a) Both active
+  plans still pointed at removed plugin skills and at `docs/superpowers/specs/...` paths that D28
+  had moved to `docs/plans/<slug>/design.md`; PIT-19's sweep stopped at `.agents/` and the
+  registries and missed active plan headers. (b) D31 card 6 ported the donor `brainstorming`
+  SKILL.md without the visual-check section and the spec self-review / reviewer prompt its
+  upstream ships alongside.
+- **Decision** (2 cards): card 1 = A — repoint `docs/plans/compile-slice1/PLAN.md` and
+  `docs/plans/slice2-web-container/PLAN.md` headers to `parallel-subagent-delivery` /
+  `executing-plans` and each plan's own `design.md`. Card 2 = B — restore the visual-check rule
+  (re-scoped to the `local-playwright` MCP plus text/ASCII sketches, no donor web server), the
+  spec self-review checklist, and a localised `spec-review-prompt.md` attachment under
+  `.agents/skills/brainstorming/`. Option C (the 1,432-line donor visual-companion scripts) was
+  declined: it conflicts with the skill's "No donor scripts" line and carries the upstream
+  telemetry/logo fetch.
+- **Consequences**: brainstorming SKILL.md gains a Visual check section and spec self-review step
+  plus one small attachment; both active plan headers resolve to real skill ids and files. No
+  code changes, no gate weakened.
+- **Evidence**: `python3 scripts/skill-lint.py` -> 44 clean; `agent-sync` rc=0; `pixi run ci-all` ->
+  16/16 green (all gates, no early exit); resident budget 17 591 / 18 000; `grep -rn 'superpowers:'
+  docs/plans` returns nothing in active plans.

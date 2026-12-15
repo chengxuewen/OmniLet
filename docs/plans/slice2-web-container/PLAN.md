@@ -1,6 +1,6 @@
 # compile-slice-2（web/自有容器目标 + 容器闭环）Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use parallel-subagent-delivery (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 同一 `counter` 源（零源码改动）`--target web` 产出静态 web 包；同包裸浏览器（localStorage）与 CEF 容器（原生桥存储）双消费者都活——"作者 DSL → 编译 → 自有容器 → 活着"闭环全绿（容器判定 = 非空白像素帧 + DOM 态探针回读初始值）。
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript + Node(≥22，pixi 环境)、@vue/compiler-dom、@vue/reactivity 3.5.44、@babel/core(preset-typescript)、postcss、esbuild、ajv、vitest(+jsdom+node:vm)、Playwright（本仓首次接线，devDep）；Rust：cef-rs（签名一律读 vendored bindings）、serde_json、sha2（新增于 omnilet-cef）。
 
-**Spec:** `docs/superpowers/specs/2026-10-26-slice2-web-container-design.md`（D22 修订版，执行者与审查者都读它；本计划各任务引用其 §1 红线、§3.1 词表、§4 零新诊断、§5 验收矩阵、§7 deferred minors、§8 重开触发器）。
+**Spec:** `docs/plans/slice2-web-container/design.md`（D22 修订版，执行者与审查者都读它；本计划各任务引用其 §1 红线、§3.1 词表、§4 零新诊断、§5 验收矩阵、§7 deferred minors、§8 重开触发器）。
 
 ## Global Constraints
 

@@ -198,8 +198,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 3 older entries omitted (read the full file)
-- D7: PolyOrch adopted as unified build orchestrator (2026-10-16, user ruling "全盘借鉴 VisiaEngine 方式")
+- ... 4 older entries omitted (read the full file)
 - D8: Hot-update chain hardening (2026-10-16, user-adjudicated one by one; doc-audit O-3 bundle, 5 adjudications)
 - D9: Architecture benchmark batch (2026-10-19, user-adjudicated one by one; 3-lane benchmark vs uniapp/taro/chameleon/finclip/wechat/lynx/hippy + WeChat CI docs same-day)
 - D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
@@ -224,6 +223,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
 - D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
 - D31: Skill tree aligned with the OpenDIADS donor — 10 ported, 6 retired, 22 hardened (2026-12-15, user-adjudicated one by one; 8 cards)
+- D32: D31 follow-up — active-plan dead pointers fixed, brainstorming visual + spec self-review restored (2026-12-15, user-adjudicated one by one; 2 cards)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

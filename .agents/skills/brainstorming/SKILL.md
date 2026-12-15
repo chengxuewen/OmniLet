@@ -73,6 +73,17 @@ whole conversation; the last chunk covers what is left.
 Only what they said goes in as theirs. Anything you filled in goes in as **your proposal, with your
 reason**. End each chunk by asking what is wrong or missing.
 
+## Visual check
+
+When the look itself is theirs to decide — mockups, layouts, architecture diagrams, side-by-side
+designs — offer to show it instead of only describing it. The offer is its own message:
+"This might be easier if I show you. Want me to sketch some mockups?"
+
+Ask per question: would they understand this better by seeing it? Requirements, scope, tradeoffs,
+and conceptual choices stay in text; a UI topic is not automatically a visual question. In this
+repo the browser face is the `local-playwright` MCP, backed by text and ASCII sketches. If they
+decline, stay in text and do not offer again unless they raise it.
+
 ## Lay out the approaches
 
 Before a design is written, present the two or three ways to build it in **a message of their own**,
@@ -106,6 +117,12 @@ builder.
 **Where it goes in this repo**: `docs/plans/<slug>/design.md` (the attachment when the plan earns
 one — D28's plan shape). The slug directory is created if the topic is new, and the round plan itself
 is `PLAN.md` authored by `writing-plans` next.
+
+**Spec self-review** (before showing them): placeholder scan (TBD, TODO, vague requirements),
+internal consistency (sections contradict, architecture disagrees with the features), scope check
+(focused enough for one plan?), ambiguity check (a requirement readable two ways — pick one and
+make it explicit). Fix what you find. For a project you may also dispatch a fresh reviewer with
+`spec-review-prompt.md`; it returns Approved or Issues Found.
 
 **Builder check** (for a project): dispatch a fresh subagent to read the design cold, as an engineer
 who has never seen this codebase, and return its questions. Sort what it asks into: **answered
@@ -152,6 +169,7 @@ After the design is approved, the next step is `writing-plans` and no other skil
 - The design artifact exists at `docs/plans/<slug>/design.md` (or the user chose another path) and
   is quoted in the handoff.
 - The approaches message named each approach's trade-off and which one was picked.
+- Spec self-review ran and its fixes (or a clean pass) are recorded in the design's history.
 - The user's approval of the design is in the conversation before any code file was created; the
   first product-code commit is after it.
 - For a project: the builder-check questions were sorted into the three piles and the "theirs" pile

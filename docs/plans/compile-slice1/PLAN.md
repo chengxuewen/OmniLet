@@ -1,6 +1,6 @@
 # compile-slice-1（微信端到端薄切片）Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use parallel-subagent-delivery (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `compileProject()` 把极薄 counter 样例编译成微信开发者工具可开的包，三层机器验收全绿 + 四道门禁咬合探针各红过一次。
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript + Node(≥22，pixi 环境)、@vue/compiler-dom、@babel/core(preset-typescript)、postcss、esbuild、ajv、vitest(+jsdom)、miniprogram-simulate、miniprogram-compiler、pnpm workspace。
 
-**Spec:** `docs/superpowers/specs/2026-10-21-compile-slice1-design.md`（v2，执行者与审查者都读它；本计划各任务隐含引用其 §2 红线、§6 验收、§8 重开条件）
+**Spec:** `docs/plans/compile-slice1/design.md`（v2，执行者与审查者都读它；本计划各任务隐含引用其 §2 红线、§6 验收、§8 重开条件）
 
 ## Global Constraints
 
