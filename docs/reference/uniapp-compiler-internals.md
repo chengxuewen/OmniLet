@@ -1,114 +1,115 @@
-# uni-app 编译器内部机制（源码级地图）
+# uni-app compiler internals (source-level map)
 
-> 本文是 [uniapp.md](uniapp.md) 的配套深读：uniapp.md 是竞品画像（外部可观测），本文是**源码内部地图**（包/文件/行号级证据）。
-> 用途：OmniLet 编译侧（D5 轨道：table-driven compiler + 可换 kernel）的规则表 schema 与"静态翻译边界"设计证据。
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-21; facts, numbers and links are as of that snapshot date.
+> This document is a companion deep-dive to [uniapp.md](uniapp.md): uniapp.md is the competitor profile (externally observable), while this document is a **source-level internal map** (package/file/line-number evidence).
+> Use: design evidence for the OmniLet compile side (D5 track: table-driven compiler + swappable kernel) — rule-table schema and the "static translation boundary".
 
-**数据快照日期：2026-10-21**（实测 `git clone` + 逐文件阅读，非二次转述）
+**Data snapshot date: 2026-10-21** (measured by `git clone` + file-by-file reading, not second-hand retelling)
 
-## 前置：仓库布局陷阱（*UNCERTAIN* 前先核对分支）
+## Prerequisite: repository layout trap (check the branch before trusting any *UNCERTAIN*)
 
-`dcloudio/uni-app` 的 `main` 分支**已经不是跨端框架源码**，它是 uni-app X 的 demo 仓（`package.json` name = `uni-app-x`，`src/` 是 `.uvue`/UTS 应用代码，只有 2 个 package.json）。Vue2/Vue3 编译器代码在独立分支：
+`dcloudio/uni-app`'s `main` branch **is no longer the cross-end framework source**; it is the uni-app X demo repo (`package.json` name = `uni-app-x`, `src/` is `.uvue`/UTS app code, only 2 package.json files). Vue2/Vue3 compiler code lives on separate branches:
 
-| 分支 | HEAD SHA | 内容 |
+| Branch | HEAD SHA | Contents |
 |---|---|---|
-| `uni-app-vue3-dev` | `c29c15de9430d45f8bb64155a7f821eea11ead5a` | Vue3 + Vite + uni-app X 编译栈 —— **本文主证据** |
-| `uni-app-vue2-dev` | `e3251e663e37c0f0ce0ea78c775b5727d15bb20c` | Vue2 + webpack 编译栈 |
-| `main` | `cc29a4a70b17ec9139430adbaa261637dac9edc0` | uni-app X demo（`src/`，无 `packages/`） |
+| `uni-app-vue3-dev` | `c29c15de9430d45f8bb64155a7f821eea11ead5a` | Vue3 + Vite + uni-app X compile stack — **the main evidence for this document** |
+| `uni-app-vue2-dev` | `e3251e663e37c0f0ce0ea78c775b5727d15bb20c` | Vue2 + webpack compile stack |
+| `main` | `cc29a4a70b17ec9139430adbaa261637dac9edc0` | uni-app X demo (`src/`, no `packages/`) |
 
-**Permalink 基址**：`https://github.com/dcloudio/uni-app/blob/<上表SHA>/packages/<path>#L<start>-L<end>`
+**Permalink base**: `https://github.com/dcloudio/uni-app/blob/<SHA above>/packages/<path>#L<start>-L<end>`
 
-## 0. 结论先行（纠正常见误述）
+## 0. Conclusion first (correcting a common misstatement)
 
-1. uni-app 的 **Vue2 与 Vue3 小程序路径都是"静态模板翻译到 WXML + 数据 diff 运行时"**。两条路径都**不是** Taro 式运行时 vdom。
-2. 因此"Vue2 静态 / Vue3 运行时"这个说法在源码层面**不成立**。真实差别是 IR 深度（Vue2 多一次 Babel 二次编译）与平台规则的表达形态（Vue2 用 `vue-template-compiler` 的 `modules` 钩子注入，Vue3 用 `MiniProgramCompilerOptions` 参数表 + `nodeTransforms`）。
-3. **真正的"放弃纯静态翻译"边界，是一批无法静态表达的能力**：scoped slot / 虚拟节点合并 / 惰性挂载 / DOM 查询 / 表达式过滤器 / 组件 v-show / 组件挂载时序。见 §3 表格。
-4. 代价：**每个小程序包内置一份 5,410 行 / 177 KB 的 Vue 3.4.21 runtime-core fork**（`uni-mp-vue/lib/vue.runtime.esm.js`）。
-5. 规则表**不是纯声明式**：是"标量/布尔/表 + 函数钩子"的混合体。详见 §2。
+1. uni-app's **Vue2 and Vue3 mini-program paths are both "static template translation to WXML + data-diff runtime"**. Neither path is Taro-style runtime vdom.
+2. Therefore the saying "Vue2 static / Vue3 runtime" **does not hold at the source level**. The real differences are IR depth (Vue2 has one extra Babel second compilation) and the expression form of platform rules (Vue2 injects through `vue-template-compiler`'s `modules` hooks; Vue3 uses the `MiniProgramCompilerOptions` parameter table + `nodeTransforms`).
+3. **The real boundary of "abandoning pure static translation" is a batch of capabilities that cannot be expressed statically**: scoped slots / virtual-node merging / lazy mounting / DOM queries / expression filters / component v-show / component mount timing. See the §3 table.
+4. Cost: **each mini-program package bundles a 5,410-line / 177 KB Vue 3.4.21 runtime-core fork** (`uni-mp-vue/lib/vue.runtime.esm.js`).
+5. Rule tables **are not purely declarative**: they are a hybrid of "scalar/boolean/table + function hooks". See §2.
 
 ---
 
-## 1. 模板编译链：谁解析 SFC、什么 IR、WXML 从哪来
+## 1. Template compilation chain: who parses SFCs, what IR, where WXML comes from
 
-### 1.1 Vue3 链路（uni-app-vue3-dev）
+### 1.1 Vue3 chain (uni-app-vue3-dev)
 
-编译器是 `@vue/compiler-core` 的**部分 fork**：只复用 parser 和 AST 节点类型，transform 驱动与 JS codegen 全部重写，并新增第二个 WXML codegen。
+The compiler is a **partial fork** of `@vue/compiler-core`: it reuses only the parser and AST node types; the transform driver and JS codegen are fully rewritten, and a second WXML codegen is added.
 
-**依赖自证**（`packages/uni-mp-compiler/package.json`）：
-`dependencies` = `@babel/generator`、`@babel/parser`、`@babel/types`、`@vue/compiler-core`、`@vue/compiler-dom`、`@vue/shared`、`@dcloudio/uni-cli-shared`、`@dcloudio/uni-shared`、`estree-walker`；`devDependencies` 才有 `@vue/compiler-sfc`。**不依赖 `@vue/compiler-sfc`** → 它不是 SFC 编译器，只是 template compiler。
+**Dependency self-evidence** (`packages/uni-mp-compiler/package.json`):
+`dependencies` = `@babel/generator`, `@babel/parser`, `@babel/types`, `@vue/compiler-core`, `@vue/compiler-dom`, `@vue/shared`, `@dcloudio/uni-cli-shared`, `@dcloudio/uni-shared`, `estree-walker`; only `devDependencies` has `@vue/compiler-sfc`. **It does not depend on `@vue/compiler-sfc`** -> it is not an SFC compiler, only a template compiler.
 
-**完整链路**：
+**Full chain**:
 
 ```
 .vue / .nvue / .uvue
  │
  ├─ @vitejs/plugin-vue
- │    vueOptions.compiler       ←── 见下
- │    vueOptions.template.compilerOptions.miniProgram ←── 见下
+ │    vueOptions.compiler       ←── see below
+ │    vueOptions.template.compilerOptions.miniProgram ←── see below
  │
  └─ @dcloudio/uni-mp-compiler
       parse(template, opts)  / compile(template, opts)
-        └─ baseParse(template, {parseMode:'html'})     ← 唯一复用的 Vue 部件
+        └─ baseParse(template, {parseMode:'html'})     ← the only reused Vue part
       baseCompile()
-        ├─ getBaseTransformPreset()   ← 转换顺序硬编码，非表
-        ├─ transform()                ← 重写的转换驱动
-        ├─ generate()                 ← 输出1.：JS render 函数代码
-        └─ genTemplate()              ← 输出2.：WXML 字符串
+        ├─ getBaseTransformPreset()   ← transform order hard-coded, not a table
+        ├─ transform()                ← rewritten transform driver
+        ├─ generate()                 ← output 1: JS render function code
+        └─ genTemplate()              ← output 2: WXML string
              └─ options.miniProgram.emitFile({type:'asset', source})
                   │
-                  └─ uni-mp-vite 捕获进内存缓存 → generateBundle 阶段 emitFile(*.wxml)
+                  └─ uni-mp-vite catches into in-memory cache → emitFile(*.wxml) at generateBundle
 ```
 
-**关键行号证据**：
+**Key line-number evidence**:
 
-| 事实 | 位置 |
+| Fact | Location |
 |---|---|
-| `parse()` / `compile()` 入口，内部调 `baseParse(template, extend({}, parserOptions, options))` | `uni-mp-compiler/src/index.ts#L29-L43` |
-| `baseCompile()` 主体 | `uni-mp-compiler/src/compile.ts#L68-L167` |
-| transform 顺序**硬编码在函数里**，注释写明 "order is important" | `uni-mp-compiler/src/compile.ts#L35-L66` |
-| `emitFile({type:'asset', fileName, source: context.code})` 抛 WXML | `uni-mp-compiler/src/template/codegen.ts#L131` |
-| `uni-mp-vite` 侧的 `emitFile` 接收端（写进 `templateFilesCache`） | `uni-mp-vite/src/plugin/template.ts#L69-L88` |
-| `generateBundle` 阶段把缓存刷成 `*.wxml` asset | `uni-mp-vite/src/plugin/index.ts#L256-L263` |
+| `parse()` / `compile()` entry, internally calls `baseParse(template, extend({}, parserOptions, options))` | `uni-mp-compiler/src/index.ts#L29-L43` |
+| `baseCompile()` body | `uni-mp-compiler/src/compile.ts#L68-L167` |
+| Transform order **hard-coded in the function**, comment says "order is important" | `uni-mp-compiler/src/compile.ts#L35-L66` |
+| `emitFile({type:'asset', fileName, source: context.code})` emits WXML | `uni-mp-compiler/src/template/codegen.ts#L131` |
+| `uni-mp-vite` side `emitFile` receiver (writes into `templateFilesCache`) | `uni-mp-vite/src/plugin/template.ts#L69-L88` |
+| `generateBundle` stage flushes the cache into `*.wxml` assets | `uni-mp-vite/src/plugin/index.ts#L256-L263` |
 
-**编译器是谁注进 SFC 解析器的**（这是整条链的锚点）：
+**Who injects the compiler into the SFC parser** (the anchor of the whole chain):
 
-- `uni-mp-vite/src/plugin/uni/index.ts#L17`：`import * as compiler from '@dcloudio/uni-mp-compiler'`
-- `uni-mp-vite/src/plugin/uni/index.ts#L40`：`compiler: compiler as TemplateCompiler` —— 强转后交给 `@vitejs/plugin-vue`
-- `uni-mp-vite/src/plugin/uni/index.ts#L41-L53`：`compilerOptions: { miniProgram: extend({}, miniProgram, { component: ... }), ...compilerOptions, nodeTransforms: [...] }`
-- `vite-plugin-uni/src/vue/options.ts#L115-L164`：从 `uniPluginOptions` 解构 `compiler` / `miniProgram` / `nodeTransforms` 并合并进 `vueOptions`
-- `vite-plugin-uni/src/vue/options.ts#L102-L105`：`const compilerOptions = templateOptions.compilerOptions || (templateOptions.compilerOptions = {})`
+- `uni-mp-vite/src/plugin/uni/index.ts#L17`: `import * as compiler from '@dcloudio/uni-mp-compiler'`
+- `uni-mp-vite/src/plugin/uni/index.ts#L40`: `compiler: compiler as TemplateCompiler` — cast and handed to `@vitejs/plugin-vue`
+- `uni-mp-vite/src/plugin/uni/index.ts#L41-L53`: `compilerOptions: { miniProgram: extend({}, miniProgram, { component: ... }), ...compilerOptions, nodeTransforms: [...] }`
+- `vite-plugin-uni/src/vue/options.ts#L115-L164`: destructures `compiler` / `miniProgram` / `nodeTransforms` from `uniPluginOptions` and merges into `vueOptions`
+- `vite-plugin-uni/src/vue/options.ts#L102-L105`: `const compilerOptions = templateOptions.compilerOptions || (templateOptions.compilerOptions = {})`
 
-**`miniProgram.emitFile` 的注入点**：`uni-mp-vite/src/plugin/index.ts#L145-L164`，把 `event`/`class`/`filter`/`directive`/`lazyElement`/`component`/`slot`/`checkPropName` 与 `emitFile` 一起塞进 `miniProgram` 对象。
+**Injection point of `miniProgram.emitFile`**: `uni-mp-vite/src/plugin/index.ts#L145-L164` puts `event`/`class`/`filter`/`directive`/`lazyElement`/`component`/`slot`/`checkPropName` together with `emitFile` into the `miniProgram` object.
 
-**转换顺序**（`uni-mp-compiler/src/compile.ts#L43-L61`）：
-`transformRoot` → `transformVBindAttrs` → `transformAttr` → `transformTag` → `transformHtml` → `transformText` → `transformIf` → `transformFor` → `transformSlot` → `transformIdentifier`（可跳过）→ `transformElement` → `transformComponent` → `transformExpression`（仅 `prefixIdentifiers` 时）；directive transforms 只有 `on` 和 `bind`。
+**Transform order** (`uni-mp-compiler/src/compile.ts#L43-L61`):
+`transformRoot` -> `transformVBindAttrs` -> `transformAttr` -> `transformTag` -> `transformHtml` -> `transformText` -> `transformIf` -> `transformFor` -> `transformSlot` -> `transformIdentifier` (skippable) -> `transformElement` -> `transformComponent` -> `transformExpression` (only with `prefixIdentifiers`); directive transforms exist only for `on` and `bind`.
 
-**IR 结论**：**全程只有一个 IR** = Vue 3 的 `TemplateNode` AST（`RootNode` / `ElementNode` / `DirectiveNode` / `SimpleExpressionNode`）。**没有平台层 IR**。平台差异全部靠"transform 改 AST + codegen 读 options"在同一棵 AST 上表达。
+**IR conclusion**: **there is only one IR throughout** = Vue 3's `TemplateNode` AST (`RootNode` / `ElementNode` / `DirectiveNode` / `SimpleExpressionNode`). **There is no platform-layer IR**. Platform differences are all expressed on the same AST via "transform mutates the AST + codegen reads options".
 
-**编译器源码规模**（`uni-mp-compiler/src/`，共 11,152 行）：
+**Compiler source size** (`uni-mp-compiler/src/`, 11,152 lines total):
 
-| 文件 | 行数 | 职责 |
+| File | Lines | Responsibility |
 |---|---|---|
-| `transform.ts` | 789 | 重写的转换驱动（Vue 原版是 compiler-core 内置） |
-| `template/codegen.ts` | 693 | **WXML 代码生成**（本文重点） |
-| `transforms/transformIdentifier.ts` | 922 | 标识符重写（表达式里能用什么名字） |
-| `codegen.ts` | 453 | JS render 函数代码生成 |
-| `transforms/vFor.ts` | 488 | `v-for` → `wx:for` |
-| `transforms/vSlot.ts` | 422 | 作用域插槽 |
-| `transforms/transformComponent.ts` | 396 | 组件节点 |
-| `transforms/transformExpression.ts` | 384 | 表达式前缀化 |
+| `transform.ts` | 789 | rewritten transform driver (Vue's original is built into compiler-core) |
+| `template/codegen.ts` | 693 | **WXML code generation** (focus of this document) |
+| `transforms/transformIdentifier.ts` | 922 | identifier rewriting (which names can appear in expressions) |
+| `codegen.ts` | 453 | JS render function code generation |
+| `transforms/vFor.ts` | 488 | `v-for` -> `wx:for` |
+| `transforms/vSlot.ts` | 422 | scoped slots |
+| `transforms/transformComponent.ts` | 396 | component nodes |
+| `transforms/transformExpression.ts` | 384 | expression prefixing |
 | `transforms/vModel.ts` | 367 | |
 | `transforms/utils.ts` | 368 | |
 | `transforms/transformClass.ts` | 313 | |
 
-| `transforms/vOn.ts` | 297 | `v-on` → `bind`/`catch`/`capture-*` |
+| `transforms/vOn.ts` | 297 | `v-on` -> `bind`/`catch`/`capture-*` |
 | `transforms/transformStyle.ts` | 284 | |
 | `transforms/transformElement.ts` | 281 | |
-| `transforms/transformUniElement.ts` | 283 | DOM 查询用元素 id |
+| `transforms/transformUniElement.ts` | 283 | element ids for DOM queries |
 | `transforms/transformSlot.ts` | 248 | |
-| `transforms/vIf.ts` | 215 | `v-if` → `wx:if` |
+| `transforms/vIf.ts` | 215 | `v-if` -> `wx:if` |
 | `transforms/transformRef.ts` | 168 | |
 | `transforms/transformVBindAttrs.ts` | 146 | |
-| `transforms/transformHidden.ts` | 113 | `v-show` → `hidden` |
+| `transforms/transformHidden.ts` | 113 | `v-show` -> `hidden` |
 | `transforms/transformRoot.ts` | 119 | |
 | `ast.ts` | 148 | |
 | `identifier.ts` | 102 | |
@@ -117,63 +118,63 @@
 | `parserOptions.ts` | 77 | |
 | `runtimeHelpers.ts` | 44 | |
 
-> 测试目录 `__tests__/` 有 34 个 spec 文件（`vFor.spec.ts` 656 行、`uniElement.spec.ts` 463 行），是读"某个语法最终生成什么 WXML"的最快入口。
+> The test directory `__tests__/` has 34 spec files (`vFor.spec.ts` 656 lines, `uniElement.spec.ts` 463 lines) — the fastest entry to read "what WXML a given syntax finally generates".
 
-### 1.2 Vue2 链路（uni-app-vue2-dev）
+### 1.2 Vue2 chain (uni-app-vue2-dev)
 
-Vue2 是**三段式**，多一次"把生成的 render 函数再解析回 AST"：
+Vue2 is **three-stage**, with one extra step "parse the generated render function back into an AST":
 
 ```
 .vue SFC
  └─ webpack vue-loader (compiler = @dcloudio/uni-template-compiler)
      ├─ uni-template-compiler/lib/index.js#L40-L106
-     │    require('@dcloudio/vue-cli-plugin-uni/packages/vue-template-compiler')   ← Vue2 compiler 又被 fork
-     │    compileTemplate(source, options, compile)  →  res.render（JS render 函数字符串）
+     │    require('@dcloudio/vue-cli-plugin-uni/packages/vue-template-compiler')   ← Vue2 compiler is forked again
+     │    compileTemplate(source, options, compile)  →  res.render (JS render function string)
      ├─ lib/index.js#L138
-     │    parser.parse(`function render(){${res.render}}`)   ← 2. Babel 二次编译成 AST
-     ├─ traverseScript + generateScript  → 输出1.：JS
-     └─ traverseTemplate + generateTemplate → 输出2.：WXML 字符串
+     │    parser.parse(`function render(){${res.render}}`)   ← 2. Babel second compile to AST
+     ├─ traverseScript + generateScript  → output 1: JS
+     └─ traverseTemplate + generateTemplate → output 2: WXML string
           (lib/template/generate.js#L124-L201)
 ```
 
-**关键行号证据**：
+**Key line-number evidence**:
 
-| 事实 | 位置 |
+| Fact | Location |
 |---|---|
-| 依赖的是 fork 过的 `vue-template-compiler`（不是官方包） | `uni-template-compiler/lib/index.js#L5-L11` |
-| 强制 `optimize: false`（关掉 staticRenderFns 静态节点提升） | `uni-template-compiler/lib/index.js#L104-L106` |
-| 二次编译：`parser.parse(`function render(){${res.render}}`)` | `uni-template-compiler/lib/index.js#L138` |
-| 双输出：`res.render = generateScript(...)` / `template = generateTemplate(...)` | `uni-template-compiler/lib/index.js#L141-L144` |
-| `emitFile` 注释里明写"方案1/方案2"权衡 | `uni-template-compiler/lib/index.js#L179-L196` |
-| WXML 由 `options.emitFile(options.resourcePath, template)` 抛出 | `uni-template-compiler/lib/index.js#L255` |
-| scoped slot 走 `res.generic` / `res.componentGenerics` + 回调 | `uni-template-compiler/lib/index.js#L158-L164`、`#L269-L288` |
+| Depends on a forked `vue-template-compiler` (not the official package) | `uni-template-compiler/lib/index.js#L5-L11` |
+| Forces `optimize: false` (disables staticRenderFns static-node hoisting) | `uni-template-compiler/lib/index.js#L104-L106` |
+| Second compile: `parser.parse(`function render(){${res.render}}`)` | `uni-template-compiler/lib/index.js#L138` |
+| Dual output: `res.render = generateScript(...)` / `template = generateTemplate(...)` | `uni-template-compiler/lib/index.js#L141-L144` |
+| `emitFile` comment spells out the "option 1 / option 2" trade-off | `uni-template-compiler/lib/index.js#L179-L196` |
+| WXML emitted by `options.emitFile(options.resourcePath, template)` | `uni-template-compiler/lib/index.js#L255` |
+| scoped slot goes through `res.generic` / `res.componentGenerics` + callback | `uni-template-compiler/lib/index.js#L158-L164`, `#L269-L288` |
 
-**Vue2 的"模块"机制** = `vue-template-compiler` 原生的 compiler module 钩子（`preTransformNode` / `postTransformNode`），uni-app 用文件堆叠注入平台规则：`module.js`、`module.uniad.js`、`module-alipay.js`、`module-toutiao.js`、`asset-url.js`、`bool-attr.js`、`app/service.js`、`app/view.js`。这是**代码钩子式**，不是声明式表。
+**Vue2's "module" mechanism** = `vue-template-compiler`'s native compiler module hooks (`preTransformNode` / `postTransformNode`), into which uni-app injects platform rules by stacking files: `module.js`, `module.uniad.js`, `module-alipay.js`, `module-toutiao.js`, `asset-url.js`, `bool-attr.js`, `app/service.js`, `app/view.js`. It is **code-hook style**, not a declarative table.
 
-**Vue2 编译器规模**：`uni-template-compiler/lib/` 共 6,793 行（`template/traverse.js` 633、`script/traverse/data/event.js` 581、`util.js` 398、`index.js` 299、`native-tags.js` 188）。
+**Vue2 compiler size**: `uni-template-compiler/lib/` 6,793 lines total (`template/traverse.js` 633, `script/traverse/data/event.js` 581, `util.js` 398, `index.js` 299, `native-tags.js` 188).
 
 ---
 
-## 2. 平台规则在哪：有表，但是"表 + 函数钩子"两层
+## 2. Where platform rules live: tables exist, but "table + function hooks" two layers
 
-### 2.1 规则表的类型定义（schema 源头）
+### 2.1 Rule-table type definition (schema source)
 
-`packages/uni-cli-shared/src/mp/template.ts#L23-L103` 的 `MiniProgramCompilerOptions` 接口 —— **这就是 uni-app 平台规则表的 schema**：
+The `MiniProgramCompilerOptions` interface at `packages/uni-cli-shared/src/mp/template.ts#L23-L103` — **this is uni-app's platform rule-table schema**:
 
 ```ts
 export interface MiniProgramCompilerOptions {
-  checkPropName?: (name, prop, node) => boolean          // 函数：华为快应用禁 key 等
-  lazyElement?: { [tag]: {name:'on'|'bind', arg:string[]}[] | true } | LazyElementFn  // 表 或 函数
-  event?: { key?: boolean; format?(name, {isCatch,isCapture,isComponent}): string }   // bool + 函数
-  class: { array: boolean }                              // 纯标量
-  slot: { $slots?: boolean; fallbackContent?: boolean; dynamicSlotNames?: boolean }   // 纯标量
-  filter?: { lang: string; setStyle?: boolean; generate?: GenFilterFn }               // 字符串 + 函数
+  checkPropName?: (name, prop, node) => boolean          // function: Huawei QuickApp rejects key etc.
+  lazyElement?: { [tag]: {name:'on'|'bind', arg:string[]}[] | true } | LazyElementFn  // table or function
+  event?: { key?: boolean; format?(name, {isCatch,isCapture,isComponent}): string }   // bool + function
+  class: { array: boolean }                              // pure scalar
+  slot: { $slots?: boolean; fallbackContent?: boolean; dynamicSlotNames?: boolean }   // pure scalar
+  filter?: { lang: string; setStyle?: boolean; generate?: GenFilterFn }               // string + function
   component?: {
     ':host'?: boolean
     dir?: string          // 'wxcomponents'
-    vShow?: string        // 组件自定义 hidden 属性名
+    vShow?: string        // component custom hidden attribute name
     getPropertySync?: boolean
-    normalizeName?: (name: string) => string            // 函数：wx- → weixin-
+    normalizeName?: (name: string) => string            // function: wx- -> weixin-
     mergeVirtualHostAttributes?: boolean
   }
   directive: string       // 'wx:'
@@ -181,17 +182,17 @@ export interface MiniProgramCompilerOptions {
 }
 ```
 
-配套 `MiniProgramFilterOptions`（`#L104-L110`）与 `GenFilterFn`（`#L112-L115`）。
+Companion `MiniProgramFilterOptions` (`#L104-L110`) and `GenFilterFn` (`#L112-L115`).
 
-**规则表混合度统计**（18 个字段）：纯标量/字符串 9 个（`directive`、`class.array`、`slot.*`×3、`component.dir`、`component.vShow`、`component[':host']`、`component.getPropertySync`、`component.mergeVirtualHostAttributes`、`filter.lang`、`filter.setStyle`）；**函数 7 个**（`checkPropName`、`event.format`、`filter.generate`、`component.normalizeName`、`emitFile`、`lazyElement` 本身可为函数、`GenFilterFn`）；**纯表 1 个**（`lazyElement` 的对象形态）。
+**Rule-table hybridity count** (18 fields): pure scalar/string 9 (`directive`, `class.array`, `slot.*` x3, `component.dir`, `component.vShow`, `component[':host']`, `component.getPropertySync`, `component.mergeVirtualHostAttributes`, `filter.lang`, `filter.setStyle`); **function 7** (`checkPropName`, `event.format`, `filter.generate`, `component.normalizeName`, `emitFile`, `lazyElement` itself may be a function, `GenFilterFn`); **pure table 1** (`lazyElement`'s object form).
 
-> 结论：约 **40% 的字段必须是代码**，纯 JSON 规则表装不下。
+> Conclusion: about **40% of the fields must be code**; a pure JSON rule table cannot contain them.
 
-### 2.2 微信端的具体取值
+### 2.2 WeChat-end concrete values
 
-`packages/uni-mp-weixin/src/compiler/options.ts`（235 行）：
+`packages/uni-mp-weixin/src/compiler/options.ts` (235 lines):
 
-| 规则 | 值 | 行号 |
+| Rule | Value | Line |
 |---|---|---|
 | `class.array` | `true` | `#L101-L103` |
 | `slot.fallbackContent` / `slot.dynamicSlotNames` | `false` / `true` | `#L104-L107` |
@@ -199,22 +200,22 @@ export interface MiniProgramCompilerOptions {
 | `directive` | `'wx:'` | `#L111` |
 | `lazyElement` | canvas / editor / scroll-view / picker-view / input / textarea / movable-view / store-home | `#L112-L138` |
 | `component[':host']` | `true` | `#L140` |
-| `component.dir` | `'wxcomponents'` | `#L95`、`#L141` |
+| `component.dir` | `'wxcomponents'` | `#L95`, `#L141` |
 | `component.vShow` | `COMPONENT_CUSTOM_HIDDEN` | `#L142` |
-| `component.getPropertySync` | `isX`（uni-app X 下才开） | `#L144` |
+| `component.getPropertySync` | `isX` (only enabled under uni-app X) | `#L144` |
 | `component.normalizeName` | `name.startsWith('wx-') ? name.replace('wx-','weixin-') : name` | `#L145-L146` |
-| `filter.lang` / `filter.extname` | `'wxs'` / `'.wxs'` | `#L148-L151`、`#L217-L218` |
-| `filter.generate` | 生成 `<wxs src="…" module="…"/>` 或内联 `<wxs module="…">…</wxs>` | `#L219-L226` |
-| `template.extname` / `style.extname` | `'.wxml'` / `'.wxss'` | `#L228`、`#L231-L233` |
-| `template.customElements` | 60+ 原生组件名单（`ad-custom`…`voip-room`）+ `getNativeTags()` 动态补 | `#L28-L71` |
+| `filter.lang` / `filter.extname` | `'wxs'` / `'.wxs'` | `#L148-L151`, `#L217-L218` |
+| `filter.generate` | emits `<wxs src="…" module="…"/>` or inline `<wxs module="…">…</wxs>` | `#L219-L226` |
+| `template.extname` / `style.extname` | `'.wxml'` / `'.wxss'` | `#L228`, `#L231-L233` |
+| `template.customElements` | 60+ native component names (`ad-custom`…`voip-room`) + `getNativeTags()` dynamic supplement | `#L28-L71` |
 | `compilerOptions.nodeTransforms` | `transformRef` / `transformComponentLink` / `transformAd` / `transformTeleport` | `#L73-L78` |
-| 按 env 追加 transform | `UNI_APP_X_VAPOR==='true'` → `transformWaterflow`；`UNI_APP_X==='true'` → `transformMPBuiltInTag`/`transformDirection`/`transformLoading` | `#L80-L89` |
+| Per-env extra transforms | `UNI_APP_X_VAPOR==='true'` -> `transformWaterflow`; `UNI_APP_X==='true'` -> `transformMPBuiltInTag`/`transformDirection`/`transformLoading` | `#L80-L89` |
 | Vite `define` | `__VUE_CREATED_DEFERRED__: false` | `uni-mp-weixin/src/compiler/index.ts#L10-L12` |
 
 
-### 2.3 纯声明式的那部分：HTML → 小程序标签映射表
+### 2.3 The truly declarative part: HTML -> mini-program tag mapping table
 
-`packages/uni-cli-shared/src/mp/tags.ts#L1-L120` 的 `HTML_TO_MINI_PROGRAM_TAGS` 是**真正的声明式表**，在 `uni-mp-compiler/src/transforms/transformTag.ts` 里套用。摘录：
+`packages/uni-cli-shared/src/mp/tags.ts#L1-L120`'s `HTML_TO_MINI_PROGRAM_TAGS` is a **genuinely declarative table**, applied in `uni-mp-compiler/src/transforms/transformTag.ts`. Excerpt:
 
 ```ts
 export const HTML_TO_MINI_PROGRAM_TAGS: Record<string, string> = {
@@ -222,65 +223,65 @@ export const HTML_TO_MINI_PROGRAM_TAGS: Record<string, string> = {
   img: 'image',
   select: 'picker', datalist: 'picker',
   span: 'label',
-  // 其余（p/h1-h6/div/ul/ol/li/table…）全部 'view'
+  // the rest (p/h1-h6/div/ul/ol/li/table…) all become 'view'
   meter: 'progress',  // todo
   base: 'text',       // todo
 }
 ```
 
-另有 `SELF_CLOSING_TAGS: ['input']`（百度需自闭合）。
+Also `SELF_CLOSING_TAGS: ['input']` (Baidu needs self-closing).
 
-### 2.4 规则表被消费的位置（表 → 产物的落点）
+### 2.4 Where rule tables are consumed (table -> artifact landing points)
 
-| 规则字段 | 消费位置 | 效果 |
+| Rule field | Consumption site | Effect |
 |---|---|---|
-| `directive` | `template/codegen.ts#L224-L232` `genVIf`/`genVElseIf`/`genVElse` | 拼 `wx:if` / `wx:elif` / `wx:else` |
-| `directive` | `template/codegen.ts#L234-L252` `genVFor` | 拼 `wx:for` / `wx:for-item` / `wx:for-index` / `wx:key` |
-| `event.format` | `template/codegen.ts#L617-L638` `genOn` | 拼 `bind:xxx` / `catch:xxx` / `capture-*`；`isStatic` 决定要不要 `{{}}` |
-| `lazyElement` | `template/codegen.ts#L418-L451` `isLazyElement` + `#L457-L479` `genLazyElement` | 命中元素包 `<block wx:if="{{r0}}">…</block>` |
-| `slot.fallbackContent` | `template/codegen.ts#L254-L330` `genSlot` | 是否生成 fallback 分支 |
-| `class.array` | `transforms/transformClass.ts`（313 行） | class 能否绑定数组 |
-| `component.normalizeName` | `template/codegen.ts#L514-L523` | 组件标签改名 |
-| `component.vShow` | `template/codegen.ts#L640-L673` `genDirectiveNode` 的 `show` 分支 | `v-show` → 组件自定义 prop |
-| `component.getPropertySync` | `template/codegen.ts#L392-L416` `genComponent` | 决定要不要走 `uP` 同步取值 |
-| `filter.generate` | `template/codegen.ts#L117-L130` + `uni-mp-vite/src/plugin/index.ts#L213-L263` | Vue filter 抽成 `.wxs` 文件 |
-| `checkPropName` | `template/codegen.ts#L580-L616` `genElementProps` | 白名单过滤属性 |
-| `HTML_TO_MINI_PROGRAM_TAGS` | `transforms/transformTag.ts` | 标签替换 |
+| `directive` | `template/codegen.ts#L224-L232` `genVIf`/`genVElseIf`/`genVElse` | emits `wx:if` / `wx:elif` / `wx:else` |
+| `directive` | `template/codegen.ts#L234-L252` `genVFor` | emits `wx:for` / `wx:for-item` / `wx:for-index` / `wx:key` |
+| `event.format` | `template/codegen.ts#L617-L638` `genOn` | emits `bind:xxx` / `catch:xxx` / `capture-*`; `isStatic` decides whether `{{}}` is needed |
+| `lazyElement` | `template/codegen.ts#L418-L451` `isLazyElement` + `#L457-L479` `genLazyElement` | wraps matched element in `<block wx:if="{{r0}}">…</block>` |
+| `slot.fallbackContent` | `template/codegen.ts#L254-L330` `genSlot` | whether a fallback branch is generated |
+| `class.array` | `transforms/transformClass.ts` (313 lines) | whether class can bind an array |
+| `component.normalizeName` | `template/codegen.ts#L514-L523` | component tag renaming |
+| `component.vShow` | `template/codegen.ts#L640-L673` `genDirectiveNode`'s `show` branch | `v-show` -> component custom prop |
+| `component.getPropertySync` | `template/codegen.ts#L392-L416` `genComponent` | whether to use `uP` synchronous value fetch |
+| `filter.generate` | `template/codegen.ts#L117-L130` + `uni-mp-vite/src/plugin/index.ts#L213-L263` | extracts Vue filters into `.wxs` files |
+| `checkPropName` | `template/codegen.ts#L580-L616` `genElementProps` | allowlist attribute filtering |
+| `HTML_TO_MINI_PROGRAM_TAGS` | `transforms/transformTag.ts` | tag replacement |
 
-### 2.5 小结：规则表是"双层结构"
+### 2.5 Summary: the rule table is a "two-layer structure"
 
-**数据层**（可搬进 JSON 表）：`directive`、`extname`、`style.extname`、`class.array`、`slot.*`、`event.key`、`component.dir`、`component.vShow`、`component[':host']`、`component.getPropertySync`、`component.mergeVirtualHostAttributes`、`filter.lang`、`lazyElement` 的对象形态、`customElements` 名单、`HTML_TO_MINI_PROGRAM_TAGS`。
+**Data layer** (can move into JSON tables): `directive`, `extname`, `style.extname`, `class.array`, `slot.*`, `event.key`, `component.dir`, `component.vShow`, `component[':host']`, `component.getPropertySync`, `component.mergeVirtualHostAttributes`, `filter.lang`, `lazyElement`'s object form, `customElements` list, `HTML_TO_MINI_PROGRAM_TAGS`.
 
-**代码层**（只能是具名函数）：`event.format`、`component.normalizeName`、`filter.generate`、`checkPropName`、`lazyElement` 的函数形态、`emitFile`、以及整个 `nodeTransforms` 数组。
+**Code layer** (can only be named functions): `event.format`, `component.normalizeName`, `filter.generate`, `checkPropName`, `lazyElement`'s function form, `emitFile`, and the entire `nodeTransforms` array.
 
-> 平台端注册入口的组装：`uni-mp-vite/src/plugin/uni/index.ts#L27-L53` 把 `miniProgram`（数据层）与 `compilerOptions`（代码层，含 `nodeTransforms`）拼成一个对象交给 `@vitejs/plugin-vue`。
+> Assembly of the platform-end registration entry: `uni-mp-vite/src/plugin/uni/index.ts#L27-L53` combines `miniProgram` (data layer) and `compilerOptions` (code layer, including `nodeTransforms`) into one object handed to `@vitejs/plugin-vue`.
 
 ---
 
-## 3. Vue3 路径的运行时：`@dcloudio/uni-mp-vue` + setData diff
+## 3. Vue3-path runtime: `@dcloudio/uni-mp-vue` + setData diff
 
-### 3.1 它背了多重的运行时
+### 3.1 How heavy a runtime it carries
 
-| 项 | 值 | 证据 |
+| Item | Value | Evidence |
 |---|---|---|
-| `uni-mp-vue/lib/vue.runtime.esm.js` | **5,410 行 / 177 KB** | 文件头 `#L1-L8`：`@dcloudio/uni-mp-vue v3.4.21` + `(c) 2018-present Yuxi (Evan) You and Vue contributors` |
-| 它是什么 | **整份 Vue 3.4.21 runtime-core 的 fork** | 头部 `#L6` 只从 `@vue/shared` 和 `@dcloudio/uni-shared` 引入工具函数，其余全内联 |
-| `uni-mp-weixin/dist/uni.mp.esm.js` | **33 KB** | 平台胶水层 |
-| `uni-mp-core/src/` | **4,252 行** | `component.ts` 300 / `componentProps.ts` 262 / `util.ts` 251 / `componentInstance.ts` 242 / `page.ts` 168 / `app.ts` 186 / `fixSetData.ts` |
-| `defineAsyncComponent` | 直接 `console.error("defineAsyncComponent is unsupported")` | `vue.runtime.esm.js#L4588-L4590` |
+| `uni-mp-vue/lib/vue.runtime.esm.js` | **5,410 lines / 177 KB** | file header `#L1-L8`: `@dcloudio/uni-mp-vue v3.4.21` + `(c) 2018-present Yuxi (Evan) You and Vue contributors` |
+| What it is | **a fork of the entire Vue 3.4.21 runtime-core** | header `#L6` imports only utility functions from `@vue/shared` and `@dcloudio/uni-shared`; everything else is inlined |
+| `uni-mp-weixin/dist/uni.mp.esm.js` | **33 KB** | platform glue layer |
+| `uni-mp-core/src/` | **4,252 lines** | `component.ts` 300 / `componentProps.ts` 262 / `util.ts` 251 / `componentInstance.ts` 242 / `page.ts` 168 / `app.ts` 186 / `fixSetData.ts` |
+| `defineAsyncComponent` | directly `console.error("defineAsyncComponent is unsupported")` | `vue.runtime.esm.js#L4588-L4590` |
 
-对照：Vue2 分支的 `uni-mp-vue` dist = 176 KB，`uni-template-compiler` dist = 198 KB。
+For comparison: the Vue2 branch's `uni-mp-vue` dist = 176 KB, `uni-template-compiler` dist = 198 KB.
 
-**Vue3 运行时**删掉的东西（在 5,410 行里 grep 计数为 **0**）：`nodeOps`、`createRenderer`、`patchProp`。**Vue 的 DOM renderer 被整个移除**，只剩 reactivity + scheduler + mp 桥接。
+**Things removed from the Vue3 runtime** (grep count in 5,410 lines = **0**): `nodeOps`, `createRenderer`, `patchProp`. **Vue's DOM renderer is removed entirely**; only reactivity + scheduler + mp bridge remain.
 
-### 3.2 setData diff 的核心三步
+### 3.2 The three core steps of setData diff
 
 ```
 1. diff(current, pre)                          vue.runtime.esm.js#L4592-L4596
-   → syncKeys() 算出 delta 对象
+   → syncKeys() computes the delta object
 
-2. 更新入口（page / component）                vue.runtime.esm.js#L4819-L4837
-   data.r0 = 1                                  ← 首次渲染完成标记
+2. Update entry (page / component)             vue.runtime.esm.js#L4819-L4837
+   data.r0 = 1                                  ← first-render-complete marker
    diffData = diff(data, oldData || getMPInstanceData(mpInstance, keys))
    if (Object.keys(diffData).length) {
      ctx.__next_tick_pending = true
@@ -290,63 +291,63 @@ export const HTML_TO_MINI_PROGRAM_TAGS: Record<string, string> = {
      })
    }
 
-3. scoped slot 独立通道                        vue.runtime.esm.js#L5163-L5194
+3. scoped slot independent channel             vue.runtime.esm.js#L5163-L5194
    scopedSlotsData.forEach(({path, index, data}) => {
      diffPath = isString(index) ? `${path}.${index}` : `${path}[${index}]`
-     diffData[diffPath] = data                // 新增
-     // 或 diffData[diffPath + '.' + name] = …  // 变更
+     diffData[diffPath] = data                // add
+     // or diffData[diffPath + '.' + name] = …  // change
    })
    mpInstance.setData(diffData)
 ```
 
-`getMPInstanceData(instance, keys)`（`#L4802` 起）从平台实例的 `data` 里按键取旧值做基线。`deepCopy`（`#L4798-L4800`）用 `WeakMap` 循环引用保护。
+`getMPInstanceData(instance, keys)` (from `#L4802`) takes old values by key from the platform instance's `data` as the baseline. `deepCopy` (`#L4798-L4800`) uses a `WeakMap` to protect against cycles.
 
-**机制定性**：这**不是** Taro 式"运行时 vdom 逐节点打补丁"。WXML 由平台原生渲染器渲染；Vue 只负责把响应式状态压成"能塞进 `setData` 的 JSON delta"。**VNode 树不参与渲染**，只在编译期决定哪些字段要进 data。
+**Mechanism characterization**: this is **not** Taro-style "runtime vdom per-node patching". WXML is rendered by the platform's native renderer; Vue only compresses reactive state into a "JSON delta that can fit into `setData`". **The VNode tree does not participate in rendering**; compile time only determines which fields enter data.
 
-### 3.3 "放弃纯静态翻译"的边界清单（本文最核心的产出）
+### 3.3 The boundary list of "abandoning pure static translation" (this document's core output)
 
-以下每一条都是**无法用 WXML 静态表达、被迫下沉到运行时**的能力。这就是 DCloud 实际放弃纯静态翻译的地方：
+Each item below is a capability **that cannot be expressed statically in WXML and is forced down to the runtime**. This is where DCloud actually abandoned pure static translation:
 
-| 能力 | 静态产物（编译期） | 运行时依赖（运行时） | 证据 |
+| Capability | Static artifact (compile time) | Runtime dependency (runtime) | Evidence |
 |---|---|---|---|
-| **virtualHost 合并**（组件把 props 上的 class/style 合并到根节点） | WXML 加 `virtualHostStyle="{{virtualHostStyle}}"`、`virtualHostClass`、`virtualHostHidden` | runtime 计算合并值 | `template/codegen.ts#L562-L578` `checkVirtualHostProps` |
-| **lazyElement 惰性挂载** | 包 `<block wx:if="{{r0}}">` | `r0` = 首次 render 完成标记 | `template/codegen.ts#L461-L462`、runtime `#L4821` |
-| **scoped slot** | 数据按 data-path 序列化进 setData | `r1: 1` 触发二次 setData + `setValueByDataPath` | runtime `#L4913-L4919`、`#L5163-L5194` |
-| **uniElement（DOM 查询 API）** | `u-e` 元素 id 属性（`ATTR_ELEMENT_ID`） | runtime 生成 id；`SET_UNI_ELEMENT_ID` / `GEN_UNI_ELEMENT_ID` helper | `uni-mp-compiler/src/runtimeHelpers.ts`；`template/codegen.ts` `ATTR_ELEMENT_ID` 忽略生成 |
-| **filter（表达式过滤器）** | 抽成独立 `.wxs` 文件 + `<wxs src>` 标签 | **视图层**执行，JS 层无法调用 | `template/codegen.ts#L117-L130`、`uni-mp-weixin/src/compiler/options.ts#L219-L226` |
-| **v-show on component** | 转成 `hidden` 或组件自定义 prop | 组件需实现该 prop | `template/codegen.ts#L640-L673`、`transformHidden.ts`（113 行） |
-| **组件挂载时序** | `<view wx:if="{{r0}}">` | `r0` | runtime `#L4821` |
-| **事件** | `bind:` / `catch:` / `capture-*` 前缀 | runtime 事件转发 + `INTERNAL_EVENT_LINK` 链接事件 | `template/codegen.ts#L617-L638` |
-| **ref 时序** | `u-e` + data-ref | `r1: 1` 二次 setData 后再 setTemplateRef | runtime `#L4907-L4919` |
-| **静态节点提升** | `compilerOptions.hoistStatic = false` | —— | `vite-plugin-uni/src/vue/options.ts#L275-L276` 注释：`// App,MP 平台不支持使用静态节点` |
+| **virtualHost merging** (component merges class/style from props into the root node) | WXML adds `virtualHostStyle="{{virtualHostStyle}}"`, `virtualHostClass`, `virtualHostHidden` | runtime computes merged values | `template/codegen.ts#L562-L578` `checkVirtualHostProps` |
+| **lazyElement lazy mounting** | wraps `<block wx:if="{{r0}}">` | `r0` = first render complete marker | `template/codegen.ts#L461-L462`, runtime `#L4821` |
+| **scoped slot** | data serialized into setData by data-path | `r1: 1` triggers a second setData + `setValueByDataPath` | runtime `#L4913-L4919`, `#L5163-L5194` |
+| **uniElement (DOM query API)** | `u-e` element id attribute (`ATTR_ELEMENT_ID`) | runtime generates id; `SET_UNI_ELEMENT_ID` / `GEN_UNI_ELEMENT_ID` helpers | `uni-mp-compiler/src/runtimeHelpers.ts`; `template/codegen.ts` `ATTR_ELEMENT_ID` ignored during generation |
+| **filter (expression filter)** | extracted into a standalone `.wxs` file + `<wxs src>` tag | **view layer** executes; the JS layer cannot call it | `template/codegen.ts#L117-L130`, `uni-mp-weixin/src/compiler/options.ts#L219-L226` |
+| **v-show on component** | converted to `hidden` or a component custom prop | component must implement the prop | `template/codegen.ts#L640-L673`, `transformHidden.ts` (113 lines) |
+| **component mount timing** | `<view wx:if="{{r0}}">` | `r0` | runtime `#L4821` |
+| **events** | `bind:` / `catch:` / `capture-*` prefixes | runtime event forwarding + `INTERNAL_EVENT_LINK` link events | `template/codegen.ts#L617-L638` |
+| **ref timing** | `u-e` + data-ref | `r1: 1` second setData then setTemplateRef | runtime `#L4907-L4919` |
+| **static node hoisting** | `compilerOptions.hoistStatic = false` | — | `vite-plugin-uni/src/vue/options.ts#L275-L276` comment: `// App,MP platforms do not support static nodes` |
 
-### 3.4 Vue2 侧的对应限制
+### 3.4 Corresponding limits on the Vue2 side
 
-- `options.optimize = false` 强制关掉 staticRenderFns（`uni-template-compiler/lib/index.js#L104-L106`）
-- scoped slot 只能靠 `res.generic` / `res.componentGenerics` + `updateGenericComponents` 回调外挂（`#L158-L164`、`#L269-L288`）
-- 平台规则用 `vue-template-compiler` 的 `modules` 钩子注入，而非参数表
+- `options.optimize = false` forces staticRenderFns off (`uni-template-compiler/lib/index.js#L104-L106`)
+- scoped slot can only be bolted on via `res.generic` / `res.componentGenerics` + `updateGenericComponents` callbacks (`#L158-L164`, `#L269-L288`)
+- Platform rules are injected via `vue-template-compiler`'s `modules` hooks, not a parameter table
 
-**所以准确表述是**：Vue3 相对 Vue2 的进步是 (a) IR 从三段收敛为一段 AST；(b) 平台规则从"代码钩子堆叠"变成"参数表 + 具名 transform"；(c) 借 Vue3 指令 transform 体系把 scoped slot / v-slot 表达得更完整。**但它没有放弃运行时，两条路径运行时同样重**（各约 176–177 KB 的 Vue runtime fork）。
+**So the accurate statement is**: Vue3's progress over Vue2 is (a) IR converges from three stages to one AST; (b) platform rules change from "stacked code hooks" to "parameter table + named transforms"; (c) the Vue3 directive transform system expresses scoped slot / v-slot more completely. **But it did not abandon the runtime; both paths have an equally heavy runtime** (about 176-177 KB of Vue runtime fork each).
 
 
 ---
 
-## 4. 条件编译：三层实现
+## 4. Conditional compilation: three-layer implementation
 
-### 4.1 A 层（主力）：注释式预处理器 `@dcloudio/uni-preprocess`
+### 4.1 Layer A (main): comment-style preprocessor `@dcloudio/uni-preprocess`
 
-`packages/uni-preprocess/src/preprocess.ts`（236 行）。**纯编译期文本预处理，零运行时开销**。
+`packages/uni-preprocess/src/preprocess.ts` (236 lines). **Pure compile-time text preprocessing, zero runtime overhead**.
 
-**实现**：`magic-string` + `xregexp.matchRecursive` 做区间删除，保留 source map（`#L13-L89`）。
+**Implementation**: `magic-string` + `xregexp.matchRecursive` perform range deletion, preserving source maps (`#L13-L89`).
 
-**语法**（`#L99-L107` 的正则）：
+**Syntax** (regex at `#L99-L107`):
 
 ```
-JS/TS/CSS:   // #ifdef MP-WEIXIN   …   // #endif          (/* #ifdef */ 亦可)
-HTML 模板:   <!-- #ifdef MP-WEIXIN -->  …  <!-- #endif -->
+JS/TS/CSS:   // #ifdef MP-WEIXIN   …   // #endif          (/* #ifdef */ also works)
+HTML template:   <!-- #ifdef MP-WEIXIN -->  …  <!-- #endif -->
 ```
 
-**条件求值**（`#L216-L236`）——注意是**直接 eval**：
+**Condition evaluation** (`#L216-L236`) — note it is **direct eval**:
 
 ```ts
 function getTestTemplate(test: string) {
@@ -357,17 +358,16 @@ function getTestTemplate(test: string) {
 }
 ```
 
-所以条件表达式可以是任意 JS 布尔表达式：`MP-WEIXIN`、`MP-WEIXIN || MP-QQ`、`uniVersion >= 3.5`。
+So a condition expression can be any JS boolean expression: `MP-WEIXIN`, `MP-WEIXIN || MP-QQ`, `uniVersion >= 3.5`.
+**Two directives**: `#ifdef` (keep if true) / `#ifndef` (delete if true), see `#L52-L73`.
 
-**两种指令**：`#ifdef`（真则保留）/ `#ifndef`（真则删除），见 `#L52-L73`。
+**Error handling** (`uni-cli-shared/src/preprocess/index.ts#L155-L189`): when `#ifdef`/`#endif` are unbalanced it catches `Unbalanced delimiter`, **degrades to passing the text through unchanged + `console.error`, does not interrupt the build** (`return code`). There is also an `ERRORS` hint template (`#L122-L144`) giving syntax examples for html/js/css respectively.
 
-**错误处理**（`uni-cli-shared/src/preprocess/index.ts#L155-L189`）：`#ifdef`/`#endif` 不配对时捕获 `Unbalanced delimiter`，**降级为原样输出 + `console.error`，不中断构建**（`return code`）。另有 `ERRORS` 提示模板（`#L122-L144`）分别给 html/js/css 三种语法示例。
+**Entry points dispatched by SFC block** (`uni-cli-shared/src/preprocess/index.ts#L35-L120`): `preJs` / `preHtml` / `preCss` / `preJson`, mapping to `<script>` / `<template>` / `<style>` / json files; plus two sets of contexts `preNVue*` and `preUVue*` (uni-app X).
 
-**按 SFC 块分派的入口**（`uni-cli-shared/src/preprocess/index.ts#L35-L120`）：`preJs` / `preHtml` / `preCss` / `preJson`，分别对应 `<script>` / `<template>` / `<style>` / json 文件；还有 `preNVue*` 和 `preUVue*`（uni-app X）两套上下文。
+**Condition context** (`uni-cli-shared/src/preprocess/context.ts`):
 
-**条件上下文**（`uni-cli-shared/src/preprocess/context.ts`）：
-
-`DEFAULT_KEYS`（`#L11-L44`）是**声明式布尔键表**，全部默认 `false`，按 platform 置 `true`：
+`DEFAULT_KEYS` (`#L11-L44`) is a **declarative boolean-key table**, all default `false`, set `true` per platform:
 
 ```
 UNI_APP_X, APP, APP_UVUE, APP_NVUE, APP_PLUS, APP_PLUS_NVUE, APP_VUE,
@@ -378,17 +378,17 @@ QUICKAPP_NATIVE, QUICKAPP_WEBVIEW, QUICKAPP_WEBVIEW_HUAWEI, QUICKAPP_WEBVIEW_UNI
 VUE2, VUE3, VUE3_VAPOR
 ```
 
-外加 `uniVersion = parseFloat(process.env.UNI_COMPILER_VERSION)`（`#L77`）。
+Plus `uniVersion = parseFloat(process.env.UNI_COMPILER_VERSION)` (`#L77`).
 
-平台归一化逻辑（`#L62-L144` `initScopedPreContext`）：`platform.startsWith('mp-')` → `MP=true`；`h5` → `WEB=true`；`app`/`app-plus`/`app-harmony` → `APP=true` 等。支持用户自定义 key 注入（`#L125-L138`，`userPreContext` 可传对象或 JSON 字符串）。键名归一化：`normalizeKey = name.replace(/-/g,'_').toUpperCase()`（`#L168-L170`）。
+Platform normalization logic (`#L62-L144` `initScopedPreContext`): `platform.startsWith('mp-')` -> `MP=true`; `h5` -> `WEB=true`; `app`/`app-plus`/`app-harmony` -> `APP=true` etc. Supports user custom key injection (`#L125-L138`, `userPreContext` can take an object or JSON string). Key-name normalization: `normalizeKey = name.replace(/-/g,'_').toUpperCase()` (`#L168-L170`).
 
-### 4.2 B 层（易混淆）：模板内的平台指令 ≠ 条件编译
+### 4.2 Layer B (easily confused): platform directives in templates != conditional compilation
 
-`wx:if` / `wx:for` / `wx:elif` 是**平台规则翻译**，不是条件编译。由 `template/codegen.ts#L224-L252` 的 `genVIf` / `genVElseIf` / `genVElse` / `genVFor` 根据 `options.miniProgram.directive`（微信为 `'wx:'`）在 **codegen 阶段**拼出来。它与 `#ifdef` 完全无关，一个跑在编译前的文本层，一个跑在 AST codegen 层。
+`wx:if` / `wx:for` / `wx:elif` are **platform-rule translations**, not conditional compilation. They are assembled by `genVIf` / `genVElseIf` / `genVElse` / `genVFor` in `template/codegen.ts#L224-L252` according to `options.miniProgram.directive` (WeChat: `'wx:'`) at the **codegen stage**. They are completely unrelated to `#ifdef`: one runs at the pre-compile text layer, the other at the AST codegen layer.
 
-### 4.3 C 层：文件后缀 —— Vue SFC **没有**平台后缀机制
+### 4.3 Layer C: file suffix — Vue SFC has **no** platform-suffix mechanism
 
-`uni-cli-shared/src/constants.ts#L2-L9` 的扩展名表是**固定**的、与平台无关：
+The extension table in `uni-cli-shared/src/constants.ts#L2-L9` is **fixed** and platform-independent:
 
 ```ts
 export const EXTNAME_VUE = ['.vue', '.nvue', '.uvue']
@@ -398,115 +398,115 @@ export const PAGE_EXTNAME = ['.vue', '.nvue', '.tsx', '.jsx', '.js']
 export const X_PAGE_EXTNAME = ['.uvue', '.vue', '.tsx', '.jsx', '.js']
 ```
 
-`resolve.ts#L19-L20` 按 `UNI_APP_X` 二选一，**没有** `.mp-weixin.vue` 这类平台后缀解析。全仓 grep `.mp-weixin.` 只命中 `uni-stat/src/plugin/index.ts`（打点插件的统计文件名，与源码选择无关）。
+`resolve.ts#L19-L20` picks one by `UNI_APP_X`; there is **no** `.mp-weixin.vue` platform-suffix resolution. Whole-repo grep for `.mp-weixin.` hits only `uni-stat/src/plugin/index.ts` (a stats filename in the telemetry plugin, unrelated to source selection).
 
-**平台维度分文件只存在于两处**：
+**Platform-dimension file splitting exists in only two places**:
 
-1. **配置文件的平台键**：`pages.json` / `manifest.json` 的 `manifestJson['mp-weixin']` 等（见 `uni-cli-shared/src/utils.ts#L264-L276`，用 platform 取 appid 拼 ident）
-2. **uni-app X 的 UTS 平台目录**：`uts/ios/`、`uts/android/` 这类目录后缀（编译到 Kotlin/Swift 的语言层，与 Vue 编译链无关）
+1. **Platform keys in config files**: `manifestJson['mp-weixin']` etc. in `pages.json` / `manifest.json` (see `uni-cli-shared/src/utils.ts#L264-L276`, building ident with the platform's appid)
+2. **uni-app X's UTS platform directories**: directory suffixes like `uts/ios/`, `uts/android/` (the language layer compiled to Kotlin/Swift, unrelated to the Vue compile chain)
 
-> 所以对 OmniLet 而言：**条件编译只需要做注释预处理 + 配置平台键两件事**，不需要文件后缀解析。这是可以省掉的一整层。
+> So for OmniLet: **conditional compilation only needs comment preprocessing + config platform keys**, no file-suffix resolution. This is a whole layer that can be skipped.
 
 
 ---
 
-## 5. 样式：作用域 / externalClasses / rpx / wxss
+## 5. Styles: scoping / externalClasses / rpx / wxss
 
-管线是 **PostCSS 插件链**，与模板 codegen 完全解耦。
+The pipeline is a **PostCSS plugin chain**, completely decoupled from template codegen.
 
-### 5.1 作用域 `uni-sfc-scoped`
+### 5.1 Scoping `uni-sfc-scoped`
 
-`uni-cli-shared/src/postcss/plugins/stylePluginScoped.ts`（241 行）：
+`uni-cli-shared/src/postcss/plugins/stylePluginScoped.ts` (241 lines):
 
-- **自适应**：先检测 PostCSS 链里是否已有 `vue-sfc-scoped`，没有才自己启用（`#L8-L11`、`#L23-L31`）
-- **旧语法兼容**：`::v-deep` / `>>>` / `/deep/` → 现代 `:deep()`（`#L89-L110`）
-- **自定义 `::part()`**：`::part(name)` → `:deep(.<partClass>)`（`#L47-L83` `_rewritePartSelector`），与 compiler 的 `MERGE_PART_CLASS` runtime helper 配套
-- **跳过 `@keyframes` 内部规则**（`#L23-L31`）
-- 注册点：`vite-plugin-uni/src/vue/options.ts#L98-L100`（`styleOptions.postcssPlugins.push(uniPostcssExternalPlugin())`）
+- **Adaptive**: first checks whether `vue-sfc-scoped` is already in the PostCSS chain; enables itself only if absent (`#L8-L11`, `#L23-L31`)
+- **Legacy syntax compatibility**: `::v-deep` / `>>>` / `/deep/` -> modern `:deep()` (`#L89-L110`)
+- **Custom `::part()`**: `::part(name)` -> `:deep(.<partClass>)` (`#L47-L83` `_rewritePartSelector`), paired with the compiler's `MERGE_PART_CLASS` runtime helper
+- **Skips rules inside `@keyframes`** (`#L23-L31`)
+- Registration point: `vite-plugin-uni/src/vue/options.ts#L98-L100` (`styleOptions.postcssPlugins.push(uniPostcssExternalPlugin())`)
 
-### 5.2 externalClasses 提权 `uni-external`
+### 5.2 externalClasses escalation `uni-external`
 
-`uni-cli-shared/src/postcss/plugins/stylePluginExternal.ts`（220 行）：
+`uni-cli-shared/src/postcss/plugins/stylePluginExternal.ts` (220 lines):
 
-- **仅 `mp-*` 平台生效**，非 mp 直接 return（`#L33-L35`）
-- **只处理页面文件**，组件样式不动（`#L49-L52`）
-- dev 模式一律 `hasDynamic = true`（`#L60-L62`）
-- 核心规则（文件头注释 `#L11-L23`）：`.a` → `.a[class]`，**用 `[class]` 属性选择器提升优先级**，而非插入 `page` 包裹节点
-- 支付宝隔离 2.0 走另一套：按来源加前缀 `-a-`（App）/ `-p-`（页面）/ `-c-`（组件）（`#L86-L110`）
+- **Effective only on `mp-*` platforms**; non-mp returns directly (`#L33-L35`)
+- **Processes page files only**, component styles untouched (`#L49-L52`)
+- dev mode always `hasDynamic = true` (`#L60-L62`)
+- Core rule (file-header comment `#L11-L23`): `.a` -> `.a[class]`, **using the `[class]` attribute selector to raise specificity** rather than inserting a `page` wrapper node
+- Alipay isolation 2.0 takes another path: prefix by source `-a-` (App) / `-p-` (page) / `-c-` (component) (`#L86-L110`)
 
-### 5.3 rpx：编译期 PostCSS 转换 + 运行时兜底
+### 5.3 rpx: compile-time PostCSS transform + runtime fallback
 
-| 层 | 位置 | 内容 |
+| Layer | Location | Contents |
 |---|---|---|
-| 注册入口 | `uni-app-vite/src/vue/plugin/index.ts#L40-L45` | `initPostcssPlugin({ uniApp: parseRpx2UnitOnce(inputDir, process.env.UNI_PLATFORM) })` |
-| 转换规则 | `uni-cli-shared/src/postcss/plugins/uniapp.ts` | `rpx` ×5 |
-| 特性开关 | `uni-cli-shared/src/vite/features.ts` | `rpx` ×5 |
-| manifest 配置读取 | `uni-cli-shared/src/json/manifest.ts` | `rpx` ×4 |
-| 运行时兜底 | `uni-api/src/service/base/upx2px.ts` | `uni.upx2px()` 走 `windowWidth` 换算（`rpx` ×4 / `windowWidth` ×6） |
-| H5 独立一套 | `uni-h5/dist-x-vapor/uni-h5.es.js` | `rpx` ×21 / `windowWidth` ×27 |
-| 全局配置 | `pages.json` → `globalStyle.rpxCalcMaxDeviceWidth` / `rpxCalcBaseDeviceWidth` | 写入 `__uniConfig`（`uni-app-vite/src/vue/plugin/index.ts#L134-L138`） |
-| rem 方案（X 端） | `uni-core/src/view/init/rem.ts`、`uni-core/src/helpers/util.ts` | 另一条换算路径 |
+| Registration entry | `uni-app-vite/src/vue/plugin/index.ts#L40-L45` | `initPostcssPlugin({ uniApp: parseRpx2UnitOnce(inputDir, process.env.UNI_PLATFORM) })` |
+| Transform rule | `uni-cli-shared/src/postcss/plugins/uniapp.ts` | `rpx` x5 |
+| Feature switch | `uni-cli-shared/src/vite/features.ts` | `rpx` x5 |
+| manifest config reading | `uni-cli-shared/src/json/manifest.ts` | `rpx` x4 |
+| Runtime fallback | `uni-api/src/service/base/upx2px.ts` | `uni.upx2px()` converts via `windowWidth` (`rpx` x4 / `windowWidth` x6) |
+| Independent H5 set | `uni-h5/dist-x-vapor/uni-h5.es.js` | `rpx` x21 / `windowWidth` x27 |
+| Global config | `pages.json` -> `globalStyle.rpxCalcMaxDeviceWidth` / `rpxCalcBaseDeviceWidth` | written into `__uniConfig` (`uni-app-vite/src/vue/plugin/index.ts#L134-L138`) |
+| rem approach (X end) | `uni-core/src/view/init/rem.ts`, `uni-core/src/helpers/util.ts` | another conversion path |
 
-### 5.4 wxss 产物
+### 5.4 wxss artifacts
 
-- 扩展名：`template.extname = '.wxml'`、`style.extname = '.wxss'`（`uni-mp-weixin/src/compiler/options.ts#L228`、`#L231-L233`）
-- `.wxml` 走 template codegen 的 `emitFile` 内存缓存 → `generateBundle` 落盘（`uni-mp-vite/src/plugin/template.ts#L60-L88`、`src/plugin/index.ts#L256-L263`）
-- `.wxss` 走 PostCSS 常规 chunk 输出
-- **`build.assetsInlineLimit = ASSETS_INLINE_LIMIT`（40 KB）**（`uni-mp-weixin/src/compiler/index.ts#L13-L17`；常量在 `uni-cli-shared/src/constants.ts#L38`）—— 注释明写 **"css 中不支持引用本地资源"**，所以 CSS 里的本地图片强制 base64 内联
-- `uni.scss` 走 PostCSS 的 scss 管线；`uni-nvue-styler` 包单独处理 nvue 样式
+- Extensions: `template.extname = '.wxml'`, `style.extname = '.wxss'` (`uni-mp-weixin/src/compiler/options.ts#L228`, `#L231-L233`)
+- `.wxml` goes through template codegen's `emitFile` memory cache -> flushed in `generateBundle` (`uni-mp-vite/src/plugin/template.ts#L60-L88`, `src/plugin/index.ts#L256-L263`)
+- `.wxss` goes through the normal PostCSS chunk output
+- **`build.assetsInlineLimit = ASSETS_INLINE_LIMIT` (40 KB)** (`uni-mp-weixin/src/compiler/index.ts#L13-L17`; the constant is in `uni-cli-shared/src/constants.ts#L38`) — the comment states **"referencing local resources in css is not supported"**, so local images in CSS are forced to base64 inline
+- `uni.scss` goes through PostCSS's scss pipeline; the `uni-nvue-styler` package handles nvue styles separately
 
 ---
 
-## 6. 包与产物规模总览
+## 6. Package and artifact size overview
 
-**Vue3 栈包清单**（`uni-app-vue3-dev/packages/`，mp 相关）：
+**Vue3 stack package list** (`uni-app-vue3-dev/packages/`, mp-related):
 
-| 包 | 职责 |
+| Package | Responsibility |
 |---|---|
-| `uni-mp-compiler` | mp 模板编译器（Vue compiler-core 部分 fork，11,152 行 src） |
-| `uni-mp-vue` | 内置的 Vue runtime fork（`lib/vue.runtime.esm.js` 5,410 行 / 177 KB） |
-| `uni-mp-core` | mp 运行时公共层（4,252 行：component/page/subpackage/fixSetData/api） |
-| `uni-mp-vite` | Vite 插件宿主（7,636 行：`uni:mp` 插件、template emitFile、filter 收集） |
-| `uni-mp-weixin` | 微信端（`compiler/options.ts` 规则表 + `dist/uni.mp.esm.js` 33 KB） |
-| `uni-preprocess` | 条件编译预处理器（236 行） |
-| `uni-cli-shared` | 跨端共享（256 个 src 文件：规则表类型、标签表、PostCSS 插件、resolve） |
-| `vite-plugin-uni` | CLI 入口（5,826 行：把 compilerOptions 塞进 `@vitejs/plugin-vue`） |
-| `uni-app-vite` | app 端（43 个 src 文件） |
+| `uni-mp-compiler` | mp template compiler (partial fork of Vue compiler-core, 11,152 lines of src) |
+| `uni-mp-vue` | built-in Vue runtime fork (`lib/vue.runtime.esm.js` 5,410 lines / 177 KB) |
+| `uni-mp-core` | mp runtime common layer (4,252 lines: component/page/subpackage/fixSetData/api) |
+| `uni-mp-vite` | Vite plugin host (7,636 lines: `uni:mp` plugin, template emitFile, filter collection) |
+| `uni-mp-weixin` | WeChat end (`compiler/options.ts` rule table + `dist/uni.mp.esm.js` 33 KB) |
+| `uni-preprocess` | conditional-compilation preprocessor (236 lines) |
+| `uni-cli-shared` | cross-end shared (256 src files: rule-table types, tag table, PostCSS plugins, resolve) |
+| `vite-plugin-uni` | CLI entry (5,826 lines: stuffs compilerOptions into `@vitejs/plugin-vue`) |
+| `uni-app-vite` | app end (43 src files) |
 | `uni-h5-vite` / `uni-h5-vue` | H5 |
 
-**Vue2 栈独有包**：`uni-template-compiler`（6,793 行 lib）、`vue-cli-plugin-uni`、`vue-cli-plugin-hbuilderx`、`vue-cli-plugin-uni-optimize`、`webpack-uni-mp-loader`、`webpack-uni-pages-loader`、`uni-cli-i18n`、`uni-migration`、`uni-h5-ui`、`uni-quickapp-native`。**无** `uni-mp-compiler`、`uni-preprocess`、`vite-plugin-uni`、`uni-mp-core`。
+**Vue2-stack exclusive packages**: `uni-template-compiler` (6,793 lines lib), `vue-cli-plugin-uni`, `vue-cli-plugin-hbuilderx`, `vue-cli-plugin-uni-optimize`, `webpack-uni-mp-loader`, `webpack-uni-pages-loader`, `uni-cli-i18n`, `uni-migration`, `uni-h5-ui`, `uni-quickapp-native`. **No** `uni-mp-compiler`, `uni-preprocess`, `vite-plugin-uni`, `uni-mp-core`.
 
-**js-bundle 实测体积**：
+**Measured js-bundle sizes**:
 
-| 包 | Vue2 | Vue3 |
+| Package | Vue2 | Vue3 |
 |---|---|---|
-| `uni-mp-vue` | 176 KB | 338 KB（含 dist + lib 177 KB） |
-| `uni-mp-weixin` | 176 KB | 96 KB（dist 33 KB） |
-| `uni-template-compiler` | 198 KB | ——（已被 `uni-mp-compiler` 取代，无 dist） |
-| `uni-mp-compiler` / `uni-mp-core` / `uni-preprocess` | —— | 无 dist（TS-only 提交） |
+| `uni-mp-vue` | 176 KB | 338 KB (including dist + lib 177 KB) |
+| `uni-mp-weixin` | 176 KB | 96 KB (dist 33 KB) |
+| `uni-template-compiler` | 198 KB | — (replaced by `uni-mp-compiler`, no dist) |
+| `uni-mp-compiler` / `uni-mp-core` / `uni-preprocess` | — | no dist (TS-only commits) |
 
 ---
 
-## 7. 对 OmniLet 编译侧的三条可直接搬走的证据
+## 7. Three directly usable pieces of evidence for OmniLet's compile side
 
-> 以下为**推断**（非源码直接陈述），供 D5 轨道的规则表 schema 讨论用。
+> The following is **inference** (not a literal source statement), for the D5 track's rule-table schema discussion.
 
-1. **"表驱动"必须设计成三层，纯 JSON 不够用。** uni-app 的规则表 18 个字段里约 7 个必须是代码（`event.format`、`component.normalizeName`、`filter.generate`、`checkPropName`、`lazyElement`、`emitFile`、`nodeTransforms`）。建议 OmniLet 的规则表 schema 预留 `hooks: [string]` 字段指向 kernel 内的**具名 transform**，而不是在 JSON 里塞逻辑 —— 否则要么表达能力不够，要么就得自己造一门 DSL。
+1. **"Table-driven" must be designed in three layers; pure JSON is not enough.** About 7 of uni-app's 18 rule-table fields must be code (`event.format`, `component.normalizeName`, `filter.generate`, `checkPropName`, `lazyElement`, `emitFile`, `nodeTransforms`). Recommend OmniLet's rule-table schema reserve a `hooks: [string]` field pointing to **named transforms** inside the kernel rather than embedding logic in JSON — otherwise either expressiveness is insufficient or one has to build a DSL of one's own.
 
-2. **不要加平台层 IR。** uni-app 全程只有一棵 Vue `TemplateNode` AST，平台差异靠"transform 顺序 + codegen 读 options"表达。代价可见：它不得不用**两个 codegen**（JS + WXML）外加一个 **789 行的自研 `transform.ts`**。多一层平台 IR 等于维护第二个编译器。
+2. **Do not add a platform-layer IR.** uni-app has only one Vue `TemplateNode` AST throughout; platform differences are expressed by "transform order + codegen reading options". The cost is visible: it has to use **two codegens** (JS + WXML) plus a **789-line self-built `transform.ts`**. One more platform IR layer equals maintaining a second compiler.
 
-3. **"静态翻译边界"要在定 DSL 语法之前先划清楚。** 能静态表达的（`v-if`/`v-for`/`v-on`/`class`/`style`/标签映射/属性白名单）走规则表；必须下沉的（scoped slot / 虚拟节点合并 / 惰性挂载 / DOM 查询 / 表达式过滤器 / 组件 v-show / ref 时序 / 组件挂载时序）要在规则表里显式标 `runtime: true` —— 因为 §3.3 表格里每一条都要在运行时留一个对应的 diff 通道，漏一条就是运行时缺口。这条边界**与 Vue2/Vue3 无关**，是 DSL 语法的先决约束。
+3. **Draw the "static translation boundary" before fixing the DSL syntax.** What can be expressed statically (`v-if`/`v-for`/`v-on`/`class`/`style`/tag mapping/attribute allowlist) goes through rule tables; what must sink down (scoped slot / virtual-node merging / lazy mounting / DOM query / expression filter / component v-show / ref timing / component mount timing) must be explicitly marked `runtime: true` in the rule table — because each item in the §3.3 table needs a corresponding diff channel at runtime; missing one is a runtime hole. This boundary is **independent of Vue2/Vue3** and is a prerequisite constraint on DSL syntax.
 
-4. **条件编译可以只做两层。** 注释预处理 + 配置平台键。**不需要文件后缀解析**（uni-app 自己就没有，§4.3）。省掉一整层。
+4. **Conditional compilation can be only two layers.** Comment preprocessing + config platform keys. **No file-suffix resolution needed** (uni-app itself has none, §4.3). Saves a whole layer.
 
-5. **运行时重量是硬成本。** 即使静态翻译做得再干净，只要 DSL 允许 scoped slot / 虚拟节点 / DOM 查询，就必须背一份完整 Vue runtime fork（177 KB）。这是 D10 冻结"静态翻译到 WXML"时已经付的账，规则表设计里应把每条 runtime 能力的成本显式记账。
+5. **Runtime weight is a hard cost.** Even if static translation is very clean, as long as the DSL allows scoped slots / virtual nodes / DOM queries, a full Vue runtime fork (177 KB) must be carried. That is the bill already paid when D10 froze "static translation to WXML"; the rule-table design should explicitly account for the cost of every runtime capability.
 
 ---
 
-## 8. 未核验项 / 注意事项
+## 8. Unverified items / notes
 
-- **分支易变**：`uni-app-vue3-dev` 是开发分支，`uni-mp-compiler/package.json` version = `3.0.0-alpha-4080120250820001`（alpha 版）。**本文行号随分支提交漂移**，引用前请用 SHA `c29c15de9430d45f8bb64155a7f821eea11ead5a` 固定 permalink。
-- **uni-app X 混线**：`uni-app-vue3-dev` 分支同时承载 uni-app X 编译链（`UNI_APP_X`、`UNI_APP_X_DOM2`、`UNI_APP_X_VAPOR`、UTS→Kotlin/Swift、`uts2js`）。上文多处出现 `UNI_APP_X === 'true'` 分支判断，**那些是 X 专属路径，不属于经典 uni-app Vue3 mp 编译链**。
-- **`uni-mp-core` / `uni-mp-compiler` / `uni-preprocess` 无 dist**：它们是 TS 源码提交，实际产物由 HBuilderX 构建管线打包，仓库里看不到最终 bundle。
-- **`vue-template-compiler` 的 fork** 在 `@dcloudio/vue-cli-plugin-uni/packages/vue-template-compiler` 子路径下，是 Vue2 链路的另一层 fork，本文未展开（若需 Vue2 细节请再取一次）。
-- **官方文档的"Vue2 静态 / Vue3 运行时"表述**：本次未取得官方文档原文作为引证（只做源码取证）。§0/§3.4 的纠正是**基于源码的推断**，标为 *UNCERTAIN*，与官方文档表述冲突时以源码为准。
+- **Branches change**: `uni-app-vue3-dev` is a development branch, `uni-mp-compiler/package.json` version = `3.0.0-alpha-4080120250820001` (alpha). **Line numbers drift with branch commits**; pin permalinks to SHA `c29c15de9430d45f8bb64155a7f821eea11ead5a` before citing.
+- **uni-app X mixed in**: the `uni-app-vue3-dev` branch also carries the uni-app X compile chain (`UNI_APP_X`, `UNI_APP_X_DOM2`, `UNI_APP_X_VAPOR`, UTS->Kotlin/Swift, `uts2js`). Several `UNI_APP_X === 'true'` branch checks appear above; **those are X-only paths, not part of the classic uni-app Vue3 mp compile chain**.
+- **`uni-mp-core` / `uni-mp-compiler` / `uni-preprocess` have no dist**: they are TS source commits; the actual artifacts are bundled by the HBuilderX build pipeline, and the final bundle is not visible in the repo.
+- **The `vue-template-compiler` fork** sits at the `@dcloudio/vue-cli-plugin-uni/packages/vue-template-compiler` subpath and is another fork layer of the Vue2 chain, not expanded here (take another pass if Vue2 details are needed).
+- **The official docs' "Vue2 static / Vue3 runtime" statement**: this pass did not obtain the original official doc text as a citation (source-only evidence). The corrections in §0/§3.4 are **source-based inference**, marked *UNCERTAIN*; if they conflict with official docs, the source is authoritative.

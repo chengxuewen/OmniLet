@@ -1,57 +1,58 @@
-# 竞品档案：Taro（京东）
+# Competitor profile: Taro (JD)
 
-> 数据核对日期：2026-10-16（GitHub API 实测 + 仓库内容）。OmniLet 白皮书 §7 对比表中 "Taro / uni-app" 档的 Taro 侧依据。
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-16; facts, numbers and links are as of that snapshot date.
+> Data verification date: 2026-10-16 (GitHub API measurement + repository contents). OmniLet whitepaper §7 comparison table, "Taro / uni-app" row, Taro side.
 
-## 基本信息
+## Basic information
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 维护方 | 京东（NervJS / O2Team，凹凸实验室） |
-| 定位 | 开放式跨端跨框架方案：用 React/Vue 等框架开发微信/京东/百度/支付宝/字节/QQ 小程序 / H5 / React Native |
-| 仓库 | github.com/NervJS/taro |
-| Stars | 37,714（实测 2026-10-16） |
-| 活跃度 | pushed_at 2026-10-16（当日推送，高活跃）；open issues 1,593；release 实测：v4.3.0（2026-09-29）、v4.2.1（2026-07-17），npm 4.3.1 alpha/beta 当日连发（周节奏） |
-| License | MIT（LICENSE 文件实测：MIT, Copyright (c) 2018 O2Team；GitHub API 报 NOASSERTION 因 LICENSE 含附加条款表述，以文件为准） |
-| 工程形态 | pnpm monorepo，73 个 package（实测 packages/ 目录计数） |
-| 商业模式 | 无直接商业化；服务京东系小程序生态 + 开源社区 |
+| Maintainer | JD (NervJS / O2Team, Aotu Lab) |
+| Positioning | Open cross-end cross-framework solution: develop with React/Vue etc. for WeChat/JD/Baidu/Alipay/ByteDance/QQ mini-programs / H5 / React Native |
+| Repository | github.com/NervJS/taro |
+| Stars | 37,714 (measured 2026-10-16) |
+| Activity | pushed_at 2026-10-16 (pushed that day, high activity); 1,593 open issues; releases measured: v4.3.0 (2026-09-29), v4.2.1 (2026-07-17), npm 4.3.1 alpha/beta released back-to-back that day (weekly cadence) |
+| License | MIT (LICENSE file measured: MIT, Copyright (c) 2018 O2Team; GitHub API reports NOASSERTION because LICENSE contains additional terms; the file is authoritative) |
+| Project shape | pnpm monorepo, 73 packages (measured by counting packages/) |
+| Business model | No direct commercialization; serves the JD mini-program ecosystem + open-source community |
 
-## 平台矩阵（packages/ 目录实测）
+## Platform matrix (packages/ directory measured)
 
-编译目标以 `taro-platform-*` 包存在：**weapp（微信）、alipay（支付宝）、swan（百度）、tt（字节）、qq、jd（京东）、ascf、h5、harmony / harmony-cpp / harmony-hybrid（鸿蒙三条线）**，另有 React Native（taro-components-rn）。
+Compile targets exist as `taro-platform-*` packages: **weapp (WeChat), alipay (Alipay), swan (Baidu), tt (ByteDance), qq, jd (JD), ascf, h5, harmony / harmony-cpp / harmony-hybrid (three HarmonyOS lines)**, plus React Native (taro-components-rn).
 
-## 架构与编译原理
+## Architecture and compilation principles
 
-- **开发语言**：React / Vue3 / Solid 三套框架适配（taro-framework-react / vue3 / solid 实测存在）——**框架无关**是其与 uni-app 的最大差异。
-- **编译管线**：以 Babel 为核心（babel-preset-taro、babel-plugin-transform-taroapi、babel-plugin-transform-react-jsx-to-rn-stylesheet 实测存在），模板/样式转换走 postcss 插件族（postcss-pxtransform、postcss-html-transform 实测存在）；产物为各小程序原生代码。
-- **运行时方案**：**小程序端用模板递归 + 虚拟 DOM 树映射**（运行时在目标平台内自建轻量 DOM/组件树，渲染到小程序模板），H5 端映射到标准 DOM——即"框架运行在小程序运行时之上"。
-- **平台差异处理**：每平台一个 taro-platform-* 插件包（编译期插件注入），配合 Taro APIs 垫片。平台差异在**编译器插件层**解决，业务代码基本无侵入（比 uni-app 的 #ifdef 更接近 OmniLet 不变量②）。
-- **v4 时代**：Vite 化（vite-runner 包实测存在）与鸿蒙支持是近两年主线。
+- **Development language**: React / Vue3 / Solid three framework adapters (taro-framework-react / vue3 / solid measured to exist) — **framework agnosticism** is its biggest difference from uni-app.
+- **Compilation pipeline**: Babel at the core (babel-preset-taro, babel-plugin-transform-taroapi, babel-plugin-transform-react-jsx-to-rn-stylesheet measured to exist); template/style transforms go through the postcss plugin family (postcss-pxtransform, postcss-html-transform measured to exist); output is native code for each mini-program.
+- **Runtime approach**: **the mini-program side uses template recursion + a virtual DOM tree mapping** (at runtime it builds a lightweight DOM/component tree inside the target platform, rendered into mini-program templates), and H5 maps to the standard DOM — i.e. "the framework runs on top of the mini-program runtime".
+- **Platform-difference handling**: one taro-platform-* plugin package per platform (compile-time plugin injection), paired with Taro API shims. Platform differences are solved in the **compiler plugin layer**, keeping business code basically non-invasive (closer to OmniLet invariant 2 than uni-app's #ifdef).
+- **v4 era**: Vite adoption (vite-runner package measured to exist) and HarmonyOS support are the main lines of recent years.
 
-## 优势（Pros）
+## Pros
 
-1. **框架无关**：React/Vue3/Solid 通吃，覆盖最大前端人群（uni-app 只支持 Vue）。
-2. **编译器插件化最彻底**：每平台一个独立 package，新增平台 = 新增插件——正是 OmniLet 架构.md "平台适配层（每目标平台一个）" 的成熟先例。
-3. **京东系实战背书**：京东 App 内大规模小程序业务长期验证。
-4. **Babel 管线公开可审计**：对 D4 "Babel/SWC/自研 AST" 裁决而言，Taro 是 Babel 路线最完整的参考实现。
-5. MIT 许可宽松，嵌入 OmniLet 编译器学习/借用转换逻辑无法律障碍。
+1. **Framework agnostic**: React/Vue3/Solid all work, covering the largest front-end population (uni-app only supports Vue).
+2. **Most thorough compiler pluginization**: one independent package per platform; adding a platform = adding a plugin — a mature precedent for OmniLet architecture.md's "platform adapter layer (one per target platform)".
+3. **JD-group production backing**: long-term validation of large-scale mini-program business inside the JD App.
+4. **Open, auditable Babel pipeline**: for the D4 "Babel/SWC/in-house AST" ruling, Taro is the most complete reference implementation of the Babel route.
+5. Permissive MIT license: embedding/learning from Taro's transform logic in OmniLet's compiler has no legal obstacle.
 
-## 局限（Cons）
+## Cons
 
-1. **无自有容器**：与 uni-app 同样缺嵌入式运行时、热更新受平台约束（白皮书 §7 依据）。
-2. **性能受双层运行时拖累**：虚拟 DOM→小程序模板两层抽象，长列表/复杂交互是已知弱项（社区公认痛点，也是 Skyline/原生编译类方案的卖点）。
-3. **无可视化设计器 / 管理后台**：纯框架，运营闭环缺失（白皮书 §7 "管理后台无" 的依据）。
-4. **仓库复杂度高**：73 包 monorepo，1,593 open issues，贡献门槛高。
-5. **鸿蒙三条实现线并行**（ets/cpp/hybrid）说明"编译到新端"成本真实存在，OmniLet 扩平台时应预期同样的适配层工作量。
+1. **No owned container**: like uni-app it lacks an embedded runtime, and hot updates are constrained by the platform (basis for whitepaper §7).
+2. **Performance dragged down by a double runtime layer**: virtual DOM -> mini-program template is a two-layer abstraction; long lists/complex interactions are a known weakness (a community-recognized pain point, and the selling point of Skyline/native compilation approaches).
+3. **No visual designer / management console**: pure framework; missing the operations closed loop (basis for whitepaper §7's "no management console").
+4. **High repository complexity**: 73-package monorepo, 1,593 open issues, high contribution barrier.
+5. **Three parallel HarmonyOS implementation lines** (ets/cpp/hybrid) show that the cost of "compiling to a new end" is real; OmniLet should expect similar adapter-layer effort when expanding platforms.
 
-## 对 OmniLet 的借鉴 / 影响（D4 相关）
+## Takeaways / impact for OmniLet (D4-related)
 
-1. **Babel 路线的活标本**：Taro 全链路 Babel+postcss 插件证明该路线工程可行、生态成熟；D4 若选 Babel，Taro 的 preset/platform 插件分层是直接蓝本。
-2. **平台适配层验证**：架构.md 不变量②（差异只在编译期适配层注入）在 Taro 中有生产级先例，可引用其结构论证可行性。
-3. **差异化定位**：Taro 停在"编译器+运行时垫片"，OmniLet 多出容器/设计器/后台/高性能引擎四块——竞争关系弱于互补，OmniLet 甚至可作为 Taro 产物的宿主。
-4. **风险提示**：Babel 管线的编译速度在大仓已显疲态（SWC/oxc 的卖点），D4 裁决时需权衡 Taro 式成熟 vs Rust 系编译器（SWC）的速度收益。
+1. **Living specimen of the Babel route**: Taro's full-chain Babel + postcss plugins prove the route is engineering-feasible and ecosystem-mature; if D4 chooses Babel, Taro's preset/platform plugin layering is a direct blueprint.
+2. **Adapter-layer validation**: architecture.md invariant 2 (differences injected only at the compile-time adapter layer) has a production-grade precedent in Taro; its structure can be cited to argue feasibility.
+3. **Differentiated positioning**: Taro stops at "compiler + runtime shim"; OmniLet adds container/designer/console/high-performance engine — less competition than complementarity; OmniLet could even host Taro output.
+4. **Risk note**: Babel pipeline compile speed is showing fatigue in large repositories (the selling point of SWC/oxc); the D4 ruling must weigh Taro-style maturity against the speed gains of a Rust compiler (SWC).
 
-## 来源
+## Sources
 
-- GitHub API：NervJS/taro（stars/pushed_at/packages 目录清单/LICENSE 文件；2026-10-16 实测）
-- npm 包结构（taro-platform-*、babel-preset-taro 等 73 包清单，GitHub contents API 实测）
-- OmniLet 内部对照：docs/whitepaper.md §7、docs/architecture.md §②④（D4 待裁决项）
+- GitHub API: NervJS/taro (stars/pushed_at/packages directory listing/LICENSE file; measured 2026-10-16)
+- npm package structure (taro-platform-*, babel-preset-taro etc. 73-package listing, measured via GitHub contents API)
+- OmniLet internal cross-reference: docs/whitepaper.md §7, docs/architecture.md §2/§4 (D4 pending ruling)

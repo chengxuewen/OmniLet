@@ -1,48 +1,49 @@
-# 竞品档案：Chameleon（滴滴）——已归档的教训案例
+# Competitor profile: Chameleon (Didi) — an archived lesson case
 
-> 数据核对日期：2026-10-16（GitHub API 实测）。**该仓库已 archived（实测 archived: true），最后推送 2023-01-07。** 本档案价值在于教训而非威胁。
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-16; facts, numbers and links are as of that snapshot date.
+> Data verification date: 2026-10-16 (GitHub API measurement). **The repository is archived (measured archived: true); last push 2023-01-07.** The value of this profile is the lesson, not a threat.
 
-## 基本信息
+## Basic information
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 维护方 | 滴滴（didi / chameleon-team） |
-| 定位 | 自研 DSL（CML）的跨端框架："一套代码运行多端，一端所见即多端所见" |
-| 仓库 | github.com/didi/chameleon |
-| Stars | 8,940（实测 2026-10-16） |
-| 活跃度 | **最后推送 2023-01-07，已 archived**，open issues 277 遗留无人处理；npm 实测：chameleon-tool 最新正式版 1.0.8（2020-11-13），此后仅一个 2.0.0-alpha.1（2020-12-24） |
+| Maintainer | Didi (didi / chameleon-team) |
+| Positioning | Cross-end framework with an in-house DSL (CML): "one codebase runs on multiple ends; what one end sees is what all ends see" |
+| Repository | github.com/didi/chameleon |
+| Stars | 8,940 (measured 2026-10-16) |
+| Activity | **Last push 2023-01-07, archived**; 277 open issues left unattended; npm measured: chameleon-tool latest stable 1.0.8 (2020-11-13), followed only by a 2.0.0-alpha.1 (2020-12-24) |
 | License | Apache-2.0 |
-| 状态 | **死亡项目**（社区事实确认：无人接手维护，作者在 README 未标注但 archive 动作已明示） |
+| Status | **Dead project** (community fact: no one took over maintenance; the author did not label it in the README, but the archive action makes it explicit) |
 
-## 平台矩阵（README 实测）
+## Platform matrix (README measured)
 
-web、微信/支付宝/百度/QQ/字节小程序、快应用、Android/iOS（weex 原生渲染，chameleon-sdk-android/ios）。
+web, WeChat/Alipay/Baidu/QQ/ByteDance mini-programs, QuickApp, Android/iOS (weex native rendering, chameleon-sdk-android/ios).
 
-## 架构与编译原理
+## Architecture and compilation principles
 
-- **开发语言**：**自研 DSL（CML）**——类 Vue 的组件格式（.cml 文件：template/script/style 三段式），非复用既有框架语法。
-- **核心理念**：**多态协议（polymorphic protocol）**——组件/API 层定义跨端标准接口，各端提供实现；"多端高度一致"为目标，同时保留各端差异化的多态扩展口。
-- **编译管线**：自研编译器将 CML 编译到各端产物；native 端走 weex（NativeScript 时期产物，Vue 2 生态）。
-- **愿景与 Taro/uni-app 的区别**：不满足于"兼容层"，试图**重新定义一套标准**（CML 即多端），让开发者彻底不感知端差异。
+- **Development language**: **in-house DSL (CML)** — a Vue-like component format (.cml file: template/script/style three sections), not reusing an existing framework syntax.
+- **Core idea**: **polymorphic protocol** — the component/API layer defines cross-end standard interfaces, each end provides implementations; "high multi-end consistency" is the target while keeping polymorphic extension points for per-end differences.
+- **Compilation pipeline**: an in-house compiler compiles CML to each end's artifacts; the native end uses weex (a NativeScript-era product, Vue 2 ecosystem).
+- **Vision vs Taro/uni-app**: not satisfied with a "compatibility layer"; it tried to **redefine a standard** (CML is the multi-end standard) so developers never perceive end differences.
 
-## 为什么死了（教训核心）
+## Why it died (core lesson)
 
-1. **自研 DSL 的生态冷启动失败**：要求开发者学习私有语法，却无法继承 Vue/React 现有生态与心智；同期 uni-app（Vue 语法）和 Taro（React 语法）用"零学习成本"吸走了全部增量用户。
-2. **多态协议的双刃剑**：协议覆盖面永远追不上端差异的膨胀（字节/快手/鸿蒙接连出现），协议维护成本 > 适配收益；新端支持停滞。
-3. **背后公司战略转移**：滴滴 2021 后出行主业收缩，跨端框架非核心，团队投入消失后项目即死。
-4. **weex 底座衰老**：native 端绑定 weex，而 weex 自身已被 React Native/Flutter 边缘化，底座死则上层死。
+1. **In-house DSL ecosystem cold-start failure**: it required developers to learn a private syntax yet could not inherit Vue/React's existing ecosystem and mental model; meanwhile uni-app (Vue syntax) and Taro (React syntax) attracted all incremental users with "zero learning cost".
+2. **The polymorphic protocol is double-edged**: protocol coverage can never keep up with expanding end differences (ByteDance/Kuaishou/HarmonyOS appeared one after another); protocol maintenance cost > adaptation benefit; new-end support stalled.
+3. **Parent company strategy shift**: after 2021 Didi's ride-hailing main business contracted; the cross-end framework was non-core, and the project died once team investment vanished.
+4. **weex foundation aged**: the native end was bound to weex, while weex itself was marginalized by React Native/Flutter; when the foundation dies, the upper layer dies.
 
-## 对 OmniLet 的借鉴 / 影响（D4 + 产品双面警示）
+## Takeaways / impact for OmniLet (D4 + product double warning)
 
-1. **最大警示——OmniLet DSL 的生态宿命**：OmniLet 统一 DSL 与 CML 结构相似（自定义语法 + 跨端标准）。Chameleon 证明**纯自研 DSL 没有现存生态时必死**；OmniLet 的规避路径是白皮书已定的"统一 DSL/TS"——**TS 子集**策略（开发者用标准 TS，DSL 只约束视图层），必须坚守"TS 是主体、DSL 是糖"的边界，不可滑向"CML 式全新语言"。
-2. **多态协议 vs IR 消解**：Chameleon 的运行时多态协议（各端各自实现）与 OmniLet 架构.md §④ 的编译期 IR 消解（#ifdef 不留产物）是同一问题的两种解法；Chameleon 的死证明**运行时协议维护成本高于编译期消解**——D4 选 AST/IR 管线时，"差异在编译期终结"是经竞品死亡验证的方向。
-3. **底座依赖风险**：Chameleon 绑 weex 而死。OmniLet 容器引擎选型（D3 已定 Rust 自研，无 weex 类依赖）恰好免疫此风险；但小程序产物侧仍依赖各平台运行时，平台策略变化（如微信 API 断代）是持续风险，适配层需保持每平台独立可维护。
-4. **教训入 D4 测试矩阵**：D4 若选自研 AST 管线，需回答 Chameleon 之问——"自研编译器换来了什么生态换不来的能力？"（OmniLet 的答案：Display List 二进制指令流是通用编译器给不了的，见 tech-whitepaper §5.3；此答案成立则自研有理，不成立则复用 Babel/SWC。）
-5. **可借遗产（Apache-2.0）**：其多态协议的接口分类学（组件/API/生命周期三类差异）对 OmniLet 平台适配层的接口清单有文档参考价值；代码本体（Vue2/weex 时代）无复用价值。
+1. **Biggest warning — the ecosystem fate of an OmniLet DSL**: OmniLet's unified DSL resembles CML structurally (custom syntax + cross-end standard). Chameleon proves **a purely in-house DSL with no existing ecosystem will die**; OmniLet's avoidance path is the whitepaper's "unified DSL/TS" — the **TS subset** strategy (developers use standard TS; the DSL only constrains the view layer); it must hold the boundary "TS is the body, DSL is sugar" and not slide toward a "CML-style brand-new language".
+2. **Polymorphic protocol vs IR resolution**: Chameleon's runtime polymorphic protocol (each end implements separately) and OmniLet architecture.md §4's compile-time IR resolution (#ifdef does not remain in artifacts) are two solutions to the same problem; Chameleon's death proves **runtime protocol maintenance cost is higher than compile-time resolution** — when D4 chooses an AST/IR pipeline, "differences end at compile time" is a direction validated by a competitor's death.
+3. **Foundation-dependency risk**: Chameleon bound weex and died. OmniLet's container engine choice (D3: in-house Rust, no weex-like dependency) is immune to this risk; but the mini-program output side still depends on each platform's runtime, and platform strategy changes (e.g. a WeChat API generation break) remain a continuing risk; the adapter layer must keep each platform independently maintainable.
+4. **Lesson fed into the D4 test matrix**: if D4 chooses an in-house AST pipeline, it must answer Chameleon's question — "what capability does an in-house compiler buy that the ecosystem cannot?" (OmniLet's answer: the Display List binary instruction stream cannot be given by a general-purpose compiler, see tech-whitepaper §5.3; if this answer holds, in-house is justified; otherwise reuse Babel/SWC.)
+5. **Usable legacy (Apache-2.0)**: its polymorphic-protocol interface taxonomy (component/API/lifecycle three kinds of differences) has documentary reference value for OmniLet's adapter-layer interface list; the code itself (Vue2/weex era) has no reuse value.
 
-## 来源
+## Sources
 
-- GitHub API：didi/chameleon（stars/pushed_at/archived=true/license；2026-10-16 实测）
-- README（平台矩阵、多态协议描述；2026-10-16 抓取）
-- cml.js.org（文档站，多页面 404，与项目死亡状态一致）
-- OmniLet 内部对照：docs/whitepaper.md §7、docs/architecture.md §④、docs/tech-whitepaper.md §5.3
+- GitHub API: didi/chameleon (stars/pushed_at/archived=true/license; measured 2026-10-16)
+- README (platform matrix, polymorphic-protocol description; fetched 2026-10-16)
+- cml.js.org (doc site; many pages 404, consistent with the project's dead state)
+- OmniLet internal cross-reference: docs/whitepaper.md §7, docs/architecture.md §4, docs/tech-whitepaper.md §5.3
