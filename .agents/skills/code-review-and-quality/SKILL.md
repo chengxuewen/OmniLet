@@ -139,3 +139,30 @@ and evidence fields.
 - `test-driven-development`: proves one behavior; this skill checks the proof.
 - Mechanical checks belong to the gate chain (37 sites): this skill judges;
   it never runs gates in the reviewer's place and never replaces them.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "The tests are green, so it's fine" | Tests prove behaviour, not correctness of the change. Review the diff. |
+| "It's a small diff, skip the five axes" | A one-line change to a frozen trait or a security check is the most expensive kind. Size is not risk. |
+| "I'll review my own change as I write it" | Author-review is not review. The adversarial pass exists because you cannot see your own blind spots. |
+| "Everything is a Nit, ship it" | A review with no verdict is a non-review. Name Blocking or say approved. |
+| "The gate will catch it" | Gates catch mechanical faults; a design error or a missing test is judgement. |
+
+## Red Flags
+
+- A review that never read the test diff.
+- Findings without a severity label.
+- A Blocking finding downgraded to Nit without a reason.
+- Approving a change that adds no test for new behaviour.
+- A diff reviewed outside its surrounding code (reading only the hunks).
+- "LGTM" with no axes covered.
+
+## Verification (evidence)
+
+- Five axes each addressed or explicitly marked not-applicable.
+- Every finding has `file:line`, a severity, and a suggested fix.
+- The test diff was read, not just the source diff.
+- The verdict is explicit: approved / approved-with-nits / blocked.
+- The adversarial second pass was run and its results are shown.

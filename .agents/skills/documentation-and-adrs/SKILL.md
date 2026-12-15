@@ -23,7 +23,7 @@ description: Record OmniLet decisions and keep docs consistent: D-series entries
 
 - Auditing the whole documentation set: use `doc-audit`.
 - A typo-only fix: edit it and run the doc gate.
-- Requirements exploration: use `openspec-explore`.
+- Requirements exploration: use `brainstorming`.
 
 ## Decision Record
 
@@ -97,4 +97,30 @@ Rules:
 
 - `doc-audit`: finds gaps and inconsistencies across the set; this skill writes the fix.
 - `api-interface-design`: defines the contract; this skill records and explains it.
-- `openspec-propose`: drafts a change proposal; this skill records the accepted decision.
+- `writing-plans`: drafts the plan; this skill records the accepted decision.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I'll update the docs after the code lands" | The change is not done until the doc matches. A stale doc is a bug that reads like truth. |
+| "The commit message records the decision" | A commit is not searchable by decision id. Record a D-entry. |
+| "No alternatives worth listing" | A decision without alternatives is an assertion. Name what was rejected and why. |
+| "Every doc copy needs updating" | Update the nearest source of truth; link the rest. Copies drift. |
+| "English gate is bureaucracy for this line" | C4/D27 applies to tracked bytes; mark the trigger exception or rewrite. |
+
+## Red Flags
+
+- A contract or gate change with no D-entry.
+- `docs/architecture.md` disagreeing with the code.
+- A dead relative link or a cited path that does not exist.
+- Two pages claiming to be the source of truth for the same thing.
+- A D-entry with no Consequences or Evidence line.
+- Unmarked Chinese in a tracked doc.
+
+## Verification (evidence)
+
+- The D-entry exists with Context / Decision / Alternatives / Consequences / Evidence.
+- `gate-prose` and `language-gate` are green — quoted.
+- Cited paths resolve (`gate-prose` checks links).
+- The superseded entry (if any) links to the new one.

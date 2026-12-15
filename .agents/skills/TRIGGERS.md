@@ -23,18 +23,22 @@ Status column flips back automatically.
 | Scan .agents/ and the community ecosystem for adoptable pieces | `ecosystem-scan` | governance maintenance cadence (D23) |
 | Implement multi-file, multi-layer changes slice by slice | `incremental-implementation` | evidence/ under docs/plans/<slug>/ |
 | Batch-review a session and write lessons to project memory | `lesson-review` | sinks: pitfalls.md, decisions.md |
-| Start implementing tasks from a planned change | `openspec-apply-change` | reads docs/plans/<slug>/PLAN.md (+ tasks.md when present) |
-| Archive a completed change | `openspec-archive-change` | after final acceptance |
-| Explore/clarify an idea before committing to a change | `openspec-explore` | thinking-partner mode |
-| Propose a new change (proposal + design + tasks) | `openspec-propose` | three-artifact plan output |
-| Sync delta specs into main specs without archiving | `openspec-sync-specs` | spec tree maintenance |
 | Profile latency, throughput, UI render, benchmark regressions | `performance-optimization` | binary-envelope perf slice (mvp-checklist) |
-| Quick scan for hardcoded secrets/ports/URLs | `review-hardcode` | phase 1 of `security-hardening` |
 | Full security audit (OWASP, PSK/JWT auth, WS transport) | `security-hardening` | before release, after auth changes |
 | Ambiguous intent — "how should I approach this" | `skill-router` | outputs a recommended skill list |
 | Ground a dependency/API decision in official upstream docs | `source-driven-development` | cef-rs read-bindings-before-use discipline (#22) |
 | Generate test skeletons from SDD specs, reverse-trace coverage | `test-harness` | 4-tier pyramid (docs/test-matrix.md) |
 | Investigate before acting; options before non-trivial changes | `think-before-act` | meta-constraint, always in force |
+| Pre-build Socratic exploration of what the user actually wants and why | `brainstorming` | design gate; retired openspec-explore folded in |
+| Write a plan an unseen engineer can execute (PLAN.md per D28) | `writing-plans` | author the plan; executing-plans runs it |
+| Execute a plan inline, task by task, with a compaction-proof ledger | `executing-plans` | inline twin of parallel-subagent-delivery |
+| Three always-on lenses on any option set (community/long-term/stand) | `decision-lenses` | full form of C1; C1 stays the floor |
+| Add, revise or retire a project skill | `skill-authoring` | frontmatter, registry, TRIGGERS row, lint |
+| Route an ambiguous multi-layer task to a layer and a gate | `repo-triage` | layer → skill → gate |
+| Gates-first whole-repo scan (no gate re-run, no doc/code re-read) | `repo-audit` | hands .agents/docs/code domains to their owners |
+| Rust gate workflow: test/clippy/deny/ci-all, unsafe/FFI review | `rust-engineering` | workspace facts read from Cargo.toml |
+| Idiomatic Rust: ownership, errors, enums vs traits, unsafe | `rust-patterns` | the knowledge layer under rust-engineering |
+| Rust test shapes and the four tiers | `rust-testing` | no proptest/insta/rstest here; std fixtures |
 | IDE product questions, MCP setup, skill/subagent editing | `qoder-ide-helper` | host-shipped (no repo directory) |
 | Create a new agent skill | `create-skill` | host-shipped (no repo directory) |
 | Create a specialized subagent | `create-subagent` | host-shipped (no repo directory) |

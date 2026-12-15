@@ -22,7 +22,7 @@ description: Systematic debugging for OmniLet: reproduce, capture evidence, loca
 
 ## Do Not Use
 
-- Design or scope decisions: use `think-before-act` or `openspec-explore`.
+- Design or scope decisions: use `think-before-act` or `brainstorming`.
 - Pure performance tuning: use `performance-optimization`.
 - A known style/lint failure with an obvious fix: fix it directly and run the gate.
 
@@ -113,3 +113,29 @@ pixi run ci
 - `think-before-act`: decides whether to act; this skill runs the debugging loop.
 - `performance-optimization`: measures and tunes; this skill fixes correctness.
 - `test-harness`: generates coverage skeletons; this skill proves one failure.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I know what it is, let me just fix it" | A fix without a reproduction is a guess. Reproduce first. |
+| "It's flaky, ignore it" | Flaky means a real non-determinism. Find it or record the 5-run evidence. |
+| "The env is broken, not the code" | This repo burned a month on an untested "environmental" cause (PIT-18). Bisect before blaming the env. |
+| "I'll add a regression test after" | The guard is part of the fix. A fix with no guard regresses silently. |
+| "Fixed on retry, moving on" | A retry that passes is the bug hiding. Capture why the first failed. |
+
+## Red Flags
+
+- A fix landed with no reproduced failure.
+- An environmental cause asserted without a probe that confirms it.
+- A regression guard skipped "because it's obvious".
+- The same error twice in a session with no pitfall written.
+- A `--no-verify` or gate bypass used to get past a red.
+
+## Verification (evidence)
+
+- The reproduction command and its output, before the fix.
+- The failing layer named (test / gate / runtime / env) with the evidence that localized it.
+- The minimal fix, and the same reproduction now passing.
+- The regression guard test exists and was observed failing before the fix.
+- A PIT entry if the session took >3 attempts or the cause was non-obvious.

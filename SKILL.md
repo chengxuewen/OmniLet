@@ -29,6 +29,7 @@ This registry is part of the OmniLet repository: core content is open source und
 | `adjudication-walkthrough` | operative | one-at-a-time adjudication protocol. |
 | `api-interface-design` | operative | Contract-first interface design for polygl... |
 | `book-to-skill` | inoperative | Converts books and documents (PDF, EPUB, D... |
+| `brainstorming` | operative | Socratic pre-build exploration: find out w... |
 | `branch-isolation-and-closeout` | operative | Isolate a long or risky change in a worktr... |
 | `browser-testing` | operative | Internal web dashboard verification via Pl... |
 | `ci-cd-automation` | operative | Generic CI/CD pipeline management: Docker... |
@@ -36,29 +37,31 @@ This registry is part of the OmniLet repository: core content is open source und
 | `code-simplification` | operative | Reduce complexity in Rust/TS code. |
 | `context-engineering` | operative | Route language-specific rules to the right... |
 | `debugging-and-error-recovery` | operative | Systematic debugging for OmniLet: reproduc... |
+| `decision-lenses` | operative | Three lenses that are ALWAYS ON whenever o... |
 | `deprecation-and-migration` | operative | Deprecate and migrate OmniLet surfaces saf... |
 | `design-library` | inoperative | Design intelligence library (ported from u... |
 | `design-system` | inoperative | Govern the console design-token layer (abs... |
 | `doc-audit` | operative | Project documentation and architecture audit. |
 | `documentation-and-adrs` | operative | Record OmniLet decisions and keep docs con... |
 | `ecosystem-scan` | operative | Audit the .agents/ system and scan the com... |
+| `executing-plans` | operative | Execute an implementation plan inline, tas... |
 | `expert-panel-review` | operative | Multi-role expert panel reviewing ONE arti... |
 | `incremental-implementation` | operative | Thin vertical slice methodology — implemen... |
 | `lesson-review` | operative | Batch session review: systematically extra... |
 | `lsp-code-analysis` | operative | Semantic pre-change impact analysis for Om... |
 | `mechanism-porting` | operative | Execute a USER-RULED adoption of an extern... |
-| `openspec-apply-change` | operative | Implement tasks from an OpenSpec change. |
-| `openspec-archive-change` | operative | Archive a completed change in the experime... |
-| `openspec-explore` | operative | Enter explore mode — a thinking partner fo... |
-| `openspec-propose` | operative | Propose a new change as one PLAN.md main d... |
-| `openspec-sync-specs` | operative | Sync delta specs from a change to main specs. |
 | `parallel-subagent-delivery` | operative | Dispatch work to subagents inside one sess... |
 | `performance-optimization` | operative | Generic performance profiling and optimiza... |
 | `plan-brief` | operative | Compress one plan document into a browsabl... |
+| `repo-audit` | operative | Gates-first whole-repo engineering scan: v... |
+| `repo-triage` | operative | Layer triage for an ambiguous task in this... |
 | `reuse-first` | operative | Borrow before build: prove the existing fa... |
-| `review-hardcode` | operative | Hardcoded secrets/ports/URLs scan. |
+| `rust-engineering` | operative | Rust workflow for the OmniLet workspace: e... |
+| `rust-patterns` | operative | Idiomatic Rust for this workspace: ownersh... |
+| `rust-testing` | operative | Rust testing for this workspace: the RED-G... |
 | `security-hardening` | operative | Generic security audit and hardening: OWAS... |
 | `shipping-and-launch` | operative | OmniLet release checklist: full gates, ver... |
+| `skill-authoring` | operative | Add, revise, or retire a project skill und... |
 | `skill-router` | operative | Analyze user intent and output a recommend... |
 | `source-driven-development` | operative | Ground every external dependency decision... |
 | `test-driven-development` | operative | Red-green-refactor for OmniLet Rust and pr... |
@@ -66,4 +69,5 @@ This registry is part of the OmniLet repository: core content is open source und
 | `think-before-act` | operative | Meta-constraint: investigate before acting... |
 | `ui-conformance` | inoperative | Fourth layer of the UI workflow -- pixel-d... |
 | `ui-ux-review` | inoperative | Structured interface-quality review method. |
+| `writing-plans` | operative | Write an implementation plan a fresh engin... |
 <!-- END:skill-registry -->

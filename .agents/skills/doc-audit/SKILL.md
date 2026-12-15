@@ -212,3 +212,28 @@ Next suggestion: [issue-dense area]
 | Internal doc consistency | ❌ | ✅ specialty |
 | Decision verification | ❌ | ✅ specialty |
 | Security audit gate | ✅ Full mode | ❌ |
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "The docs look consistent, ship" | Consistency is what the audit proves, not what it assumes. Run the dimensions. |
+| "I'll fix findings without asking" | This skill is interactive by design; each finding goes to the user as a card. Silent fixes hide scope. |
+| "One pass is enough" | Decisions drift between surfaces. The audit's job is to catch the drift after a ruling lands (C3). |
+| "A finding without a file:line is fine" | An unanchored finding is a vibe. Cite the surface or drop it. |
+| "Re-read the whole doc set to be thorough" | `repo-audit` hands docs here; this skill reads them, but only the dimensions that need judgement. |
+
+## Red Flags
+
+- Findings with no `file:line` anchor.
+- A fix applied without the user's per-finding confirmation.
+- A ruled decision contradicted by a live doc with no note (the C3 failure mode).
+- Checkbox counts used to judge state instead of the header (D28).
+- An audit that re-derived what a gate already proves.
+
+## Verification (evidence)
+
+- Every finding has a severity, an anchor, and a recommended fix.
+- Each finding was confirmed interactively (option chosen), not auto-applied.
+- The corrected surfaces are listed with their paths.
+- `gate-prose` / `language-gate` / `ci-all` green after fixes, quoted.

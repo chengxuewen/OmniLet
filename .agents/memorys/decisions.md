@@ -525,3 +525,44 @@
   dual-key rollover needs the verifier to honour `keyId`, and this slice pins one dev key and
   records the second slot as unimplemented.
 - **Plan of record**: `docs/plans/package-signature/PLAN.md` (five slices, execution gate closed).
+
+## D31: Skill tree aligned with the OpenDIADS donor — 10 ported, 6 retired, 22 hardened (2026-12-15, user-adjudicated one by one; 8 cards)
+
+- **Context**: the skill tree (40 skills) had drifted from the OpenDIADS reference
+  (`.refinfo/OpenDIADS/.agents/skills`, 33 skills). A read-only audit found three defects:
+  (a) **dead internal pointers** — `.agents/rules/rust/{coding-style,security,patterns,testing}.md`
+  cited `rust-patterns` and `rust-testing`, neither of which existed; (b) **donor-only skills with
+  real value** — `skill-authoring`, `decision-lenses`, `repo-triage`, `rust-engineering`, and the
+  donor's quality scaffolding (Rationalizations / Red Flags / Verification) that this repo's skills
+  mostly lacked; (c) **skills with no substrate here** — 5 `openspec-*` skills for a CLI and
+  `.openspec/` tree this repo does not have (D28 settled the plan shape as `PLAN.md`), plus
+  `review-hardcode`, a 535-byte alias of `security-hardening`.
+- **Decision** (8 cards, all adjudicated): **port 10** (`rust-patterns`, `rust-testing`,
+  `rust-engineering`, `skill-authoring`, `decision-lenses`, `brainstorming`, `writing-plans`,
+  `executing-plans`, `repo-triage`, `repo-audit`); **retire 6** (5 `openspec-*` + `review-hardcode`);
+  **harden 22** same-name skills with Rationalizations / Red Flags / Verification. Card 5 ruled
+  `repo-audit` in **with an explicit boundary** — it hands the `.agents/` tree to `ecosystem-scan`,
+  the docs corpus to `doc-audit`, and code quality to `ponytail-audit`, and fills only the gap it
+  owns (scripts, structure, test orphans, the gate census). Card 8 ruled all 22, not a subset.
+- **Supersedes**: the 2026-12-15 earlier ruling ("do not port" the superpowers trio
+  `brainstorming` / `writing-plans` / `executing-plans`). That ruling judged the *plugin* versions
+  as redundant against existing skills; card 6 re-judged the *OpenDIADS-rewritten* versions, which
+  are localised and mechanism-preserving, and ruled all three in. The earlier state is not deleted —
+  it is superseded here, openly.
+- **Alternatives rejected**: (1) keep the 6 retired skills as `inoperative` — rejected, because their
+  substrate does not exist and an inoperative marker implies "waiting for a slice", not "never
+  applicable"; (2) copy the donor files verbatim — rejected, every donor file names OpenDIADS
+  internals (kernel/bindings/HAL specs) that would be dead pointers here; each of the 10 was
+  re-scoped to this repo's real surfaces (crates, compiler/runtime/packages, pixi gates, D28 plan
+  shape); (3) port the superpowers trio from the plugin cache — rejected in favour of the donor's
+  localised rewrites.
+- **Consequences**: skills **40 → 44** (6 retired, 10 added; 4 of the 44 are inoperative on the
+  console track). `rust-patterns` / `rust-testing` dead pointers cleared — those rule files now
+  resolve. The three quality sections are now present in all 22 shared-name skills. Skill-description
+  token cost in the resident prompt grows; the resident memory budget is unchanged (skill bodies are
+  on-demand, only descriptions size the routing surface). 10 new `TRIGGERS.md` rows added; check 9
+  (both rot directions) green.
+- **Evidence**: `python3 scripts/skill-lint.py` → `✓ 44 skill(s) clean`; `agent-sync` rewrote the
+  `SKILL.md` and `AGENTS.md` registries; `pixi run ci-all` → `0 red / 16 check tasks`; resident
+  `17 360 / 18 000`; zero remaining references to the 6 retired ids outside archives. PIT-19 records
+  the removal-discipline lesson this ruling applied.

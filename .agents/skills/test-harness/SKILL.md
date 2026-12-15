@@ -124,31 +124,32 @@ Detect the target language automatically from project structure:
 
 #### Step 1: identify spec sources
 
-Scan the `openspec/specs/` directory automatically:
+Scan this repo's spec surfaces (there is no `openspec/` tree here — D28 settled the plan shape
+and the specs live under `docs/` plus each crate's SDD):
 ```
-openspec/specs/
-├── hal-type-system-spec.md       → 30 items (S-TYPE-*)
-├── hal-qos-spec.md               → 30 items (S-QOS-*)
-├── config-barrier-spec.md        → 24 items (S-CB-*)
-└── hal-protocol-spec.md          → 37 items (S-PROTO-*)
+docs/dsl-spec.md                 → the DSL contract (template/units/negative list)
+docs/devtools-spec.md            → B0 dev-shell spec
+docs/test-matrix.md              → the 4-tier pyramid + 3 release red-lines (the tier vocabulary)
+crates/omnilet-container/SDD.md  → CEF-01..14, the landed-behavior source
+docs/mvp-checklist.md            → the acceptance list tests must trace to
 ```
 
 Let the user choose spec files (single or multi-select).
 
 #### Step 2: Phase-aware filtering
 
-Read `docs/plans/README.md` and determine the current Phase:
+Read `docs/plans/README.md` and `.agents/memorys/status.md` to determine the current phase:
 
-| Phase | Usable specs |
+| Phase state | Usable specs |
 |-------|---------|
-| Phase 0 (CI) | type system (S-TYPE) — pure logic, no trait dependencies |
-| Phase 1 (hal-core) | S-TYPE + S-QOS + S-CB + S-PROTO — traits ready |
-| Phase 2+ | everything |
+| contract crate not landed | `docs/dsl-spec.md` template/unary items — pure data, no trait dependencies |
+| crate landed, gates green | that crate's `SDD.md` clauses (e.g. CEF-01..14) |
+| any state | `docs/test-matrix.md` decides which TIER a test belongs to |
 
 Filter spec items automatically:
-- specs whose Phase isn't ready → mark ⏭️ skipped, emit an explanatory comment
-- priority A (P0) → generate first, fully filled
-- priority B/B+/C → stubs or AAA skeleton
+- items whose owning crate/phase is not ready → mark skipped, emit an explanatory comment
+- acceptance items already ticked in `docs/mvp-checklist.md` → they have a measured proof; do not regenerate
+- unticked items → stubs or AAA skeleton
 
 #### Step 3: generate test files
 

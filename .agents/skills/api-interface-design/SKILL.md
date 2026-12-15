@@ -282,3 +282,29 @@ fn connect(room_id: String, peer_id: String, transport_id: String) { /* ... */ }
 When a project defines its own ID set, keep the branded types centralized in the protocol/contract leaf module; any ID passed across modules must be branded.
 
 > **ponytail**: brand only the IDs that travel across modules. Internal one-shot local variables don't need it.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I'll figure out the contract as I code" | Then every consumer codes against a different guess. Write the contract first. |
+| "It's additive, no compatibility check needed" | Additive can still break: a new required field, a stricter parse, a changed default. Check. |
+| "Nobody uses this variant yet" | Prove it: `rg` the variant across crates, www, docs. "Yet" is an inventory claim. |
+| "Breaking change is unavoidable, ship it" | Unavoidable means the breaking protocol has run: deprecation window, consumers migrated, proof. |
+| "The tagged enum serializes however serde does" | That is the wire format. Pin it with a golden test, not an assumption. |
+
+## Red Flags
+
+- A wire message change with no golden test of the serialized shape.
+- A `#[serde(untagged)]` or a default field added without a compatibility check.
+- A trait method added without checking every implementor.
+- Two sources of truth for the same contract (schema vs hand-written type).
+- An "additive" change with no consumer inventory attached.
+
+## Verification (evidence)
+
+- The contract is written before the implementation: the type/enum/route, quoted.
+- `cargo doc --no-deps -p <crate>` compiles, or the OpenAPI/schema validates.
+- The backward-compatibility check ran with its output.
+- The consumer inventory (`rg`) is attached for any change that could break one.
+- A golden test pins the wire shape.

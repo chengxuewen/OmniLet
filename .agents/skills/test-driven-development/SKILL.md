@@ -90,3 +90,28 @@ description: Red-green-refactor for OmniLet Rust and protocol work: write the fa
 - `test-harness`: generates skeletons and coverage maps; this skill drives one behavior to green.
 - `debugging-and-error-recovery`: investigates an unexplained failure; this skill starts from a known behavior gap.
 - `api-interface-design`: decides the contract; this skill pins it with a test.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I'll write the test after, it's the same test" | Then you never saw it fail for the right reason, and you do not know it tests anything. |
+| "The change is too small to test" | Small changes to a contract are the ones that break consumers. Test it. |
+| "The test is hard to write, so skip it" | Hard to test often means hard to use. That is design feedback, not a reason to skip. |
+| "Green is green, mocking is fine" | A mock that always returns what you expect proves the mock. Prefer the real path. |
+| "Coverage is 80%, done" | Coverage counts lines run, not behaviour proven. |
+
+## Red Flags
+
+- Implementation committed before any failing test for it.
+- A test that passes on the first run (it never failed).
+- A mock standing in for the module under test.
+- An assertion on a mock call instead of on behaviour.
+- Coverage quoted as the only evidence of test quality.
+
+## Verification (evidence)
+
+- The RED run output is shown (failing, for the expected reason).
+- The GREEN run output is shown (the same test now passing).
+- The refactor step did not touch assertions.
+- The regression guard from a bug fix fails without the fix.

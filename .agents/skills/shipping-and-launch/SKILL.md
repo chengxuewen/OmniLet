@@ -141,3 +141,30 @@ Hard rules:
 - `ci-cd-automation`: pipeline mechanics; this skill owns the release decision.
 - `security-hardening`: security sign-off before a public release.
 - `documentation-and-adrs`: records the release decision and migration notes.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "Tests passed, we can release" | The three red-lines are separate from tests. Run the release checklist, not a subset. |
+| "The tag is just a label" | A tag is a claim about the bytes. Pin what was tested, not what is on disk now. |
+| "We'll write the changelog after" | Then the release has no record of what changed. Decide the changelog before the tag. |
+| "Rollback is obvious" | Obvious is not proven. Name the rollback command and the state it restores. |
+| "Pins can stay floating for now" | Floating pins make the artifact un-reproducible. Pin before handoff. |
+
+## Red Flags
+
+- A release with a red gate somewhere in `ci-all`.
+- No tag or a tag that does not match the tested commit.
+- A changelog decision deferred.
+- Submodule or dependency pins floating.
+- Rollback stated but never exercised.
+- Artifacts built from a dirty tree.
+
+## Verification (evidence)
+
+- Full `pixi run ci-all` green, quoted, at the release commit.
+- The tag points at that commit (`git describe --exact-match`).
+- The changelog decision is recorded (write it, or a D-entry saying none needed).
+- Pins are exact; `git status` is clean at build time.
+- The rollback path is written and its command named.

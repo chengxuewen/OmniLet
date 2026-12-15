@@ -87,3 +87,29 @@ A newly registered button/target/verb is exercised once before the task is calle
 - `code-simplification` / ponytail — post-hoc pruning; this skill is pre-hoc prevention
 - **Normative source**: `docs/governance/reuse-first-consumer.md` (the charter itself was consumed into the consumer projection; no separate charter file exists -- audit Full#2 correction) · ledger `an upstream convention` · CI lint = conditional (graduates only after 2 more human-side misses)
 - `mechanism-porting` — consumes this evidence chain when a ruled adoption needs the reuse check (added 2026-11-19 audit)
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I searched one directory, it doesn't exist" | A failed search reports "not found", never "does not exist". Attach the inventory. |
+| "The target name has `-build`, it must build" | Names lie. Read the COMMAND body in the generated build.make. |
+| "A new helper target is cleaner" | An inline COMMAND is usually enough. A separate face needs a waiver line. |
+| "Registering it is enough, it'll be exercised later" | Registered is not working. First proof before done. |
+| "Two occurrences, time to abstract" | Once more and it's three. Two may stay duplicated if registered (Rule of Three). |
+
+## Red Flags
+
+- "No infrastructure exists" with no inventory attached.
+- Riding a shared face without reading its NOTE.
+- A new mechanism written where a `pixi` task or `scripts/` verb already does it.
+- A registered face that was never once exercised end to end.
+- A self-build with no waiver line naming why no existing face takes it.
+
+## Verification (evidence)
+
+- The Step 1 inventory output (task list count, `grep 'def run' scripts/*.py`) is in the reply.
+- The NOTE of the reused face is quoted.
+- The COMMAND body check output (`grep -c ...`) is shown.
+- For a self-build: the one-line waiver with its reclaim path.
+- First-run proof for any newly registered face.

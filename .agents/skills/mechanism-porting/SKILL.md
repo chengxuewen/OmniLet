@@ -48,3 +48,28 @@ description: Execute a USER-RULED adoption of an external mechanism (agent-subag
 - No design authority: conflicting with the constitution is decided by the user
   (rewrite-to-fit vs discard), not by this skill.
 - Content (role lists, taxonomies, prompt text) is never ported -- mechanism only.
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "The community does it this way, that is the ruling" | A community practice is not a user ruling. No ruling, no port. |
+| "The mechanism and the content are hard to separate" | Then you have not understood the mechanism. State it in one sentence or do not port it. |
+| "I'll fix the constitutional conflict after it lands" | The constitution (English gate, append-only memory, gates-first) is the fit check, not a post-step. |
+| "Porting the whole skill dir is faster" | Faster and wrong: content ports break the English gate and the numbering discipline. |
+| "The source was cited in an article, that's enough" | An article is not the source. Re-check the upstream before porting (P-5 priority). |
+
+## Red Flags
+
+- A port whose source is a blog post nobody opened this session.
+- Copied prose, role lists, or taxonomy from the donor rather than a re-derived mechanism.
+- A constitutional conflict deferred to "after landing".
+- No provenance line (source repo + path + borrowed-vs-rewritten).
+- "Ruled" asserted without a D-entry or an explicit user message behind it.
+
+## Verification (evidence)
+
+- The ruling exists: a D-entry or an in-conversation user statement, quoted.
+- The mechanism is stated in one sentence with its source path.
+- The fit check is written out against each constitutional rule it touches.
+- The landing diff is small and the batch's acceptance gates are quoted green.
+- Provenance recorded; outcome in `status.md`.

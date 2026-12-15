@@ -92,3 +92,29 @@ After all adjudications are walked:
 | Card opens with tool/API names before the plain statement | Lead with "一句话版本" in everyday objects; API names go to Sources |
 | Two cards in one session need "说人话" corrections | Rule 5 self-check runs before sending, not after being told |
 | Adjudication results not written back | Closure protocol: summary table + plan/D-entry write-back |
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "Two cards in one message saves a round trip" | The protocol is one at a time. Two cards is the failure the user named this skill to stop. |
+| "The question tool renders it more cleanly" | It mangles option formatting (three recorded incidents). Plain text only. |
+| "The recommendation is obvious, I'll skip sources" | Seven parts, all of them. An obvious recommendation still needs its provenance. |
+| "I'll write the results back at the end of the session" | Closure is part of the card protocol, not a later chore. Deferred results get lost. |
+| "The user skipped one, I'll quietly drop it" | A skipped adjudication is listed explicitly as open. Silently swallowed decisions resurface as bugs. |
+
+## Red Flags
+
+- More than one adjudication in a message.
+- The `question` tool used for the card.
+- An option with pros but no cons (or the reverse).
+- A Sources section that cites "model knowledge" with no label.
+- A card opening on an API identifier before the plain-language one-liner.
+- No summary table or write-back after the last card.
+
+## Verification (evidence)
+
+- Each message contains exactly one adjudication.
+- All seven sections present in every card, read top to bottom.
+- The write-back landed: a plan section or a D-entry, dated and marked "user-adjudicated one by one".
+- Every skipped item appears in the open-items list.

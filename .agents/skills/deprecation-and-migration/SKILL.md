@@ -106,3 +106,28 @@ rg "<old_symbol_or_field>" crates www scripts docs
 - `api-interface-design`: decides the new contract; this skill migrates consumers.
 - `incremental-implementation`: slices the rollout; this skill defines compatibility.
 - `documentation-and-adrs`: records the decision; this skill executes the migration.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "No one uses the old surface, I'll delete it" | Prove it: `rg` the symbol across crates, www, scripts, docs. "No one" is a claim, not an inventory. |
+| "The alias is permanent" | An alias has a window and an owner. Say when it comes out and who moves the consumers. |
+| "The migration note is in the commit" | A commit is not a migration path. Publish it where the consumer looks. |
+| "I'll remove the old path in the same commit as the new one" | Then there is no window and no proof the old path worked during it. |
+| "It's internal, no need for the contract" | Internal consumers are still consumers; the five-part contract still applies. |
+
+## Red Flags
+
+- A public symbol removed with no deprecation window.
+- An alias with no removal date or owner.
+- No test that the old path works during the window and fails after removal.
+- Protocol docs or sample configs still naming the removed key with no note.
+- A "temporary" alias from three releases ago.
+
+## Verification (evidence)
+
+- The consumer inventory output (`rg ...`) is in the reply.
+- The five-part contract is written: old, new, detection, window, proof.
+- The window test exists and its two states are shown (works now, fails after removal).
+- Docs/sample configs updated to the new surface, or carry the deprecation note.

@@ -10,7 +10,7 @@
 | Tech stack | **Engine/container = Rust** (D3): standard mode = CefBackend Linux (D18) + wry win/mac (winmac-wry slice); self-built GPU HMI mode (skia-safe/vello + wgpu + taffy), rquickjs/rusty_v8 logic layer, C ABI host integration. Compile-side stack: compiler = table-driven + kernel-replaceable (Babel v1 → SWC v2), MVP targets = WeChat/Web/own-container, monorepo (D5); console = TS full-stack (Node+React+PostgreSQL, monorepo console/), test matrix = 4-tier pyramid + 3 release red-lines (D6) |
 | Docs | whitepaper v1.0.1 + tech-whitepaper V4.0.1 + architecture v0.2 + reference/ (18 files: +mpx/glass-easel/kbone/remax profiles + dsl-design-space nine-axis comparison synthesis 2026-10-21; +uniapp-compiler-internals source-level compiler map 2026-10-21) + test-matrix.md (D6) + crates/omnilet-container/SDD.md (CEF-01..13) |
 | Source | live workspace: 8 crates (contract render/webview/patch/channel/jsengine/protocol + omnilet-cef with cage.rs + omnilet-container) + TS monorepo cells (compiler/runtime/packages/rule-schema/console, code at zero) — cef slices green (lifecycle example rc=0 pixel-proof, container --dir smoke); PolyOrch submodule + CMake assembly (D7) |
-| Agent toolchain | ported and neutralized from VisiaEngine (D1); rules/rust/ + rust-analyzer now CORRECT per D3; archive at `.refinfo/VisiaEngine/`. Plugin layer trimmed 2026-12-15: `superpowers` and `oh-my-openagent` removed from `.opencode/opencode.json` (the latter failed to load — PIT-19); 40 repo skills under `.agents/skills/` are OpenCode-native and unaffected |
+| Agent toolchain | ported and neutralized from VisiaEngine (D1); rules/rust/ + rust-analyzer now CORRECT per D3; archive at `.refinfo/VisiaEngine/`. Plugin layer trimmed 2026-12-15: `superpowers` and `oh-my-openagent` removed from `.opencode/opencode.json` (the latter failed to load — PIT-19); 44 repo skills under `.agents/skills/` are OpenCode-native and unaffected |
 
 ## Phase status
 
@@ -40,6 +40,8 @@
 10. **Docs tree reorg COMPLETE 2026-12-14** (D28, 12 cards): `docs/plans/_archive/docs-tree-reorg/PLAN.md` — `8bb848e` gate wiring, `79da79b` the move (22 records + 8 evidence + 5 headers + 2 indexes + 12-surface sweep), `4be2a0a` cleanup. Fresh clone green; 449 scanned / 11 record / 190 prose; budget 17 125.
 
 11. **Package signing landed 2026-12-14** (D30, plan `docs/plans/_archive/package-signature/`): detached Ed25519 over the exact manifest bytes + per-file sha256, verified at the container entry; ring/base64 were already in the lock so zero new crates. **MVP C3 ticked** on a measured six-shape tamper matrix; release builds cannot carry the dev key (compile-time gate, both directions measured). Browser tier 6/6 and the lifecycle example still green on signed packages.
+
+12. **Skill tree aligned with the OpenDIADS donor 2026-12-15** (D31, 8 cards): 10 skills ported (`rust-patterns`/`rust-testing`/`rust-engineering`/`skill-authoring`/`decision-lenses`/`brainstorming`/`writing-plans`/`executing-plans`/`repo-triage`/`repo-audit`), 6 retired (5 `openspec-*` + `review-hardcode`), 22 same-name skills given Rationalizations / Red Flags / Verification. Skills 40 → 44; the `rust-patterns`/`rust-testing` dead pointers in the Rust rule files now resolve. `skill-lint` 44 clean, `ci-all` 16/16, resident 17 360 / 18 000. Card 6 openly supersedes the earlier "do not port" ruling for the superpowers trio.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

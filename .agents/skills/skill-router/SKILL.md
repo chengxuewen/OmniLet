@@ -24,12 +24,18 @@ Read the user message and classify it:
 | **Implement** | "添加"/"实现"/"创建"/"修改" | `/think-before-act` + `/test-driven-development` |
 | **Fix** | "修复"/"bug"/"错误"/"不工作" | `/debugging-and-error-recovery` |
 | **Refactor** | "重构"/"优化"/"简化"/"清理" | `/think-before-act` + `/code-simplification` |
-| **Design** | "设计"/"架构"/"方案"/"怎么做" | `/openspec-explore` + `/openspec-propose` |
+| **Design** | "设计"/"架构"/"方案"/"怎么做" | `/brainstorming` + `/writing-plans` |
 | **Adjudication** | "裁决逐项过"/"一个个来"/"不要一起列出"/"walk the options one by one" | `/adjudication-walkthrough` |
 | **Test** | "测试"/"E2E"/"覆盖率" | `/test-driven-development` + `/browser-testing` |
 | **Docs** | "文档"/"README"/"说明" | `/doc-audit` |
 | **Security** | "安全"/"权限"/"认证" | `/security-hardening` |
 | **Explore** | "调研"/"对比"/"有什么方案" | `/ecosystem-scan` + an `explore` subagent |
+| **Plan-write** | "写计划"/"方案落地"/"怎么实施" | `/writing-plans` |
+| **Plan-execute** | "开工"/"按计划执行"/"一步步来" | `/executing-plans` |
+| **Repo health** | "全仓体检"/"哪里没门禁"/"仓库健康" | `/repo-audit` |
+| **Layer unclear** | spans crates + TS + docs | `/repo-triage` |
+| **New skill** | "加技能"/"改技能触发" | `/skill-authoring` |
+| **Rust** | ".rs 改动"/"clippy"/"unsafe" | `/rust-engineering` + `/rust-patterns` |
 | **Ambiguous** | no clear keyword | propose 2-3 possible directions and let the user choose |
 
 ### Step 2: Context Check
@@ -88,3 +94,28 @@ The two are complementary: context-engineering's routing table handles keyword m
 | A 1-line change | /think-before-act | overkill (using a sledgehammer to crack a nut) |
 | The user explicitly named a skill | other skills | respect the user's choice |
 | The same skill was just recommended | the same skill | anti-harassment |
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I'll recommend the whole skill set to be safe" | A recommendation list of ten is a non-answer. Name the one to two that fit. |
+| "The user named a skill, but I think another fits better" | Respect the explicit choice; mention the alternative in one line, do not override. |
+| "Intent is ambiguous, I'll pick one silently" | Ambiguous means say so and offer two or three directions. Silent picking hides the guess. |
+| "I'll recommend the same skill I just recommended" | Anti-harassment: check what was just used before repeating. |
+| "This is a 1-line change, recommend think-before-act anyway" | Overkill. Name the small change and skip the meta-skill. |
+
+## Red Flags
+
+- A recommendation that names a skill not present in `AGENTS.md` SKILL DIRECTORY.
+- Recommending `/think-before-act` for a trivial edit.
+- Recommending skills unrelated to an in-progress task.
+- A silent pick when the intent was ambiguous.
+- The same skill recommended twice in a row with no new reason.
+
+## Verification (evidence)
+
+- Every recommended skill name resolves to a real directory under `.agents/skills/`.
+- The output names the intent class that drove the recommendation.
+- For an ambiguous case: two or three concrete directions, not a shrug.
+- No skill recommended for a trivial change; state why it was skipped.

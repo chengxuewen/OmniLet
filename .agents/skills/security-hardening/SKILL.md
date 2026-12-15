@@ -1,6 +1,6 @@
 ---
 name: security-hardening
-description: "Generic security audit and hardening: OWASP Top 10 checks, hardcoded secrets/ports/URLs scan (merged review-hardcode), PSK/JWT auth flow review, WebSocket security, secrets management, media transport security. Use before release, after auth changes, or when rotating pre-shared keys. Also accessible via /review-hardcode."
+description: "Generic security audit and hardening: OWASP Top 10 checks, hardcoded secrets/ports/URLs scan, PSK/JWT auth flow review, WebSocket security, secrets management, media transport security. Use before release, after auth changes, when rotating pre-shared keys, or for a quick secret/port scan (Phase 1 alone)."
 ---
 
 # security-hardening — Security Hardening
@@ -167,10 +167,9 @@ grep -rn 'apiKey\|api_key\|API_KEY' .opencode/ --include='*.json' --include='*.j
 | .gitignore coverage | `grep '\.env' .gitignore` | includes .env, .env.local |
 | example-file placeholders | `grep 'EXAMPLE_KEY\|your-key-here' .env.example` | no real secrets |
 
-### Hardcoded-value severity (formerly review-hardcode)
+### Hardcoded-value severity (Phase 1 detail)
 
-This skill absorbed `review-hardcode`'s full scanning capability. The `/review-hardcode` command points here
-(quick scan = this section's Phase 1; full audit = all 6 Phases).
+A quick secret/port/URL scan is this skill's Phase 1 on its own; a full audit runs all 6 Phases.
 
 | Pattern | Severity | Note |
 |------|--------|------|
@@ -353,3 +352,29 @@ Fix recommendations: [sorted by severity]
 - ignoring dependency-audit warnings: every vulnerability alert needs a recorded decision
 - production running debug config: `debug_assert!` doesn't execute in release
 - plaintext-HTTP WebSocket: production must use wss:// or a controlled internal network
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "It's an internal tool, no auth needed" | Internal tools are reached from inside the perimeter, which is where a lateral move lands. |
+| "The secret is in an env var, so it's safe" | An env var in a committed `.env` or a `{env:}` still-inlined default is a leaked secret. Scan for it. |
+| "The dependency is widely used, so it's safe" | `gate-cargo-deny` checks advisories against the lock; popularity is not a CVE status. |
+| "WS is localhost-only, no origin check needed" | The bridge's origin binding is an open gap (SDD CEF-12); "localhost" is an assumption, say so. |
+| "Input validation slows the hot path" | Validation at the trust boundary is not optional; measure the cost if it matters. |
+
+## Red Flags
+
+- A secret literal (`sk-`, `password=`, `api_key=`) in tracked source.
+- A hardcoded port/host/URL with no `TODO:` marker.
+- A `cargo-deny` advisory unwaived or waived with no expiry.
+- A WS handler that trusts the origin without a binding.
+- A path built from unsanitized input (`..` reachable).
+- An `unsafe` block parsing untrusted bytes with no length check.
+
+## Verification (evidence)
+
+- The secret/port scan output, quoted (`grep -rn ...`).
+- `pixi run gate-cargo-deny` green, quoted; any waiver names its advisory and expiry.
+- The auth flow reviewed has its checks named (what is verified, where).
+- Every trust-boundary input has an explicit validation point.

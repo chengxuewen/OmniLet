@@ -183,3 +183,28 @@ before: 487 lines → after: 312 lines (-36%)
 - simplifying an `unsafe` block without understanding its memory semantics
 - removing "looks unused" code without git blame evidence
 - deleting feature-gated code without first confirming the CI variants
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "It looks unused, delete it" | Chesterton's Fence: understand why it is there before removing it. `rg` is not understanding. |
+| "Refactor and behaviour change in one PR saves time" | Then a regression has two suspects. Separate them. |
+| "The 500-line rule is arbitrary" | It is a review trigger, not a law. Crossing it means explain, not ignore. |
+| "Clippy says complex, I'll just split the function" | Splitting without understanding spreads the complexity. Read the fence first. |
+| "This abstraction will be useful later" | YAGNI. Delete it; re-add when the second consumer is real. |
+
+## Red Flags
+
+- A deletion with no note on why the code existed.
+- A refactor PR that also changes behaviour with no separate test.
+- A file pushed past 500 lines with no justification recorded.
+- A "simplification" that renamed things but reduced no complexity.
+- Dead code removed while its test stays (orphan test).
+
+## Verification (evidence)
+
+- The pre-change complexity measure (`wc -l`, `wc -L`, clippy) and the post-change one.
+- Behaviour unchanged: the existing tests pass without edits to their assertions.
+- Every deletion has a Chesterton's Fence note or a `rg` proof of zero consumers.
+- Gates green after the change, quoted.

@@ -142,14 +142,12 @@ After recognizing user intent, proactively suggest loading the matching skill:
 | "总结/记录/教训/经验" (summarize/record/lessons/experience) | `lesson-review` | session end |
 | before any non-trivial operation | `think-before-act` | automatic |
 | "审计/一致性/文档矛盾" (audit/consistency/doc contradictions) | `doc-audit` | documentation audit |
-| "方案/提案/标准化变更" (plan/proposal/spec-driven change) | `openspec-propose` | architecture changes |
-| "实施/按方案/逐步" (implement/per-plan/stepwise) | `openspec-apply-change` | plan execution |
-| "归档/完成变更" (archive/complete change) | `openspec-archive-change` | change archival |
-| "探索/调研/思路" (explore/research/ideas) | `openspec-explore` | option research |
+| "方案/提案/标准化变更" (plan/proposal/spec-driven change) | `writing-plans` | architecture changes |
+| "实施/按方案/逐步" (implement/per-plan/stepwise) | `executing-plans` | plan execution |
+| "探索/调研/思路" (explore/research/ideas) | `brainstorming` | option research |
 | "生成测试/测试骨架" (generate tests/test skeletons) | `test-harness` | test framework |
-| "硬编码/密钥/端口扫描" (hardcode/secret/port scan) | `review-hardcode` | security scan |
+| "硬编码/密钥/端口扫描" (hardcode/secret/port scan) | `security-hardening` | security scan |
 | "文档转技能/书籍" (docs-to-skill/book) | `book-to-skill` | document conversion |
-| "同步规格/delta" (sync specs/delta) | `openspec-sync-specs` | spec synchronization |
 
 ## Proactive Suggestion Mechanism
 
@@ -162,3 +160,27 @@ When the agent detects the keywords above but the matching skill is **not** load
 ```
 Suggestion: this task involves [scenario]; `skill(name="X")` can provide [value]. Want it?
 ```
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "Load every rule file to be safe" | Every resident line costs tokens every turn. Load the layer's files, not all of them. |
+| "The extension tells me the language, that's enough" | `.rs` at the FFI boundary loads FFI rules too. Extension is the start, the domain is the answer. |
+| "I'll skip the passive routing table" | It is how a `.ts` change stops picking up Rust lint rules. Skipping it produces the wrong lint run. |
+| "One file, one ruleset" | A file can be Rust with a C ABI boundary and a wire contract. Name each. |
+
+## Red Flags
+
+- A change loading all language rules for a one-file edit.
+- A `.rs` FFI change loading only the Rust rules.
+- The routing table naming a skill that does not exist.
+- A module whose language differs from the ruleset applied to it.
+- A test run against the wrong package because the scope was mis-identified.
+
+## Verification (evidence)
+
+- The scope → language → ruleset mapping is stated in the reply.
+- Only the layer's rule files were loaded, named explicitly.
+- Any cross-boundary rule set (FFI, protocol, embedded UI) is named when it applies.
+- The gate for the applied ruleset was run: `cargo clippy`, the TS test, etc.

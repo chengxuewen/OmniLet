@@ -232,3 +232,17 @@ Before sending the brief:
   never adds its own rulings (Rule 10).
 - `incremental-implementation` turns a batch into commits; this skill turns a
   batch into a picture.
+## Red Flags
+
+- An open item dropped from the brief because it had no section.
+- A status card that counts checkboxes instead of reading the header (D28).
+- A task graph that hides a dependency the plan states.
+- A "deliverables" block renamed away instead of kept verbatim.
+- A brief that summarizes a ruling instead of quoting it.
+
+## Verification (evidence)
+
+- Every open item in the plan appears verbatim in the brief.
+- The status card matches the plan header.
+- The ASCII task graph shows the real dependency order.
+- Caller-named extras (产出物 / deliverables) appear as labeled blocks.

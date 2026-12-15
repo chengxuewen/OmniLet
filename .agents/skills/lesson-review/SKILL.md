@@ -103,3 +103,28 @@ Applies to any project; just adjust the paths:
 - Rust coding      → {rust_coding_style}   # this repo: .agents/rules/rust/coding-style.md
 - project status   → {status}              # this repo: .agents/memorys/status.md
 ```
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "Nothing worth recording this session" | Every session with a correction, a surprise, or a failed attempt has a lesson. Scan before concluding nothing. |
+| "I'll write it next time" | The session's context is the thing that evaporates. Write it now. |
+| "One-line fix, no need for the template" | Trivial-fix capture is one line, not zero. Record the line. |
+| "The lesson is obvious, everyone knows it" | Then the pitfall already exists — grep for it. If it does not, it is not obvious enough. |
+| "A rule file edit is enough" | A rule without a runnable check is advice. Add the command. |
+
+## Red Flags
+
+- A session with >3 failed attempts and an empty "Recorded" list.
+- A pitfall with no Verification line.
+- A convention with no grep/lint command behind it.
+- A new entry that duplicates one already in the file (grep missed).
+- A repeated, high-cost lesson with no CI-gate upgrade suggestion.
+
+## Verification (evidence)
+
+- The session summary lists N recorded items with their target file.
+- Each pitfalls entry has symptom / root cause / solution / verification.
+- `grep` confirms no duplicate id (the numbering gates enforce this on commit).
+- `pixi run ci-all` still green after the memory edits.

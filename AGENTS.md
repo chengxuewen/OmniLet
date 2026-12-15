@@ -122,6 +122,7 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `adjudication-walkthrough` | operative | one-at-a-time adjudication protocol. |
 | `api-interface-design` | operative | Contract-first interface design for polygl... |
 | `book-to-skill` | inoperative | Converts books and documents (PDF, EPUB, D... |
+| `brainstorming` | operative | Socratic pre-build exploration: find out w... |
 | `branch-isolation-and-closeout` | operative | Isolate a long or risky change in a worktr... |
 | `browser-testing` | operative | Internal web dashboard verification via Pl... |
 | `ci-cd-automation` | operative | Generic CI/CD pipeline management: Docker... |
@@ -129,29 +130,31 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `code-simplification` | operative | Reduce complexity in Rust/TS code. |
 | `context-engineering` | operative | Route language-specific rules to the right... |
 | `debugging-and-error-recovery` | operative | Systematic debugging for OmniLet: reproduc... |
+| `decision-lenses` | operative | Three lenses that are ALWAYS ON whenever o... |
 | `deprecation-and-migration` | operative | Deprecate and migrate OmniLet surfaces saf... |
 | `design-library` | inoperative | Design intelligence library (ported from u... |
 | `design-system` | inoperative | Govern the console design-token layer (abs... |
 | `doc-audit` | operative | Project documentation and architecture audit. |
 | `documentation-and-adrs` | operative | Record OmniLet decisions and keep docs con... |
 | `ecosystem-scan` | operative | Audit the .agents/ system and scan the com... |
+| `executing-plans` | operative | Execute an implementation plan inline, tas... |
 | `expert-panel-review` | operative | Multi-role expert panel reviewing ONE arti... |
 | `incremental-implementation` | operative | Thin vertical slice methodology — implemen... |
 | `lesson-review` | operative | Batch session review: systematically extra... |
 | `lsp-code-analysis` | operative | Semantic pre-change impact analysis for Om... |
 | `mechanism-porting` | operative | Execute a USER-RULED adoption of an extern... |
-| `openspec-apply-change` | operative | Implement tasks from an OpenSpec change. |
-| `openspec-archive-change` | operative | Archive a completed change in the experime... |
-| `openspec-explore` | operative | Enter explore mode — a thinking partner fo... |
-| `openspec-propose` | operative | Propose a new change as one PLAN.md main d... |
-| `openspec-sync-specs` | operative | Sync delta specs from a change to main specs. |
 | `parallel-subagent-delivery` | operative | Dispatch work to subagents inside one sess... |
 | `performance-optimization` | operative | Generic performance profiling and optimiza... |
 | `plan-brief` | operative | Compress one plan document into a browsabl... |
+| `repo-audit` | operative | Gates-first whole-repo engineering scan: v... |
+| `repo-triage` | operative | Layer triage for an ambiguous task in this... |
 | `reuse-first` | operative | Borrow before build: prove the existing fa... |
-| `review-hardcode` | operative | Hardcoded secrets/ports/URLs scan. |
+| `rust-engineering` | operative | Rust workflow for the OmniLet workspace: e... |
+| `rust-patterns` | operative | Idiomatic Rust for this workspace: ownersh... |
+| `rust-testing` | operative | Rust testing for this workspace: the RED-G... |
 | `security-hardening` | operative | Generic security audit and hardening: OWAS... |
 | `shipping-and-launch` | operative | OmniLet release checklist: full gates, ver... |
+| `skill-authoring` | operative | Add, revise, or retire a project skill und... |
 | `skill-router` | operative | Analyze user intent and output a recommend... |
 | `source-driven-development` | operative | Ground every external dependency decision... |
 | `test-driven-development` | operative | Red-green-refactor for OmniLet Rust and pr... |
@@ -159,6 +162,7 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `think-before-act` | operative | Meta-constraint: investigate before acting... |
 | `ui-conformance` | inoperative | Fourth layer of the UI workflow -- pixel-d... |
 | `ui-ux-review` | inoperative | Structured interface-quality review method. |
+| `writing-plans` | operative | Write an implementation plan a fresh engin... |
 <!-- END:skills-directory -->
 
 <!-- BEGIN:agents-memory -->
@@ -184,8 +188,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 2 older entries omitted (read the full file)
-- D6: Console stack + test matrix settled (2026-10-16, user-adjudicated one by one)
+- ... 3 older entries omitted (read the full file)
 - D7: PolyOrch adopted as unified build orchestrator (2026-10-16, user ruling "全盘借鉴 VisiaEngine 方式")
 - D8: Hot-update chain hardening (2026-10-16, user-adjudicated one by one; doc-audit O-3 bundle, 5 adjudications)
 - D9: Architecture benchmark batch (2026-10-19, user-adjudicated one by one; 3-lane benchmark vs uniapp/taro/chameleon/finclip/wechat/lynx/hippy + WeChat CI docs same-day)
@@ -210,6 +213,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
 - D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
 - D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
+- D31: Skill tree aligned with the OpenDIADS donor — 10 ported, 6 retired, 22 hardened (2026-12-15, user-adjudicated one by one; 8 cards)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

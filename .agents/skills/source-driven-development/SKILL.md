@@ -267,3 +267,12 @@ C) Full build/test on Linux CI
 - `.agents/memorys/pitfalls.md` — dependency/build conflicts accumulate here
 - `.agents/memorys/decisions.md` — record version & API decisions with source links
 - `.agents/rules/common/docker.md` — container & network constraints
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "I know this API" | Knowledge is model memory. Read the vendored binding or the doc before using it (#22). |
+| "The docs said so" | Which doc, which version? Cite the line you opened. |
+| "The type-checker will catch a wrong call" | It catches shapes, not semantics. A wrong-but-compiling call runs wrong. |
+| "Upstream is probably unchanged" | "Probably" is not verification. Check the version in the lock. |

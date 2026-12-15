@@ -171,3 +171,28 @@ This project's think-before-act skill aligns naturally with Andrej Karpathy's fo
 | **Goal-Driven Execution** | Phase 3: execution + decision gate | execute the approved option, verify every step, no drift |
 
 > **Community reference**: [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills) — systematizes Karpathy's engineering philosophy into AI-executable skills, consistent with this skill's design intent.
+
+## Rationalizations (anti-excuse)
+
+| Excuse | Rebuttal |
+|--------|----------|
+| "It's a one-line fix, skip the gate" | One-line changes to a frozen surface are the expensive ones. Check the gate's own tiers. |
+| "The user said continue, that's approval" | "Continue" is not authorization for a new batch (constraint 4). Ask. |
+| "I'll investigate while I implement" | Then the implementation anchors the investigation. Investigate first. |
+| "Researching takes too long" | A wrong fix takes longer. The gate exists because that is measured here, not theorized. |
+| "An option menu is enough approval" | Options without the analysis (C1/decision-lenses) push the cost onto the user. |
+
+## Red Flags
+
+- Editing before the decision gate was run.
+- A batch started on "continue" or on a system directive.
+- Options listed with no pros/cons/source/impact/recommendation.
+- A silent switch to an alternative approach after the first failed.
+- Investigating and implementing in the same step.
+
+## Verification (evidence)
+
+- The gate ran: the tier (quick/standard/complex) named, the sources consulted listed.
+- For a changed approach: the user approved it, quoted.
+- The chosen option has its analysis attached (C1 / decision-lenses).
+- No product code was written before the approval the gate requires.
