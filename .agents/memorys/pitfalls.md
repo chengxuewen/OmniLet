@@ -180,3 +180,30 @@
   under `docs/plans/slice2-web-container/evidence/`. The bisect table is in `browser-tier-blocker.md`.
 - **Forbidden**: recording an untested environmental cause as the reason a check stays unrun. If the
   cause is a guess, label it a guess and name the probe that would confirm it.
+
+## PIT-19: A plugin removed as "noise" was also supplying skills and a config path (2026-12-15)
+
+- **Symptom**: OpenCode logged `failed to load plugin target=oh-my-openagent@4.19.4` on every start.
+  The remedy looked obvious — delete the line from `.opencode/opencode.json`. It worked (the log went
+  quiet), and only afterwards did the question surface: *what else did that plugin do?* A second
+  plugin, `superpowers`, had already been removed the same way, and its 14 skills had silently been
+  declared unavailable to the harness.
+- **Root cause**: the removal was judged by one signal — the error message — without an inventory of
+  what the plugin contributes. A plugin is not only its own failing module: it registers skills,
+  injects agents/commands, and its name can appear in the repo's own docs as the *address* of a
+  config file. Removing it therefore leaves (a) skills that no longer exist and (b) doc pointers to
+  files or skill ids that were never in the repo (`.opencode/agent-model-tiers.md` cited
+  `oh-my-openagent.jsonc`, which lives at `.omo/omo.jsonc`; `skill-router` and `think-before-act`
+  recommended `/systematic-debugging`, `/brainstorming`, `/verification-before-completion`).
+- **Solution**: before removing a plugin, list what it supplies — its `skills/` directory, its
+  entrypoint exports, and `grep` its package name across tracked docs. Then remove, and sweep every
+  reference in the same commit: replace a removed skill id with the repo's own nearest equivalent
+  (`/debugging-and-error-recovery` for `/systematic-debugging`, `/openspec-explore` for
+  `/brainstorming`) or delete the pointer, and repoint a phantom config path at the file that
+  actually exists.
+- **Verification**: `grep -rn "<one of the removed skill ids>" .agents/skills .agents/rules SKILL.md
+  AGENTS.md CONSTRAINTS.md` returns nothing; every `/skill` name in `skill-router` resolves to a
+  directory under `.agents/skills/`; `grep -rn "oh-my-openagent.jsonc"` outside archives returns
+  nothing; `pixi run ci-all` = 16/16, resident 17 305 / 18 000.
+- **Forbidden**: treating a load-time error as sufficient evidence that a plugin is disposable, and
+  declaring a config edit "done" before sweeping the docs that name the removed component.

@@ -143,8 +143,8 @@ CRITICAL items found in review must be fixed. LOW items may be recorded as techn
 |------|------|
 | `lesson-memory` (C9) | think-before-act consults past lessons; lesson-memory records new ones |
 | `lesson-review` | think-before-act is prevention; lesson-review is retrospection |
-| `systematic-debugging` | think-before-act governs "look it up before fixing"; debugging governs "how to fix" |
-| `verification-before-completion` | think-before-act governs "before acting"; verification governs "after completing" |
+| `debugging-and-error-recovery` | think-before-act governs "look it up before fixing"; debugging governs "how to fix" |
+| `verification` (C-series discipline + `docs/test-matrix.md` red-lines) | think-before-act governs "before acting"; verification governs "after completing" — there is no standalone verification skill in this repo |
 
 ## Multi-ecosystem examples
 

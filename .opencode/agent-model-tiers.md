@@ -196,7 +196,7 @@ OpenCode's `runtime_fallback` mechanism handles the logic above automatically:
 
 ### Agent-level fallback
 
-Each agent defines a 3-level fallback in `oh-my-openagent.jsonc`:
+Each agent defines a 3-level fallback in `.omo/omo.jsonc`:
 
 ```jsonc
 "oracle": {
@@ -258,3 +258,4 @@ Agent primary model (new-api/premium)
 - Switching to DeepSeek official direct requires the API Key configured in the environment
 - Visual tasks should prefer New API (Doubao's vision beats DeepSeek official)
 - Low-cost tasks on the lite tier save measurably in token spend
+- `.omo/omo.jsonc` holds the per-agent fallback chains shown above. The omo plugin itself was removed from `.opencode/opencode.json` on 2026-12-15 (it does not load against this OpenCode), so the file is a recorded reference, not a live config: model tier changes take effect through the model aliases themselves.

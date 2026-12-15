@@ -4,7 +4,7 @@ This repo's skills come in two layers: **global plugin skills** (not distributed
 
 ## Global Plugin Skills
 
-Loaded by the `superpowers`, `ponytail`, `oh-my-openagent`, and `context-mode` plugins (assembly point: `.opencode/opencode.json` → `plugin`). Generic methodology, applicable to all projects; not duplicated here.
+Loaded by the `ponytail` and `context-mode` plugins (assembly point: `.opencode/opencode.json` → `plugin`). Generic methodology, applicable to all projects; not duplicated here. The former `superpowers` and `oh-my-openagent` plugin layers were removed 2026-12-15 (the latter failed to load against this OpenCode; the former's project-relevant skills are covered by the repo's own set — see the table below).
 
 ## Project Skills (40, under `.agents/skills/`)
 

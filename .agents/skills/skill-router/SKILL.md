@@ -24,7 +24,7 @@ Read the user message and classify it:
 | **Implement** | "添加"/"实现"/"创建"/"修改" | `/think-before-act` + `/test-driven-development` |
 | **Fix** | "修复"/"bug"/"错误"/"不工作" | `/debugging-and-error-recovery` |
 | **Refactor** | "重构"/"优化"/"简化"/"清理" | `/think-before-act` + `/code-simplification` |
-| **Design** | "设计"/"架构"/"方案"/"怎么做" | `/brainstorming` + `/openspec-propose` |
+| **Design** | "设计"/"架构"/"方案"/"怎么做" | `/openspec-explore` + `/openspec-propose` |
 | **Adjudication** | "裁决逐项过"/"一个个来"/"不要一起列出"/"walk the options one by one" | `/adjudication-walkthrough` |
 | **Test** | "测试"/"E2E"/"覆盖率" | `/test-driven-development` + `/browser-testing` |
 | **Docs** | "文档"/"README"/"说明" | `/doc-audit` |
@@ -45,7 +45,7 @@ Before recommending, check the current state:
 
 **Single-skill case** (intent clear):
 ```
-Recommendation: /systematic-debugging
+Recommendation: /debugging-and-error-recovery
 Reason: two consecutive fix commits — systematic root-cause diagnosis is needed first
 ```
 
@@ -61,7 +61,7 @@ Reason: non-trivial multi-module change that needs test cover
 ```
 Intent unclear; possible directions:
 1. Implementing a new feature → /think-before-act + /test-driven-development
-2. Fixing a bug → /systematic-debugging
+2. Fixing a bug → /debugging-and-error-recovery
 3. Refactoring → /think-before-act
 What specifically do you want to do?
 ```

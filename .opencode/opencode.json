@@ -9,9 +9,7 @@
     "new-api"
   ],
   "plugin": [
-    "superpowers@git+https://github.com/obra/superpowers.git",
     "@dietrichgebert/ponytail",
-    "oh-my-openagent@4.19.4",
     "context-mode"
   ],
   "instructions": [
