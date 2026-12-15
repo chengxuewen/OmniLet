@@ -1,6 +1,6 @@
 // Negative entries AS DATA (T4); copy source reversed by D24: THIS file is the single source of
 // the Chinese user-facing copy (message / hint) the compiler prints to DSL authors.
-// docs/dsl-spec.md §2 keeps the row set + order contract and names each entry by its stable id;
+// docs/contracts/dsl-spec.md §2 keeps the row set + order contract and names each entry by its stable id;
 // its columns are English descriptions, not the copy source.
 // SYNC OBLIGATION (dsl-spec §2 footer): a new negative entry = dsl-spec revision (new id + row)
 // + a row here (next code in its family) + goldens (T9).
@@ -9,7 +9,7 @@ import type { Diag } from './types'
 export type NegativeFamily = 'form-negative' | 'whitelist-escape'
 
 export type NegativeEntry = {
-  /** stable id — the spec↔data anchor; docs/dsl-spec.md §2 Id column names it, order derived there */
+  /** stable id — the spec↔data anchor; docs/contracts/dsl-spec.md §2 Id column names it, order derived there */
   id: string
   /** Chinese surface name of the forbidden form — human reference only; the spec↔data anchor is
    *  the `id` column since D24 (nothing consumes this field). */

@@ -10,6 +10,10 @@ OmniLet's single source of product/engineering truth; the only project content u
 | Engine/container tech | `tech-whitepaper.md` | V4.0.1, user ruling (D3+D5): Rust dual-mode render, three-engine matrix, flavor-split metrics |
 | Architecture invariants (6) | `architecture.md` header | outrank all diagrams; ③ carries reference-library evidence |
 | Technology selections | `architecture.md` §⑦ | table complete (D3/D5/D6/D12–D14); D12-add2/D16/D18 errata applied 2026-12-14 — never cite the pre-errata rows |
+| Contracts (DSL / dev-shell / test matrix) | `contracts/dsl-spec.md`, `contracts/devtools-spec.md`, `contracts/test-matrix.md` | living contracts: DSL template/units/negative-list, B0 dev shell, 4-tier test pyramid + red-lines |
+| MVP done-definition | `acceptance/mvp-checklist.md` | 21 acceptance + 7 exclusions; entry change = new decision |
+| Module docs index | `modules/README.md` | implemented modules only (container SDD, compiler README); no placeholder pages |
+| Agent-governance surface map | `governance/governance-surfaces.md` | one page: surface → generator → gate → truth source (D25) |
 | Round plans / status index | `plans/README.md` | one directory per round; authority = the index plus each `PLAN.md` header (D28) |
 | Competitor profiles | `reference/README.md` index → 17 profiles | 4 groups: hosts / benchmark / frameworks / engines; English translations of dated snapshots (D33) |
 
@@ -39,7 +43,7 @@ OmniLet's single source of product/engineering truth; the only project content u
 
 ## ANTI-PATTERNS
 
-- Do NOT add new top-level docs (sdd/, tutorials/ etc. from the predecessor layout) before implementation exists to document — grow on demand. **Retired for `plans/` and `README.md` by D28**: implementation exists (8 crates + the compiler), and these two are an index and a records home, not speculative scaffolding.
+- Do NOT add new top-level docs (sdd/, tutorials/ etc. from the predecessor layout) before implementation exists to document — grow on demand. **Retired for `plans/` and `README.md` (D28) and for `contracts/`, `acceptance/`, `modules/`, `governance/` (D33)**: implementation exists (8 crates + the compiler), and these are real contracts, acceptance, module index or governance docs, not speculative scaffolding.
 - Do NOT copy competitor facts between profiles; link instead (each profile is self-contained with its own snapshot date).
 - Do NOT treat reference profiles as endorsement of their full architecture — each keeps only "useful to OmniLet" content.
 

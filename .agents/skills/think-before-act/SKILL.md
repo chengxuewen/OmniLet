@@ -120,7 +120,7 @@ CRITICAL items found in review must be fixed. LOW items may be recorded as techn
 | Unit | logic errors | `cargo test` |
 | Integration | interface mismatch | `cargo test --test '*'` |
 | E2E | broken user paths | Playwright (`compiler/tests/browser/`) and container `--dir` runs |
-| Acceptance | unmet requirements | `docs/mvp-checklist.md` items with a measured proof |
+| Acceptance | unmet requirements | `docs/acceptance/mvp-checklist.md` items with a measured proof |
 
 ---
 
@@ -144,7 +144,7 @@ CRITICAL items found in review must be fixed. LOW items may be recorded as techn
 | `lesson-memory` (C9) | think-before-act consults past lessons; lesson-memory records new ones |
 | `lesson-review` | think-before-act is prevention; lesson-review is retrospection |
 | `debugging-and-error-recovery` | think-before-act governs "look it up before fixing"; debugging governs "how to fix" |
-| `verification` (C-series discipline + `docs/test-matrix.md` red-lines) | think-before-act governs "before acting"; verification governs "after completing" — there is no standalone verification skill in this repo |
+| `verification` (C-series discipline + `docs/contracts/test-matrix.md` red-lines) | think-before-act governs "before acting"; verification governs "after completing" — there is no standalone verification skill in this repo |
 
 ## Multi-ecosystem examples
 

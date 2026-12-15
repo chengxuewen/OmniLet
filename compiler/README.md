@@ -126,7 +126,7 @@ real-device framework — simulate has no navigation driver for them.
 The three machine tiers (unit/golden, structural, behavior) are all green; the behavior
 tier is a simulate-fidelity claim, **not a real device**. A1's tier-1 box hangs on the
 manual measurement below (after it passes, tick tier-1 on the A1 row in
-`docs/mvp-checklist.md` and record one line in `.agents/memorys/status.md`).
+`docs/acceptance/mvp-checklist.md` and record one line in `.agents/memorys/status.md`).
 
 ```bash
 # 1. Build the counter fixture into a fixed dir (the output is a package WeChat DevTools can import directly)
@@ -142,7 +142,7 @@ pixi run pnpm --dir compiler exec tsx src/cli.ts \
    - one `+1` button
 3. Click `+1` three times -> the count goes `0 -> 3` (rapid clicks in one tick must coalesce
    into a single setData; the page errors nothing and the console stays clean).
-4. On a pass: tick tier-1 on A1 in `docs/mvp-checklist.md` and record
+4. On a pass: tick tier-1 on A1 in `docs/acceptance/mvp-checklist.md` and record
    "human-review tier measured pass <date>" in status.
 
 Output shape (`tests/out/`): `app.json`/`app.js` + `pages/index/index.{wxml,js,wxss,json}` +

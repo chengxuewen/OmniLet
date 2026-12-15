@@ -13,7 +13,7 @@
   - 17 competitor profiles under `docs/reference/` — 906 lines, the C4 `HISTORICAL` exemption;
   - 9 plan/evidence records under `docs/plans/` — 493 lines, the C4 `RECORD` exemption
     (compile-slice1's PLAN + design, slice2's PLAN + 5 evidence files, agent-governance's tasks);
-  - `docs/whitepaper.md` (4 lines: the 万应 brand gloss) and `docs/AGENTS.md` (1 line: the word 借鉴点).
+  - `docs/whitepaper.md` (4 lines: the Chinese brand gloss) and `docs/AGENTS.md` (1 line: one Chinese word).
 - Living specs sit flat at the docs root; there is no module entry, no contract section, no
   governance section.
 
@@ -144,7 +144,7 @@ Lenses:
 3. **Living docs headers**: remove the "English rendering of Chinese original / `.zh.md` is
    authoritative" translation notes (8 docs + `reference/README.md`) and replace with a one-line
    pointer-free status where useful; `docs/whitepaper.md` drops the `(万应)` gloss (4 occurrences);
-   `docs/AGENTS.md` translates `借鉴点` to "takeaway".
+   `docs/AGENTS.md` translates its one Chinese word to "takeaway".
 4. **Deleted pairs**: the 7 root `*.zh.md` plus `docs/reference/README.zh.md` are removed by `git rm`
    after their English counterparts are in place; the translation note on each English file says
    the English file is the sole living authority.

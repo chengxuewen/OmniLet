@@ -45,7 +45,7 @@ TMPDIR=/tmp/opencode/pw pixi run pnpm exec playwright test --reporter=line
 
 - Proves real-browser behaviour on a compiled package (T3-ish). It does not replace `cargo test`
   or `vitest` (unit) or the lifecycle example (CEF engine path).
-- Name the tier when reporting (`docs/test-matrix.md` is the authority). A green unit suite does
+- Name the tier when reporting (`docs/contracts/test-matrix.md` is the authority). A green unit suite does
   not cover a browser surface — PIT-5: jsdom-green is not device-green.
 
 ## Playwright MCP (when configured)

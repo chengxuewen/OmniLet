@@ -1,7 +1,7 @@
 //! omnilet-container — the OmniLet host binary (standard mode).
 //!
 //! Skeleton gate for now: argument validation + honest version of the
-//! dev-shell contract (docs/devtools-spec.md §1, D9-1: load-unpacked dir +
+//! dev-shell contract (docs/contracts/devtools-spec.md §1, D9-1: load-unpacked dir +
 //! watch + CDP — window/WebView wiring lands with renderer.rs in this
 //! crate's next task).
 //!

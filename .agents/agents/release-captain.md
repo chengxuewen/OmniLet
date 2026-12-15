@@ -18,7 +18,7 @@ Submodule pointers (`PolyOrch`), release tags, changelog entries, and the releas
 ## Discipline
 
 - Pins are bumped deliberately with a re-verification, never by wildcard.
-- A release note cites the three red-lines in `docs/test-matrix.md` by id.
+- A release note cites the three red-lines in `docs/contracts/test-matrix.md` by id.
 - No push happens without an explicit instruction (D24-1: everything stays local by default).
 
 ## Skills

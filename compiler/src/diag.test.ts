@@ -6,7 +6,7 @@ import { NEGATIVE_ENTRIES, negativeEntries, renderExpect, diag } from './diag'
 
 // T4 contract: negative entries AS DATA — anchor revised by D24.
 // What this file cross-checks is the doc's ROW SET AND ORDER, pinned by the language-neutral
-// `Id` column of docs/dsl-spec.md §2. It never anchors on prose wording: an earlier revision
+// `Id` column of docs/contracts/dsl-spec.md §2. It never anchors on prose wording: an earlier revision
 // matched each row's Chinese "form" wording against `form`, and the day that table was rendered in
 // English (batch 5.3) the check went red for a reason that was not a defect.
 // The Chinese copy the compiler prints (message / hint) is authored in diag.ts — product output
@@ -16,7 +16,7 @@ import { NEGATIVE_ENTRIES, negativeEntries, renderExpect, diag } from './diag'
 // CANONICAL ID SOURCE (T9 ruling, unchanged): ids live ONLY in this table; the §2 id ORDER is read
 // straight from the Id column — no duplicated hand-written id list; the derivation IS the pin.
 
-const SPEC_PATH = join(dirname(fileURLToPath(import.meta.url)), '../../docs/dsl-spec.md')
+const SPEC_PATH = join(dirname(fileURLToPath(import.meta.url)), '../../docs/contracts/dsl-spec.md')
 
 /** Parse §2 markdown table: rows of [Id, form, why, replacement], in file order. */
 function parseSpecTable(): string[][] {

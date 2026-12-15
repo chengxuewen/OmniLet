@@ -1,14 +1,17 @@
 # docs/ — section guide
 
 Everything a human or an agent needs to know where to look. The living index of plans is
-`plans/README.md`; this file only maps the sections.
+`plans/README.md`; this file only maps the sections. English-only since 2026-12-15 (D33).
 
 | Section | Contents | Nature |
 |---|---|---|
-| `*.md` at this level | living specs: `whitepaper.md`, `tech-whitepaper.md`, `architecture.md`, `dsl-spec.md`, `mvp-checklist.md`, `test-matrix.md`, `devtools-spec.md` | living — edited with a decision, never silently |
-| `plans/` | one directory per round; the status index is `plans/README.md` | records — never deleted, only re-statused and archived |
+| `*.md` at this level | living narrative: `whitepaper.md`, `tech-whitepaper.md`, `architecture.md` | living — edited with a decision, never silently |
+| `contracts/` | engineering contracts: `dsl-spec.md`, `devtools-spec.md`, `test-matrix.md` | living — contracts, edited with a decision |
+| `acceptance/` | `mvp-checklist.md` — the MVP done-definition | living — entry change = new decision |
+| `modules/` | `README.md` — index into the implemented module docs | living index |
+| `governance/` | `governance-surfaces.md` — the agent-governance surface map (D25) | living |
 | `reference/` | 17 dated competitor profiles plus the DSL design-space synthesis and the uni-app compiler map | research archive — English translations of dated snapshots (D33) |
-| `agents/` | the agent-governance surface map (D25) | living |
+| `plans/` | one directory per round; the status index is `plans/README.md` | records — never deleted, only re-statused and archived |
 
 ## Rules
 

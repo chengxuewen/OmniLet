@@ -16,7 +16,7 @@ Status column flips back automatically.
 | Design cross-module contracts (traits, WS signaling, REST) before code | `api-interface-design` | pairs with `context-engineering` for language routing |
 | Convert a book/document into an agent skill | `book-to-skill` | INOPERATIVE (no in-progress conversion task) |
 | Verify dashboard/video/WS behavior in a real browser | `browser-testing` | compiler web target, playwright config |
-| Manage CI pipelines, compose services, pre-merge gates | `ci-cd-automation` | red-lines R1-R3 live in docs/test-matrix.md |
+| Manage CI pipelines, compose services, pre-merge gates | `ci-cd-automation` | red-lines R1-R3 live in docs/contracts/test-matrix.md |
 | Reduce Rust/TS complexity, dead code, borrow fights | `code-simplification` | complements the edit-safety rule |
 | Route multi-language work to the right rules per file/module | `context-engineering` | loads Rust/TS/FFI rule sets by extension and domain |
 | Audit docs/architecture self-consistency, interactively | `doc-audit` | confirmed findings feed decisions.md |
@@ -27,7 +27,7 @@ Status column flips back automatically.
 | Full security audit (OWASP, PSK/JWT auth, WS transport) | `security-hardening` | before release, after auth changes |
 | Ambiguous intent — "how should I approach this" | `skill-router` | outputs a recommended skill list |
 | Ground a dependency/API decision in official upstream docs | `source-driven-development` | cef-rs read-bindings-before-use discipline (#22) |
-| Generate test skeletons from SDD specs, reverse-trace coverage | `test-harness` | 4-tier pyramid (docs/test-matrix.md) |
+| Generate test skeletons from SDD specs, reverse-trace coverage | `test-harness` | 4-tier pyramid (docs/contracts/test-matrix.md) |
 | Investigate before acting; options before non-trivial changes | `think-before-act` | meta-constraint, always in force |
 | Pre-build Socratic exploration of what the user actually wants and why | `brainstorming` | design gate; retired openspec-explore folded in |
 | Write a plan an unseen engineer can execute (PLAN.md per D28) | `writing-plans` | author the plan; executing-plans runs it |

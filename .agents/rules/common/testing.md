@@ -66,6 +66,6 @@ test('falls back to substring search when Redis is unavailable', () => {})
 ## Runnable Check
 
 ```bash
-# Tier structure + red-lines defined in docs/test-matrix.md (D6). Runner commands land with T1 CI at scaffold (see mvp-checklist F1).
-echo 'test matrix defined (docs/test-matrix.md); runner wiring lands at scaffold — see mvp-checklist F1'
+# Tier structure + red-lines defined in docs/contracts/test-matrix.md (D6). Runner commands land with T1 CI at scaffold (see mvp-checklist F1).
+echo 'test matrix defined (docs/contracts/test-matrix.md); runner wiring lands at scaffold — see mvp-checklist F1'
 ```

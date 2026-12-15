@@ -174,7 +174,7 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 
 **Not yet ruled — do not infer**: per-app resource quotas (R2), the console operator authentication model (O1), detection latency for key compromise, the version-disable list's value when the signing key itself is held by an attacker, and the consent lifecycle (grant state on rollback/downgrade, remove-then-re-add of a capability word, semantic expansion of an already-granted word, and the missing signed `appId` in manifest v1 — identity is the package directory name today). Also unnamed until now: attacker-induced renderer crash as a **downgrade vector** (D8-5 auto-rollback steers version choice, and its detection signal is the unwired one, CEF-12/G5); a breached console's **signing-oracle authority** (it need not steal keys to request signatures on malicious manifests); and cross-app cookie sharing (D13-5) as an accepted cross-app session risk.
 
-**Mechanism anchors**: `crates/omnilet-cef/src/cage.rs` (nav/resource/popup, SDD CEF-09), `packages/rule-schema/schema/manifest.schema.json` (D8-1), and `docs/test-matrix.md` red-lines R1/R2/R3.
+**Mechanism anchors**: `crates/omnilet-cef/src/cage.rs` (nav/resource/popup, SDD CEF-09), `packages/rule-schema/schema/manifest.schema.json` (D8-1), and `docs/contracts/test-matrix.md` red-lines R1/R2/R3.
 
 ## ⑦ Technology Selection Status Table (D3/D5/D6 ruled, 2026-10-16 — table complete)
 
@@ -192,7 +192,7 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 | Multi-end compile engine implementation | **table-driven + swappable kernel** (v1 Babel → rule-table assets → v2 SWC); MVP targets = WeChat/Web/own container | ✅ D5 |
 | Management console stack | **TS full-stack**: Node (Hono/NestJS) + React + PostgreSQL (console/ joins the monorepo; package distribution goes over CDN, not through the console) | ✅ D6 |
 | Build/CI/repo layout | **Monorepo**: pnpm workspace + cargo workspace coexisting; path-filtered CI | ✅ D5 |
-| Testing | **four-tier pyramid + three red-lines** (docs/test-matrix.md; T4 all-platform: Win/Linux/macOS/iOS/Android/Web) | ✅ D6 |
+| Testing | **four-tier pyramid + three red-lines** (docs/contracts/test-matrix.md; T4 all-platform: Win/Linux/macOS/iOS/Android/Web) | ✅ D6 |
 
 > The whole table is ruled (D3/D5/D6/D12–D14, all user-adjudicated). New selections always go through a new decisions.md entry; revising this table requires citing the decision number.
 >

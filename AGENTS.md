@@ -29,16 +29,16 @@ OmniLet/
 ├── runtime/                   # TS runtime cell — stub today (package.json + smoke test)
 ├── packages/                  # TS shared packages: rule-schema (manifest/app/sig schemas + capabilities.json) + keys (TEST-ONLY dev-1 signing keypair, D30)
 ├── console/                   # TS console cell — stub today (package.json + smoke test); console UI slice not open
-├── docs/              # ALL project knowledge lives here (see docs/AGENTS.md)
+├── docs/              # ALL project knowledge lives here (see docs/AGENTS.md); English-only since D33
+│   ├── README.md              # section guide (which section holds what)
 │   ├── whitepaper.md          # product definition v1.0.1 (English-only since D33)
 │   ├── tech-whitepaper.md     # engine tech V4.0.1 (Rust dual-mode, engine matrix, flavor-split metrics, D3+D5)
 │   ├── architecture.md        # design baseline v0.2: 6 invariants; §⑦ stack table COMPLETE (D3/D5/D6)
-│   ├── test-matrix.md         # 4-tier pyramid + 3 release red-lines (D6)
-│   ├── mvp-checklist.md       # MVP acceptance: 21 entries (B0) + 7 exclusions, v1.0 (D6 errata 2)
-│   ├── dsl-spec.md            # DSL contract skeleton (G3): template/units/negative-list
-│   ├── devtools-spec.md       # B0 dev-shell spec skeleton (G3)
+│   ├── contracts/             # dsl-spec.md, devtools-spec.md, test-matrix.md (4-tier pyramid + 3 red-lines)
+│   ├── acceptance/            # mvp-checklist.md — 21 entries (B0) + 7 exclusions, v1.0
+│   ├── modules/               # README.md index into implemented module docs (container SDD, compiler README)
+│   ├── governance/            # governance-surfaces.md — agent-governance surface map (D25)
 │   ├── plans/                 # one directory per round; index = plans/README.md (D28)
-│   ├── agents/                # agent-governance surface map (D25)
 │   └── reference/             # 17 competitor profiles (English translations, snapshot 2026-10-16) + README
 ├── .agents/           # agent toolchain: memory/rules/skills (see .agents/AGENTS.md)
 ├── .githooks/         # commit-msg + pre-commit gate (installed by pixi run hooks-install)
@@ -57,10 +57,10 @@ OmniLet/
 | Architecture invariants | `docs/architecture.md` §invariants | outrank every diagram; amend only via explicit decision |
 | Competitor / prior art | `docs/reference/README.md` index | each file: snapshot-dated, UNCERTAIN-marked |
 | Current phase / next step | `.agents/memorys/status.md` | loaded every turn |
-| Test/release gates | `docs/test-matrix.md` | 4 tiers + red-lines R1/R2/R3 (D6) |
-| MVP done-definition | `docs/mvp-checklist.md` | 21 acceptance + 7 exclusions; entry change = new decision |
-| DSL contract (template/units/negative list) | `docs/dsl-spec.md` | skeleton at scaffold; grows with compiler slices |
-| Dev shell (B0) spec | `docs/devtools-spec.md` | winit+wry+wgpu shell; automator driver contract |
+| Test/release gates | `docs/contracts/test-matrix.md` | 4 tiers + red-lines R1/R2/R3 (D6) |
+| MVP done-definition | `docs/acceptance/mvp-checklist.md` | 21 acceptance + 7 exclusions; entry change = new decision |
+| DSL contract (template/units/negative list) | `docs/contracts/dsl-spec.md` | skeleton at scaffold; grows with compiler slices |
+| Dev shell (B0) spec | `docs/contracts/devtools-spec.md` | winit+wry+wgpu shell; automator driver contract |
 | Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D31 (D1-D5 archived; D24 = machine anchors bind to ids, never to doc wording) |
 | CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..14; single source for landed behavior |
 | Plan status (every round) | `docs/plans/README.md` | the index is the authority: one row per round, state judged by header not checkboxes (D28) |

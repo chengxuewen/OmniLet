@@ -56,7 +56,7 @@ Listing options for the user to choose without the above analysis is forbidden.
 
 ## C10: Docs tree placement — living specs, plans, records, tool state (2026-12-14, D28)
 
-**Constraint**: living specs sit at `docs/*.md`; a round plan is `docs/plans/<slug>/PLAN.md` with attachments only when length earns them; delivered rounds move to `docs/plans/_archive/` by `git mv`; plan records are out of the prose predicates but never out of the language rule unless named in the gate's `RECORD` class; tool directories (`.omo`, `.sisyphus`, `.superpowers`) hold no project content. State authority = the index row plus the plan header, never checkbox counts.
+**Constraint**: living narrative sits at `docs/*.md`; contracts under `docs/contracts/`, acceptance under `docs/acceptance/`, module index under `docs/modules/`, governance under `docs/governance/` (D33); reference under `docs/reference/`; a round plan is `docs/plans/<slug>/PLAN.md` with attachments only when length earns them; delivered rounds move to `docs/plans/_archive/` by `git mv`; plan records are out of the prose predicates but never out of the language rule; tool directories (`.omo`, `.sisyphus`, `.superpowers`) hold no project content. State authority = the index row plus the plan header, never checkbox counts.
 
 **Check**: the placement matrix and its six rules are in `docs/AGENTS.md`; index coverage, `git ls-files .omo .sisyphus .superpowers`, and the fresh-clone leg are in the plan's acceptance table.
 

@@ -2,7 +2,7 @@
 name: rust-testing
 description: "Rust testing for this workspace: the RED-GREEN-REFACTOR cycle, module-level unit tests, Result and panic assertions, integration tests under tests/, async where the crate already uses it, hand-rolled test fixtures (this repo has no proptest/insta/rstest/mockall), and which of the four tiers a test belongs to. Use when writing Rust tests, deciding a test's shape, or reporting what a green run actually proves."
 type: rust
-notes: "the test shapes; rust-engineering names the commands, docs/test-matrix.md names the tier"
+notes: "the test shapes; rust-engineering names the commands, docs/contracts/test-matrix.md names the tier"
 ---
 
 # Rust Testing (this workspace)
@@ -110,7 +110,7 @@ Only where the crate already has a runtime. None of the contract crates does tod
 
 ## Which tier does this test belong to?
 
-`docs/test-matrix.md` is the authority (D6). Read it; do not guess. The four tiers:
+`docs/contracts/test-matrix.md` is the authority (D6). Read it; do not guess. The four tiers:
 
 | Tier | Runs | What it proves |
 |------|------|----------------|

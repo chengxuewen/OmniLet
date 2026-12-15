@@ -17,7 +17,7 @@ skills: [incremental-implementation, test-driven-development]
 
 ## Discipline
 
-- `docs/dsl-spec.md` §2 is the doc↔data anchor: cite ids, never prose wording (D24).
+- `docs/contracts/dsl-spec.md` §2 is the doc↔data anchor: cite ids, never prose wording (D24).
 - Compile-side tests do not run in the governance chain; run them yourself and paste the output.
 - User-facing copy is authored where it is consumed (`compiler/src/diag.ts`), not in the spec.
 
