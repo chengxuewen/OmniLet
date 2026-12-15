@@ -1,54 +1,55 @@
-# 微信小程序 — 基准目标平台：双线程模型 + Skyline 渲染器演进 + 最大生态
+# WeChat Mini Program — baseline target platform: dual-thread model + Skyline renderer evolution + largest ecosystem
 
-> 快照日期：2026-10-16 ｜ 来源：GitHub org `wechat-miniprogram` / `Tencent/kbone`（api.github.com 当日实测）、developers.weixin.qq.com（Skyline 架构文档当日抓取核验）｜ 容器本体/DevTools 闭源，凡标 *UNCERTAIN* 者使用前必须复核
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-16; facts, numbers and links are as of that snapshot date.
+> Snapshot date: 2026-10-16 | Sources: GitHub org `wechat-miniprogram` / `Tencent/kbone` (api.github.com measured same-day), developers.weixin.qq.com (Skyline architecture docs fetched and verified same-day) | Container core / DevTools are closed-source; anything marked *UNCERTAIN* must be re-verified before use
 
-## ① 项目画像
+## 1. Project profile
 
-**2017-01 上线的超级应用容器原型，双线程小程序模型的发明者**：App 内嵌小程序运行时 + 平台审核发布 + 最大开发者生态（2019 年峰值后趋于稳定，MAU 体量仍为全网第一）。腾讯内部产品，治理完全封闭：无公开 roadmap、发布独占于微信公众平台、运行时版本由微信客户端灰度控制。开源的只有框架层与工具链（GitHub org `wechat-miniprogram`，39 仓库，当日实测：glass-easel 333★ pushed 2026-09-28、miniprogram-demo 7247★、api-typings 804★、miniprogram-simulate 537★、weui-miniprogram 2433★ pushed 2026-04、minigame-canvas-engine 313★ pushed 2026-10-13；Tencent/kbone 4917★ pushed 2025-10）——容器引擎与 DevTools 全部闭源。glass-easel（"Multiple-backend component-based JavaScript framework"）是微信新一代基础库的组件框架层，**业界唯一开源的生产级小程序组件框架**。
+**The super-app container prototype launched in 2017-01, inventor of the dual-thread mini-program model**: a mini-program runtime embedded in the App + review-gated platform publishing + the largest developer ecosystem (stabilized after its 2019 peak; MAU volume is still the largest on the web). A Tencent internal product with completely closed governance: no public roadmap, release only via the WeChat Open Platform, runtime versions rolled out by WeChat client grey release. Only the framework layer and toolchain are open source (GitHub org `wechat-miniprogram`, 39 repositories; measured same-day: glass-easel 333★ pushed 2026-09-28, miniprogram-demo 7247★, api-typings 804★, miniprogram-simulate 537★, weui-miniprogram 2433★ pushed 2026-04, minigame-canvas-engine 313★ pushed 2026-10-13; Tencent/kbone 4917★ pushed 2025-10) — the container engine and DevTools are all closed-source. glass-easel ("Multiple-backend component-based JavaScript framework") is the component-framework layer of WeChat's new generation base library, **the only open-source production-grade mini-program component framework in the industry**.
 
-## ② 架构与原理（与 OmniLet 相关部分）
+## 2. Architecture and principles (parts relevant to OmniLet)
 
-1. **双线程模型**（OmniLet tech-whitepaper §3 的同源）：AppService（逻辑，JSCore/V8，无 DOM/BOM）与 WebView（渲染）分离，`setData` 走序列化 IPC；WXS 可在渲染侧响应事件（Skyline 下移入逻辑层，见下）。生产验证 9 年。
-2. **Skyline 渲染引擎**（官方文档当日核验）：在 WebView 之外新增自研渲染底座——**独立渲染线程承接 Layout/Composite/Paint**，原 WebView 承担的 JS 逻辑/节点创建迁入 AppService 独立上下文。官方收益清单：逻辑不再阻塞渲染、**无需每页新建 JS 引擎实例（省内存省启动时间）**、页面间共享框架资源、框架内部不再走 JSBridge。代价：WXS 查询页面信息退化为异步，配套 **Worklet**（比 WXS 更贴近渲染流程的动画脚本机制）补位。存量代码基本零改动兼容——**双渲染后端并存、按页开关**。
-3. **离线包/分包**：整包 + 分包下载、版本校验、差分更新——OmniLet §4.2 离线包设计的对标物。
-4. **工具链**：api-typings（TS 类型）、miniprogram-simulate（自定义组件单测）、miniprogram-demo（组件/API 示例）——OmniLet DSL 工具链的需求清单原型。
-5. **Donut/多端能力**：微信自己的编译期多端方案（同一套代码编译进 iOS/Android/鸿蒙 App 内嵌运行）。*UNCERTAIN*：官方文档 URL 当日 404，仅在 Skyline 文档导航见"多端能力"栏目存在。
-6. **kbone**（4917★）：wx 与 Web 同构——官方背书的"小程序 DSL 渲染到 Web"先例，即 OmniLet 容器标准模式（WebView 渲染 DSL）的同类物。
+1. **Dual-thread model** (the same lineage as OmniLet tech-whitepaper §3): AppService (logic, JSCore/V8, no DOM/BOM) is separated from WebView (rendering); `setData` goes over serialized IPC; WXS can respond to events on the render side (under Skyline it moves into the logic layer, see below). Nine years of production validation.
+2. **Skyline render engine** (official docs verified same-day): adds an in-house rendering foundation beside WebView — **a dedicated render thread handles Layout/Composite/Paint**, while the JS logic/node creation formerly done by WebView moves into an independent AppService context. Official benefits list: logic no longer blocks rendering, **no per-page JS engine instance is needed (saves memory and startup time)**, framework resources are shared across pages, and the framework no longer goes through JSBridge internally. The cost: WXS page-info queries become asynchronous, and a companion **Worklet** (an animation-script mechanism closer to the render flow than WXS) fills the gap. Existing code is basically compatible without changes — **both render backends coexist and are switched per page**.
+3. **Offline packages / subpackages**: whole-package + subpackage download, version verification, differential updates — the benchmark for OmniLet §4.2's offline-package design.
+4. **Toolchain**: api-typings (TS types), miniprogram-simulate (custom-component unit tests), miniprogram-demo (component/API examples) — the requirements-list prototype for OmniLet's DSL toolchain.
+5. **Donut / multi-end capability**: WeChat's own compile-time multi-end solution (the same codebase compiles into iOS/Android/HarmonyOS apps' embedded runtime). *UNCERTAIN*: the official doc URL returned 404 that day; only the "multi-end capability" column was visible in the Skyline docs navigation.
+6. **kbone** (4917★): wx and Web isomorphism — the officially endorsed precedent for "mini-program DSL rendered to Web", i.e. the analogue of OmniLet container standard mode (WebView rendering the DSL).
 
-## ③ 功能与特性
+## 3. Features and capabilities
 
-- **渲染**：WebView 主力 + Skyline 演进线（双渲染后端并存、按页开关）；小程序游戏走 canvas 引擎（minigame-canvas-engine，pushed 2026-10-13 仍活跃）；3D 走 WebGL 适配（threejs-miniprogram 799★，pushed 2023-05 后停滞——3D 生态靠外部适配层，已现维护断层）。
-- **发布**：审核门禁 + 灰度 + 体验版/正式版双通道；**不可嵌入自有 App**（容器能力不对宿主开放）。
-- **沙箱**：平台级沙箱（容器内），开发者无法触碰沙箱配置；域名白名单 + 敏感 API 授权弹窗。
-- **生态**：WeUI 组件库 + 海量第三方组件库；云开发（云函数/云数据库/云存储）作为平台托管后端——业务侧"无服务器"配套，OmniLet 未规划对标物（有意不做，见 ⑥）。
+- **Rendering**: WebView mainline + the Skyline evolution line (both render backends coexist, switched per page); mini-program games use the canvas engine (minigame-canvas-engine, pushed 2026-10-13, still active); 3D uses WebGL adaptation (threejs-miniprogram 799★, stagnant after pushed 2023-05 — the 3D ecosystem relies on external adapters and already shows a maintenance gap).
+- **Publishing**: review gate + grey release + trial/production dual channels; **cannot be embedded in an owned App** (container capability is not opened to hosts).
+- **Sandbox**: platform-level sandbox (inside the container); developers cannot touch sandbox configuration; domain allowlist + sensitive-API authorization prompts.
+- **Ecosystem**: WeUI component library + a large third-party component library set; cloud development (cloud functions/cloud database/cloud storage) as a platform-hosted backend — a business-side "serverless" companion for which OmniLet has no planned analogue (deliberately not done, see 6).
 
-## ④ 优缺点
+## 4. Pros and cons
 
-**优点**：双线程模型 9 年生产验证；双渲染后端（WebView→Skyline）平滑演进路径，存量代码零改动兼容；最大组件生态与最全工具链（类型/测试/示例三件套开源且活跃）；分包/差分发行业级成熟。
+**Pros**: dual-thread model validated in production for 9 years; dual render backends (WebView -> Skyline) give a smooth evolution path with zero-change compatibility for existing code; the largest component ecosystem and the most complete toolchain (the types/test/examples trio is open-source and active); subpackage/differential-publishing maturity at industry level.
 
-**缺点/短板**：完全平台锁定（不可嵌入、审核门禁、能力灰度由平台控制）；渲染天花板受 WebView 限制（Skyline 正是在补这个）；跨层同步读取被迫异步化（WXS 退化案例）；多端发布仅微信一端；3D/图表生态依赖外部适配层且已现维护断层。
+**Cons/shortfalls**: complete platform lock-in (no embedding, review gate, capability grey releases controlled by the platform); the rendering ceiling is capped by WebView (which Skyline is addressing); cross-layer synchronous reads are forced async (the WXS degradation case); multi-end publishing only covers WeChat; the 3D/chart ecosystem depends on external adapters and already shows a maintenance gap.
 
-## ⑤ 对 OmniLet 的可借鉴点（映射到模块）
+## 5. Takeaways for OmniLet (mapped to modules)
 
-1. **双线程模型直接引用**：OmniLet tech-whitepaper §3 架构即此流派，微信是发明者与 9 年生产验证方——architecture.md 不变量①（JS 业务与渲染引擎隔离）的同源依据，架构论辩时直接引用（→ 容器 SDK）。
-2. **glass-easel 多后端抽象**："一套 DSL → 多渲染后端（WebView/Skyline/原生）"的唯一开源先例——对应 architecture.md 不变量③（一套语义源，后端只加不改）的开源实证；OmniLet 容器的渲染后端切换层（WRY 标准模式/自研 GPU HMI 模式）应研读其 backend 抽象（→ 渲染引擎）。
-3. **Skyline 为 HMI 模式去风险**：微信自己用行动承认"纯 WebView 渲染不够"——独立渲染线程 + 省去每页一个 JS 引擎实例 + 页面间共享资源，与 OmniLet HMI 模式（tech-whitepaper §5，D3 裁决 skia-safe/vello + wgpu 自研管线）方向同构，直接为 D3 裁决去风险（→ 渲染引擎）。
-4. **Worklet = 渲染线程脚本位先例**：渲染线程侧高性能动画脚本机制——OmniLet HMI 模式需要等价物（渲染层内嵌小脚本槽，与 QuickJS 逻辑层隔离）（→ JS 引擎/渲染引擎边界）。
-5. **api-typings + miniprogram-simulate**：DSL 工具链的类型层与组件测试层清单（→ 编译引擎/测试）。
-6. **分包/差分/校验**：离线包管理需求全集——architecture.md §③ 数据流（差分下载→签名校验 fail-closed→静默切换）的需求清单原型（→ 容器 SDK 离线包）。
-7. **源级 DSL 兼容裁定**：OmniLet 源级 DSL 形状保持微信兼容（最大存量生态 + 迁移路径 + FinClip 已验证"兼容微信语法"的获客价值）；平台差异经编译期适配层注入（不变量②），业务代码零平台分支。
+1. **Direct citation of the dual-thread model**: OmniLet tech-whitepaper §3's architecture follows this school; WeChat is the inventor with 9 years of production validation — the same-lineage basis for architecture.md invariant 1 (JS business isolated from the render engine), cited directly in architecture debates (-> container SDK).
+2. **glass-easel multi-backend abstraction**: the only open-source precedent for "one DSL -> multiple render backends (WebView/Skyline/native)" — open-source evidence for architecture.md invariant 3 (one semantic source, backends add but never alter); OmniLet's render-backend switching layer (WRY standard mode / in-house GPU HMI mode) should study its backend abstraction (-> render engine).
+3. **Skyline de-risks HMI mode**: WeChat itself admits by action that "pure WebView rendering is not enough" — a dedicated render thread + no per-page JS engine instance + shared resources across pages is structurally aligned with OmniLet HMI mode (tech-whitepaper §5, D3 ruling: skia-safe/vello + wgpu in-house pipeline), directly de-risking the D3 ruling (-> render engine).
+4. **Worklet is a precedent for a render-thread script slot**: a high-performance animation-script mechanism on the render thread — OmniLet HMI mode needs an equivalent (a small script slot embedded in the render layer, isolated from the QuickJS logic layer) (-> JS engine / render engine boundary).
+5. **api-typings + miniprogram-simulate**: the types layer and component-test layer checklist for the DSL toolchain (-> compile engine / testing).
+6. **Subpackages / differential updates / verification**: the full offline-package management requirements set — the requirements-list prototype for architecture.md §3 data flow (differential download -> signature verify fail-closed -> silent switch) (-> container SDK offline package).
+7. **Source-level DSL compatibility ruling**: OmniLet's source-level DSL shape stays WeChat-compatible (largest existing ecosystem + migration path + FinClip's validated customer-acquisition value of "compatible with WeChat syntax"); platform differences are injected through the compile-time adapter layer (invariant 2), with zero platform branches in business code.
 
-## ⑥ 不借鉴/规避点
+## 6. Non-adopted / avoided points
 
-1. **平台锁定结构**：不可嵌入自有 App、审核门禁、灰度控制——白皮书 §7 表 OmniLet 差异行的依据；OmniLet 自有容器必须开放嵌入与自主发布（→ 产品定位）。
-2. **WXS 异步退化**：双线程跨层同步读取的代价案例——OmniLet IPC 契约必须一开始钉死"哪些读是同步的"（→ IPC 契约）。
-3. **双渲染后端的语义漂移风险**：Skyline 兼容层 = 平台 DSL 漂移的实证——architecture.md 不变量③"任何渲染后端不得引入业务层可见的新语义"正是针对此的防线；条件编译面必须收敛且有回归测试（→ 编译引擎/渲染引擎）。
-4. **云开发类平台托管后端**：与 OmniLet"容器不锁定后端"的定位冲突，不做对标（→ 产品定位）。
-5. **闭源容器 + 开源工具链的组合**：工具链开源拉不动容器闭源的开发者信任——OmniLet 若走 Open Core（architecture.md 不变量⑥），围栏线要画在真正可用的层（开源核心可直接跑，而非 FinClip 式 demo 开源）（→ 产品定位/Open Core）。
+1. **Platform lock-in structure**: cannot embed in an owned App, review gate, grey control — the basis for the OmniLet difference row in whitepaper §7; OmniLet's own container must open embedding and independent publishing (-> product positioning).
+2. **WXS async degradation**: the cost case of cross-layer synchronous reads in the dual-thread model — OmniLet's IPC contract must pin down "which reads are synchronous" from day one (-> IPC contract).
+3. **Semantic drift risk of dual render backends**: the Skyline compatibility layer is evidence of platform DSL drift — architecture.md invariant 3 ("no render backend may introduce new business-visible semantics") is precisely the guard against this; the conditional-compilation surface must converge and have regression tests (-> compile engine / render engine).
+4. **Cloud-development-style platform-hosted backend**: conflicts with OmniLet's "container does not lock the backend" positioning; not benchmarked (-> product positioning).
+5. **Closed container + open toolchain combination**: an open toolchain cannot build developer trust for a closed container — if OmniLet chooses Open Core (architecture.md invariant 6), the fence line must sit at a truly usable layer (the open core runs directly, not a FinClip-style open-source demo) (-> product positioning / Open Core).
 
-## ⑦ 来源 + 快照日期
+## 7. Sources + snapshot date
 
-- api.github.com 当日实测（2026-10-16）：`wechat-miniprogram/*`（39 仓库）、`Tencent/kbone` star/pushed 逐仓核对
-- Skyline 架构（双线程演进/Worklet/收益清单）：https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html（当日抓取核验）
-- Donut/多端能力：*UNCERTAIN*（官方 URL 当日 404，待复核）
-- 上线时间线（2017-01）与生态体量：行业通识，未当日核验
+- api.github.com measured same-day (2026-10-16): `wechat-miniprogram/*` (39 repositories), `Tencent/kbone` star/pushed checked per repo
+- Skyline architecture (dual-thread evolution / Worklet / benefits list): https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html (fetched and verified same-day)
+- Donut / multi-end capability: *UNCERTAIN* (official URL returned 404 that day; to be re-verified)
+- Launch timeline (2017-01) and ecosystem size: industry common knowledge, not verified same-day

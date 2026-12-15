@@ -1,114 +1,115 @@
-# FinClip（凡泰极客 / 深圳泰坪科技）竞品档案
+# FinClip (Finogeeks / Shenzhen Taiping Technology) competitor profile
 
-> 快照日期：2026-10-16 ｜ 来源：finclip.com 官网/产品页（product、product/sdk、product/management，当日抓取全文）、官方文档中心 mop/document（导航骨架 + 已渲染页面）、finogeeks.com ｜ 运营主体：深圳泰坪科技有限公司（官网页脚），客服 0755-86967467，深圳福田 ｜ 凡标 *UNCERTAIN* 者使用前必须复核
-> **全库最密档案**：FinClip 是 whitepaper 明文的头号商业对标（"媲美 FinClip 的轻应用运行能力"），本档案是 OmniLet 自有容器 SDK、管理后台、商业模式三条线的直接参照。
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-16; facts, numbers and links are as of that snapshot date.
+> Snapshot date: 2026-10-16 | Sources: finclip.com site/product pages (product, product/sdk, product/management; full text fetched same-day), official doc center mop/document (navigation skeleton + rendered pages), finogeeks.com | Operating entity: Shenzhen Taiping Technology Co., Ltd. (site footer), support 0755-86967467, Futian, Shenzhen | Anything marked *UNCERTAIN* must be re-verified before use
+> **The densest profile in the library**: FinClip is the explicit number-one commercial benchmark in the whitepaper ("light-app runtime capability comparable to FinClip"); this profile is a direct reference for OmniLet's three lines: in-house container SDK, management console, business model.
 
-## ① 项目画像
+## 1. Project profile
 
-**产品一句话**（官网原文）：「FinClip」是一套基于云原生框架设计的小程序容器。能够让任何移动应用在集成小程序 SDK 之后，获得可用、安全的小程序运行能力。
+**One-line product description** (from the official site): "FinClip is a mini-program container built on a cloud-native framework. It lets any mobile app, after integrating the mini-program SDK, gain usable and secure mini-program runtime capability."
 
-- **赛道**：企业私有小程序生态 / 小程序容器 SDK（Runtime-as-a-Service）——让企业 App 成为"自己的微信"，承载小程序运行、分发、管理全链路。与微信不争夺 C 端分发，而是把小程序运行能力作为 B 端基础设施售卖。
-- **产品族**：FinClip 小程序容器（核心）+ FinClip Studio（IDE）+ FinClip App（移动端预览/管理工具）+ 管理后台（SaaS Cloud / 私有化 / 社区版三形态）+ 周边方案（银行、超级 App、智慧车载、信创、物联网、小游戏、音视频七个行业 landing）。
-- **母公司**：凡泰极客（Finogeeks），金融级 IM/协同出身；官网页脚版权主体为深圳泰坪科技有限公司（© 2024）。母公司当前战略重心已转向 FinAIOS（企业级 AI Agent 中台，finogeeks.com 首页即 FinAIOS），FinClip 转为其产品线之一——这是观察该产品长期投入的重要信号。
-- **资质认证**（官网页脚当日核验，金融合规叙事的实证）：信息安全等级保护三级、ISO 9001/27001 管理体系认证、国家级高新技术企业认证、**中国证监会信息技术系统备案单位**、万维网联盟（W3C）会员单位 + **MiniApps 工作组成员**、信创软硬件兼容认证。
-- **融资/估值**：*UNCERTAIN* ——官网与已抓取页面均未披露融资信息；坊间流传的轮次信息未经当日核验，使用前必须复核。
-- **采用规模**：*UNCERTAIN* ——官网宣称"每个行业都能用"并列七个行业方案页（银行/证券/保险/政企/社交/电商/物联网），但已抓取页面无客户数量、无具名客户案例数字；行业方案页标题存在（banking/brokerage/insurance/enterprise/social/commerce/iot-solution），正文未抓取。
-- **与 OmniLet 的关系**：OmniLet whitepaper §2 一句话定义直接点名"媲美 FinClip"；对比表（§7）中 FinClip 列是自有容器/热更新/可嵌入/管理后台四行的对照基准。**读 OmniLet 容器 SDK 需求文档时，FinClip 的功能清单就是默认验收参照。**
+- **Track**: enterprise private mini-program ecosystem / mini-program container SDK (Runtime-as-a-Service) — making an enterprise App "its own WeChat", carrying the full mini-program runtime, distribution and management chain. It does not compete with WeChat for consumer distribution; it sells mini-program runtime capability as B2B infrastructure.
+- **Product family**: FinClip mini-program container (core) + FinClip Studio (IDE) + FinClip App (mobile preview/management tool) + management console (three forms: SaaS Cloud / private deployment / community edition) + surrounding solutions (seven industry landing pages: banking, super app, smart cockpit, Xinchuang, IoT, mini-games, audio/video).
+- **Parent company**: Finogeeks, with a financial-grade IM/collaboration background; the site footer's copyright entity is Shenzhen Taiping Technology Co., Ltd. (© 2024). The parent's current strategic focus has shifted to FinAIOS (enterprise AI Agent platform; finogeeks.com's home page is FinAIOS), with FinClip becoming one product line — an important signal for observing long-term investment in the product.
+- **Qualifications** (site footer verified same-day; evidence for the financial-compliance narrative): Information Security Level 3 protection, ISO 9001/27001 management-system certification, national high-tech enterprise certification, **China Securities Regulatory Commission IT system filing unit**, W3C member + **MiniApps Working Group member**, Xinchuang software/hardware compatibility certification.
+- **Funding/valuation**: *UNCERTAIN* — neither the site nor fetched pages disclose funding information; rumored round information was not verified same-day and must be re-checked before use.
+- **Adoption scale**: *UNCERTAIN* — the site claims "usable in every industry" and lists seven industry solution pages (banking/securities/insurance/government-enterprise/social/e-commerce/IoT), but fetched pages give no customer count and no named customer-case numbers; the industry solution page titles exist (banking/brokerage/insurance/enterprise/social/commerce/iot-solution) but their bodies were not fetched.
+- **Relation to OmniLet**: OmniLet whitepaper §2's one-line definition names "comparable to FinClip" directly; in the comparison table (§7) the FinClip column is the benchmark for the in-house container / hot update / embeddable / management console rows. **When reading OmniLet's container SDK requirements, FinClip's feature list is the default acceptance reference.**
 
-## ② 架构与原理（与 OmniLet 相关部分）
+## 2. Architecture and principles (parts relevant to OmniLet)
 
-### 2.1 三大产品组成（官方文档明文，与 OmniLet 三段式逐段对应）
+### 2.1 Three product components (stated in official docs; one-to-one with OmniLet's three parts)
 
-| FinClip 组成 | 内容 | OmniLet 对应物 |
+| FinClip component | Contents | OmniLet counterpart |
 |---|---|---|
-| FinClip Studio（IDE） | 开发/调试/仿真器/真机预览/上传；低代码模式、AI 协作助手、编译库（blender-builder）独立版本化 | 多端编译引擎 + 设计器 |
-| 运行时 SDK（容器） | iOS / Android / HarmonyOS NEXT 原生 SDK；另有 **Flutter / React Native / uni-app 插件、桌面端（desktop）SDK、JSSDK**（文档导航当日核验） | 自研容器 SDK |
-| 管理后台 + 服务器端 | 小程序/应用/域名/证书管理、灰度、审核、统计、OpenAPI（SaaS=FinClip Cloud；私有化；社区版） | 管理后台 |
+| FinClip Studio (IDE) | Develop/debug/simulator/real-device preview/upload; low-code mode, AI assistant, compiler library (blender-builder) versioned independently | multi-end compile engine + designer |
+| Runtime SDK (container) | iOS / Android / HarmonyOS NEXT native SDKs; plus **Flutter / React Native / uni-app plugins, desktop SDK, JSSDK** (doc navigation verified same-day) | in-house container SDK |
+| Management console + server | mini-program/app/domain/certificate management, grey release, review, statistics, OpenAPI (SaaS = FinClip Cloud; private deployment; community edition) | management console |
 
-### 2.2 运行时 SDK 结构（营销页明文 + 文档导航核验）
+### 2.2 Runtime SDK structure (marketing page + doc navigation verified)
 
-- **核心 SDK ≤3MB**（打包体积，官网以数字 KPI 形式写进特性卡片）+ **扩展 SDK**（地图、蓝牙、WebRTC 等按需挂载）——核心/扩展两段式是官方明确的体积策略："过大体积的 SDK 将会影响安装 App 和获取小程序时的用户体验，FinClip 对此进行了专门设计"。
-- **UI 定制面**（SDK 文档 custom-ui 目录，导航当日核验）：转场动画、胶囊按钮、顶部导航栏、更多菜单、权限弹框、SDK 内文案、暗黑模式、横竖屏——容器壳层 UI 全部可由宿主 App 重定义（OmniLet 嵌入形态设计的同类需求清单）。
-- **宿主侧 API 面**（iOS SDK 文档目录核验）：SDK 初始化、小程序管理、小程序信息管理、**小程序文件管理、小程序授权管理、日志管理、UI 样式自定义、API/组件自定义、自定义同层组件、代理方法、扩展 SDK**、错误码表。"自定义同层组件"表明其具备原生组件同层渲染插桩点（微信同层渲染的同类机制）。
-- **渲染栈**：逻辑层/渲染层隔离与微信同构（双线程），渲染基于系统 WebView（原生壳 + WebView 管线）；**无自研 GPU 渲染引擎的公开证据**——全部已抓取材料未见 skia/自绘管线表述，为其明确能力空档。
-- **JS 引擎**：*UNCERTAIN* ——官方公开材料未披露具体 JS 引擎选型（V8/JSCore/QuickJS）；文档存在"基础库（framework）"与"SDK-基础库版本对照"独立章节，说明基础库（组件+API 实现）与宿主 SDK 分版本演进，同微信基础库模型。
+- **Core SDK <=3MB** (package size; the site writes it as a numeric KPI in the feature card) + **extension SDKs** (maps, Bluetooth, WebRTC etc. mounted on demand) — the core/extension split is the official size strategy: "an oversized SDK will affect the user experience when installing the App and fetching mini-programs; FinClip designed for this specifically".
+- **UI customization surface** (SDK docs custom-ui directory, navigation verified same-day): transition animations, capsule button, top navigation bar, more menu, permission dialog, in-SDK copy, dark mode, portrait/landscape — the container shell UI is fully redefinable by the host App (a comparable requirements list for OmniLet's embedding-form design).
+- **Host-side API surface** (iOS SDK doc navigation verified): SDK initialization, mini-program management, mini-program info management, **mini-program file management, mini-program authorization management, log management, UI style customization, API/component customization, custom same-layer components, delegate methods, extension SDKs**, error-code table. "Custom same-layer components" shows it has a native-component same-layer rendering instrumentation point (the same mechanism as WeChat's same-layer rendering).
+- **Render stack**: logic/render layer isolation is isomorphic to WeChat (dual-thread); rendering is based on system WebView (native shell + WebView pipeline); **no public evidence of an in-house GPU render engine** — none of the fetched material mentions skia/self-drawn pipelines, an explicit capability gap.
+- **JS engine**: *UNCERTAIN* — public materials do not disclose the specific JS engine choice (V8/JSCore/QuickJS); the docs have separate sections for "framework (base library)" and "SDK-framework version mapping", indicating the base library (components + API implementation) evolves in versions separate from the host SDK, like WeChat's base-library model.
 
-### 2.3 离线包 / 更新机制
+### 2.3 Offline package / update mechanism
 
-- 官方文档存在"小程序运行机制"、"分包加载"、基础库更新日志、SDK 更新日志等章节（导航核验），说明具备小程序代码包下载/更新/分包/基础库升级链路；**离线包格式与差分算法细节在文档正文中，但帮助中心页面为 SPA 客户端渲染，当日正文未能抓取**（curl 全部返回同一 344KB 壳页）——细节使用前需浏览器复核。*UNCERTAIN*：差分算法类型（bsdiff/自研）。
-- 数据链路（官网明文）：**数据托管于 AWS 与腾讯云，基于 AES 安全加密**——SaaS 版的云基础设施与加密口径。
+- The official docs have sections for "mini-program runtime mechanism", "subpackage loading", base-library changelog and SDK changelog (navigation verified), indicating mini-program code package download/update/subpackage/base-library upgrade chains; **details of the offline package format and differential algorithm are in the doc body, but help-center pages are SPA client-rendered and the body could not be fetched that day** (curl returned the same 344KB shell page every time) — details need browser verification before use. *UNCERTAIN*: differential algorithm type (bsdiff/in-house).
+- Data path (site explicit): **data hosted on AWS and Tencent Cloud, encrypted with AES** — the SaaS cloud infrastructure and encryption statement.
 
-### 2.4 安全沙箱体系（官网"敬畏与重视安全"专节 + 运营文档目录）
+### 2.4 Security sandbox system (site "revere and value security" section + operations doc navigation)
 
-- 官方安全文档面：**FinClip 安全守则、SDK 产品合规使用说明、SDK 使用清单（第三方组件清单，appstore 合规刚需）、小程序用户隐私保护指引、第三方软件或技术声明**——五份合规文档构成金融客户采购的过审材料包。
-- 机制层（FAQ/文档目录核验）：小程序沙箱、域名白名单（域名管理）、证书管理（证书校验）、代码包管控、内容审核、权限接口管理、审计（操作日志）。
-- 认证层（页脚核验）：等保三级 + ISO 27001 + 证监会备案——安全叙事有第三方背书，非纯话术。
+- Official security doc surface: **FinClip security rules, SDK compliant-use statement, SDK usage list (third-party component list, an app-store compliance must), mini-program user-privacy protection guide, third-party software/technology statement** — five compliance documents form the review material package for financial-customer procurement.
+- Mechanism layer (FAQ/doc navigation verified): mini-program sandbox, domain allowlist (domain management), certificate management (certificate verification), code-package control, content review, permission interface management, audit (operation logs).
+- Certification layer (footer verified): Level 3 protection + ISO 27001 + CSRC filing — the security narrative has third-party backing, not pure messaging.
 
-### 2.5 小程序转 App（OmniLet 未规划的反向能力）
+### 2.5 Mini-program to App (a reverse capability OmniLet has not planned)
 
-- 官网明文：**"可基于小程序生成独立 App（支持 iOS、Android、HarmonyOS NEXT）"** + "小程序兼容检测能力"。FinClip Studio 内置"convert"工具链（convert-app / 本地工程编译指引 / 应用商店上架指引 / 扩展 SDK 参数配置 / 鸿蒙版 convert-harmony 全套文档）。
-- 意义：小程序 → 独立 App 的生成器让"一套小程序代码"既能跑在别人 App 里，也能生成自己的壳 App 上架应用商店——容器厂商向"App 工厂"方向的延伸。OmniLet whitepaper 无此目标；架构上对应"容器壳工程模板 + 编译生成"，技术同构于自有容器的宿主壳。
+- Site explicit: **"can generate a standalone App from a mini-program (supporting iOS, Android, HarmonyOS NEXT)"** + "mini-program compatibility check". FinClip Studio has a built-in "convert" toolchain (convert-app / local project build guide / app-store listing guide / extension SDK parameter configuration / HarmonyOS convert-harmony full docs).
+- Meaning: a mini-program -> standalone App generator lets "one mini-program codebase" both run inside someone else's App and generate its own shell App for app stores — a container vendor extending toward an "App factory". OmniLet whitepaper has no such goal; architecturally it corresponds to "container shell project template + compile generation", technically isomorphic to the host shell of an owned container.
 
-### 2.6 FinClip Studio 工具链
+### 2.6 FinClip Studio toolchain
 
-- 功能面（官网 + 文档目录）：代码开发、仿真器调试、真机预览（配合 FinClip App 扫码）、上传发布、**低代码模式**（组件清单/事件方法绑定/JS 使用/故障排除四份指引）、**AI 协作助手**、编译库（blender-builder）独立更新日志。
-- "小程序兼容检测能力"：对存量微信小程序做兼容性体检——迁移获客的配套工具，降低"换容器"心理门槛。
+- Feature surface (site + doc navigation): code development, simulator debugging, real-device preview (with FinClip App QR scan), upload/publish, **low-code mode** (four guides: component list / event-method binding / JS usage / troubleshooting), **AI assistant**, compiler library (blender-builder) with its own changelog.
+- "Mini-program compatibility check": performs a compatibility health check on existing WeChat mini-programs — a companion tool for migration customer acquisition, lowering the psychological threshold of "switching containers".
 
-### 2.7 部署形态与版本差异
+### 2.7 Deployment forms and version differences
 
-- 三形态：**SaaS（FinClip Cloud）**、**私有化部署**、**社区版**（免费自部署；文档有"社区版部署常见问题"与一键部署、Linux 部署指南）。定价页 finclip.com/price 当日 404，官网有"私有化部署（企业自主拥有的小程序管理平台）"与"SaaS 资源包"两个定价入口——商务报价制，无公开挂牌价。
-- 社区版功能边界（与收费版差异表）：*UNCERTAIN* ——版本差异文档存在但正文未抓取（SPA）。
+- Three forms: **SaaS (FinClip Cloud)**, **private deployment**, **community edition** (free self-hosting; docs have "community edition deployment FAQ", one-click deployment and Linux deployment guide). The pricing page finclip.com/price returned 404 that day; the site has two pricing entries, "private deployment (an enterprise-owned mini-program management platform)" and "SaaS resource package" — commercial quotation-based, no public list price.
+- Community-edition feature boundary (difference table vs paid editions): *UNCERTAIN* — a version-difference doc exists but its body was not fetched (SPA).
 
-## ③ 功能与特性
+## 3. Features and capabilities
 
-- **微信生态兼容**（官网特性卡明文）：API 和组件与微信高度一致；微信小程序代码可直接运行；可复用微信登录能力；提供微信小程序兼容页面资源；管理后台可**关联/管理发布微信小程序**（同一后台管自有小程序 + 微信小程序双生态）。
-- **管理后台功能全清单**（product/management 页当日抓取，逐项照录）：
-  - 后台主功能：成员管理、审核管理、角色管理、开发管理、小程序管理、应用管理、**基础库管理、云端编译**、数据统计、信息发布中心、操作日志。
-  - 生态环境扩展：关联微信小程序、管理发布微信小程序、小程序插件、小程序搜索、小程序收藏、API 与菜单配置、生态管理、灰度发布、审核流配置、小程序网页预览、营销模板、投诉反馈、通知公告、系统工单、自定义 LOGO。
-  - 内部系统集成：数据上报、内外网部署、OpenAPI、自定义 API 覆盖、CI/CD 集成、系统安全配置。
-- **多端运行矩阵**（文档导航核验）：iOS / Android / HarmonyOS NEXT / **Flutter / React Native / uni-app 插件 / 桌面端 / JSSDK**（H5 宿主）；运行物不只是小程序——文档含**小游戏、小组件（widget）、H5 应用、AI 能力**四大栏目，容器可承载四类轻应用形态。
-- **云端编译**：管理后台内置编译能力（后台功能清单明文）——CI/CD 集成的落点，开发者在 Studio 写码、后台云端编译出包。
-- **解决方案矩阵**：银行、超级 App、智慧车载、全面信创、物联网、小游戏、音视频七个 landing——车载与 IoT 对应 OmniLet 的多终端叙事。
+- **WeChat ecosystem compatibility** (site feature card explicit): APIs and components are highly consistent with WeChat; WeChat mini-program code runs directly; WeChat login capability is reusable; WeChat mini-program compatibility page resources are provided; the management console can **link/manage and publish WeChat mini-programs** (one console manages both the owned ecosystem and the WeChat ecosystem).
+- **Full management-console feature list** (product/management page fetched same-day, copied item by item):
+  - Console main features: member management, review management, role management, development management, mini-program management, app management, **base-library management, cloud compilation**, data statistics, information publishing center, operation logs.
+  - Ecosystem extensions: link WeChat mini-programs, manage/publish WeChat mini-programs, mini-program plugins, mini-program search, mini-program favorites, API and menu configuration, ecosystem management, grey release, review-flow configuration, mini-program web preview, marketing templates, complaints/feedback, notices/announcements, system tickets, custom LOGO.
+  - Internal system integration: data reporting, internal/external network deployment, OpenAPI, custom API override, CI/CD integration, system security configuration.
+- **Multi-end runtime matrix** (doc navigation verified): iOS / Android / HarmonyOS NEXT / **Flutter / React Native / uni-app plugins / desktop / JSSDK** (H5 host); the runtime is not only mini-programs — the docs have four columns: **mini-games, widgets, H5 apps, AI capabilities**; the container carries four light-app forms.
+- **Cloud compilation**: the management console has built-in compilation capability (console feature list explicit) — the landing point for CI/CD integration; developers write code in Studio and the console compiles the package in the cloud.
+- **Solution matrix**: seven landings: banking, super app, smart cockpit, full Xinchuang, IoT, mini-games, audio/video — the cockpit and IoT entries correspond to OmniLet's multi-terminal narrative.
 
-## ④ 优缺点
+## 4. Pros and cons
 
-**优点**：
-1. 微信语法兼容度是行业标杆——存量小程序资产近乎零成本迁移，获客成本最低的容器路线。
-2. 金融级合规材料包完整（等保三级/ISO27001/证监会备案/SDK 使用清单/隐私指引）——把"过采购合规审查"做成了产品能力。
-3. 三部署形态 + 社区版免费漏斗，从试用到信创私有化的价格梯度完整。
-4. 工具链闭环（Studio 低代码/AI 助手/兼容检测/转 App/云端编译）覆盖开发-迁移-发布全流程。
-5. 多端矩阵宽（含 Flutter/RN/uni-app 插件与桌面端），容器运行物覆盖小程序/小游戏/小组件/H5 四形态。
+**Pros**:
+1. WeChat-syntax compatibility is the industry benchmark — existing mini-program assets migrate at near-zero cost, the lowest customer-acquisition-cost container route.
+2. A complete financial-grade compliance material package (Level 3 protection/ISO27001/CSRC filing/SDK usage list/privacy guide) — "passing procurement compliance review" is made into a product capability.
+3. Three deployment forms + a free community-edition funnel; a complete price gradient from trial to Xinchuang private deployment.
+4. A closed toolchain loop (Studio low-code/AI assistant/compatibility check/App conversion/cloud compilation) covers the whole develop-migrate-publish flow.
+5. A broad multi-end matrix (including Flutter/RN/uni-app plugins and desktop); container runtime forms cover mini-program/mini-game/widget/H5.
 
-**缺点/短板**：
-1. 微信语法为单一源——**无编译时多端输出**（不产出支付宝/飞书/快应用原生包），多端靠"管理后台关联微信小程序"这类生态桥而非编译。
-2. 渲染基于系统 WebView，**无自研 GPU 渲染引擎公开证据**——高性能图表/3D/SCADA HMI 非其靶心，工业可视化能力空档明确。
-3. 价格黑箱（挂牌价不公开），中小客户试用→付费转化摩擦大。
-4. 母公司投入向 FinAIOS（AI Agent 中台）倾斜，FinClip 在集团内的优先级与资源份额 *UNCERTAIN*，但战略转向信号明确。
-5. 帮助中心为 SPA 且部分正文页当日不可抓取——公开文档的可验证性一般（对研究者是摩擦，对客户是服务）。
+**Cons/shortfalls**:
+1. WeChat syntax is the single source — **no compile-time multi-end output** (does not emit Alipay/Feishu/QuickApp native packages); multi-end relies on ecosystem bridges such as "console links WeChat mini-programs" rather than compilation.
+2. Rendering is based on system WebView, **with no public evidence of an in-house GPU render engine** — high-performance charts/3D/SCADA HMI are not its target, and the industrial-visualization capability gap is explicit.
+3. Price black box (list price not public); the trial -> paid conversion friction for small and medium customers is high.
+4. The parent's investment tilts toward FinAIOS (an AI Agent platform); FinClip's priority and resource share within the group is *UNCERTAIN*, but the strategic shift signal is clear.
+5. The help center is SPA and some body pages could not be fetched that day — the verifiability of public docs is average (friction for researchers, service for customers).
 
-## ⑤ 对 OmniLet 的可借鉴点（映射到模块）
+## 5. Takeaways for OmniLet (mapped to modules)
 
-1. **兼容微信语法是入场券**（→ 编译引擎）：OmniLet 统一 DSL/TS 的自有容器目标若不能高保真兼容 WXML 生态，采用阻力会显著放大；FinClip 证明了"兼容存量"比"语法先进"更卖得动。
-2. **核心 SDK ≤3MB 是显性 KPI**（→ 容器 SDK）：把体积写进营销物料并拆分核心/扩展 SDK；OmniLet Rust 容器应设同等量化指标并争取反超（Rust 静态链接无 GC 运行时的体积优势）。
-3. **合规材料包 = 客单价**（→ 沙箱/管理后台）：等保、ISO、SDK 使用清单（第三方组件清单）、隐私指引、审计日志——OmniLet Open Core 的商业版需在 v1 就备齐这套文档，而非后补。
-4. **管理后台颗粒度对齐**（→ 管理后台）：FinClip 的"基础库管理、云端编译、审核流配置、营销模板、Webhook、OpenAPI、CI/CD 集成、内外网部署"是已验证的售卖能力清单；whitepaper §4.6 缺**域名/证书管理、基础库管理、云端编译**三项，建议补入。
-5. **核心/扩展 SDK 拆分 + 同层组件插桩点**（→ 容器 SDK）：扩展 SDK 按需挂载（地图/蓝牙/WebRTC）与"自定义同层组件"机制，是容器体积与原生能力扩展的成熟解法。
-6. **权限模型参照**（→ 沙箱）：权限弹框宿主可定制 + 授权管理 API——宿主 App 拥有权限 UI 所有权，容器只提供决策回调；适配 OmniLet"容器不劫持宿主"不变量④。
-7. **差异化空间明确**（→ 渲染引擎/编译引擎）：FinClip 无编译时多端、无自研 GPU 渲染——OmniLet"编译时多端 + HMI 高性能渲染 + 工业可视化"是错位竞争；`.rpk`（快应用）输出 FinClip 亦未覆盖。
+1. **WeChat-syntax compatibility is the entry ticket** (-> compile engine): if OmniLet's unified DSL/TS owned-container target cannot be highly faithful to the WXML ecosystem, adoption resistance grows significantly; FinClip proves that "compatible with the installed base" sells better than "advanced syntax".
+2. **Core SDK <=3MB is an explicit KPI** (-> container SDK): it puts size in marketing material and splits core/extension SDKs; OmniLet's Rust container should set an equivalent quantitative target and aim to beat it (Rust's static linking with no GC runtime gives a size advantage).
+3. **Compliance material package = price premium** (-> sandbox / management console): Level 3 protection, ISO, SDK usage list (third-party component list), privacy guide, audit logs — OmniLet Open Core's commercial edition needs this document set ready at v1 rather than added later.
+4. **Console granularity alignment** (-> management console): FinClip's "base-library management, cloud compilation, review-flow configuration, marketing templates, Webhook, OpenAPI, CI/CD integration, internal/external deployment" is a validated sellable feature list; whitepaper §4.6 lacks **domain/certificate management, base-library management, cloud compilation** — recommend adding them.
+5. **Core/extension SDK split + same-layer component instrumentation point** (-> container SDK): on-demand extension SDKs (maps/Bluetooth/WebRTC) and the "custom same-layer components" mechanism are a mature solution for container size and native-capability extension.
+6. **Permission-model reference** (-> sandbox): host-customizable permission dialog + authorization management API — the host App owns the permission UI, the container only provides decision callbacks; fits OmniLet invariant 4 "the container never hijacks the host".
+7. **Clear differentiation space** (-> render engine / compile engine): FinClip has no compile-time multi-end and no in-house GPU rendering — OmniLet's "compile-time multi-end + HMI high-performance rendering + industrial visualization" is a differentiated play; `.rpk` (QuickApp) output is also uncovered by FinClip.
 
-## ⑥ 不借鉴/规避点
+## 6. Non-adopted / avoided points
 
-- **封闭 License + 商务报价制**：OmniLet 走 Open Core（architecture 不变量⑥），不复制封闭报价制；但**社区版免费换试用漏斗**的打法保留。
-- **小程序转独立 App 生成器**：OmniLet 不做（whitepaper 无此目标，编译目标已含自有容器壳）；避免产品面铺得过宽——FinClip 的工具链宽度是其资源优势，OmniLet 初期不复制。
-- **SPA 帮助中心**：文档站应保持静态可抓取（SSR/SSG），对开发者和 AI 工具链友好——FinClip 此处是反例。
-- **许可证红线**：**FinClip 为闭源商业产品，其 SDK/Studio 不可作为代码来源，只能作功能边界与叙事参照；其"SDK 使用清单"文档结构可模仿（OmniLet 开源发行也需要第三方组件清单）。**
+- **Closed license + commercial quotation model**: OmniLet goes Open Core (architecture invariant 6) and does not copy the closed quotation model; but the **free community-edition trial funnel** tactic is kept.
+- **Mini-program to standalone App generator**: OmniLet does not do it (the whitepaper has no such goal; compilation targets already include the owned container shell); avoid spreading the product surface too wide — FinClip's toolchain breadth is its resource advantage, and OmniLet does not copy it early.
+- **SPA help center**: the doc site should stay statically fetchable (SSR/SSG), friendly to developers and AI toolchains — FinClip is the counter-example here.
+- **License red line**: **FinClip is a closed-source commercial product; its SDK/Studio must not be used as a code source, only as a functional-boundary and narrative reference; its "SDK usage list" document structure can be imitated (OmniLet's open-source distribution also needs a third-party component list).**
 
-## ⑦ 来源 + 快照日期
+## 7. Sources + snapshot date
 
-- 官网首页/产品页（当日全文抓取）：https://www.finclip.com/ ｜ https://www.finclip.com/product/
-- SDK 页（核心 SDK ≤3MB、扩展 SDK）：https://www.finclip.com/product/sdk （301 跳转，内容经 product 页与缓存核验）
-- 管理后台页（功能全清单）：https://www.finclip.com/product/management
-- 文档中心（导航骨架 = SDK/API 面清单）：https://www.finclip.com/mop/document/ ｜ iOS SDK：/mop/document/runtime-sdk/ios/ios-intro.html ｜ 产品组成：/mop/document/introduce/introduction/architecture.html ｜ 安全守则：/mop/document/operate/safety.html ｜ SDK 使用清单：/mop/document/operate/sdk-list.html
-- 母公司（FinAIOS 转向证据）：https://www.finogeeks.com/
-- *当日不可抓取*（SPA，正文待浏览器复核）：版本差异（/faq/platform/version-difference.html）、信创适配（/faq/others/xinchuang.html）、小程序转 App（/develop/developer/convert/convert-app.html）、行业案例正文
-- 价格页 404：https://finclip.com/price/ （当日核验）
+- Site home/product pages (full text fetched same-day): https://www.finclip.com/ | https://www.finclip.com/product/
+- SDK page (core SDK <=3MB, extension SDKs): https://www.finclip.com/product/sdk (301 redirect; content verified via the product page and cache)
+- Management console page (full feature list): https://www.finclip.com/product/management
+- Doc center (navigation skeleton = SDK/API surface list): https://www.finclip.com/mop/document/ | iOS SDK: /mop/document/runtime-sdk/ios/ios-intro.html | Product composition: /mop/document/introduce/introduction/architecture.html | Security rules: /mop/document/operate/safety.html | SDK usage list: /mop/document/operate/sdk-list.html
+- Parent company (FinAIOS shift evidence): https://www.finogeeks.com/
+- *Not fetchable that day* (SPA; body needs browser verification): version differences (/faq/platform/version-difference.html), Xinchuang adaptation (/faq/others/xinchuang.html), mini-program to App (/develop/developer/convert/convert-app.html), industry case bodies
+- Pricing page 404: https://finclip.com/price/ (verified same-day)

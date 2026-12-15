@@ -1,48 +1,49 @@
-# 百度智能小程序 — 开放联盟型宿主：搜索流量分发模型参考
+# Baidu Smart Program — open-alliance host: search-traffic distribution model reference
 
-> 快照日期：2026-10-16 ｜ 来源：GitHub org `swan-team`（api.github.com 当日实测逐仓核对）、smartprogram.baidu.com 文档体系（模型知识互证）｜ 容器本体闭源，凡标 *UNCERTAIN* 者使用前必须复核
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-16; facts, numbers and links are as of that snapshot date.
+> Snapshot date: 2026-10-16 | Sources: GitHub org `swan-team` (api.github.com measured same-day, per-repo check), smartprogram.baidu.com documentation (cross-checked with model knowledge) | Container core is closed-source; anything marked *UNCERTAIN* must be re-verified before use
 
-## ① 项目画像
+## 1. Project profile
 
-**百度 App 内的小程序运行时（Swan）**，2018-07 上线，主打**搜索流量直连**（搜索结果卡片直接挂小程序，页面可被百度索引）与**开放联盟**（2018-11 起向爱奇艺/百度地图/ WiFi 万能钥匙等百度系及联盟宿主输出运行时，形成"宿主 App 开放接入"的联盟模型——`swan-team/host-app-guide`"开源宿主接入文档"即此产物）。治理同微信式封闭，且**开源投入已实质性终止**：org `swan-team` 全部 5 仓库当日实测——swan-docs（官方文档镜像）pushed **2020-04**、host-app-guide pushed **2019-09**、swan-example pushed **2018-12**、specs pushed **2019-11**、awesome-swan pushed 2020-03——**GitHub 面六年无活跃**，生态重心完全退回自有文档站与百度 App 客户端灰度。
+**The mini-program runtime (Swan) inside the Baidu App**, launched 2018-07, focused on **direct search-traffic connection** (search-result cards link directly to mini-programs; pages can be indexed by Baidu) and the **open alliance** (from 2018-11 it output the runtime to iQiyi/Baidu Maps/WiFi Master Key and other Baidu-family and alliance hosts, forming the "host App openly embeds the runtime" alliance model — `swan-team/host-app-guide`, the "open host integration doc", is this artifact). Governance is WeChat-style closed, and **open-source investment has effectively ended**: org `swan-team`, all 5 repositories measured same-day — swan-docs (official docs mirror) pushed **2020-04**, host-app-guide pushed **2019-09**, swan-example pushed **2018-12**, specs pushed **2019-11**, awesome-swan pushed 2020-03 — **six years without activity on GitHub**; the ecosystem's center of gravity has fully fallen back to its own doc site and Baidu App client grey release.
 
-## ② 架构与原理（与 OmniLet 相关部分）
+## 2. Architecture and principles (parts relevant to OmniLet)
 
-1. **双线程同源流派**：逻辑层（Swan 核心，JS 引擎按端选择）与渲染层（系统 WebView）分离；语法与微信高度同构（`swan.*` API、view/scroll-view 组件族、Page/App 生命周期），官方提供微信迁移工具——**"联盟端≈微信方言"的最强证据链**。
-2. **联盟输出架构**（对 OmniLet 最有价值的部分）：Swan 运行时以 SDK 形式嵌入多个宿主 App（爱奇艺/百度地图/WiFi 万能钥匙等），**宿主可自定义 API 面与视觉皮肤**（能力声明/组件开放度/API 白名单按宿主裁剪，host-app-guide 记录了文档形态）——这是"容器 SDK 卖给多个宿主"模式的**最早规模化实践，早于 FinClip 的商业化**。
-3. **搜索分发协议**：小程序页面通过页面配置 + 结构化数据声明进入百度索引，搜索结果卡片直连小程序——**流量分发与运行时耦合**的独特设计，微信/支付宝均无。
-4. **渲染栈**：系统 WebView 混合渲染为主，无公开自研 GPU 引擎证据。
+1. **Same dual-thread lineage**: logic layer (Swan core, JS engine chosen per end) separated from render layer (system WebView); syntax is highly isomorphic to WeChat (`swan.*` APIs, view/scroll-view component family, Page/App lifecycles), with an official WeChat migration tool — **the strongest evidence chain for "alliance end ≈ WeChat dialect"**.
+2. **Alliance output architecture** (the most valuable part for OmniLet): the Swan runtime is embedded in several host Apps as an SDK (iQiyi/Baidu Maps/WiFi Master Key etc.); **the host can customize the API surface and visual skin** (capability declarations/component openness/API allowlists trimmed per host; host-app-guide records the documentation shape) — this is the **earliest scaled practice of the "sell the container SDK to multiple hosts" model, earlier than FinClip's commercialization**.
+3. **Search distribution protocol**: mini-program pages enter Baidu's index through page configuration + structured-data declarations, and search-result cards link directly to mini-programs — a unique design coupling **traffic distribution with the runtime**, absent from WeChat/Alipay.
+4. **Render stack**: mainly system-WebView hybrid rendering; no public evidence of an in-house GPU engine.
 
-## ③ 功能与特性
+## 3. Features and capabilities
 
-- **发布体系**：百度智能小程序平台审核 + 灰度；联盟宿主间分发靠协议而非统一审核（各宿主保留自己的准入门槛）。
-- **沙箱与权限**：容器级沙箱 + API 白名单按宿主裁剪——同一小程序在不同联盟宿主内能力面可能不同（宿主定制点的运行时体现）。
-- **自然语言/搜索工具链**：页面索引声明、结构化数据、小程序sitemap——面向搜索引擎的 SEO 式工具链，其他家没有。
-- **工具链现状**：百度开发者工具（IDE）闭源；官方 GitHub 工具链全部停更（见 ①）。
-- **生态位**：搜索/长尾信息类小程序（问卷、工具、本地服务），开发者生态收缩中。
+- **Publishing system**: Baidu Smart Program platform review + grey release; distribution across alliance hosts relies on a protocol rather than a unified review (each host keeps its own admission threshold).
+- **Sandbox and permissions**: container-level sandbox + API allowlist trimmed per host — the same mini-program may have different capability surfaces in different alliance hosts (the runtime expression of host customization points).
+- **Natural-language/search toolchain**: page index declarations, structured data, mini-program sitemap — an SEO-style toolchain aimed at search engines that others do not have.
+- **Toolchain status**: Baidu developer tools (IDE) are closed-source; all official GitHub toolchains have stopped updating (see 1).
+- **Niche**: search/long-tail information mini-programs (questionnaires, tools, local services); the developer ecosystem is contracting.
 
-## ④ 优缺点
+## 4. Pros and cons
 
-**优点**：联盟模型先例——多宿主容器输出的架构与文档形态（按宿主裁剪能力面）已被规模化验证；搜索分发协议是与运行时耦合的独特流量模型；语法同构微信，编译器适配成本低；宿主定制面（API 白名单/皮肤）有现成文档范式。
+**Pros**: alliance-model precedent — the architecture and documentation shape of multi-host container output (capability surfaces trimmed per host) has been validated at scale; the search distribution protocol is a unique traffic model coupled with the runtime; syntax is isomorphic to WeChat, so compiler adaptation cost is low; host customization faces (API allowlist/skin) have ready-made documentation paradigms.
 
-**缺点/短板**：官方开源面 2019-2020 后全面停更，生态明显收缩；流量盘子依赖百度 App 单端，搜索分发红利未兑现为开发者繁荣；作为编译目标的商业优先级低——白皮书 §7 对比表未列百度端为独立发布端，OmniLet 路线图中按联盟族归并顺带覆盖。
+**Cons/shortfalls**: the official open-source surface has fully stopped updating after 2019-2020, and the ecosystem is clearly contracting; the traffic pool depends on the single Baidu App end, and the search-distribution dividend has not translated into developer prosperity; as a compilation target its commercial priority is low — whitepaper §7's comparison table does not list the Baidu end as an independent publishing target; OmniLet's roadmap covers it incidentally under alliance-family convergence.
 
-## ⑤ 对 OmniLet 的可借鉴点（映射到模块）
+## 5. Takeaways for OmniLet (mapped to modules)
 
-1. **多宿主容器输出的架构先例**：Swan 联盟 = "同一运行时 + 按宿主裁剪 API 面/视觉"的最早规模化实践——OmniLet 容器 SDK 的宿主定制机制（能力声明/白名单/皮肤）可循此设计；host-app-guide 的文档结构（能力声明 + 组件开放度 + API 白名单）是宿主接入文档的现成模板（→ 容器 SDK/文档）。
-2. **宿主能力裁剪的运行时机制**：同一小程序包在不同宿主能力面不同 → OmniLet 容器的权限集注入（architecture.md §③"沙箱创建(权限集注入)"）在设计上已覆盖此形态，Swan 是其被验证的先例——自有容器未来作为 SDK 输出给多宿主时直接沿用（→ 容器 SDK/沙箱）。
-3. **"联盟族"编译收敛**：百度端语法与微信高度同构——编译引擎按方言差异表（API 前缀 `swan.*` + 少量组件差异）适配，验证"逐端适配→按族收敛"的省力路径（→ 编译引擎/条件编译；与 alipay-miniprogram.md ⑤.3 联盟收敛互为表里）。
-4. **流量分发与运行时耦合**（反差价值）：搜索直连是百度独有的"容器即流量入口"设计——OmniLet 管理后台做"内容分发/检索"类增值能力时可参照其页面索引协议思路（→ 管理后台，远期）。
-5. **签名校验的联盟协议化**：联盟宿主间分发靠协议约定——OmniLet 离线包签名校验（architecture.md 不变量⑤，fail-closed）在企业多宿主场景下需要等价的"宿主间信任协议"设计空间（→ 沙箱/离线包，远期）。
+1. **Architecture precedent for multi-host container output**: the Swan alliance = the earliest scaled practice of "one runtime + API surface/visuals trimmed per host" — OmniLet container SDK's host-customization mechanism (capability declarations/allowlist/skin) can follow this design; host-app-guide's doc structure (capability declarations + component openness + API allowlist) is a ready-made template for host-integration docs (-> container SDK / docs).
+2. **Runtime mechanism for host capability trimming**: the same mini-program package has different capability surfaces in different hosts -> OmniLet container's permission-set injection (architecture.md §3 "sandbox creation (permission-set injection)") already covers this shape in design, and Swan is its validated precedent — OmniLet's own container can reuse it directly when output as an SDK to multiple hosts in the future (-> container SDK / sandbox).
+3. **"Alliance family" compile convergence**: Baidu-end syntax is highly isomorphic to WeChat's — the compile engine adapts through a dialect difference table (API prefix `swan.*` + a few component differences), validating the "per-end adaptation -> family convergence" saving path (-> compile engine / conditional compilation; complementary to alipay-miniprogram.md §5.3's alliance convergence).
+4. **Traffic distribution coupled with the runtime** (contrast value): direct search connection is Baidu's unique "container as traffic entry" design — OmniLet's management console can reference its page-index protocol when building "content distribution/search" value-added capabilities (-> management console, long-term).
+5. **Protocolizing signature verification across the alliance**: distribution between alliance hosts relies on a protocol agreement — OmniLet's offline-package signature verification (architecture.md invariant 5, fail-closed) needs an equivalent "inter-host trust protocol" design space in enterprise multi-host scenarios (-> sandbox / offline package, long-term).
 
-## ⑥ 不借鉴/规避点
+## 6. Non-adopted / avoided points
 
-1. **开源工具链断供路线**：GitHub 面六年无活跃 = 生态信心的慢性流失。OmniLet 编译器/工具链若开源，必须持续投入而非一次性展示（→ 产品定位）。
-2. **单宿主依赖**：联盟分发随百度 App 的商业重心波动——OmniLet 的自有容器路线正是对这种平台依赖的解药，不可反向滑回"依赖单一外部宿主"（→ 产品定位）。
-3. **作为编译目标的优先级**：二阶段落地清单中百度端不单列，随联盟族适配顺带覆盖；不为它单独设计条件编译分支（→ 编译引擎/路线图）。
+1. **The open-source toolchain shutdown route**: six years without activity on GitHub = chronic loss of ecosystem trust. If OmniLet's compiler/toolchain is open-source, it must receive sustained investment rather than a one-off showcase (-> product positioning).
+2. **Single-host dependence**: alliance distribution fluctuates with the Baidu App's commercial focus — OmniLet's own-container route is precisely the antidote to this kind of platform dependence; do not slide back to "depend on a single external host" (-> product positioning).
+3. **Priority as a compilation target**: the Baidu end is not listed separately in the stage-2 landing list; cover it incidentally with alliance-family adaptation; do not design a separate conditional-compilation branch for it (-> compile engine / roadmap).
 
-## ⑦ 来源 + 快照日期
+## 7. Sources + snapshot date
 
-- api.github.com 当日实测（2026-10-16）：`swan-team/*` 全部 5 仓库 pushed 日期逐仓核对（2018-12 ~ 2020-04）
-- 联盟宿主列表、搜索分发机制、宿主 API 白名单机制：smartprogram.baidu.com 公开文档体系（模型知识互证，未逐页抓取，*UNCERTAIN* 项见内文标注）
-- 上线时间线（2018-07）与联盟时间线（2018-11）：行业通识，未当日核验
+- api.github.com measured same-day (2026-10-16): all 5 `swan-team/*` repositories checked per repo for pushed dates (2018-12 ~ 2020-04)
+- Alliance host list, search distribution mechanism, host API allowlist mechanism: smartprogram.baidu.com public documentation (cross-checked with model knowledge, not fetched page by page; *UNCERTAIN* items are marked in the text)
+- Launch timeline (2018-07) and alliance timeline (2018-11): industry common knowledge, not verified same-day
