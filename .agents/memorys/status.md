@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-14 | Phase: 4 done-slice1 (compile-side) + cef-backend T1-T11 green + agent-governance D23/D25/D26/D27 landed | Branch: master
+**Generated**: 2026-12-15 | Phase: 4 done-slice1 (compile-side) + cef-backend T1-T11 green + agent-governance D23/D25/D26/D27 landed | Branch: master
 
 ## Overview
 
@@ -42,6 +42,8 @@
 11. **Package signing landed 2026-12-14** (D30, plan `docs/plans/_archive/package-signature/`): detached Ed25519 over the exact manifest bytes + per-file sha256, verified at the container entry; ring/base64 were already in the lock so zero new crates. **MVP C3 ticked** on a measured six-shape tamper matrix; release builds cannot carry the dev key (compile-time gate, both directions measured). Browser tier 6/6 and the lifecycle example still green on signed packages.
 
 12. **Skill tree aligned with the OpenDIADS donor 2026-12-15** (D31, 8 cards): 10 skills ported (`rust-patterns`/`rust-testing`/`rust-engineering`/`skill-authoring`/`decision-lenses`/`brainstorming`/`writing-plans`/`executing-plans`/`repo-triage`/`repo-audit`), 6 retired (5 `openspec-*` + `review-hardcode`), 22 same-name skills given Rationalizations / Red Flags / Verification. Skills 40 → 44; the `rust-patterns`/`rust-testing` dead pointers in the Rust rule files now resolve. `skill-lint` 44 clean, `ci-all` 16/16, resident 17 591 / 18 000. Card 6 openly supersedes the earlier "do not port" ruling for the superpowers trio. Follow-up D32: active-plan dead pointers fixed; brainstorming visual check + spec self-review restored.
+
+13. **Docs English-only restructure COMPLETE 2026-12-15** (D33): docs/ translated to English (17 profiles + 9 plan records), 8 `.zh.md` pairs retired, tree gains `contracts/` `acceptance/` `modules/` `governance/`; `language-gate` docs exemptions empty (0 historical / 0 record); plan archived at `docs/plans/_archive/docs-english-restructure/`; fresh clone green, budget 17 735.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

@@ -64,8 +64,8 @@ OmniLet/
 | Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D31 (D1-D5 archived; D24 = machine anchors bind to ids, never to doc wording) |
 | CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..14; single source for landed behavior |
 | Plan status (every round) | `docs/plans/README.md` | the index is the authority: one row per round, state judged by header not checkboxes (D28) |
-| Last delivered plan (package signature) | `docs/plans/_archive/package-signature/PLAN.md` | ✅ 2026-12-14: detached Ed25519 + per-file sha256, six tamper shapes refused, MVP C3 ticked |
-| Archived plans | `docs/plans/_archive/` | 6 closed rounds (5 delivered, 1 superseded); each carries a `PLAN.md` header with the outcome |
+| Last delivered plan (docs English-only) | `docs/plans/_archive/docs-english-restructure/PLAN.md` | ✅ 2026-12-15: docs English-only, reference-repo tree, exemptions retired empty, fresh clone green |
+| Archived plans | `docs/plans/_archive/` | 7 closed rounds (6 delivered, 1 superseded); each carries a `PLAN.md` header with the outcome |
 | Pitfalls | `.agents/memorys/pitfalls.md` + `rules/common/edit-safety.md` | append-only / live rules |
 
 ## CONVENTIONS (this project only)
