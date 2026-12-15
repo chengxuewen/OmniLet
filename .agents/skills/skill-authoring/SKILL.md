@@ -2,7 +2,7 @@
 name: skill-authoring
 description: "Add, revise, or retire a project skill under .agents/skills: frontmatter contract, generated registry, TRIGGERS.md ownership row, the lint family, and the inoperative/deprecated lifecycle. Use when creating a new skill, changing a skill's trigger phrases or body, or deciding whether a skill should be retired."
 type: process
-notes: "the contract this repo's 34-skill tree is built to"
+notes: "the contract this repo's skill tree is built to"
 ---
 
 # Skill Authoring (this repo)
@@ -36,7 +36,7 @@ notes: "the contract this repo's 34-skill tree is built to"
 name: <must equal the directory name>
 description: "<what it does>. Use when <trigger phrase>."   # <= 1024 chars
 type: process | tooling | reference | rust                        # optional, routing hint
-status: inoperative                                              # only when dormant
+status: inoperative                          # only when dormant; never on a live skill
 ---
 ```
 
@@ -98,7 +98,7 @@ Not every skill needs all six, but a skill missing `Verification` is telling the
 | State | Frontmatter | Body | Routing |
 |-------|-------------|------|---------|
 | operative | (none) | full | routed normally |
-| inoperative | `status: inoperative` + INOPERATIVE in the description | may stay full; say why it is dormant and what re-enables it | `TRIGGERS.md` row says Dormant + the trigger |
+| inoperative | the `status:` field says inoperative + INOPERATIVE in the description | may stay full; say why it is dormant and what re-enables it | `TRIGGERS.md` row says Dormant + the trigger |
 | deprecated alias | `status: deprecated` | short: name the replacement, one pointer | row names the canonical skill |
 | deleted | gone | gone | **sweep every reference in the same commit** |
 
@@ -143,3 +143,12 @@ drop the line.
 | `mechanism-porting` | lands a user-ruled external mechanism; authoring is the format layer underneath it |
 | `doc-audit` | audits the doc corpus including skills; this skill is the how-to when the audit says "write one" |
 | `context-engineering` | routes a task to rule files; this skill routes a *skill* into the tree |
+
+## A trap this skill itself fell into
+
+Writing the *literal* word INOPERATIVE (or a real `status:` line) inside a skill's body makes
+naive greps lie about that skill's state — this file was briefly counted as inoperative by exactly
+such a grep. The registry is built from **parsed frontmatter**, not from a text search, and that is
+the point: when you need a skill's state, read its frontmatter block, never `grep INOPERATIVE`.
+Reference the lifecycle in prose ("dormant", "the `status:` field says inoperative") rather than
+pasting the marker, and the text search stays honest too.
