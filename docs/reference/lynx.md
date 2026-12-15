@@ -1,56 +1,57 @@
-# Lynx — 字节跳动双线程自渲染引擎（OmniLet 同赛道最强参照）
+# Lynx — ByteDance's dual-thread self-rendering engine (the strongest same-track reference for OmniLet)
 
-> Profile | Snapshot: 2026-10-16 | repo HEAD `abe6aad` (lynx-family/lynx, develop) | License: **Apache-2.0**（clay/ 子树携带 Flutter engine 衍生代码，附 LICENSE.flutter——引入其渲染代码时 NOTICE 义务穿透）
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-16; facts, numbers and links are as of that snapshot date.
+> Profile | Snapshot: 2026-10-16 | repo HEAD `abe6aad` (lynx-family/lynx, develop) | License: **Apache-2.0** (the clay/ subtree carries Flutter engine derivative code with LICENSE.flutter — introducing its render code triggers NOTICE obligations)
 
 ## Profile
 
-- **血统**: 字节跳动内部框架（抖音 TikTok/Lark 等在用），2025-04 开源；lynx-family 组织 = core engine + ReactLynx（Preact 内核）+ Rspeedy（Rspack 构建链）+ PrimJS（QuickJS 分支）。
-- **治理/资金**: 公司主导开源，核心提交者为字节员工；release 节奏 2026 年起双月一版（3.4→3.5→3.6→3.7），官方 2026 roadmap 明确桌面化与生产加固。
-- **平台**: iOS / Android / HarmonyOS（3.4 起）/ Web 同构；3.7 官方支持桌面 macOS/Windows。
-- **一句话**: 与 OmniLet 容器技术路线同构度最高的开源引擎——双线程运行时 + QuickJS 系引擎 + 二进制 Display List 自渲染，直接验证了 D3 的多条裁决。
+- **Lineage**: ByteDance internal framework (used by Douyin TikTok/Lark etc.), open-sourced 2025-04; the lynx-family org = core engine + ReactLynx (Preact core) + Rspeedy (Rspack build chain) + PrimJS (QuickJS fork).
+- **Governance/funding**: company-led open source, core committers are ByteDance employees; release cadence is bimonthly from 2026 (3.4->3.5->3.6->3.7); the official 2026 roadmap explicitly covers desktop and production hardening.
+- **Platforms**: iOS / Android / HarmonyOS (from 3.4) / Web isomorphic; 3.7 officially supports desktop macOS/Windows.
+- **In one line**: the open-source engine most isomorphic to OmniLet's container technology route — dual-thread runtime + QuickJS-family engine + binary Display List self-rendering; directly validates several D3 rulings.
 
 ## Architecture Essentials
 
-- **双线程模型**：主线程跑首屏渲染、布局与 main-thread script（执行 PrimJS 字节码）；后台线程跑 ReactLynx 调度、生命周期与绝大多数副作用（PrimJS/JSCore，SWC 转译到 ES2015）。与微信系"渲染/逻辑双线程"同构，但**主线程可执行受限 JS**（`'main thread'` 函数 + `main-thread:` 前缀事件），绕过了双线程通信瓶颈。
-- **元素树而非 DOM**：统一 element 抽象，可映射到原生视图或自绘 renderer；`view`/`text` 等自定义标签映射原生控件；无 `window`/`document`，通过 `lynx` 全局对象 + SelectorQuery 访问节点——与 OmniLet"逻辑层无 DOM/BOM"的裁决一致。
-- **渲染管线**：`gfx/display_list` 定义 `DisplayListOpType` + `DisplayListReader`——**序列化二进制 Display List 指令流**，自绘模式（Clay）消费之；与 D3"编译期生成 Display List 二进制指令流"是同一形状。
-- **Clay 自绘引擎**：基于 Flutter engine 深改的渲染运行时，2D 库换为自研 **Skity**；吸收 Chromium 的帧调度状态机、GPU 线程动画与图片懒解码、跨 API/跨进程图形资源共享；支持嵌入 **Qt 与 Electron**。桌面像素一致性靠 Clay，不靠 WebView。
-- **IFR（Instant First-Frame Rendering）**：模板 + `initData` 主线程同步直出首帧，不等待 JS bundle——首屏性能的核心卖点。
-- **布局/样式**：CSS 子集（linear/flex/grid/relative，`rpx` 单位，`-x-` 前缀扩展）；明确不支持 `min-content`、`grid-area`——CSS 子集边界的工程先例。
-- **宿主集成**：`platform/embedder` 提供 LynxGroup/fetcher/http_service 等 C++ 嵌入层；另有 Native Modules / Custom Elements 两条宿主扩展通道。
-- **构建工具链**：Rspeedy（Rspack）产出 Lynx bundle（含 JS 字节码 + 样式的二进制），`engineVersion` 做 bundle↔引擎兼容门控。
+- **Dual-thread model**: the main thread runs first-screen rendering, layout and main-thread script (executing PrimJS bytecode); the background thread runs ReactLynx scheduling, lifecycle and most side effects (PrimJS/JSCore, SWC transpiles to ES2015). Isomorphic to the WeChat-style "render/logic dual thread", but **the main thread can execute restricted JS** (`'main thread'` functions + `main-thread:` prefixed events), bypassing the dual-thread communication bottleneck.
+- **Element tree, not DOM**: a unified element abstraction mappable to native views or a self-drawn renderer; custom tags like `view`/`text` map to native controls; no `window`/`document`; nodes are accessed via the `lynx` global object + SelectorQuery — consistent with OmniLet's "logic layer has no DOM/BOM" ruling.
+- **Render pipeline**: `gfx/display_list` defines `DisplayListOpType` + `DisplayListReader` — **a serialized binary Display List instruction stream**, consumed by the self-drawn mode (Clay); the same shape as D3's "compile-time Display List binary instruction stream".
+- **Clay self-drawn engine**: a render runtime deeply modified from the Flutter engine, with the 2D library replaced by in-house **Skity**; absorbs Chromium's frame-scheduling state machine, GPU-thread animation and lazy image decoding, cross-API/cross-process graphics resource sharing; supports embedding in **Qt and Electron**. Desktop pixel consistency relies on Clay, not WebView.
+- **IFR (Instant First-Frame Rendering)**: template + `initData` synchronously produce the first frame on the main thread, without waiting for the JS bundle — the core selling point of first-screen performance.
+- **Layout/styles**: CSS subset (linear/flex/grid/relative, `rpx` unit, `-x-` prefixed extensions); explicitly does not support `min-content`, `grid-area` — an engineering precedent for CSS-subset boundaries.
+- **Host integration**: `platform/embedder` provides a C++ embedding layer (LynxGroup/fetcher/http_service etc.); two more host extension channels: Native Modules / Custom Elements.
+- **Build toolchain**: Rspeedy (Rspack) produces the Lynx bundle (JS bytecode + styles binary); `engineVersion` gates bundle<->engine compatibility.
 
 ## Strengths
 
-- 双线程 + 主线程脚本逃生舱：既保留线程隔离安全，又能做手势跟手动画——对 OmniLet HMI 模式的交互设计是最直接参考。
-- 二进制 Display List + 字节码 bundle：冷启动路径上没有 JS 解析，与 D3 的指令流裁决互相印证。
-- 活跃、双月发版、官方桌面路线；文档（llms.txt 机器友好）与 DevTools 完整。
-- PrimJS = QuickJS 分支带字节码优化，证明 rquickjs 系可承载一线量产规模。
+- Dual-thread + main-thread script escape hatch: keeps thread-isolation safety while enabling responsive gesture animation — the most direct reference for OmniLet HMI mode's interaction design.
+- Binary Display List + bytecode bundle: no JS parsing on the cold-start path, corroborating D3's instruction-stream ruling.
+- Active, bimonthly releases, official desktop route; complete docs (machine-friendly llms.txt) and DevTools.
+- PrimJS = a QuickJS fork with bytecode optimization, proving the rquickjs family can carry first-tier production scale.
 
 ## Weaknesses
 
-- C++ 代码体量巨大（GN 构建，core+clay+gfx 三树），非 Rust——只能读架构不能直接复用实现。
-- Clay 绑定 Flutter engine：为像素一致性引入了一个二级引擎，与 OmniLet"wgpu 直出自绘"路线不同；其 LICENSE.flutter 衍生代码是引入时的许可注意点。
-- ReactLynx 是官方唯一一等公民 DSL；Vue/其它 DSL 非官方路线（多端编译故事弱于 Taro/uni-app 阵营）。
-- 生态新：2025-04 才开源，长尾三方库/车载场景案例少。
+- Huge C++ codebase (GN build, three trees core+clay+gfx), not Rust — one can read the architecture but not directly reuse the implementation.
+- Clay binds the Flutter engine: it introduces a secondary engine for pixel consistency, unlike OmniLet's "wgpu direct self-drawing" route; its LICENSE.flutter derivative code is a license attention point when introducing it.
+- ReactLynx is the only official first-class DSL; Vue/other DSLs are unofficial routes (the multi-end compilation story is weaker than the Taro/uni-app camp).
+- Young ecosystem: only open-sourced 2025-04; few long-tail third-party libraries/cockpit-scenario cases.
 
 ## Adopts for OmniLet
 
-1. **主线程脚本（main-thread script）机制** → HMI 模式的跟手交互方案：受限脚本在渲染线程执行，事件带 `main-thread:` 前缀直达元素——写进容器 SDK 的交互层设计。
-2. **Display List 二进制格式 + Reader 分离** → 我们的 DSL→DisplayList 指令流需要 `OpType` 枚举 + 序列化 reader 的对称设计，Lynx 的 `gfx/public/display_list*.h` 是现成的字段清单参照。
-3. **IFR 首帧直出**：模板/数据先行、逻辑后置的启动分相，直接映射到轻应用启动数据流（architecture.md §③）。
-4. **engineVersion 兼容门控**：bundle 与容器引擎版本握手，热更新安全的前置条件。
-5. **CSS 子集负面清单**（不支持什么，写明白）：比"支持多少"更有工程价值，HMI 模式样式子集照此格式定义。
+1. **Main-thread script mechanism** -> HMI mode's responsive-interaction solution: restricted scripts execute on the render thread, events with the `main-thread:` prefix go straight to the element — write into the container SDK interaction-layer design.
+2. **Display List binary format + Reader separation** -> our DSL->DisplayList instruction stream needs a symmetric design of `OpType` enum + serialized reader; Lynx's `gfx/public/display_list*.h` is a ready-made field-list reference.
+3. **IFR first-frame direct output**: the startup phase split (template/data first, logic later) maps directly to the light-app startup data flow (architecture.md §3).
+4. **engineVersion compatibility gating**: bundle and container engine version handshake — a precondition for hot-update safety.
+5. **CSS-subset negative list** (state clearly what is not supported): more engineering value than "how much is supported"; define the HMI-mode style subset in this format.
 
 ## Avoids
 
-1. Clay 式"借 Flutter engine 自绘"——双引擎栈维护税；我们用 wgpu/skia-safe 直出（D3）。
-2. GN 多仓巨型构建——Cargo workspace 单链路（Phase 2 已定）。
-3. 单一 DSL 绑定——OmniLet 是编译期多端（§④ 多端编译模型），DSL 层必须允许多前端。
+1. Clay-style "borrow the Flutter engine to self-draw" — dual-engine-stack maintenance tax; we use wgpu/skia-safe direct output (D3).
+2. GN multi-repo giant build — Cargo workspace single chain (decided in Phase 2).
+3. Single-DSL binding — OmniLet is compile-time multi-end (§4 multi-end compilation model); the DSL layer must allow multiple front ends.
 
 ## Sources
 
-- https://lynxjs.org/llms.txt（官方全量文档索引，2026-10-16 抓取）
-- https://github.com/lynx-family/lynx HEAD `abe6aad` @ 2026-10-16（含 clay/README.md、gfx/display_list/、platform/embedder/）
-- Lynx 3.7 release blog（桌面支持/SVG）: https://lynxjs.org/blog/lynx-3-7.md
-- Skity 2D 库: https://github.com/lynx-family/skity
+- https://lynxjs.org/llms.txt (official full doc index, fetched 2026-10-16)
+- https://github.com/lynx-family/lynx HEAD `abe6aad` @ 2026-10-16 (including clay/README.md, gfx/display_list/, platform/embedder/)
+- Lynx 3.7 release blog (desktop support/SVG): https://lynxjs.org/blog/lynx-3-7.md
+- Skity 2D library: https://github.com/lynx-family/skity

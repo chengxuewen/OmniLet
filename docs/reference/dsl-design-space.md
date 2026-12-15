@@ -1,144 +1,145 @@
-# 小程序 DSL 与编译架构设计空间（横评综合）
+# Mini-program DSL and compile-architecture design space (cross-profile synthesis)
 
-> 快照日期：2026-10-21。本档是**横评综合**（轴 × occupants × 实测后果），不是第 12 份画像：细节证据在单档案里（wechat-miniprogram / taro / uniapp / mpx / glass-easel / kbone / remax / chameleon / quickapp / lynx / hippy / finclip）。证据形态 = 浅克隆源码实读（SHA 见各档案）优先，既有画像摘要次之，凡 *UNCERTAIN* 使用前复核。
-> 目的：给"OmniLet 编译引擎首切片"提供逐轴的 precedent-backed 位置，并把**真正需要新裁决的点**单独列出。
+> Translation note (2026-12-15): English rendering of the Chinese snapshot written 2026-10-21; facts, numbers and links are as of that snapshot date.
+> Snapshot date: 2026-10-21. This document is a **cross-profile synthesis** (axis x occupants x measured consequences), not a 12th profile: detailed evidence is in the individual profiles (wechat-miniprogram / taro / uniapp / mpx / glass-easel / kbone / remax / chameleon / quickapp / lynx / hippy / finclip). Evidence form = shallow-clone source reading (SHA in each profile) first, existing profile summaries second; anything marked *UNCERTAIN* should be re-verified before use.
+> Purpose: give the "OmniLet compile-engine first slice" a per-axis precedent-backed position, and list separately the points that **truly need a new ruling**.
 
-## 一句话版本
+## In one line
 
-小程序跨端这件事，市场上只剩两种活法——**把代码提前改写掉（静态编译）**和**把环境伪造出来（运行时 shim）**；尸检样本（Chameleon、Remax、kbone 停滞）都指向同一句：**语法可以借、引擎必须自己攥、动态性要设天花板**。下面九条轴逐条摆证据。
+In the mini-program cross-end market only two ways of life remain — **rewrite the code ahead of time (static compilation)** and **fake the environment (runtime shim)**; the autopsy samples (Chameleon, Remax, kbone stagnation) all point to one sentence: **syntax can be borrowed, the engine must be held in-house, and dynamism needs a ceiling**. Below, nine axes lay out the evidence one by one.
 
-## 轴 1 生态载体（元轴：你的差异化代码住在哪）
+## Axis 1 — Ecosystem carrier (meta-axis: where your differentiated code lives)
 
-| 选 | 住法 | 代表（实测证据） |
+| Option | Where the difference lives | Representatives (measured evidence) |
 |---|---|---|
-| A 编译器 | 差异住**转换管线**，产物是目标端原生代码 | uni-app 双代静态翻译半区（运行时 diff 包另计，见 §轴5/internals 档）、Taro 3 的编译+运行时混合里的编译半区 |
-| B 运行时 shim | 差异住**伪造的浏览器/框架环境** | kbone（整层 DOM/BOM 伪造 + `not-support.js`）、Remax（真 React + reconciler 映射） |
-| C 组件框架层 | 差异住**宿主基础库**，框架只是其上的 DSL 皮 | glass-easel（三后端协议，官方基础设施位） |
-| D 自造语言 | 差异住**全新语法** | Chameleon CML（archived，死亡样本） |
+| A Compiler | Difference lives in the **transform pipeline**; output is target-native code | uni-app's two-generation static-translation half (the runtime diff package is counted separately, see axis 5 / internals doc), the compilation half of Taro 3's compile+runtime hybrid |
+| B Runtime shim | Difference lives in a **faked browser/framework environment** | kbone (a whole DOM/BOM fake + `not-support.js`), Remax (real React + reconciler mapping) |
+| C Component-framework layer | Difference lives in the **host base library**; the framework is just a DSL skin on top | glass-easel (three-backend protocol, an official infrastructure slot) |
+| D Invented language | Difference lives in **brand-new syntax** | Chameleon CML (archived, death sample) |
 
-**后果实测**：B 派天花板由 kbone 自己写进 README（约 1000 节点，官方建议超出者转静态转译方案），且 Remax 死前已在用 babel 插件做静态模板提取（`extractTemplate.ts`）往 A 回收；D 派死于无生态接入；C 派是平台方专利（微信官方才养得起）。
+**Measured consequences**: the B camp's ceiling is written into kbone's own README (about 1000 nodes; officially advises switching to static transpilation beyond that), and before dying Remax was already using a babel plugin for static template extraction (`extractTemplate.ts`) to converge back toward A; the D camp died from lack of ecosystem adoption; the C camp is a platform-owner patent (only WeChat official can afford it).
 
-**OmniLet 位置**：A（已裁：D10-2 静态翻译、产物全编译期终解）。本档新增量 = **判例集**，下次有人翻案"运行时更灵活"时直接甩轴 1 后果行。
+**OmniLet position**: A (already ruled: D10-2 static translation, artifacts fully resolved at compile time). This document's new addition = the **precedent set**, to be thrown at anyone who reopens "runtime is more flexible" via axis 1's consequence row.
 
-## 轴 2 指令语法族
+## Axis 2 — Instruction syntax family
 
-| 选 | 代表 | 后果 |
+| Option | Representatives | Consequences |
 |---|---|---|
-| A Vue 族（v-if/v-for + {{}}） | uni-app、mpx | 人群最大；翻译量可控（一对一映射可枚举——D10-1 原话） |
-| B WXML 原样（wx:if/wx:for） | glass-easel、原生 | 微信人群零学习成本；Vue 人群换心智 |
-| C JSX | Taro、Remax | 表达力最高，但模板→WXML 变成运行时/半运行时问题（Taro 递归模板包袱、Remax 之死） |
-| D 自造语法 | Chameleon CML、QuickApp 方言 | CML 已死；QuickApp 活着但靠厂商联盟行政推动，非市场选择 |
+| A Vue family (v-if/v-for + {{}}) | uni-app, mpx | Largest population; translation volume manageable (one-to-one mapping enumerable — D10-1's wording) |
+| B WXML verbatim (wx:if/wx:for) | glass-easel, native | Zero learning cost for the WeChat population; Vue population switches mental model |
+| C JSX | Taro, Remax | Highest expressiveness, but template -> WXML becomes a runtime/semi-runtime problem (Taro's recursive-template burden, Remax's death) |
+| D Invented syntax | Chameleon CML, QuickApp dialect | CML is dead; QuickApp is alive but carried by vendor-alliance administrative push, not market choice |
 
-**关键独立发现（必须记牢）**：mpx 用 **MobX** 而非 Vue reactivity 实现了 Vue 式语法——**轴 2 和轴 3 是正交的**。"选了 Vue 语法"不等于"必须 @vue/reactivity"，反之亦然。
+**Key independent finding (must remember)**: mpx implements Vue-style syntax with **MobX** rather than Vue reactivity — **axis 2 and axis 3 are orthogonal**. "Chose Vue syntax" does not equal "must use @vue/reactivity", and vice versa.
 
-**OmniLet 位置**：A（D10-1 已裁）。React 人群由"逻辑层纯 TS"承接（D10-1 原文立场），模板层不做 JSX。
+**OmniLet position**: A (D10-1 already ruled). The React population is served by "logic layer is pure TS" (D10-1's wording); the template layer does not do JSX.
 
-## 轴 3 响应式引擎
+## Axis 3 — Reactivity engine
 
-| 选 | 代表 | 后果 |
+| Option | Representatives | Consequences |
 |---|---|---|
-| A @vue/reactivity | uni-app（v2/v3） | Vue 生态兼容最好；但引擎体积/语义完整度是隐性税（uni-app 双代小程序包都把运行时打进产物，177KB/5410 行实测——见轴 5 与 uniapp-compiler-internals.md） |
-| B MobX | mpx | 内核小、可预测；与 Vue computed/watch/hooks 语义有裂口（mpx 靠独立 pinia 包补） |
-| C 信号式自研 | （无主流先例，Solid/信号生态在通用前端） | 与"每 tick 一次 setData"模式天然契合（依赖清单编译期可知） |
-| D 不自建，宿主 setData 直用 | 原生 WeChat | 最薄但无表达力，开发体验断崖 |
+| A @vue/reactivity | uni-app (v2/v3) | Best Vue-ecosystem compatibility; but engine size/semantic completeness is a hidden tax (both uni-app generations bundle the runtime into the mini-program package, measured 177KB/5410 lines — see axis 5 and uniapp-compiler-internals.md) |
+| B MobX | mpx | Small kernel, predictable; has gaps with Vue computed/watch/hooks semantics (mpx compensates with a separate pinia package) |
+| C Signal-style in-house | (no mainstream precedent; Solid/signal ecosystem in general front-end) | Naturally fits the "one setData per tick" model (dependency list known at compile time) |
+| D No self-build, use host setData directly | Native WeChat | Thinnest but no expressiveness; developer experience falls off a cliff |
 
-**OmniLet 位置**：⚠️ **未裁决点 1**。D10 说"@vue/reactivity"当时未与轴 2 解绑；mpx 判例 + lite flavor（rquickjs、<50ms 指标）对引擎体积敏感 → **首切片是否把 reactivity 做成可替换层（标准=vue reactivity，lite=最小信号集）**要定。推荐：定调"可替换层，标准档先上 @vue/reactivity"，把选择写死成两个实现挂一个接口，成本一页纸。
+**OmniLet position**: ⚠️ **Unruled point 1**. D10 said "@vue/reactivity" without decoupling it from axis 2 at the time; the mpx precedent + the lite flavor (rquickjs, <50ms metric) being sensitive to engine size -> **whether the first slice makes reactivity a replaceable layer (standard = vue reactivity, lite = minimal signal set) needs to be decided**. Recommendation: set the rule "replaceable layer, standard tier ships @vue/reactivity first", writing the choice as two implementations behind one interface, one page of cost.
 
-## 轴 4 表达式语言与模板能力天花板
+## Axis 4 — Expression language and template capability ceiling
 
-| 选 | 代表 | 后果 |
+| Option | Representatives | Consequences |
 |---|---|---|
-| A 白名单 AST 枚举（模板不做通用求值） | glass-easel（`parse/expr.rs` 的 Expression 枚举实证） | 官方级背书：静态可分析、跨后端可复用；复杂逻辑外溢到脚本层 |
-| B 宿主脚本子集兜底（WXS 层） | 原生 WXML、mpx（?. 降级 WXS 实证） | 多养一门小语言；OmniLet 无宿主约束，背它=自缚 |
-| C 通用 JS 表达式进模板 | Taro/Remax（JSX 族） | 天花板即 kbone 那句"性能损耗换特性" |
+| A Whitelist AST enumeration (templates do no general evaluation) | glass-easel (`parse/expr.rs` Expression enum evidence) | Official-level backing: statically analyzable, reusable across backends; complex logic spills into the script layer |
+| B Host-script-subset fallback (WXS layer) | Native WXML, mpx (? lowering to WXS evidence) | Raises an extra little language; OmniLet has no host constraint, carrying it = self-binding |
+| C General JS expressions in templates | Taro/Remax (JSX family) | The ceiling is kbone's line "trade performance loss for features" |
 
-**OmniLet 位置**：A + 负面清单（dsl-spec §2 已有形态级清单）。**新增量**：把"模板表达式 = 白名单操作枚举"写进 spec（现在是隐含假设，glass-easel 给了官方同型先例背书）。⚠️ **待补进 dsl-spec §2 修订**（首切片落地时一并）。
+**OmniLet position**: A + negative list (dsl-spec §2 already has the form-level list). **New addition**: write "template expressions = whitelist operation enumeration" into the spec (currently an implicit assumption; glass-easel gives an official same-shape precedent). ⚠️ **To be added to the dsl-spec §2 revision** (when the first slice lands).
 
-## 轴 5 数据绑定方向与 setData 策略
+## Axis 5 — Data-binding direction and setData strategy
 
-| 选 | 代表 | 后果（原文证据） |
+| Option | Representatives | Consequences (original evidence) |
 |---|---|---|
-| A 同步 setData + 用户显式批处理 | glass-easel（"同一个调用栈中立即完成"） | 可推理可调试；批量责任在用户 |
-| B 每 tick 一次自动队列 + 路径 diff | mpx（render-fn 依赖收集 + 路径清单两条，原文全在 runtime.md） | 用户体验最好；框架必须拿到"模板读了哪些路径"的编译期清单 |
-| C 运行时 vdom diff 出 setData | Taro3 / uni-app（双代均为"静态翻译 WXML + diff 运行时"，源码级纠正见 uniapp-compiler-internals.md §0） | setData 量结构性偏大；长列表弱（社区公认）——**这正是 D10-2 点名否决的 Taro 路线的当前形态** |
+| A Synchronous setData + explicit user batching | glass-easel ("completes immediately on the same call stack") | Reasonable/debuggable; batching responsibility is on the user |
+| B Once-per-tick auto queue + path diff | mpx (render-fn dependency collection + path list, original in runtime.md) | Best user experience; the framework must obtain the compile-time list of "which paths the template reads" |
+| C Runtime vdom diff to setData | Taro3 / uni-app (both generations are "static translation to WXML + diff runtime"; source-level correction in uniapp-compiler-internals.md §0) | Structurally larger setData volume; weak on long lists (community consensus) — **exactly the current form of the Taro route D10-2 explicitly rejected** |
 
-**关键判例（本档最重的一块证据，已按源码级深读纠正）**：uni-app **Vue2/Vue3 两条线都是"静态模板翻译到 WXML + 数据 diff 运行时"**（v2 用 `vue-template-compiler` modules 钩子，v3 用 `MiniProgramCompilerOptions` 参数表 + nodeTransforms；两代小程序包各带一份 5,410 行/177KB 的 Vue runtime-core fork——见 uniapp-compiler-internals.md §0/§3）。**真正的"纯静态不可表达"边界是长尾能力清单**（scoped slot / 虚拟节点合并 / 惰性挂载 / DOM 查询 / 表达式过滤器 / 组件 v-show / 挂载时序）——每条长尾都在逼你背包运行时。**OmniLet 的立场因此更清楚：不是"uni-app 放弃了静态"，而是"我们负面清单主动砍掉那 7 类长尾，换取零运行时 fork 的静态产物"**——代价是表达力有界（白名单哲学），收益是产物无引擎税。glass-easel（官方，活着）站在同侧。
+**Key precedent (the heaviest evidence in this document, corrected by source-level deep reading)**: uni-app's **Vue2 and Vue3 lines are both "static template translation to WXML + data-diff runtime"** (v2 uses `vue-template-compiler` modules hooks; v3 uses the `MiniProgramCompilerOptions` parameter table + nodeTransforms; both generations of mini-program packages carry a 5,410-line/177KB Vue runtime-core fork — see uniapp-compiler-internals.md §0/§3). **The real "pure-static cannot express" boundary is a long-tail capability list** (scoped slot / virtual-node merging / lazy mounting / DOM query / expression filter / component v-show / mount timing) — each long-tail item pushes you to carry a runtime. **OmniLet's stance is therefore clearer: not "uni-app gave up static", but "our negative list actively cuts those 7 long-tail categories in exchange for static artifacts with zero runtime fork"** — the cost is bounded expressiveness (whitelist philosophy), the benefit is artifacts with no engine tax. glass-easel (official, alive) stands on the same side.
 
-**OmniLet 位置**：B（自动队列 + 路径 diff，与 mpx 同型、与双线程不变量4同构），批处理 API 形状参考 glass-easel（`groupUpdates` 类显式口留逃生）。
+**OmniLet position**: B (auto queue + path diff, same shape as mpx, isomorphic to dual-thread invariant 4); the batching API shape references glass-easel (reserve an explicit escape hatch like `groupUpdates`).
 
-## 轴 6 组件模型（slots/props/事件）
+## Axis 6 — Component model (slots/props/events)
 
-| 证据 | 要点 |
+| Evidence | Key points |
 |---|---|
-| glass-easel | slot 三级且**性能梯度**（multipleSlots 官方警告"禁用部分优化"——原文在）；组件隔离 = Shadow Tree + props/事件两通道 |
-| mpx | Vue 式 props/events/mixin/provide-inject；mixin 平台后缀变体 = 文件爆炸（约 20 mixin × 后缀实测） |
-| 微信原生 | 属性 + 事件 + selectComponent 查询口子（隔离可击穿，历史包袱） |
+| glass-easel | Three-level slot with a **performance gradient** (multipleSlots officially warns "disables some optimizations" — original text exists); component isolation = Shadow Tree + props/events two channels |
+| mpx | Vue-style props/events/mixin/provide-inject; mixin platform-suffix variants = file explosion (measured ~20 mixins x suffixes) |
+| WeChat native | Attributes + events + selectComponent query hatch (isolation can be breached, historical baggage) |
 
-**OmniLet 位置**：props/事件两通道（与 glass-easel 同型，不变量3"一套语义"的组件表达）；**插槽首切片只做单默认槽**（梯度证据背书"多槽是性能决策不是开关"，dynamic slots 明确 roadmap 位）；mixin/provide-inject 不进容器语义（Vue 特性留在逻辑层，不进规则表——防 mpx 文件爆炸复刻）。
+**OmniLet position**: props/events two channels (same shape as glass-easel; the component expression of invariant 3 "one semantics"); **the first slice does only a single default slot** (gradient evidence backs "multi-slot is a performance decision, not a switch"; dynamic slots are explicitly a roadmap slot); mixin/provide-inject do not enter container semantics (Vue features stay in the logic layer, not in the rule table — preventing a repeat of mpx's file explosion).
 
-## 轴 7 样式隔离
+## Axis 7 — Style isolation
 
-| 选 | 代表 | 后果 |
+| Option | Representatives | Consequences |
 |---|---|---|
-| A 默认全局 + opt-in 前缀作用域 + 混用出口 | glass-easel（`styleScope`/`extraStyleScope` 三件组实证） | 微信生态心智（全局 WXSS）；泄漏风险在用户 |
-| B 默认隔离（构建期 hash 类名） | Vue scoped / uni-app 组件样式 | 隔离好但跨组件样式复用要 `:deep` 式补丁 |
-| C 无机制纯约定 | mpx（官方警告 @import 膨胀实证） | 最薄；靠纪律 |
+| A Global by default + opt-in prefixed scope + mixing exit | glass-easel (the `styleScope`/`extraStyleScope` trio evidence) | WeChat-ecosystem mental model (global WXSS); leakage risk on the user |
+| B Isolated by default (build-time hash class names) | Vue scoped / uni-app component styles | Good isolation but cross-component style reuse needs `:deep`-style patches |
+| C No mechanism, pure convention | mpx (official warning about @import bloat evidence) | Thinnest; relies on discipline |
 
-**OmniLet 已有裁决**：D5 add3-1 = `omnilet-` 前缀约定（编译器自动加、业务手写免）。本档增量 = **必须同时预留 glass-easel 式"隔离+全局混用"出口**（设计系统/组件库复用卡死点），进样式规则表 schema，不是运行时功能。
+**OmniLet's existing ruling**: D5 add3-1 = `omnilet-` prefix convention (compiler adds automatically, business writes none). This document's increment = **must also reserve a glass-easel-style "isolation + global mixing" exit** (the dead-end of design-system/component-library reuse), placed in the style rule-table schema, not a runtime feature.
 
-## 轴 8 多端适配策略（条件编译住在哪一维）
+## Axis 8 — Multi-end adaptation strategy (which dimension conditional compilation lives in)
 
-| 维 | 代表 | 状态 |
+| Dimension | Representatives | State |
 |---|---|---|
-| 文件后缀（页面名.wechat.ts） | **OmniLet 已裁 D9 路由**（dsl-spec §5） | 与 mpx 文件维同型 ✓ |
-| 注释预处理（#ifdef） | uni-app | **不变量2明令禁止**（产物零 #ifdef）——注意：D10 否决的是"运行时可切换引擎"，#ifdef 被禁在 architecture 不变量层 |
-| 属性维（`@mode`/`\|`） | mpx 独有 | ⚠️ **待裁决点 2**（下节） |
-| 运行时模式变量（`__mpx_mode__`） | mpx | OmniLet 等价物 = 编译期注入常量（不是运行时判定——语义差要写清） |
-| srcMode ≠ mode（方言/目标两轴） | mpx 独创 | 首切片不需要（无"混写多端方言"场景），**留 DSL 扩展注脚** |
+| File suffix (page-name.wechat.ts) | **OmniLet already ruled D9 routing** (dsl-spec §5) | Same shape as mpx's file dimension: yes |
+| Comment preprocessing (#ifdef) | uni-app | **Explicitly forbidden by invariant 2** (artifacts have zero #ifdef) — note: D10 rejected "runtime-switchable engine"; #ifdef is forbidden at the architecture-invariant layer |
+| Attribute dimension (`@mode`/`\|`) | mpx only | ⚠️ **Pending ruling point 2** (next section) |
+| Runtime mode variable (`__mpx_mode__`) | mpx | OmniLet's equivalent = compile-time injected constant (not runtime decision — the semantic difference must be stated) |
+| srcMode != mode (dialect/target two axes) | mpx original | Not needed for the first slice (no "mixed multi-end dialect" scenario); **leave a DSL extension footnote** |
 
-**静态路线暗坑（必进 pitfall/规则表设计）**：mpx 实证 **babel 把 async/await 降级成 regenerator switch 后，死代码消除失效、false 分支照样进包**。OmniLet 的 dead-code（含文件级覆写解析）必须发生在**降级前的 IR 层**——不变量2"产物零 #ifdef"的工程保证不只是位置问题，是**顺序问题**（IR 在 lowering 前）。这条进编译引擎设计文档的"坑与防线"节。
+**Static-route trap (must enter the pitfall/rule-table design)**: mpx proves **after babel lowers async/await into a regenerator switch, dead-code elimination fails and the false branch still enters the package**. OmniLet's dead-code elimination (including file-level override resolution) must happen at the **IR layer before lowering** — the engineering guarantee of invariant 2 "zero #ifdef in artifacts" is not just a placement issue but an **ordering issue** (IR before lowering). Put this into the compile-engine design doc's "traps and defenses" section.
 
-## 轴 9 类型工程
+## Axis 9 — Type engineering
 
-| 证据 | 要点 |
+| Evidence | Key points |
 |---|---|
-| mpx | 无 .d.ts 自动生成 → 手写 types.d.ts + `WithThis` 变体 API（官方承认 TS 表达力不足被迫运行时加 API 变体） |
-| glass-easel | 配 `glass-easel-miniprogram-typescript` 包 + webpack `.glass-easel-component` 虚拟模块重定向（TS 是一等工具链不是补丁） |
-| dsl-spec §6 | 已裁"类型即生成物"（表 → WXML/JS/.d.ts）——**OmniLet 站位高于两家**：表驱动 + 生成 .d.ts 正是 mpx `WithThis` 式补丁的解药 |
+| mpx | No .d.ts auto-generation -> hand-written types.d.ts + `WithThis` variant APIs (officially admits TS expressiveness is insufficient, forcing runtime API variants) |
+| glass-easel | Ships the `glass-easel-miniprogram-typescript` package + webpack `.glass-easel-component` virtual module redirection (TS is a first-class toolchain, not a patch) |
+| dsl-spec §6 | Already ruled "types are generated artifacts" (table -> WXML/JS/.d.ts) — **OmniLet's position is above both**: table-driven + generated .d.ts is the antidote to mpx's `WithThis`-style patches |
 
-**OmniLet 位置**：§6 裁决不变（表 = 唯一事实源，typings 是生成物）。首切片验收 = 生成的 .d.ts 能被 tsc 消费（一条 golden 测试即可，成本极低、占位正确）。
+**OmniLet position**: §6 ruling unchanged (table = single source of truth, typings are generated artifacts). First-slice acceptance = the generated .d.ts can be consumed by tsc (one golden test suffices; very low cost, right placeholder).
 
-## OmniLet 设计结论汇总（逐轴站位表）
+## OmniLet design-conclusion summary (per-axis position table)
 
-| 轴 | 站位 | 背书判例 | 新决策？ |
+| Axis | Position | Backing precedent | New decision? |
 |---|---|---|---|
-| 1 载体 | 编译器（静态） | D10-2 + glass-easel 同侧 + Remax/kbone 尸检 | 否 |
-| 2 语法 | Vue 族 | D10-1 | 否 |
-| 3 响应式引擎 | ⚠️ 可替换层（标准=vue reactivity，lite=?） | mpx MobX 正交实证 | **是——裁决点 1** |
-| 4 表达式 | 白名单枚举 + 负面清单 | glass-easel expr.rs | spec 补文（非裁决） |
-| 5 setData | 每 tick 队列 + 路径 diff | mpx 同型 + 双线程4 | 否 |
-| 6 组件 | props/事件两通道，插槽单槽起步 | glass-easel 梯度警告 | 否 |
-| 7 样式 | omnilet- 前缀 + 混用出口预留 | glass-easel 三件组 | 否（schema 位） |
-| 8 条件适配 | 文件维已裁；属性维未裁 | mpx @mode / srcMode-mode 双轴 | **是——裁决点 2（可缓裁）** |
-| 9 类型 | 表 → .d.ts 生成 | D9 §6 + mpx 反例 | 否 |
+| 1 Carrier | Compiler (static) | D10-2 + glass-easel same side + Remax/kbone autopsy | No |
+| 2 Syntax | Vue family | D10-1 | No |
+| 3 Reactivity engine | ⚠️ Replaceable layer (standard = vue reactivity, lite = ?) | mpx MobX orthogonality evidence | **Yes — ruling point 1** |
+| 4 Expressions | Whitelist enumeration + negative list | glass-easel expr.rs | spec addition (not a ruling) |
+| 5 setData | Per-tick queue + path diff | mpx same shape + dual-thread 4 | No |
+| 6 Components | props/events two channels, single slot first | glass-easel gradient warning | No |
+| 7 Styles | omnilet- prefix + reserved mixing exit | glass-easel trio | No (schema slot) |
+| 8 Conditional adaptation | File dimension ruled; attribute dimension unruled | mpx @mode / srcMode-mode dual axes | **Yes — ruling point 2 (may be deferred)** |
+| 9 Types | Table -> .d.ts generation | D9 §6 + mpx counter-example | No |
 
-## 裁决收敛状态（2026-10-21）
+## Ruling convergence status (2026-10-21)
 
-本档两个待裁决点与五项形态问题已全部收敛于 **D21 + 同日修订**（见 .agents/memorys/decisions.md）：引擎插座=是 / 属性维端差=留触发器不做 / 文件形态=标准拆文件不造扩展（本档推荐过 .omnilet，后被用户复核推翻）。
+This document's two pending ruling points and five form questions have all converged in **D21 + same-day revision** (see .agents/memorys/decisions.md): engine socket = yes / attribute-dimension end differences = keep a trigger, do not implement / file form = standard file splitting, no custom extension (this document once recommended `.omnilet`, later overturned by user review).
 
-## 给首切片的直接输入
+## Direct input for the first slice
 
-1. 首张规则表的列 = 轴 5 的"模板数据依赖清单"格式先行（render-fn 声明路径是 mpx 已验证形状，非自研赌博）
-2. IR 层 dead-code 消除先于任何 Babel 降级（轴 8 暗坑防线）
-3. 负面清单执行器 = 编译期 reject + 替代提示（Chameleon/kbone 两头的教训：收全部=性能尸检，造全语=生态尸检；负面清单就是中间那条路的具体护栏）
-4. `.d.ts` golden 测试一条进 T1（占"类型即生成物"的位）
-5. 裁决点 1（响应式引擎可替换层）要在设计呈现前定；裁决点 2（属性维条件编译）可留 spec 开放节，切片不阻塞
+1. First rule-table columns = axis 5's "template data dependency list" format first (render-fn declared paths are a shape mpx already validated, not an in-house gamble)
+2. IR-layer dead-code elimination before any Babel lowering (axis 8 trap defense)
+3. Negative-list executor = compile-time reject + replacement hint (the lesson from both Chameleon and kbone: accepting everything = performance autopsy, inventing a full language = ecosystem autopsy; the negative list is the concrete guardrail on the middle path)
+4. One `.d.ts` golden test enters T1 (holds the "types are generated artifacts" slot)
+5. Ruling point 1 (replaceable reactivity layer) must be decided before design presentation; ruling point 2 (attribute-dimension conditional compilation) may stay as an open spec section and does not block the slice
 
-## 来源（本档直接引用）
+## Sources (directly cited by this document)
 
-- mpx @ 87341c50e4a4（MobX/双优化/四维条件编译/regenerator 坑/WithThis）——详见 mpx.md
-- glass-easel @ 574460cf10b9（expr.rs AST/三后端/同步 setData/slot 梯度/样式三件组）——详见 glass-easel.md
-- kbone @ 631432e（DOM/BOM shim 树/1000 节点红线原文）——详见 kbone.md
-- remax @ a7b27ff（turbo-render 静态提取反证）——详见 remax.md
-- uni-app v2/v3 @ 本地克隆 uni-v2/uni-v3（`mpvue-template-compiler`、`uni-mp-vue/src/dom/`——主线程实测）；深读纠正见 uniapp-compiler-internals.md（spec-review 队源码级产出，SHA c29c15de9430/e3251e663e37 双分支 permalink 钉死）
-- Taro / 原生微信 / Chameleon / QuickApp / Lynx：引既有画像（taro.md / wechat-miniprogram.md / chameleon.md / quickapp.md / lynx.md）
+- mpx @ 87341c50e4a4 (MobX/dual optimization/four-dimensional conditional compilation/regenerator trap/WithThis) — see mpx.md
+- glass-easel @ 574460cf10b9 (expr.rs AST/three backends/synchronous setData/slot gradient/style trio) — see glass-easel.md
+- kbone @ 631432e (DOM/BOM shim tree/1000-node red-line original) — see kbone.md
+- remax @ a7b27ff (turbo-render static extraction counter-evidence) — see remax.md
+- uni-app v2/v3 @ local clones uni-v2/uni-v3 (`mpvue-template-compiler`, `uni-mp-vue/src/dom/` — main-thread measured); deep-reading corrections in uniapp-compiler-internals.md (spec-review team source-level output, dual-branch SHA c29c15de9430/e3251e663e37 permalinks pinned)
+- Taro / native WeChat / Chameleon / QuickApp / Lynx: cite existing profiles (taro.md / wechat-miniprogram.md / chameleon.md / quickapp.md / lynx.md)
