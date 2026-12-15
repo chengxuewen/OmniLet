@@ -21,17 +21,13 @@ Exemption classes (every hit must live in exactly one; the gate is green only th
   FUNCTIONAL  file-level, permanent. User-ruling verbatim quotes (decision
               ledgers keep the original words as evidence), and skill bodies — Chinese
               trigger phrases ARE the routing function (host intent matching), not debt.
-  HISTORICAL  permanent. The 17 dated competitor profiles under docs/reference/ — archives,
-              not living docs; rewriting a dated record is worse than leaving it. (The
-              docs/superpowers/ snapshots left this class when they became plan records in
-              2026-12-14; the tree itself is gone.)
-  RECORD      permanent, the eleven named records migrated on 2026-12-14: three plans
-              plus the eight slice-2 evidence files that came with them. A named list,
-              never a directory wildcard: a wildcard would legalize any future Chinese
-              plan the moment it was archived, which is exactly what F2 forbids; an
-              evidence directory does not inherit the exemption either. New plans are
-              English (C4); a ruling quotation goes into the ledger, which is FUNCTIONAL,
-              not into a plan.
+  HISTORICAL  permanent, currently EMPTY. Held the 17 dated competitor profiles under
+              docs/reference/ until the 2026-12-15 docs-English round (D33) translated them;
+              the class stays as the mechanism for a future ruled archive exemption.
+  RECORD      permanent, currently EMPTY. Held eleven named Chinese plan/evidence records
+              (F-A, 2026-12-14) until D33 translated all of them on 2026-12-15. A named
+              list, never a directory wildcard, and an evidence directory never inherits
+              an exemption; any future exemption still needs a naming ruling.
   GRACE       temporary, one line per file, annotated with the owning batch. Migrating
               a file removes its line and the gate tightens automatically. Empty since
               batch 5.3 (all living docs migrated); kept as the mechanism for any
@@ -73,33 +69,15 @@ FUNCTIONAL = [
     ".agents/memorys/*",            # decision ledgers: original words are evidence
     ".agents/memorys/**",
     ".agents/skills/*/SKILL.md",    # trigger phrases + routing tables (the function itself)
-    "docs/*.zh.md",                 # verbatim ZH originals — authoritative side of each
-                                    # translation pair (D2 pair semantics, batches 5.2/5.3)
 ]
 
-HISTORICAL = [
-    "docs/reference/*",             # batch-5.3 ruling: 17 dated competitor profiles are
-    "docs/reference/**",            # research records, not living docs (README migrated)
-]
+HISTORICAL = []   # retired empty 2026-12-15 (D33): the reference profiles are English
 
-# F-A (2026-12-14): the plan records written in Chinese before the boundary existed, plus
-# the eight slice-2 evidence files that joined them when F5 moved that evidence into the
-# repo (ruled the same day). Exact paths, no glob: see the RECORD class note in the
-# docstring. An evidence directory never inherits an exemption — each file is named here.
-# Any later `git mv` of one of these must update its line here in the same commit.
-RECORD = [
-    "docs/plans/compile-slice1/PLAN.md",
-    "docs/plans/compile-slice1/design.md",
-    "docs/plans/slice2-web-container/PLAN.md",
-    "docs/plans/slice2-web-container/evidence/sdd/progress.md",
-    "docs/plans/slice2-web-container/evidence/sdd/task-1-brief.md",
-    "docs/plans/slice2-web-container/evidence/sdd/task-1-report.md",
-    "docs/plans/slice2-web-container/evidence/sdd/task-2-brief.md",
-    "docs/plans/slice2-web-container/evidence/sdd/task-2-report.md",
-    "docs/plans/slice2-web-container/evidence/sdd/task-3-brief.md",
-    "docs/plans/slice2-web-container/evidence/sdd/task-3-report.md",
-    "docs/plans/slice2-web-container/evidence/sdd/task-4-brief.md",
-]
+# Records held the eleven Chinese plan/evidence files (F-A, 2026-12-14); all were
+# translated on 2026-12-15 (D33), so the list is empty. The class stays as the mechanism:
+# a future exemption still needs an exact path added by ruling — never a directory glob,
+# and an evidence directory never inherits an exemption.
+RECORD = []
 
 GRACE = [
     # empty since batch 5.3: all living docs migrated to EN pairs; the class stays

@@ -65,9 +65,8 @@ LINK_QUOTED = ["docs/reference/**", ".agents/skills/**"]
 # Histories keep their original formatting (C4 exemption class): pre-C2 entries and
 # dated archives are evidence, not living prose.
 # C2 scope: the glyph ban is enforced on the surface this program authors (the agent
-# layer + the generated hubs). Product docs and ledgers keep their historical symbols —
-# the whitepaper pair is frozen (D2) and rewriting it to satisfy a lint is the tail
-# wagging the dog.
+# layer + the generated hubs). Ledgers keep their historical symbols; docs/ is English-only
+# since D33 (2026-12-15) and carries no exempt pair.
 GLYPH_SCOPE = [".agents/rules/**", ".agents/skills/**", ".agents/agents/**",
                ".agents/teams/**", "AGENTS.md", "SKILL.md", "CONSTRAINTS.md"]
 GLYPH_QUOTED = ["docs/**", ".agents/memorys/**", ".agents/rules/common/edit-safety.md",

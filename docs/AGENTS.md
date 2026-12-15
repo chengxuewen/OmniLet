@@ -24,12 +24,12 @@ OmniLet's single source of product/engineering truth; the only project content u
    when length earns them — never three co-equal documents.
 2. **One status authority**: the index row plus the plan's own header line. `status.md` and the `AGENTS.md`
    rows restate them; they never decide. Delivered is judged by state, never by checkbox counts.
-3. **Records are exempt, writing is not**: the pre-boundary Chinese records — three plans plus the eight
-   slice-2 evidence files that arrived with them — are named individually in the gate's `RECORD` class. An
-   evidence directory **does not inherit** the exemption: a new file in it must be named in the same commit.
-   New plans are English, and a ruling quotation goes into `decisions.md`, never into a plan.
-4. **Archive by move**: delivered rounds `git mv` into `plans/_archive/` in the commit that closes them; a
-   later `git mv` of a `RECORD` file updates the gate literal in the same commit.
+3. **English-only, no exception list**: `docs/` is English-only (D33, 2026-12-15) — the former Chinese
+   profiles, plan records and `.zh.md` originals were translated or deleted; the gate's `RECORD` list is
+   empty and any future named exemption needs a ruling. An evidence directory **does not inherit** an
+   exemption. New plans are English, and a ruling quotation goes into `decisions.md`, never into a plan.
+4. **Archive by move**: delivered rounds `git mv` into `plans/_archive/` in the commit that closes them;
+   a later move of a named-exemption file updates the gate literal in the same commit.
 5. **Index and guide stay checked**: `plans/README.md` and `README.md` are inside the prose corpus, so their
    links must resolve — every row's target is a relative markdown link.
 6. **Ordering rule for this tree only**: a `PLAN.md` names the capability it is building, not a superseded
