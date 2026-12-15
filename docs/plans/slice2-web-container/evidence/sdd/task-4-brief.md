@@ -1,16 +1,18 @@
-### Task 4: compileProject target 分发 + CLI --target web + 双目标同源红线 + 隔离探针
+### Task 4: compileProject target dispatch + CLI --target web + dual-target same-source red line + isolation probe
+
+> Translation note (2026-12-15): English rendering of the Chinese record written 2026-10-26; counts, paths and decisions are as of that date.
 
 **Files:**
-- Modify: `compiler/src/compileProject.ts`（target: 'wechat' | 'web'；web 分支装载 webTables、ingest platform:'web'、codegen 走 html/css/manifestEnvelope、无 app.json、app.ts→main.js、信封最后生成）
-- Modify: `compiler/src/cli.ts`（`--target wechat|web`，缺省 wechat，错误信息沿用 usage 行）
+- Modify: `compiler/src/compileProject.ts` (target: 'wechat' | 'web'; web branch loads webTables, ingest platform:'web', codegen goes through html/css/manifestEnvelope, no app.json, app.ts->main.js, envelope generated last)
+- Modify: `compiler/src/cli.ts` (`--target wechat|web`, default wechat, error message reuses the usage line)
 - Create: `compiler/src/same-source.test.ts`
-- Create golden: `compiler/tests/golden/g-web-g100-counter-out/`（RECORD_GOLDEN=1 记录）
+- Create golden: `compiler/tests/golden/g-web-g100-counter-out/` (RECORD_GOLDEN=1 recording)
 
 **Interfaces:**
-- Produces: `compileProject({ root, outDir, target: 'web', mode? }): Promise<CompileResult>`——web 产物文件集（spec §2 + 裁缝口 (a)）：`index.html`、`pages/index/index.js`、`pages/index/index.css`、`manifest.json`、`omnilet.manifest.json`、`omnilet.d.ts`、`omnilet-runtime.js`、`main.js`。fail-closed 语义不变：任何诊断 → 零文件写入（信封含内）；信封 = 其他文件字节定稿后生成（artifacts first, envelope second）。
-- Consumes: `webTables`（T2）、`emitHtml/emitPageTemplate/emitCss/emitManifestEnvelope/emitAppEntryJs/emitPageJsWeb`（T3）、`buildVendor`（T6 后接 target 参数；本任务先以现状 `buildVendor(mode)` 落位，T6 改签名时同步此处）
+- Produces: `compileProject({ root, outDir, target: 'web', mode? }): Promise<CompileResult>` — web artifact file set (spec §2 + tailoring point (a)): `index.html`, `pages/index/index.js`, `pages/index/index.css`, `manifest.json`, `omnilet.manifest.json`, `omnilet.d.ts`, `omnilet-runtime.js`, `main.js`. fail-closed semantics unchanged: any diagnostic -> zero file writes (envelope included); envelope = generated after all other file bytes are finalized (artifacts first, envelope second).
+- Consumes: `webTables` (T2), `emitHtml/emitPageTemplate/emitCss/emitManifestEnvelope/emitAppEntryJs/emitPageJsWeb` (T3), `buildVendor` (T6 adds the target parameter later; this task initially places `buildVendor(mode)` as today, synced when T6 changes the signature)
 
-- [ ] **Step 1: 失败测试**——`compiler/src/same-source.test.ts`（spec §5 红线 4 具名测试）：
+- [ ] **Step 1: failing test** — `compiler/src/same-source.test.ts` (spec §5 red line 4 named test):
 ```ts
 import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -48,9 +50,9 @@ describe('red-line 4: same source compiles clean on BOTH targets, --target is th
   })
 })
 ```
-（隔离探针的 grep 目标 = compileProject.ts 源文本；`target === 'web'`/`target === 'wechat'` 字符串由本任务实现自带，先写测试即红。rename probe 的字节级证明由 g100 零漂移承担——web.ts 存在与否不触碰 wechat 行。）
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/same-source.test.ts` → target:'web' 类型错误/断言红
-- [ ] **Step 3: 最小实现**——compileProject.ts：
+(The isolation probe's grep target = compileProject.ts source text; the `target === 'web'`/`target === 'wechat'` strings come from this task's own implementation, so writing the test first is red. The rename probe's byte-level proof is carried by g100 zero drift — whether web.ts exists or not never touches WeChat rows.)
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/same-source.test.ts` -> target:'web' type error/assertion red
+- [ ] **Step 3: minimal implementation** — compileProject.ts:
 ```ts
 target?: 'wechat' | 'web'
 // station 1:
@@ -58,15 +60,14 @@ const isWeb = (options.target ?? 'wechat') === 'web'
 const tables = loadTables(isWeb ? webTables : wechatTables)
 const units = ingest(root, { platform: isWeb ? 'web' : 'wechat' })
 ```
-compilePage 加 target 分支：web 时模板走 `emitPageTemplate`（进 index.html 的块）、css 走 emitCss（`${page.name}.css`）、js 走 emitPageJsWeb、page json 不发射；app 层 web 分支无 mergeAppJson、`files.set('main.js', emitAppEntryJs(units.app.ts).code)`（app.ts 缺省时 emitAppEntryJs 传 `export default {}` 缺省源——直接跳过，不写 main.js，web 包无 app 级行为）；末尾 web 分支：
+compilePage adds a target branch: for web, templates go through `emitPageTemplate` (into index.html's block), css through emitCss (`${page.name}.css`), js through emitPageJsWeb, page json not emitted; the app-level web branch has no mergeAppJson and does `files.set('main.js', emitAppEntryJs(units.app.ts).code)` (when app.ts is absent, emitAppEntryJs gets `export default {}` default source — skip directly, write no main.js, the web package has no app-level behaviour); at the end the web branch:
 ```ts
 if (isWeb) {
   const envelopeFiles = [...files.entries()].filter(([rel]) => rel !== ENVELOPE_FILE).map(([path, bytes]) => ({ path, bytes }))
   files.set(ENVELOPE_FILE, emitManifestEnvelope(envelopeFiles, { packageVersion: '0.1.0', minEngineVersion: '0.1.0' }))
 }
 ```
-cli.ts：`--target` 解析（`'wechat' | 'web'`，非法值报 usage），透传 compileProject。
-- [ ] **Step 4: 记录 web 全链金卷**——`RECORD_GOLDEN=1 pixi run pnpm --dir compiler exec vitest run src/codegen.test.ts` 前先在 codegen.test.ts 追加 web 全链 describe（文件集断言 + 每文件字节比对 g-web-g100-counter-out，模式抄 :262 的 g100 describe；`RECORD_GOLDEN` 分支写盘）；跑一次记录，再跑一次确认零漂移。spot-pin：`index.html` 含 template 块、`pages/index/index.js` 含 `require('../../omnilet-runtime.js')` 与 `createPage(`、`manifest.json` 的 files 数组含全部 7 文件且 hash 前缀 `sha256:`、无 `app.json`。
-- [ ] **Step 5: 全门禁**：`pixi run pnpm -r test`（wechat g100 零漂移 + web g-web-g100 绿）
+cli.ts: `--target` parsing (`'wechat' | 'web'`, illegal value reports usage), passed through to compileProject.
+- [ ] **Step 4: record the web full-chain golden** — before `RECORD_GOLDEN=1 pixi run pnpm --dir compiler exec vitest run src/codegen.test.ts`, append a web full-chain describe in codegen.test.ts (file-set assertion + per-file byte comparison against g-web-g100-counter-out, copy :262's g100 describe pattern; the `RECORD_GOLDEN` branch writes to disk); run once to record, run again to confirm zero drift. spot-pin: `index.html` contains the template block, `pages/index/index.js` contains `require('../../omnilet-runtime.js')` and `createPage(`, `manifest.json`'s files array contains all 7 files with hash prefix `sha256:`, no `app.json`.
+- [ ] **Step 5: full gate**: `pixi run pnpm -r test` (WeChat g100 zero drift + web g-web-g100 green)
 - [ ] **Step 6: Commit** `feat(compiler): --target web end-to-end (target dispatch, CLI flag, g-web-g100 full-chain golden, same-source + isolation red-lines)`
-

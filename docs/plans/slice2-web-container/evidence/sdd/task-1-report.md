@@ -1,4 +1,6 @@
-# Task 1 Report: splitDirective 行字段扩展（D22 Card 1）+ schema 镜像
+# Task 1 Report: splitDirective row-field extension (D22 Card 1) + schema mirror
+
+> Translation note (2026-12-15): English rendering of the Chinese record written 2026-10-26; counts, paths and decisions are as of that date.
 
 **Commit:** 0fbee8d `feat(compiler): splitDirective reads alias-attr names from row fields (D22 Card 1; wechat bytes unchanged)`
 **Status:** DONE — full gate green, wechat goldens zero drift.
@@ -15,7 +17,7 @@
 
 ## TDD trail
 
-- **Red:** appended test → failed exactly at the alias expectation:
+- **Red:** appended test -> failed exactly at the alias expectation:
   `expected ... toContain('data-for-item="item"')` but output had `wx:for-item="item"` (hardcoded) — the precise defect D22 Card 1 removes.
 - **Green (implementation):** all three expectations pass with row fields AND with defaults.
 - Kernel files untouched: verified by diff surface (tables.ts/ir.ts/ingest.ts/diag.ts/capabilities.ts/dts.ts absent from the commit).
@@ -33,7 +35,7 @@ Golden g001–g030/g100: zero drift across the full suite = the byte-identity pr
 
 ## Deviations from brief (both test-shape level, flagged)
 
-1. **Test made async→sync.** The brief's snippet used `await import(...)` + `await buildTemplateAst(...)`; primitives.test.ts already static-imports `rewrite`, `serializeAst`, `buildTemplateAst`, `loadTables` (brief's own parenthetical: "若名不同以其现有导出为准"). Followed the existing exports; `buildTemplateAst` here is sync (verified signature).
+1. **Test made async→sync.** The brief's snippet used `await import(...)` + `await buildTemplateAst(...)`; primitives.test.ts already static-imports `rewrite`, `serializeAst`, `buildTemplateAst`, `loadTables` (brief's own parenthetical: "if the name differs use its existing export"). Followed the existing exports; `buildTemplateAst` here is sync (verified signature).
 2. **`emptySet()` needed real rows.** A bare-empty set tripped gates 208 (`view`/`text` not in tagMap) and 209 (`Identifier` not in exprWhitelist) before the alias assertion could bite. Added minimal rows inside the local helper: `view`/`text` passthrough (g001/g002), `Identifier` whitelist (g008) — same shapes as wechat.ts.
 3. **`forRow()` zero-arg** fails tsc (`golden` required in `TableRow`); brief's own body already passed `{ golden: 'g005' }` — kept that literal.
 

@@ -49,7 +49,7 @@
 
 - [ ] **Step 3: Delete the 8 pairs and rewrite the 8 English headers**
   `git rm` the 8 files listed above. In each of the 7 root English docs and `docs/reference/README.md`, replace the "English rendering of the Chinese original / `.zh.md` is authoritative" translation note with one line: `> English-only since 2026-12-15 (D33); the former Chinese original lives in git history.`
-  In `docs/whitepaper.md` replace all 4 occurrences of `OmniLet (万应)` with `OmniLet`.
+  In `docs/whitepaper.md` replace all 4 occurrences of the OmniLet-plus-Chinese-gloss form with `OmniLet`.
   In `docs/AGENTS.md` replace the Chinese word for 'takeaway' with `takeaway`; update the product-definition row, the whitepaper pair/translation-pair bullets and the `reference/` row (profiles are English from 2026-12-15; no Chinese class). In `AGENTS.md` update the tree line, WHERE-TO-LOOK rows and the `NEVER edit docs/whitepaper.zh.md` anti-pattern to the English-only rule. In `docs/README.md` remove the `*.zh.md` section row. In `.agents/skills/repo-triage/SKILL.md` replace the doc-pair bullet with: `docs/ is English-only (D33); the former Chinese originals live in git history.` In `.agents/memorys/conventions.md` C4 remove the `docs/*.zh.md` and docs historical-archive classes; keep product-data, quotations, product name, pre-C2 ledger formatting classes.
 
 - [ ] **Step 4: Verify**

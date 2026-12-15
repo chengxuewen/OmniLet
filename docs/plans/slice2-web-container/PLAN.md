@@ -1,30 +1,32 @@
-# compile-slice-2（web/自有容器目标 + 容器闭环）Implementation Plan
+# compile-slice-2 (web / owned-container target + container closed loop) Implementation Plan
+
+> Translation note (2026-12-15): English rendering of the Chinese record written 2026-10-26; counts, paths and decisions are as of that date.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use parallel-subagent-delivery (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 同一 `counter` 源（零源码改动）`--target web` 产出静态 web 包；同包裸浏览器（localStorage）与 CEF 容器（原生桥存储）双消费者都活——"作者 DSL → 编译 → 自有容器 → 活着"闭环全绿（容器判定 = 非空白像素帧 + DOM 态探针回读初始值）。
+**Goal:** the same `counter` source (zero source changes) with `--target web` emits a static web package; the same package stays alive in both a bare-browser consumer (localStorage) and a CEF container consumer (native bridge storage) — the "author DSL -> compile -> owned container -> alive" closed loop all green (container verdict = non-blank pixel frame + DOM-state probe readback of the initial value).
 
-**Architecture:** 第二张规则表 `web.ts`（同 RawTableSet 七分区）经既有三闸装载；内核行为零变化，仅 `splitDirective` 读行字段（D22 Card 1，微信产物字节不变）；web 侧 codegen = 新 html.ts/css.ts + manifest 信封生成器（files/sha256/minEngineVersion）+ appjson web 分支 + js.ts 调用点参数化；web runtime 自包含 vendor（facade/expr-evaluator/dom-adapter/storage/vendor-entry），存储双模懒探测（桥面优先，失败不回退）；容器 headless 证明环复用 T7 桥道 + echo 模式（eval 结果通道不存在，native 侧轮询裁决）。
+**Architecture:** second rule table `web.ts` (same RawTableSet seven partitions) loaded through the existing three gates; zero kernel behaviour change except `splitDirective` reads row fields (D22 Card 1, WeChat artifact bytes unchanged); web-side codegen = new html.ts/css.ts + manifest envelope generator (files/sha256/minEngineVersion) + appjson web branch + js.ts call-site parameterization; web runtime self-contained vendor (facade/expr-evaluator/dom-adapter/storage/vendor-entry), storage dual-mode lazy probe (bridge surface preferred, no fallback on failure); container headless proof loop reuses the T7 bridge + echo mode (eval result channel does not exist, native side polls for the verdict).
 
-**Tech Stack:** TypeScript + Node(≥22，pixi 环境)、@vue/compiler-dom、@vue/reactivity 3.5.44、@babel/core(preset-typescript)、postcss、esbuild、ajv、vitest(+jsdom+node:vm)、Playwright（本仓首次接线，devDep）；Rust：cef-rs（签名一律读 vendored bindings）、serde_json、sha2（新增于 omnilet-cef）。
+**Tech Stack:** TypeScript + Node (>=22, pixi environment), @vue/compiler-dom, @vue/reactivity 3.5.44, @babel/core (preset-typescript), postcss, esbuild, ajv, vitest (+jsdom+node:vm), Playwright (first wiring in this repo, devDep); Rust: cef-rs (signatures always read from vendored bindings), serde_json, sha2 (new in omnilet-cef).
 
-**Spec:** `docs/plans/slice2-web-container/design.md`（D22 修订版，执行者与审查者都读它；本计划各任务引用其 §1 红线、§3.1 词表、§4 零新诊断、§5 验收矩阵、§7 deferred minors、§8 重开触发器）。
+**Spec:** `docs/plans/slice2-web-container/design.md` (D22 revised edition; executors and reviewers both read it; this plan's tasks reference its §1 red lines, §3.1 vocabulary, §4 zero new diagnostics, §5 acceptance matrix, §7 deferred minors, §8 reopen triggers).
 
 ## Global Constraints
 
-- 一切命令经 `pixi run`（D11 单一环境源）；pnpm 走 `pixi run pnpm …`
-- **每任务收尾门禁**：`pixi run pnpm -r test` 全量绿（wechat 侧 fresh-run，数字以当次输出为准——LOW-8 禁止引用静态 206）+ `RECORD_GOLDEN` 未设时 wechat goldens 字节零漂移（g001-g030 + g100-counter-out）
-- **内核 [UNCHANGED]**：`tables.ts`、`ir.ts`、`ingest.ts`、`diag.ts`、`capabilities.ts`、`codegen/dts.ts` 本切片零修改（任何 diff = 审查即退）；`rewrite.ts` 仅允许 D22 Card 1 的行字段扩展（splitDirective 读 item/index 名，默认值=现状字面量）
-- **零新诊断码**：web 表行非法走 301-303 表闸、越界词走 201-205/209、能力 401、TS 形态 122/123/204（spec §4；"加一个 target 不需要新诊断码"本身就是 D5 验证）
-- rpx→px 基准 750 写死（1rpx=0.5px @375px，D22 Card 3）；dsl-spec §4 已同步，不再改
-- web v1 事件修饰符不支持（`.stop` 静默丢弃，D22 Card 6）；表达式白名单与 wechat 完全一致（`?.`/`??`/调用不在——加宽 = expr.ts 内核修订，非表行，spec §8）
-- CEF/cef-rs API 签名一律从 vendored bindings / 既有 `bridge.rs`/`lib.rs` 用法抄写，禁止凭记忆写（#22 纪律）
-- C2：回复与文档禁圈号字符（U+2460-24FF），用 1. 2. 3. / A / B / -
-- C3：任何裁决相关表述的旧文同步与 spec 修订同 commit 落地（本切片 dsl-spec §4 已随 D22 落，计划执行中无新增裁决面）
-- deferred minors：spec §7 的 17 条 slice-1 尾巴折入"碰到哪个文件顺带清"，不设专门任务；新增 web 事件修饰符缺口进 README 记录（T10）
-- 文件形态红线：产物 LF、2 空格、无时间戳/绝对路径（NORMALIZATION.md）；manifest 信封 = 产物定稿后哈希（artifacts first, envelope second，无环）
-- 容器侧红线：eval 结果通道不存在（lib.rs:499 硬编码 "null"）——**任何测试禁止 `backend.eval(...)` 的返回值断言**；断言只走 native 存储观测（echo 模式，D22 Card 4）
-- 代理路由：Playwright 浏览器下载走系统代理（#39/#40；本机 `http_proxy=10.144.0.1:7897` 实测可用），禁止 `--noproxy '*'`
+- All commands go through `pixi run` (D11 single environment source); pnpm runs as `pixi run pnpm …`
+- **Per-task closing gate**: `pixi run pnpm -r test` full green (WeChat side fresh-run, numbers per that run — LOW-8 forbids citing static 206) + with `RECORD_GOLDEN` unset WeChat goldens byte-zero drift (g001-g030 + g100-counter-out)
+- **Kernel [UNCHANGED]**: `tables.ts`, `ir.ts`, `ingest.ts`, `diag.ts`, `capabilities.ts`, `codegen/dts.ts` zero changes in this slice (any diff = review rejection); `rewrite.ts` allows only the D22 Card 1 row-field extension (splitDirective reads item/index names, defaults = current literals)
+- **Zero new diagnostic codes**: illegal web table rows go through 301-303 table gates, out-of-bounds words through 201-205/209, capabilities 401, TS forms 122/123/204 (spec §4; "adding a target needs no new diagnostic code" is itself the D5 validation)
+- rpx->px basis 750 hard-wired (1rpx=0.5px @375px, D22 Card 3); dsl-spec §4 already synced, no further change
+- web v1 event modifiers unsupported (`.stop` silently dropped, D22 Card 6); expression whitelist identical to WeChat (`?.`/`??`/calls absent — widening = expr.ts kernel revision, not a table row, spec §8)
+- CEF/cef-rs API signatures always copied from vendored bindings / existing `bridge.rs`/`lib.rs` usage; writing from memory is forbidden (#22 discipline)
+- C2: replies and docs ban circled-number glyphs (U+2460-24FF); use 1. 2. 3. / A / B / -
+- C3: old-text sync for any ruling-related wording lands in the same commit as the spec revision (this slice's dsl-spec §4 already landed with D22; no new ruling surface during plan execution)
+- deferred minors: spec §7's 17 slice-1 tails fold into "clean up when touching that file", no dedicated task; new web event-modifier gap recorded in README (T10)
+- File-form red line: artifacts LF, 2 spaces, no timestamps/absolute paths (NORMALIZATION.md); manifest envelope = hash the finalized artifacts (artifacts first, envelope second, no cycle)
+- Container-side red line: eval result channel does not exist (lib.rs:499 hard-codes "null") — **no test may assert the return value of `backend.eval(...)`**; assertions go only through native storage observation (echo mode, D22 Card 4)
+- Proxy routing: Playwright browser download goes through the system proxy (#39/#40; measured working on this machine with `http_proxy=10.144.0.1:7897`), `--noproxy '*'` is forbidden
 
 ## File Structure
 
@@ -32,19 +34,19 @@
 compiler/
 ├── package.json                                        (T9: +playwright devDep)
 ├── rules/
-│   ├── wechat.ts                                       (T1: v-for 行加 forItem/forIndex 字段)
+│   ├── wechat.ts                                       (T1: add forItem/forIndex fields to the v-for row)
 │   └── web.ts                                          [NEW] (T2)
 ├── src/
-│   ├── rewrite.ts                                      (T1: splitDirective 行字段)
-│   ├── compileProject.ts                               (T4: target 分发)
+│   ├── rewrite.ts                                      (T1: splitDirective row fields)
+│   ├── compileProject.ts                               (T4: target dispatch)
 │   ├── cli.ts                                          (T4: --target)
-│   ├── vendor.ts                                       (T6: target 参数)
+│   ├── vendor.ts                                       (T6: target parameter)
 │   ├── codegen/
 │   │   ├── html.ts                                     [NEW] (T3)
 │   │   ├── css.ts                                      [NEW] (T3)
-│   │   ├── manifest.ts                                 (T3: 信封 emitManifestEnvelope)
-│   │   ├── appjson.ts                                  (T3: web 分支)
-│   │   ├── js.ts                                       (T3: web 调用点)
+│   │   ├── manifest.ts                                 (T3: envelope emitManifestEnvelope)
+│   │   ├── appjson.ts                                  (T3: web branch)
+│   │   ├── js.ts                                       (T3: web call site)
 │   │   └── wxml.ts wxss.ts dts.ts                      [UNCHANGED]
 ├── runtime/
 │   ├── wechat/                                         [UNCHANGED]
@@ -55,33 +57,33 @@ compiler/
 │       ├── storage.ts                                  [NEW] (T7)
 │       └── vendor-entry.ts                             [NEW] (T6)
 ├── tests/
-│   ├── fixtures/counter/                               [REUSED 零改动]
+│   ├── fixtures/counter/                               [REUSED, zero changes]
 │   ├── golden/g-web-g001..g-web-gNNN/                  [NEW] (T2/T3/T4, RECORD_GOLDEN=1)
 │   ├── web-behavior.test.ts                            [NEW] (T9, Playwright)
-│   └── out-web/                                        (T10 人眼档产物目录)
+│   └── out-web/                                        (T10 human-eye tier artifact directory)
 crates/omnilet-cef/
 ├── Cargo.toml                                          (T8: +sha2 serde_json)
 ├── src/bridge.rs                                       (T8: storage handlers + store_root)
 └── src/lib.rs                                          (T8: validate_manifest_version)
 crates/omnilet-container/
-└── src/main.rs                                         (T8: 证明环扩展)
+└── src/main.rs                                         (T8: proof-loop extension)
 ```
 
 ---
 
-### Task 1: splitDirective 行字段扩展（D22 Card 1）+ schema 镜像
+### Task 1: splitDirective row-field extension (D22 Card 1) + schema mirror
 
 **Files:**
-- Modify: `packages/rule-schema/schema/table.schema.json`（properties 加 `forItem`/`forIndex`，string，minLength 1）
-- Modify: `compiler/src/types.ts`（TableRow 加 `forItem?: string` / `forIndex?: string`）——types.ts 在 [UNCHANGED] 清单**外**（清单只锁 tables/ir/ingest/diag/capabilities/dts），此为 Card 1 唯一允许的类型镜像
-- Modify: `compiler/src/rewrite.ts`（splitDirective 原语 ~246 行区域）
-- Modify: `compiler/rules/wechat.ts`（v-for 行加 `forItem: 'wx:for-item', forIndex: 'wx:for-index'`）
+- Modify: `packages/rule-schema/schema/table.schema.json` (properties add `forItem`/`forIndex`, string, minLength 1)
+- Modify: `compiler/src/types.ts` (TableRow adds `forItem?: string` / `forIndex?: string`) — types.ts is **outside** the [UNCHANGED] list (the list locks only tables/ir/ingest/diag/capabilities/dts); this is Card 1's only allowed type mirror
+- Modify: `compiler/src/rewrite.ts` (splitDirective primitive ~246-line region)
+- Modify: `compiler/rules/wechat.ts` (v-for row adds `forItem: 'wx:for-item', forIndex: 'wx:for-index'`)
 
 **Interfaces:**
-- Consumes: `PRIMITIVES.splitDirective(job: PrimJob, row: TableRow): PrimResult`（rewrite.ts:227 现签名不变）
-- Produces: 行字段 `forItem`（v-for 项别名 attr 名，缺省 `'wx:for-item'`）、`forIndex`（缺省 `'wx:for-index'`）；缺省行为 = 今日字节。wechat 现有行显式写默认值（自证字段通路，字节仍不变）
+- Consumes: `PRIMITIVES.splitDirective(job: PrimJob, row: TableRow): PrimResult` (rewrite.ts:227 current signature unchanged)
+- Produces: row fields `forItem` (v-for item alias attr name, default `'wx:for-item'`) and `forIndex` (default `'wx:for-index'`); default behaviour = today's bytes. Existing WeChat rows explicitly write defaults (self-proving the field path, bytes still unchanged)
 
-- [ ] **Step 1: 失败测试**——`compiler/src/primitives.test.ts` 末尾追加 describe（不新建文件，沿用其 `tables`/`compileFragment` 形状；compileFragment 在 rewrite.test.ts:17 同款，primitives.test.ts 已有本地等价 helper，若名不同以其现有导出为准，禁止复制实现）：
+- [ ] **Step 1: failing test** — append a describe at the end of `compiler/src/primitives.test.ts` (do not create a new file; reuse its `tables`/`compileFragment` shape; compileFragment at rewrite.test.ts:17 is the same shape, primitives.test.ts already has a local equivalent helper; if the name differs use its existing export, do not copy the implementation):
 ```ts
 describe('splitDirective row-field extension (D22 Card 1)', () => {
   const forRow = (over: Partial<TableRow>): TableRow => ({
@@ -105,11 +107,11 @@ describe('splitDirective row-field extension (D22 Card 1)', () => {
   })
 })
 ```
-（`emptySet` 若 primitives.test.ts 无此 helper，就地内联 `tagMap: [], directiveMap: [], eventMap: [], lifecycleMap: [], exprWhitelist: [], styleRules: [], capabilityRules: []`——gates.test.ts:31 形状。）
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/primitives.test.ts` → `data-for-item` 期望失败（今日输出恒 `wx:for-item`）
-- [ ] **Step 3: 最小实现**——rewrite.ts splitDirective 内两处：
+(If primitives.test.ts has no `emptySet` helper, inline `tagMap: [], directiveMap: [], eventMap: [], lifecycleMap: [], exprWhitelist: [], styleRules: [], capabilityRules: []` — gates.test.ts:31 shape.)
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/primitives.test.ts` -> the `data-for-item` expectation fails (today's output is always `wx:for-item`)
+- [ ] **Step 3: minimal implementation** — two places inside rewrite.ts splitDirective:
 ```ts
-// 返回 attrs 处（原 :246）：
+// at the attrs return (original :246):
 return {
   attrs: [...gated.attrs,
     { k: row.forItem ?? 'wx:for-item', v: item },
@@ -117,31 +119,31 @@ return {
   diagnostics: [], paths: gated.paths, scope,
 }
 ```
-types.ts TableRow 加两个字段（带注释：D22 Card 1，字段名钉死，语义=alias attr 名）；table.schema.json properties 加同名字符串定义（`additionalProperties: true` 本就放行，此步是**合同显式化**——schema 不加行也能跑，但表合同文档必须镜像，types/schema 双源同 commit）。
-- [ ] **Step 4: wechat 行显式化**：rules/wechat.ts v-for 行加 `forItem: 'wx:for-item', forIndex: 'wx:for-index'`
-- [ ] **Step 5: 字节不变证明**：`pixi run pnpm -r test` 全绿（g001-g030/g100 零漂移即证明）；再跑一次 `pixi run pnpm --dir compiler exec vitest run src/primitives.test.ts src/rewrite.test.ts src/codegen.test.ts`
+Add two fields to TableRow in types.ts (with comment: D22 Card 1, field names pinned, semantics = alias attr names); add same-name string definitions to table.schema.json properties (`additionalProperties: true` already allows them; this step is **contract explicitness** — the schema can run without the rows, but the table-contract doc must mirror them, types/schema dual source in the same commit).
+- [ ] **Step 4: make WeChat rows explicit**: rules/wechat.ts v-for row adds `forItem: 'wx:for-item', forIndex: 'wx:for-index'`
+- [ ] **Step 5: byte-unchanged proof**: `pixi run pnpm -r test` all green (g001-g030/g100 zero drift is the proof); then run `pixi run pnpm --dir compiler exec vitest run src/primitives.test.ts src/rewrite.test.ts src/codegen.test.ts` once more
 - [ ] **Step 6: Commit** `feat(compiler): splitDirective reads alias-attr names from row fields (D22 Card 1; wechat bytes unchanged)`
 
-### Task 2: rules/web.ts 全分区 + g-web 金卷桩 + 表闸装载 + 破坏探针
+### Task 2: rules/web.ts all partitions + g-web golden stubs + table-gate load + breakage probe
 
 **Files:**
-- Create: `compiler/rules/web.ts`、golden 目录 `compiler/tests/golden/g-web-g001/` 到 `g-web-g019/`（每目录 `in.html` + `expected.out.txt`，内容=真实记录，见 Step 3）
-- Modify: `compiler/tests/gates.test.ts`（P1/P3 探针加 web 命名空间变体，T10 再总装，本任务先放破坏探针）
+- Create: `compiler/rules/web.ts`, golden directories `compiler/tests/golden/g-web-g001/` through `g-web-g019/` (each directory has `in.html` + `expected.out.txt`, content = real recordings, see Step 3)
+- Modify: `compiler/tests/gates.test.ts` (P1/P3 probes add web-namespace variants; full assembly in T10; this task places breakage probes first)
 
 **Interfaces:**
-- Produces: `export const webTables: RawTableSet`（七分区，词表 = spec §3.1 全表）；golden 命名空间 `g-web-gNNN`（与 wechat gNNN 前缀隔离，LOW-11）
-- Consumes: `loadTables(rules, goldenRoot?)`（tables.ts，不变）
+- Produces: `export const webTables: RawTableSet` (seven partitions, vocabulary = spec §3.1 full table); golden namespace `g-web-gNNN` (isolated from the WeChat gNNN prefix, LOW-11)
+- Consumes: `loadTables(rules, goldenRoot?)` (tables.ts, unchanged)
 
-**web 表行全文**（spec §3.1 逐行落表，golden id 与 wechat 同号并行；`in.html` 用与 wechat 行同形的作者片段）：
-- tagMap: `view->div` (g-web-g001)、`text->span` (g-web-g002)、`button->button` passthrough (g-web-g003)
-- directiveMap: `v-if->data-if` rename+wrap (g-web-g004)、`v-for->data-for` splitDirective+wrap+`forItem:'data-for-item'`+`forIndex:'data-for-index'` (g-web-g005)、`:key->data-key` keyTransform (g-web-g006)、`:class->class` rename+wrap (g-web-g018)、`:style->style` rename+wrap (g-web-g019)
+**web table rows in full** (spec §3.1 row by row, golden ids parallel to WeChat's; `in.html` uses author fragments of the same shape as WeChat rows):
+- tagMap: `view->div` (g-web-g001), `text->span` (g-web-g002), `button->button` passthrough (g-web-g003)
+- directiveMap: `v-if->data-if` rename+wrap (g-web-g004), `v-for->data-for` splitDirective+wrap+`forItem:'data-for-item'`+`forIndex:'data-for-index'` (g-web-g005), `:key->data-key` keyTransform (g-web-g006), `:class->class` rename+wrap (g-web-g018), `:style->style` rename+wrap (g-web-g019)
 - eventMap: `@tap->click` valueMap (g-web-g007)
-- lifecycleMap: onLoad/onShow/onHide/onUnload/onLaunch 五行 lifecyclePassthrough (g-web-g026..g030)
-- exprWhitelist: 与 wechat.ts:38-52 十行**逐字段相同**（golden 指向 g-web-g008..g017）
-- styleRules: `rpx->px`（**primitive 缺省**——换算是 css.ts 代码消费此行，basis 750 写死在 css.ts，D22 Card 3 诚实注；golden g-web-g020）、`class->omnilet-` classPrefix (g-web-g021)、`selector:class/tag/pseudo` 三行 (g-web-g022..g024)
+- lifecycleMap: onLoad/onShow/onHide/onUnload/onLaunch five lifecyclePassthrough rows (g-web-g026..g030)
+- exprWhitelist: **field-for-field identical** to wechat.ts:38-52's ten rows (goldens point to g-web-g008..g017)
+- styleRules: `rpx->px` (**primitive omitted** — conversion is code in css.ts consuming this row, basis 750 hard-wired in css.ts, D22 Card 3 honest note; golden g-web-g020), `class->omnilet-` classPrefix (g-web-g021), `selector:class/tag/pseudo` three rows (g-web-g022..g024)
 - capabilityRules: `storage->omnilet.storage` (g-web-g025)
 
-- [ ] **Step 1: 失败测试**——`compiler/src/tables.test.ts` 追加：
+- [ ] **Step 1: failing test** — append to `compiler/src/tables.test.ts`:
 ```ts
 describe('web table loads through the same three gates (slice 2)', () => {
   it('webTables passes schema/golden/vocab gates and exposes the web vocab', async () => {
@@ -167,30 +169,30 @@ describe('web table loads through the same three gates (slice 2)', () => {
   })
 })
 ```
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/tables.test.ts` → web 模块不存在即红
-- [ ] **Step 3: 落表 + 金卷桩（真实记录，非手写臆造）**——web.ts 按上文全表落盘；每个 g-web-gNNN 建目录，`in.html` 抄 wechat 同号卷的 in.html（g020/g022-g025 是 codegen 卷，in.html 分别 = g020 同款 css 行 `view { padding: 10rpx; }`、逗号词表 `storage` 等——wechat 卷的 in.html 就是这个形状）；`expected.out.txt` 先写占位单换行再由 Step 4 的记录循环覆盖为 `serializeAst` 实测字节（rewrite 行卷）或留 codegen 卷（g-web-g020..g025 的 expected 由 T3 的 codegen 卷测试记录，本任务先放 in.html + 非空占位，gate 只查非空）。**注意**：g-web-g020..g025 的 expected 在 T3 记录前会因非空但内容空转不匹配——所以本任务装载测试只断言 `loadTables` 不抛 + 词表字段（gate 302 只验非空，不比对内容；内容比对在 T3/T4 的卷循环）。
-- [ ] **Step 4: 记录 rewrite 行卷**——临时脚本跑一遍记录（一次性，不入库）：`pixi run pnpm --dir compiler exec tsx -e "…"` 或直接在 tables.test.ts 里临时 `process.env.RECORD_WEB_REWRITE='1'` 分支写入 g-web-g001..g019 的 expected（=web 表 rewrite+serializeAst 输出，模式抄 rewrite.test.ts 的 harness）；记录后移除分支、提交实测字节。断言 div/span/data-if/data-for/data-for-item/click 全部出现在对应卷里。
-- [ ] **Step 5: 全门禁**：`pixi run pnpm -r test`（wechat goldens 零漂移 + web 装载绿）
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/tables.test.ts` -> red because the web module does not exist
+- [ ] **Step 3: land the table + golden stubs (real recordings, not hand-invented)** — write web.ts with the full table above; create a directory per g-web-gNNN, `in.html` copied from the same-number WeChat volume (g020/g022-g025 are codegen volumes; their in.html = the same css row as g020 `view { padding: 10rpx; }`, the comma vocabulary `storage` etc. — WeChat volumes' in.html has this shape); `expected.out.txt` starts as a single-newline placeholder, then the Step 4 recording loop overwrites it with `serializeAst` measured bytes (rewrite row volumes) or leaves codegen volumes (g-web-g020..g025's expected is recorded by T3's codegen volume tests; this task only puts in.html + non-empty placeholder, the gate only checks non-empty). **Note**: g-web-g020..g025's expected will not match before T3 records them because the non-empty placeholder has no real content — so this task's load test asserts only that `loadTables` does not throw + vocabulary fields (gate 302 checks only non-empty, not content; content comparison is in T3/T4's volume loops).
+- [ ] **Step 4: record rewrite row volumes** — run a temporary recording script once (one-off, not committed): `pixi run pnpm --dir compiler exec tsx -e "…"` or temporarily inside tables.test.ts a `process.env.RECORD_WEB_REWRITE='1'` branch writes g-web-g001..g019's expected (= web-table rewrite+serializeAst output, copy the rewrite.test.ts harness pattern); remove the branch after recording and commit the measured bytes. Assert div/span/data-if/data-for/data-for-item/click all appear in their volumes.
+- [ ] **Step 5: full gate**: `pixi run pnpm -r test` (WeChat goldens zero drift + web load green)
 - [ ] **Step 6: Commit** `feat(compiler): web rule table (7 partitions, spec §3.1) + g-web golden namespace, table-gate proven`
 
-### Task 3: web codegen 家族（html/css/manifest 信封/appjson 分支/js 调用点）
+### Task 3: web codegen family (html/css/manifest envelope/appjson branch/js call site)
 
 **Files:**
-- Create: `compiler/src/codegen/html.ts`、`compiler/src/codegen/css.ts`、`compiler/src/codegen/css.test.ts`、`compiler/src/codegen/html.test.ts`
-- Modify: `compiler/src/codegen/manifest.ts`（追加 `emitManifestEnvelope`，原 `emitManifest` 不动——wechat 侧零变化）
-- Modify: `compiler/src/codegen/appjson.ts`（追加 `emitAppEntryJs` web 分支）
-- Modify: `compiler/src/codegen/js.ts`（追加 `emitPageJsWeb(ts, pageName): JsResult`——web 调用点：factory 仍 `createPage`，runtimeRel 相对路径不变，仅 require 目标同为 `omnilet-runtime.js`；函数体一行转发 `emitModuleJs`）
+- Create: `compiler/src/codegen/html.ts`, `compiler/src/codegen/css.ts`, `compiler/src/codegen/css.test.ts`, `compiler/src/codegen/html.test.ts`
+- Modify: `compiler/src/codegen/manifest.ts` (append `emitManifestEnvelope`; the original `emitManifest` untouched — zero change on the WeChat side)
+- Modify: `compiler/src/codegen/appjson.ts` (append the web branch `emitAppEntryJs`)
+- Modify: `compiler/src/codegen/js.ts` (append `emitPageJsWeb(ts, pageName): JsResult` — web call site: factory still `createPage`, runtimeRel relative path unchanged, only the require target is the same `omnilet-runtime.js`; one-line body forwarding to `emitModuleJs`)
 
 **Interfaces:**
 - Produces:
-  - `emitHtml(pages: readonly { name: string }[], opts: { title: string }): string`——shell：`<div id="app"></div>` 挂载点 + 每页一个 `<script type="text/omnilet-template" data-page="<name>">` 模板块（模板交付裁缝口，见文末 reconciliation (a)）+ `<script src="./omnilet-runtime.js"></script>` + `<script src="./main.js"></script>`
-  - `emitPageTemplate(pageName: string, outAst: readonly OutNode[]): string`——单页模板的 `text/omnilet-template` 块内容（复用 wxml.ts 的 render 逻辑形状，但 emit div/span 实标签 + data-* 属性 + `{{expr}}` 插值原样保留）
-  - `emitCss(css: string, file: string, tables: TableSet): CssResult`——`{ code: string; diagnostics: Diag[] }`；rpx→px（1rpx=0.5px，basis 750 常量 `RPX_BASIS = 750`）；selector 白名单走 `selectorWhitelist(tables)` + `classPrefixPolicy(tables)`（tables.ts 现有导出，**共享不复制**）
-  - `emitManifestEnvelope(files: readonly { path: string; bytes: string | Uint8Array }[], pkg: { packageVersion: string; minEngineVersion: string }): string`——`{ schemaVersion: 1, minEngineVersion, packageVersion, files: [{ path, hash: 'sha256:<hex>', size }] }` 按 path 排序；hash 对最终字节（String 用 UTF-8 编码）；**不含 signature 实值**（占位对象 `{ "algorithm": "ed25519", "value": "" }`，spec §1 非目标）
-  - `emitAppEntryJs(ts: string): JsResult`——web 分支：`emitModuleJs(ts, { file: 'app.ts', factory: 'createApp', runtimeRel: './omnilet-runtime.js' })` 输出写为 `main.js`（文件名归属 T4 组装，本函数只产代码）
-- Consumes: `OutNode`（rewrite.ts）、`TableSet`/`selectorWhitelist`/`classPrefixPolicy`（tables.ts/rewrite.ts）、`emitModuleJs`（js.ts:87）
+  - `emitHtml(pages: readonly { name: string }[], opts: { title: string }): string` — shell: `<div id="app"></div>` mount point + one `<script type="text/omnilet-template" data-page="<name>">` template block per page (the template delivery tailoring point, see reconciliation (a) at the end) + `<script src="./omnilet-runtime.js"></script>` + `<script src="./main.js"></script>`
+  - `emitPageTemplate(pageName: string, outAst: readonly OutNode[]): string` — content of a single page's `text/omnilet-template` block (reuses wxml.ts's render logic shape, but emits real div/span tags + data-* attributes + `{{expr}}` interpolation kept as-is)
+  - `emitCss(css: string, file: string, tables: TableSet): CssResult` — `{ code: string; diagnostics: Diag[] }`; rpx->px (1rpx=0.5px, basis 750 constant `RPX_BASIS = 750`); selector whitelist goes through `selectorWhitelist(tables)` + `classPrefixPolicy(tables)` (existing tables.ts exports, **shared not copied**)
+  - `emitManifestEnvelope(files: readonly { path: string; bytes: string | Uint8Array }[], pkg: { packageVersion: string; minEngineVersion: string }): string` — `{ schemaVersion: 1, minEngineVersion, packageVersion, files: [{ path, hash: 'sha256:<hex>', size }] }` sorted by path; hash over final bytes (String encoded UTF-8); **no signature value** (placeholder object `{ "algorithm": "ed25519", "value": "" }`, spec §1 non-goal)
+  - `emitAppEntryJs(ts: string): JsResult` — web branch: `emitModuleJs(ts, { file: 'app.ts', factory: 'createApp', runtimeRel: './omnilet-runtime.js' })`; output written as `main.js` (file-name attribution is T4 assembly; this function only produces code)
+- Consumes: `OutNode` (rewrite.ts), `TableSet`/`selectorWhitelist`/`classPrefixPolicy` (tables.ts/rewrite.ts), `emitModuleJs` (js.ts:87)
 
-- [ ] **Step 1: 失败测试**——`compiler/src/codegen/html.test.ts`：
+- [ ] **Step 1: failing test** — `compiler/src/codegen/html.test.ts`:
 ```ts
 import { describe, expect, it } from 'vitest'
 import { emitHtml, emitPageTemplate } from './html'
@@ -213,7 +215,7 @@ describe('emitHtml web shell', () => {
   })
 })
 ```
-`compiler/src/codegen/css.test.ts`：
+`compiler/src/codegen/css.test.ts`:
 ```ts
 import { describe, expect, it } from 'vitest'
 import { emitCss } from './css'
@@ -236,8 +238,8 @@ describe('emitCss rpx->px (basis 750) + shared whitelist', () => {
   })
 })
 ```
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/codegen/html.test.ts src/codegen/css.test.ts` → 模块不存在
-- [ ] **Step 3: 最小实现**——css.ts 结构抄 wxss.ts（postcss parse → walkAtRules/walkRules → 同款 rejectReason/prefixClasses 逻辑，rpx 替换在 declaration 层：`value.replace(/(-?\d+(?:\.\d+)?)rpx/g, (_, n) => `${Number(n) * 0.5}px`)`，常量 `const RPX_PX = 0.5 // 1rpx=0.5px @375px viewport, basis 750 (D22 Card 3)`）；html.ts 用模板串拼 shell + `render` 复制 wxml.ts 的 switch 形状（tag 已是 web 表映射后实标签，属性原样、`{{}}` 原样）。manifest.ts 追加：
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/codegen/html.test.ts src/codegen/css.test.ts` -> module does not exist
+- [ ] **Step 3: minimal implementation** — css.ts structure copies wxss.ts (postcss parse -> walkAtRules/walkRules -> same rejectReason/prefixClasses logic; rpx replacement at the declaration layer: `value.replace(/(-?\d+(?:\.\d+)?)rpx/g, (_, n) => `${Number(n) * 0.5}px`)`, constant `const RPX_PX = 0.5 // 1rpx=0.5px @375px viewport, basis 750 (D22 Card 3)`); html.ts builds the shell with template strings + `render` copies wxml.ts's switch shape (tags are already real tags after the web table mapping, attributes as-is, `{{}}` as-is). manifest.ts appends:
 ```ts
 import { createHash } from 'node:crypto'
 export const ENVELOPE_FILE = 'manifest.json'
@@ -252,24 +254,24 @@ export function emitManifestEnvelope(
   return `${JSON.stringify({ schemaVersion: 1, minEngineVersion: pkg.minEngineVersion, packageVersion: pkg.packageVersion, files: list, signature: { algorithm: 'ed25519', value: '' } }, null, 2)}\n`
 }
 ```
-appjson.ts 追加 `emitAppEntryJs`（一行转发 emitModuleJs 如上）。
-- [ ] **Step 4: manifest 卷记录**——`g-web-g025` 的 expected 覆写为 `emitManifestEnvelope([{path:'index.html',bytes:'x'}], {packageVersion:'0.1.0',minEngineVersion:'0.1.0'})` 实测字节（在 css.test.ts 或新 manifest-web describe 里做卷比对，模式抄 codegen.test.ts:112 的 VOLUMES 循环）；g-web-g020 覆写为 `emitCss('view { padding: 10rpx; }','t.css',t).code` 实测（`view { padding: 5px; }`）。
-- [ ] **Step 5: 全门禁**：`pixi run pnpm -r test`
+appjson.ts appends `emitAppEntryJs` (one line forwarding to emitModuleJs as above).
+- [ ] **Step 4: manifest volume recording** — overwrite `g-web-g025`'s expected with the measured bytes of `emitManifestEnvelope([{path:'index.html',bytes:'x'}], {packageVersion:'0.1.0',minEngineVersion:'0.1.0'})` (do volume comparison in css.test.ts or a new manifest-web describe, copying codegen.test.ts:112's VOLUMES loop pattern); overwrite g-web-g020 with the measured `emitCss('view { padding: 10rpx; }','t.css',t).code` (`view { padding: 5px; }`).
+- [ ] **Step 5: full gate**: `pixi run pnpm -r test`
 - [ ] **Step 6: Commit** `feat(compiler): web codegen family — html shell+template blocks, css rpx->px basis-750, manifest envelope (files+sha256+minEngineVersion)`
 
-### Task 4: compileProject target 分发 + CLI --target web + 双目标同源红线 + 隔离探针
+### Task 4: compileProject target dispatch + CLI --target web + dual-target same-source red line + isolation probe
 
 **Files:**
-- Modify: `compiler/src/compileProject.ts`（target: 'wechat' | 'web'；web 分支装载 webTables、ingest platform:'web'、codegen 走 html/css/manifestEnvelope、无 app.json、app.ts→main.js、信封最后生成）
-- Modify: `compiler/src/cli.ts`（`--target wechat|web`，缺省 wechat，错误信息沿用 usage 行）
+- Modify: `compiler/src/compileProject.ts` (target: 'wechat' | 'web'; web branch loads webTables, ingest platform:'web', codegen goes through html/css/manifestEnvelope, no app.json, app.ts->main.js, envelope generated last)
+- Modify: `compiler/src/cli.ts` (`--target wechat|web`, default wechat, error message reuses the usage line)
 - Create: `compiler/src/same-source.test.ts`
-- Create golden: `compiler/tests/golden/g-web-g100-counter-out/`（RECORD_GOLDEN=1 记录）
+- Create golden: `compiler/tests/golden/g-web-g100-counter-out/` (RECORD_GOLDEN=1 recording)
 
 **Interfaces:**
-- Produces: `compileProject({ root, outDir, target: 'web', mode? }): Promise<CompileResult>`——web 产物文件集（spec §2 + 裁缝口 (a)）：`index.html`、`pages/index/index.js`、`pages/index/index.css`、`manifest.json`、`omnilet.manifest.json`、`omnilet.d.ts`、`omnilet-runtime.js`、`main.js`。fail-closed 语义不变：任何诊断 → 零文件写入（信封含内）；信封 = 其他文件字节定稿后生成（artifacts first, envelope second）。
-- Consumes: `webTables`（T2）、`emitHtml/emitPageTemplate/emitCss/emitManifestEnvelope/emitAppEntryJs/emitPageJsWeb`（T3）、`buildVendor`（T6 后接 target 参数；本任务先以现状 `buildVendor(mode)` 落位，T6 改签名时同步此处）
+- Produces: `compileProject({ root, outDir, target: 'web', mode? }): Promise<CompileResult>` — web artifact file set (spec §2 + tailoring point (a)): `index.html`, `pages/index/index.js`, `pages/index/index.css`, `manifest.json`, `omnilet.manifest.json`, `omnilet.d.ts`, `omnilet-runtime.js`, `main.js`. fail-closed semantics unchanged: any diagnostic -> zero file writes (envelope included); envelope = generated after all other file bytes are finalized (artifacts first, envelope second).
+- Consumes: `webTables` (T2), `emitHtml/emitPageTemplate/emitCss/emitManifestEnvelope/emitAppEntryJs/emitPageJsWeb` (T3), `buildVendor` (T6 adds the target parameter later; this task initially places `buildVendor(mode)` as today, synced when T6 changes the signature)
 
-- [ ] **Step 1: 失败测试**——`compiler/src/same-source.test.ts`（spec §5 红线 4 具名测试）：
+- [ ] **Step 1: failing test** — `compiler/src/same-source.test.ts` (spec §5 red line 4 named test):
 ```ts
 import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -307,9 +309,9 @@ describe('red-line 4: same source compiles clean on BOTH targets, --target is th
   })
 })
 ```
-（隔离探针的 grep 目标 = compileProject.ts 源文本；`target === 'web'`/`target === 'wechat'` 字符串由本任务实现自带，先写测试即红。rename probe 的字节级证明由 g100 零漂移承担——web.ts 存在与否不触碰 wechat 行。）
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/same-source.test.ts` → target:'web' 类型错误/断言红
-- [ ] **Step 3: 最小实现**——compileProject.ts：
+(The isolation probe's grep target = compileProject.ts source text; the `target === 'web'`/`target === 'wechat'` strings come from this task's own implementation, so writing the test first is red. The rename probe's byte-level proof is carried by g100 zero drift — whether web.ts exists or not never touches WeChat rows.)
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/same-source.test.ts` -> target:'web' type error/assertion red
+- [ ] **Step 3: minimal implementation** — compileProject.ts:
 ```ts
 target?: 'wechat' | 'web'
 // station 1:
@@ -317,30 +319,30 @@ const isWeb = (options.target ?? 'wechat') === 'web'
 const tables = loadTables(isWeb ? webTables : wechatTables)
 const units = ingest(root, { platform: isWeb ? 'web' : 'wechat' })
 ```
-compilePage 加 target 分支：web 时模板走 `emitPageTemplate`（进 index.html 的块）、css 走 emitCss（`${page.name}.css`）、js 走 emitPageJsWeb、page json 不发射；app 层 web 分支无 mergeAppJson、`files.set('main.js', emitAppEntryJs(units.app.ts).code)`（app.ts 缺省时 emitAppEntryJs 传 `export default {}` 缺省源——直接跳过，不写 main.js，web 包无 app 级行为）；末尾 web 分支：
+compilePage adds a target branch: for web, templates go through `emitPageTemplate` (into index.html's block), css through emitCss (`${page.name}.css`), js through emitPageJsWeb, page json not emitted; the app-level web branch has no mergeAppJson and does `files.set('main.js', emitAppEntryJs(units.app.ts).code)` (when app.ts is absent, emitAppEntryJs gets `export default {}` default source — skip directly, write no main.js, the web package has no app-level behaviour); at the end the web branch:
 ```ts
 if (isWeb) {
   const envelopeFiles = [...files.entries()].filter(([rel]) => rel !== ENVELOPE_FILE).map(([path, bytes]) => ({ path, bytes }))
   files.set(ENVELOPE_FILE, emitManifestEnvelope(envelopeFiles, { packageVersion: '0.1.0', minEngineVersion: '0.1.0' }))
 }
 ```
-cli.ts：`--target` 解析（`'wechat' | 'web'`，非法值报 usage），透传 compileProject。
-- [ ] **Step 4: 记录 web 全链金卷**——`RECORD_GOLDEN=1 pixi run pnpm --dir compiler exec vitest run src/codegen.test.ts` 前先在 codegen.test.ts 追加 web 全链 describe（文件集断言 + 每文件字节比对 g-web-g100-counter-out，模式抄 :262 的 g100 describe；`RECORD_GOLDEN` 分支写盘）；跑一次记录，再跑一次确认零漂移。spot-pin：`index.html` 含 template 块、`pages/index/index.js` 含 `require('../../omnilet-runtime.js')` 与 `createPage(`、`manifest.json` 的 files 数组含全部 7 文件且 hash 前缀 `sha256:`、无 `app.json`。
-- [ ] **Step 5: 全门禁**：`pixi run pnpm -r test`（wechat g100 零漂移 + web g-web-g100 绿）
+cli.ts: `--target` parsing (`'wechat' | 'web'`, illegal value reports usage), passed through to compileProject.
+- [ ] **Step 4: record the web full-chain golden** — before `RECORD_GOLDEN=1 pixi run pnpm --dir compiler exec vitest run src/codegen.test.ts`, append a web full-chain describe in codegen.test.ts (file-set assertion + per-file byte comparison against g-web-g100-counter-out, copy :262's g100 describe pattern; the `RECORD_GOLDEN` branch writes to disk); run once to record, run again to confirm zero drift. spot-pin: `index.html` contains the template block, `pages/index/index.js` contains `require('../../omnilet-runtime.js')` and `createPage(`, `manifest.json`'s files array contains all 7 files with hash prefix `sha256:`, no `app.json`.
+- [ ] **Step 5: full gate**: `pixi run pnpm -r test` (WeChat g100 zero drift + web g-web-g100 green)
 - [ ] **Step 6: Commit** `feat(compiler): --target web end-to-end (target dispatch, CLI flag, g-web-g100 full-chain golden, same-source + isolation red-lines)`
 
-### Task 5: runtime/web facade + expr-evaluator + 单向合同测试
+### Task 5: runtime/web facade + expr-evaluator + one-way contract test
 
 **Files:**
-- Create: `compiler/runtime/web/facade.ts`、`compiler/runtime/web/expr-evaluator.ts`、`compiler/src/web-expr.test.ts`
+- Create: `compiler/runtime/web/facade.ts`, `compiler/runtime/web/expr-evaluator.ts`, `compiler/src/web-expr.test.ts`
 
 **Interfaces:**
 - Produces:
-  - facade.ts：`export { reactive, ref, computed, watch, effect, toRaw } from '@vue/reactivity'`（同四作者词，wechat/facade.ts 同款两行）
-  - expr-evaluator.ts：`evalExpr(raw: string, scope: Record<string, unknown>): unknown`——dsl-spec §1 语法（数据读取/算术/比较/三原语/字面量；无调用/`?.`/`??`）；路径按 `.` 下钻 scope；for 别名作用域由 dom-adapter 传入（`data-for-item`/`data-for-index` 名绑值）
-- Consumes: dsl-spec §1 语法（与 src/expr.ts 同 grammar——运行时是编译时白名单的**超集实现必须相等**，单向合同）
+  - facade.ts: `export { reactive, ref, computed, watch, effect, toRaw } from '@vue/reactivity'` (same four author words, the same two lines as wechat/facade.ts)
+  - expr-evaluator.ts: `evalExpr(raw: string, scope: Record<string, unknown>): unknown` — dsl-spec §1 grammar (data reads/arithmetic/comparison/three primitives/literals; no calls/`?.`/`??`); paths drill into scope by `.`; for-alias scope is passed in by dom-adapter (`data-for-item`/`data-for-index` name bindings)
+- Consumes: dsl-spec §1 grammar (same grammar as src/expr.ts — the runtime is a **superset implementation of the compile-time whitelist and must be equal**, a one-way contract)
 
-- [ ] **Step 1: 失败测试**——`compiler/src/web-expr.test.ts`：
+- [ ] **Step 1: failing test** — `compiler/src/web-expr.test.ts`:
 ```ts
 import { describe, expect, it } from 'vitest'
 
@@ -363,30 +365,30 @@ describe('runtime expr-evaluator (dsl-spec §1 grammar)', () => {
   })
 })
 ```
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/web-expr.test.ts` → 模块不存在
-- [ ] **Step 3: 最小实现**——expr-evaluator.ts：移植 src/expr.ts 的 tokenize+ExprParser（**复制裁剪而非 import**——src/ 是编译时、runtime/ 会打进产物，import 编译时模块会把 node:fs 拉进 bundle；文件头注释写明"copy of src/expr.ts grammar, sync obligation = one-way contract test"）；ExprNode 走完后加 `evaluate(node, scope)`：path→下钻、lit→JSON 值、bin/log/un/cond→JS 运算符直映射。
-- [ ] **Step 4: 单向合同测试**——web-expr.test.ts 追加：用 src/expr.ts 的 `parseExpr` 枚举 10 个正例（与 wechat.ts exprWhitelist 十行一一对应），断言 `parseExpr(x).ok === true` 且 `evalExpr(x, scope)` 不抛、值符合手算；负例 3 个（call/`?.`/`??`）两边同拒。
-- [ ] **Step 5: 全门禁**：`pixi run pnpm -r test`
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/web-expr.test.ts` -> module does not exist
+- [ ] **Step 3: minimal implementation** — expr-evaluator.ts: port src/expr.ts's tokenize+ExprParser (**copy and trim rather than import** — src/ is compile-time, runtime/ gets bundled into artifacts, importing a compile-time module would pull node:fs into the bundle; file-header comment states "copy of src/expr.ts grammar, sync obligation = one-way contract test"); after ExprNode traversal add `evaluate(node, scope)`: path -> drill, lit -> JSON value, bin/log/un/cond -> direct JS operator mapping.
+- [ ] **Step 4: one-way contract test** — append to web-expr.test.ts: enumerate 10 positive cases with src/expr.ts's `parseExpr` (one-to-one with wechat.ts exprWhitelist's ten rows), assert `parseExpr(x).ok === true` and `evalExpr(x, scope)` does not throw and the value matches hand calculation; 3 negative cases (call/`?.`/`??`) rejected on both sides.
+- [ ] **Step 5: full gate**: `pixi run pnpm -r test`
 - [ ] **Step 6: Commit** `feat(runtime): web facade (same 4 words) + expr-evaluator with one-way compile>=runtime contract test`
 
-### Task 6: dom-adapter（整域重绘/微任务队列/事件委托/detach 钩子）+ vendor-entry（require shim）+ buildVendor target
+### Task 6: dom-adapter (whole-region repaint/microtask queue/event delegation/detach hook) + vendor-entry (require shim) + buildVendor target
 
 **Files:**
-- Create: `compiler/runtime/web/dom-adapter.ts`、`compiler/runtime/web/vendor-entry.ts`、`compiler/src/dom-adapter.test.ts`
-- Modify: `compiler/src/vendor.ts`（`buildVendor(mode, target: CompileTarget = 'wechat')`——ENTRY 按 target 切 `runtime/wechat|web/vendor-entry.ts`；cache key 加 target；`RUNTIME_VERSION = '0.1.0-slice2'`）
-- Modify: `compiler/src/compileProject.ts`（web 分支 `buildVendor(mode, 'web')`）
+- Create: `compiler/runtime/web/dom-adapter.ts`, `compiler/runtime/web/vendor-entry.ts`, `compiler/src/dom-adapter.test.ts`
+- Modify: `compiler/src/vendor.ts` (`buildVendor(mode, target: CompileTarget = 'wechat')` — ENTRY switches on target between `runtime/wechat|web/vendor-entry.ts`; cache key adds target; `RUNTIME_VERSION = '0.1.0-slice2'`)
+- Modify: `compiler/src/compileProject.ts` (web branch `buildVendor(mode, 'web')`)
 
 **Interfaces:**
 - Produces:
-  - `createPage(def: PageDef): void`（web 版）——def 形状 = codegen/js.ts 合同（`{ state, methods, onLoad, onShow, onHide, onUnload }`）；首调：state→reactive、渲染 effect 建立挂到微任务 flush 队列、`data-page` 模板块取出 → `evalExpr` 求值 data-if/data-for → `#app` 内整域 innerHTML 重建、根级事件委托（click → 最近 `[data-omnilet-event]` → methods）；生命周期：onLoad 页面装载即调（一次）、onShow/onHide 挂 `document.visibilitychange`、onUnload 挂 detach + `beforeunload`、onLaunch 首个页面挂载时调一次（模块级 `launched` 旗标，F9）
-  - `window.omnilet.page.detach(): void`——停 effect、解 visibilitychange/beforeunload、清空 `#app`（浏览器档 detach 冻结断言的钩子）
-  - flush 队列：`queueFlush(render)` microtask 合并（同一 tick 双写一次重绘，命名调度器 = test-honesty F5）
+  - `createPage(def: PageDef): void` (web version) — def shape = codegen/js.ts contract (`{ state, methods, onLoad, onShow, onHide, onUnload }`); first call: state->reactive, render effect registered onto the microtask flush queue, `data-page` template block read -> `evalExpr` evaluates data-if/data-for -> whole-region innerHTML rebuild inside `#app`, root-level event delegation (click -> nearest `[data-omnilet-event]` -> methods); lifecycle: onLoad called on page load (once), onShow/onHide hook `document.visibilitychange`, onUnload hooks detach + `beforeunload`, onLaunch called once when the first page mounts (module-level `launched` flag, F9)
+  - `window.omnilet.page.detach(): void` — stop effects, detach visibilitychange/beforeunload, clear `#app` (the hook for the browser-tier detach-freeze assertion)
+  - flush queue: `queueFlush(render)` microtask coalescing (double write in one tick -> one repaint, named scheduler = test-honesty F5)
   - `buildVendor(mode: CompileMode, target?: 'wechat' | 'web'): Promise<string>`
-- Consumes: `evalExpr`（T5）、`omnilet.storage`（T7 的 storage.ts 挂到 vendor-entry 全局）、`@vue/reactivity`（effect 停止 = `runner.effect.stop()`，adapter.ts:28 同款 API 形状）
+- Consumes: `evalExpr` (T5), `omnilet.storage` (T7's storage.ts attached to vendor-entry globals), `@vue/reactivity` (stop effect = `runner.effect.stop()`, same API shape as adapter.ts:28)
 
-**可测性关键**（本任务的 TDD 面板）：DOM 交互面收敛到注入点——`createPage(def, doc?: Document)` 第二参缺省 `globalThis.document`；测试传 fake Document（手写最小 stub：createElement/querySelectorAll/addEventListener/removeEventListener），不必 jsdom。重绘断言只看 `innerHTML` 字符串与队列调用次数。
+**Testability key** (this task's TDD panel): the DOM interaction surface converges to injection points — `createPage(def, doc?: Document)`'s second parameter defaults to `globalThis.document`; tests pass a fake Document (hand-written minimal stub: createElement/querySelectorAll/addEventListener/removeEventListener), no jsdom needed. Repaint assertions look only at the `innerHTML` string and queue call count.
 
-- [ ] **Step 1: 失败测试**——`compiler/src/dom-adapter.test.ts`：
+- [ ] **Step 1: failing test** — `compiler/src/dom-adapter.test.ts`:
 ```ts
 import { describe, expect, it } from 'vitest'
 
@@ -447,9 +449,9 @@ describe('dom-adapter whole-region repaint (fake Document, no jsdom)', () => {
   })
 })
 ```
-（`template`/`exprs`/`pageName` 为显式注入参数——vendor-entry 的 createPage 包装层负责从 DOM 取模板块后调它；fake-doc 测试不需要真实 DOM。render-sink 第三参缺省 = 内建 innerHTML 重建。）
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/dom-adapter.test.ts` → 模块不存在
-- [ ] **Step 3: 最小实现**——dom-adapter.ts（~150 行）：
+(`template`/`exprs`/`pageName` are explicit injection parameters — vendor-entry's createPage wrapper reads the template block from the DOM and calls it; fake-doc tests need no real DOM. The render-sink third parameter defaults to the built-in innerHTML rebuild.)
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/dom-adapter.test.ts` -> module does not exist
+- [ ] **Step 3: minimal implementation** — dom-adapter.ts (~150 lines):
 ```ts
 // runtime/web/dom-adapter.ts — whole-region repaint (spec §3, 3A), named flush
 // scheduler (test-honesty F5), root event delegation (survives repaint),
@@ -511,8 +513,8 @@ export function createPage(def: PageDef, doc: Document = globalThis.document, re
 // (implementation ~40 lines, string-building only — no DOM mutation inside)
 function renderTemplate(tpl: string, state: AnyRecord, methods: AnyRecord): string { void tpl; void state; void methods; return '' /* replaced in this step */ }
 ```
-（Step 3 内把 renderTemplate 补全：正则切片 `data-if="{{…}}"` / `data-for="{{…}}"` / `{{…}}` 三类标记；事件 attr 发射为 `data-omnilet-event="inc"`；exprs 数组本实现不用可留作 contract 面。）
-- [ ] **Step 4: vendor-entry + buildVendor**——`runtime/web/vendor-entry.ts`：
+(Inside Step 3, complete renderTemplate: regex slicing of `data-if="{{…}}"` / `data-for="{{…}}"` / `{{…}}` three marker kinds; event attrs emitted as `data-omnilet-event="inc"`; the exprs array is unused by this implementation and may stay as a contract surface.)
+- [ ] **Step 4: vendor-entry + buildVendor** — `runtime/web/vendor-entry.ts`:
 ```ts
 // F4: the browser require shim for emitted CJS require-heads is owned HERE —
 // emitted pages are CJS (`const { reactive, createPage } = require('../../omnilet-runtime.js')`)
@@ -528,22 +530,22 @@ if (typeof globalThis !== 'undefined') {
 }
 if (typeof module !== 'undefined' && module.exports) Object.assign(module.exports, api)
 ```
-vendor.ts：ENTRY 改 `const ENTRY = (target) => resolve(dirname(fileURLToPath(import.meta.url)), '..', 'runtime', target === 'web' ? 'web' : 'wechat', 'vendor-entry.ts')`；`buildVendor(mode, target = 'wechat')` cache key `` `${target}:${mode}` ``；banner 加 `target=${target}`。
-- [ ] **Step 5: 裸 vm 冒烟**——dom-adapter.test.ts 追加一条：compileProject web 目标产物 `omnilet-runtime.js` 在 node:vm 裸上下文（device-detach.test.ts:20 的 loadVendorBareVm 形状）加载后 `typeof module.exports.createPage === 'function'` 且 `window/document/process` 未定义也加载成功（esbuild define NODE_ENV 已由 wechat 侧 T11 证明，web entry 不得引入新全局依赖）。
-- [ ] **Step 6: 全门禁 + Commit**：`pixi run pnpm -r test`；`feat(runtime): web dom-adapter (whole-region repaint, microtask flush, delegation, detach hook) + vendor-entry require shim + buildVendor(target)`
+vendor.ts: ENTRY becomes `const ENTRY = (target) => resolve(dirname(fileURLToPath(import.meta.url)), '..', 'runtime', target === 'web' ? 'web' : 'wechat', 'vendor-entry.ts')`; `buildVendor(mode, target = 'wechat')` cache key `` `${target}:${mode}` ``; banner adds `target=${target}`.
+- [ ] **Step 5: bare vm smoke** — append to dom-adapter.test.ts: after loading the web-target artifact `omnilet-runtime.js` in a node:vm bare context (device-detach.test.ts:20 loadVendorBareVm shape), `typeof module.exports.createPage === 'function'` and it loads successfully with window/document/process undefined (esbuild define NODE_ENV already proven by WeChat T11; the web entry must not introduce new global dependencies).
+- [ ] **Step 6: full gate + Commit**: `pixi run pnpm -r test`; `feat(runtime): web dom-adapter (whole-region repaint, microtask flush, delegation, detach hook) + vendor-entry require shim + buildVendor(target)`
 
-### Task 7: storage.ts 双模探测 + 裸 vm 单元档（device-detach 模式）
+### Task 7: storage.ts dual-mode probe + bare vm unit tier (device-detach mode)
 
 **Files:**
-- Create: `compiler/runtime/web/storage.ts`、`compiler/src/storage.test.ts`
+- Create: `compiler/runtime/web/storage.ts`, `compiler/src/storage.test.ts`
 
 **Interfaces:**
 - Produces: `export const storage: { get(key: string): Promise<string | null>; set(key: string, value: string): Promise<void> }`
-  - 懒探测（首次调用一次）：`typeof window.omnilet?.storage?.get === 'function' && typeof window.cefQuery === 'function'` → 桥模式（get 走 `window.omnilet.storage.get(key, cb)` 包装成 Promise，set 走 `set` + 失败 reject）；否则 localStorage 模式（get/set 直映射，JSON 值）。
-  - **探测后不静默回退**：桥模式下调用的 onFailure → Promise reject（console.error 面已在 bridge.rs BOOTSTRAP_JS；spec §4 "probe once, degrade once"）。
-- Consumes: `window.omnilet.storage`（bridge.rs BOOTSTRAP_JS:232 注入面）、`window.localStorage`（裸浏览器）
+  - Lazy probe (once on first call): `typeof window.omnilet?.storage?.get === 'function' && typeof window.cefQuery === 'function'` -> bridge mode (get wraps `window.omnilet.storage.get(key, cb)` into a Promise, set calls `set` + rejects on failure); otherwise localStorage mode (get/set direct mapping, JSON values).
+  - **No silent fallback after probing**: onFailure on a bridge-mode call -> Promise reject (the console.error surface is already in bridge.rs BOOTSTRAP_JS; spec §4 "probe once, degrade once").
+- Consumes: `window.omnilet.storage` (bridge.rs BOOTSTRAP_JS:232 injection surface), `window.localStorage` (bare browser)
 
-- [ ] **Step 1: 失败测试**——`compiler/src/storage.test.ts`：
+- [ ] **Step 1: failing test** — `compiler/src/storage.test.ts`:
 ```ts
 import { describe, expect, it } from 'vitest'
 
@@ -590,30 +592,30 @@ describe('storage dual-mode lazy probe (spec §4: probe once, degrade once)', ()
   })
 })
 ```
-- [ ] **Step 2: 跑红**：`pixi run pnpm --dir compiler exec vitest run src/storage.test.ts`
-- [ ] **Step 3: 最小实现**——storage.ts（~60 行）：模块级 `let mode: 'bridge' | 'local' | null = null`；`probe()` 首次调用判双面（如上 Interfaces 谓词）；`get`/`set` 各自按模式分支，桥 get 包 onSuccess/onFailure 成 Promise。
-- [ ] **Step 4: 裸 vm 单元档**——storage.test.ts 追加（device-detach.test.ts 模式）：compileProject web 产物 vendor 在 `vm.createContext({ module: { exports: {} } })` 裸上下文加载（无 window/document/process/localStorage），断言 `exports.storage` 存在且首次 `get` 在无任何面时**抛出可读错误**（两面全无 = 无处降级，fail-loud 而非假成功——此为 probe 语义的裸环境极端例）。
-- [ ] **Step 5: 全门禁**：`pixi run pnpm -r test`
+- [ ] **Step 2: run red**: `pixi run pnpm --dir compiler exec vitest run src/storage.test.ts`
+- [ ] **Step 3: minimal implementation** — storage.ts (~60 lines): module-level `let mode: 'bridge' | 'local' | null = null`; `probe()` judges both surfaces on first call (Interfaces predicate above); `get`/`set` branch by mode; bridge get wraps onSuccess/onFailure into a Promise.
+- [ ] **Step 4: bare vm unit tier** — append to storage.test.ts (device-detach.test.ts pattern): load the compileProject web artifact vendor in `vm.createContext({ module: { exports: {} } })` bare context (no window/document/process/localStorage), assert `exports.storage` exists and the first `get` with no surface at all **throws a readable error** (both surfaces absent = nowhere to degrade, fail-loud rather than fake success — this is the bare-environment extreme case of the probe semantics).
+- [ ] **Step 5: full gate**: `pixi run pnpm -r test`
 - [ ] **Step 6: Commit** `feat(runtime): web storage dual-mode (lazy both-surface probe, no silent fallback) + bare-vm unit tier`
 
-### Task 8: Rust 桥存储处理器 + manifest 版本校验 + 容器 headless 证明环
+### Task 8: Rust bridge storage handlers + manifest version check + container headless proof loop
 
 **Files:**
-- Modify: `crates/omnilet-cef/src/bridge.rs`（`register_storage_handlers(dir: &Path)`：`omnilet.storage.get/.set` 两 handler；store 根 = `<dir>-omnilet-data/`（包根**外**兄弟目录，invariant-6 by construction）；单 JSON 文件 `store.json`；temp+rename 原子写；create_dir_all 首写时）
-- Modify: `crates/omnilet-cef/src/lib.rs`（`pub fn validate_manifest_version(manifest_bytes: &str, engine: &str) -> Result<(), String>`——解析 schemaVersion/minEngineVersion，minEngineVersion > engine 版本段 → Err 拒载；load_offline_dir 调用面由 T9 容器环接线，本任务只落函数+单测）
-- Modify: `crates/omnilet-cef/Cargo.toml`（+`sha2`、`serde_json` 已有则不动）
-- Modify: `crates/omnilet-container/src/main.rs`（`load_headless` 证明环扩展）
+- Modify: `crates/omnilet-cef/src/bridge.rs` (`register_storage_handlers(dir: &Path)`: two handlers `omnilet.storage.get/.set`; store root = `<dir>-omnilet-data/` (a sibling directory **outside** the package root, invariant-6 by construction); single JSON file `store.json`; temp+rename atomic write; create_dir_all on first write)
+- Modify: `crates/omnilet-cef/src/lib.rs` (`pub fn validate_manifest_version(manifest_bytes: &str, engine: &str) -> Result<(), String>` — parses schemaVersion/minEngineVersion, minEngineVersion > engine version segment -> Err refuse load; the load_offline_dir call site is wired by the T9 container loop; this task only lands the function + unit test)
+- Modify: `crates/omnilet-cef/Cargo.toml` (+`sha2`; leave `serde_json` untouched if already present)
+- Modify: `crates/omnilet-container/src/main.rs` (`load_headless` proof-loop extension)
 
 **Interfaces:**
-- Consumes: `bridge_registry()`（bridge.rs:26）、`SharedBridge = Arc<dyn Fn(BridgeRequest) + Send + Sync>`（bridge.rs:32）、`BridgeRequest { method, payload, responder }` + `BridgeResponder::respond(BridgeResult)`（lib.rs omnilet-webview，恰好一次）、`BOOTSTRAP_JS` 的 wire 格式 `{"m":"omnilet.storage.set","a":"[\"k\",\"v\"]"}` / `{"m":"omnilet.storage.get","a":"k"}`（bridge.rs:237-247 逐字）
+- Consumes: `bridge_registry()` (bridge.rs:26), `SharedBridge = Arc<dyn Fn(BridgeRequest) + Send + Sync>` (bridge.rs:32), `BridgeRequest { method, payload, responder }` + `BridgeResponder::respond(BridgeResult)` (lib.rs omnilet-webview, exactly once), `BOOTSTRAP_JS` wire format `{"m":"omnilet.storage.set","a":"[\"k\",\"v\"]"}` / `{"m":"omnilet.storage.get","a":"k"}` (bridge.rs:237-247 verbatim)
 - Produces:
-  - `pub(crate) fn register_storage_handlers(root: &std::path::Path)`——幂等（registry insert 覆盖同键）；get：读 store.json（缺文件 → `"null"`），payload 即 key，`responder.respond(Ok(value_json))` **恰好一次**（T7 set handler 是反例教材：dropped responder = JS 静默挂起）；set：payload `["k","v"]` 数组反序列化，写 store.json（serde_json Map，temp 文件 + `std::fs::rename` 原子替换），responder 恰好一次 `Ok("{}")`。
+  - `pub(crate) fn register_storage_handlers(root: &std::path::Path)` — idempotent (registry insert overwrites same key); get: read store.json (missing file -> `"null"`), payload is the key, `responder.respond(Ok(value_json))` **exactly once** (T7's set handler is the counter-example lesson: dropped responder = JS silently hangs); set: deserialize payload `["k","v"]` array, write store.json (serde_json Map, temp file + `std::fs::rename` atomic replacement), responder exactly once `Ok("{}")`.
   - `pub fn validate_manifest_version(manifest_bytes: &str, engine: &str) -> Result<(), String>`
-  - main.rs 证明环：pump 循环判定条件扩展为三腿——(1) `backend.painted() && backend.offline_served() > 0`（既有）；(2) 像素非空白：`backend.center_pixel()` 出现过任一 `Some((r,g,b))` 且非全 `(0,0,0)`；(3) DOM 态探针：页面 JS 已通过 `omnilet.storage.set('probe', document.querySelector('#app span').textContent)` 回写——native 侧轮询 store.json 出现 `"probe"` 键且值 = `"0"`。verdict 行：`LOADED <dir> painted served=N probe=OK` rc=0（三腿全真），任一腿超时（15s）→ rc=1 带缺失腿名。
+  - main.rs proof loop: the pump loop condition expands to three legs — (1) `backend.painted() && backend.offline_served() > 0` (existing); (2) pixel non-blank: `backend.center_pixel()` has seen any `Some((r,g,b))` not all `(0,0,0)`; (3) DOM-state probe: page JS has written back via `omnilet.storage.set('probe', document.querySelector('#app span').textContent)` — native side polls store.json for a `"probe"` key with value `"0"`. verdict line: `LOADED <dir> painted served=N probe=OK` rc=0 (three legs all true), any leg times out (15s) -> rc=1 with the missing leg name.
 
-**HANDLER 纪律**（写码前读这行）：handler 体在 browser UI 线程 registry 读锁下运行——**禁止 re-enter registry**、禁止 responder 二次消费（类型上 FnOnce 已防）、同步文件 I/O 在此体量可接受（spec §3 F4）。
+**HANDLER discipline** (read before coding): handler bodies run under the browser UI thread's registry read lock — **do not re-enter the registry**, do not consume the responder twice (FnOnce already prevents it on the type level), synchronous file I/O is acceptable at this volume (spec §3 F4).
 
-- [ ] **Step 1: 失败测试**——`crates/omnilet-cef/src/bridge.rs` `#[cfg(test)]` 追加（store 根用 tempdir）：
+- [ ] **Step 1: failing test** — append to `crates/omnilet-cef/src/bridge.rs` `#[cfg(test)]` (store root uses tempdir):
 ```rust
 #[cfg(test)]
 mod storage_handler_tests {
@@ -686,9 +688,9 @@ mod storage_handler_tests {
     }
 }
 ```
-（若 handler 直调跨线程触 UI-thread 断言，则把直调改为抽出的 `storage_handle(root, method, payload) -> BridgeResult` 纯函数 + handler 体一行委托——以 cargo test 首跑结果为准，两种形状择一，断言不变。）
-- [ ] **Step 2: 跑红**：`pixi run cargo test -p omnilet-cef storage_handler` → `register_storage_headers` 未定义编译红
-- [ ] **Step 3: 最小实现**——bridge.rs：
+(If a direct handler call crosses threads and trips the UI-thread assertion, extract a pure `storage_handle(root, method, payload) -> BridgeResult` function + one-line delegation in the handler body — follow the first cargo test run's result, pick one of the two shapes, assertions unchanged.)
+- [ ] **Step 2: run red**: `pixi run cargo test -p omnilet-cef storage_handler` -> compile red because `register_storage_headers` is undefined
+- [ ] **Step 3: minimal implementation** — bridge.rs:
 ```rust
 /// Per-package native store root: OUTSIDE the package (sibling <dir>-omnilet-data/)
 /// — load_offline_dir serves ANY file under the package root (F3), so an in-package
@@ -739,8 +741,8 @@ fn storage_read(path: &std::path::Path, key: &str) -> String {
     store_map(path).get(key).map(|v| v.to_string()).unwrap_or_else(|| "null".into())
 }
 ```
-（serde_json Map/Value 已在 Cargo 依赖面——若 omnilet-cef 未直接依赖 serde_json 则按 Cargo.toml 现状补 `serde_json = "1"`，不引新生态。）
-- [ ] **Step 4: validate_manifest_version**——lib.rs 追加 + 单测：
+(serde_json Map/Value is already in the Cargo dependency surface — if omnilet-cef does not directly depend on serde_json, add `serde_json = "1"` per current Cargo.toml, no new ecosystem.)
+- [ ] **Step 4: validate_manifest_version** — append to lib.rs + unit test:
 ```rust
 /// Envelope version gate (D22 Card 2): schemaVersion must be 1 and
 /// minEngineVersion must be <= engine (semver-ish segment compare on dots).
@@ -773,7 +775,7 @@ mod manifest_gate_tests {
     }
 }
 ```
-- [ ] **Step 5: 容器证明环**——main.rs `load_headless`：`load_offline_dir` 前调 `omnilet_cef::bridge::register_storage_handlers(dir)`（需要 `pub(crate)` 提升为 `pub` 或经 `omnilet_cef` re-export——择 re-export，冻结面零扩：非 trait 面）；循环改三腿判定 + store.json 轮询：
+- [ ] **Step 5: container proof loop** — main.rs `load_headless`: call `omnilet_cef::bridge::register_storage_handlers(dir)` before `load_offline_dir` (requires lifting `pub(crate)` to `pub` or re-exporting via `omnilet_cef` — choose re-export, zero expansion of the frozen surface: not the trait surface); loop changes to the three-leg verdict + store.json polling:
 ```rust
 let store = dir.join(format!("{}-omnilet-data", dir.file_name().and_then(|n| n.to_str()).unwrap_or("pkg"))).join("store.json");
 let mut pixel_ok = false;
@@ -786,22 +788,22 @@ if let Ok(raw) = std::fs::read_to_string(&store) {
     if raw.contains("\"probe\"") && raw.contains("\"0\"") { probe_ok = true; }
 }
 ```
-timeout 10s→15s；verdict：三腿 → `println!("LOADED {dir:?} painted served={} probe=OK", backend.offline_served())` rc 0；否则 `eprintln!("error: proof incomplete painted={} served={} pixel={} probe={}", …)` rc 1。main.rs 现有单测（help/missing-dir/manifest-fail）保持绿。
-- [ ] **Step 6: 全门禁 + Commit**：`pixi run cargo test --workspace && pixi run cargo clippy --workspace --all-targets -- -D warnings`；`feat(cef): native storage handlers (out-of-root store, atomic write, exactly-once responder) + manifest version gate + container proof loop (pixel/DOM-probe legs)`
+timeout 10s->15s; verdict: three legs -> `println!("LOADED {dir:?} painted served={} probe=OK", backend.offline_served())` rc 0; otherwise `eprintln!("error: proof incomplete painted={} served={} pixel={} probe={}", …)` rc 1. main.rs existing unit tests (help/missing-dir/manifest-fail) stay green.
+- [ ] **Step 6: full gate + Commit**: `pixi run cargo test --workspace && pixi run cargo clippy --workspace --all-targets -- -D warnings`; `feat(cef): native storage handlers (out-of-root store, atomic write, exactly-once responder) + manifest version gate + container proof loop (pixel/DOM-probe legs)`
 
-### Task 9: Playwright 首接线 + 浏览器行为档 + 容器闭环腿
+### Task 9: Playwright first wiring + browser behavior tier + container closed-loop leg
 
 **Files:**
-- Modify: `compiler/package.json`（devDeps + `"@playwright/test"` 精确锁版；scripts + `"test:browser": "playwright test"`）
-- Create: `compiler/playwright.config.ts`、`compiler/tests/web-behavior.test.ts`（Playwright spec）
-- Modify: `compiler/src/compileProject.ts`（load_offline_dir 侧不在此 crate——此处仅确认 web 产物 `manifest.json` 供容器消费，无码改则记录"无改动"）
+- Modify: `compiler/package.json` (devDeps + `"@playwright/test"` exact pin; scripts + `"test:browser": "playwright test"`)
+- Create: `compiler/playwright.config.ts`, `compiler/tests/web-behavior.test.ts` (Playwright spec)
+- Modify: `compiler/src/compileProject.ts` (the load_offline_dir side is not in this crate — here only confirm the web artifact `manifest.json` for container consumption; if no code change, record "no change")
 
 **Interfaces:**
-- Consumes: `compileProject({target:'web'})` 产物目录（T4）、`npx playwright install chromium`（代理路由 #39）、容器二进制 `target/debug/omnilet-container --dir <pkg>`（T8 证明环）
-- Produces: 浏览器档四断言（spec §1.2）：初始 0/a/b；tap +1 x3 → 3；同 tick 双击 → 一次合并刷新；detach 冻结。容器腿：跑二进制断言 `LOADED … probe=OK` rc=0。
+- Consumes: `compileProject({target:'web'})` artifact directory (T4), `npx playwright install chromium` (proxy route #39), container binary `target/debug/omnilet-container --dir <pkg>` (T8 proof loop)
+- Produces: browser-tier four assertions (spec §1.2): initial 0/a/b; tap +1 x3 -> 3; double tap in the same tick -> one coalesced repaint; detach freeze. Container leg: run the binary and assert `LOADED … probe=OK` rc=0.
 
-- [ ] **Step 1: 接线（一次性 bring-up，~0.5 任务记风险账 spec §6.3）**：`pixi run pnpm --dir compiler add -D @playwright/test`（锁 exact 版本回写 package.json）；`pixi run pnpm --dir compiler exec playwright install chromium`（走系统代理；若下载失败记录到 pitfalls 并重试一次——#39 分层诊断：直连 vs 代理）。`playwright.config.ts`：`testDir: 'tests'`, `testMatch: 'web-behavior.test.ts'`, `use: { headless: true }`, `webServer` 不用（测试内先编译）。
-- [ ] **Step 2: 失败测试**——`compiler/tests/web-behavior.test.ts`：
+- [ ] **Step 1: wiring (one-off bring-up, ~0.5 task booked as risk in spec §6.3)**: `pixi run pnpm --dir compiler add -D @playwright/test` (lock exact version back into package.json); `pixi run pnpm --dir compiler exec playwright install chromium` (through the system proxy; if download fails record in pitfalls and retry once — #39 layered diagnosis: direct vs proxy). `playwright.config.ts`: `testDir: 'tests'`, `testMatch: 'web-behavior.test.ts'`, `use: { headless: true }`, no `webServer` (tests compile first).
+- [ ] **Step 2: failing test** — `compiler/tests/web-behavior.test.ts`:
 ```ts
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -865,32 +867,32 @@ test('container closed loop: headless run on the compiled web package proves LOA
   expect(r.stdout).toContain('probe=OK')
 })
 ```
-（容器腿属 T8 证明环的 TS 侧消费；若 target/debug/omnilet-container 不存在 → 测试内 `cargo build -p omnilet-container` 一次（spawnSync cargo），失败即红——诚实暴露环境缺口。）
-- [ ] **Step 3: 跑红→修**：`pixi run pnpm --dir compiler exec playwright test`；逐断言修 dom-adapter/storage 的真浏览器行为差异（fake-doc 测试的盲区：真实 click 合并、file:// 下的模板块读取）。允许的真实缺口修法：vendor-entry 补模板块解析（`document.querySelector('script[type="text/omnilet-template"][data-page="pages/index/index"]').textContent` → createPage 的 template 参数——本步落真实现，替代 T6 的注入参数默认路径）。
-- [ ] **Step 4: 双面存储断言**（容器内 cefQuery 面）已由容器腿的 probe=OK 覆盖（页面 JS 走 `omnilet.storage.set` → 桥模式）——本步核对该腿产物 store.json 在 `<pkg>-omnilet-data/`（包外）而非包内：`test.afterAll` 里 `existsSync(join(out, 'omnilet-data'))` 必须为 false（防 F3 泄漏回归）。
-- [ ] **Step 5: 全门禁**：`pixi run pnpm -r test` + `pixi run pnpm --dir compiler exec playwright test` 双绿
+(The container leg belongs to the TS-side consumption of T8's proof loop; if target/debug/omnilet-container does not exist -> the test runs `cargo build -p omnilet-container` once (spawnSync cargo), failure is red — honestly exposing the environment gap.)
+- [ ] **Step 3: run red -> fix**: `pixi run pnpm --dir compiler exec playwright test`; fix dom-adapter/storage real-browser behavior differences assertion by assertion (blind spots of fake-doc tests: real click coalescing, template-block reading under file://). Allowed real-gap fix: vendor-entry adds template-block parsing (`document.querySelector('script[type="text/omnilet-template"][data-page="pages/index/index"]').textContent` -> createPage's template parameter — this step lands the real implementation replacing T6's injected-parameter default path).
+- [ ] **Step 4: dual-surface storage assertion** (cefQuery surface inside the container) is already covered by the container leg's probe=OK (page JS goes through `omnilet.storage.set` -> bridge mode) — this step checks that the leg's artifact store.json sits in `<pkg>-omnilet-data/` (outside the package) not inside it: in `test.afterAll`, `existsSync(join(out, 'omnilet-data'))` must be false (regression guard against F3 leakage).
+- [ ] **Step 5: full gate**: `pixi run pnpm -r test` + `pixi run pnpm --dir compiler exec playwright test` both green
 - [ ] **Step 6: Commit** `feat(compiler): Playwright browser tier + container closed-loop leg green (first browser wiring, proxy-routed install)`
 
-### Task 10: web 四探针门禁总装 + 结构探针 + README runbook + 文档账
+### Task 10: web four-probe gate assembly + structure probe + README runbook + docs ledger
 
 **Files:**
-- Modify: `compiler/tests/gates.test.ts`（web 侧 P1-P4 变体）
-- Create: `compiler/src/structure-web.test.ts`（结构探针组）
-- Modify: `compiler/README.md`（web target runbook 段 + measured bytes 表 + deferred minor 登记）
-- Modify: `.agents/memorys/status.md`（phase 行 + next steps）
-- Modify: `docs/mvp-checklist.md`（若 B0 行适用 web 消费面则注一行，不新增条目）
-- Create: `compiler/tests/out-web/`（人眼档产物，.gitignore 若 tests/out 已忽略则同款处理——先查 `git check-ignore compiler/tests/out`）
+- Modify: `compiler/tests/gates.test.ts` (web-side P1-P4 variants)
+- Create: `compiler/src/structure-web.test.ts` (structure probe group)
+- Modify: `compiler/README.md` (web target runbook section + measured bytes table + deferred minor registration)
+- Modify: `.agents/memorys/status.md` (phase row + next steps)
+- Modify: `docs/mvp-checklist.md` (if the B0 row applies to the web consumption surface, add a note line; do not add entries)
+- Create: `compiler/tests/out-web/` (human-eye tier artifacts; if tests/out is already gitignored, treat the same — first check `git check-ignore compiler/tests/out`)
 
 **Interfaces:**
-- Consumes: 全前序任务的绿面
-- Produces: 门禁探针永久化（每条 = 故意破坏必红）
+- Consumes: green surfaces from all preceding tasks
+- Produces: gate probes made permanent (each = deliberately break -> must red)
 
-- [ ] **Step 1: web 四探针**——gates.test.ts 追加：
-  - P1-web：`webTables` 单行 golden 改 `g-web-g999-no-such` → `loadTables` 抛 302（抄 P1 形状 gates.test.ts:51）
-  - P3-web：web 表加 `ol:slot` 行 + `v-slot` 行 → 303（抄 P3）
-  - P4-web：DCE 顺序在 web 分发同样成立——gates.test.ts P4 的 fixture 复用，`compileProject({target:'web'})` 断言零 regenerator + 死字节不泄漏（REGEN_RE 既有）
-  - P2（话术变异）与目标无关，不加 web 变体（注释说明一行）
-- [ ] **Step 2: 结构探针**——structure-web.test.ts：
+- [ ] **Step 1: web four probes** — append to gates.test.ts:
+  - P1-web: change one webTables row's golden to `g-web-g999-no-such` -> `loadTables` throws 302 (copy P1 shape gates.test.ts:51)
+  - P3-web: add `ol:slot` and `v-slot` rows to the web table -> 303 (copy P3)
+  - P4-web: DCE ordering also holds on web dispatch — reuse gates.test.ts P4's fixture, `compileProject({target:'web'})` asserts zero regenerator + no dead bytes leaked (REGEN_RE existing)
+  - P2 (copy mutation) is target-independent; no web variant (one comment line)
+- [ ] **Step 2: structure probe** — structure-web.test.ts:
 ```ts
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -952,43 +954,43 @@ describe('web structural tier (spec §5 structural row)', () => {
   })
 })
 ```
-（envelope files 断言面 = index.html + pages js/css + main.js + omnilet-runtime.js；侧车 omnilet.manifest.json / omnilet.d.ts / manifest.json 自身不在 files 列表——与 T4 实现的 envelopeFiles 过滤一致，若 T4 落地选择了别的过滤面则以此测试为合同对齐实现，测试先行即红。）
-- [ ] **Step 3: 全门禁**：`pixi run pnpm -r test` + `pixi run pnpm --dir compiler exec playwright test`
-- [ ] **Step 4: README runbook**——compiler/README.md 追加 `## web target (slice 2)` 段：CLI 用法（`--target web`）；产物构成表（8 文件）；measured bytes（web vendor dev/prod 实测记入，对照 wechat 49,868/17,451 表）；人眼档步骤（浏览器直开 `tests/out-web/index.html` + 容器 `pixi run cargo run -p omnilet-container -- --dir tests/out-web`）；deferred minor 登记：web v1 事件修饰符 `.stop` 静默丢弃（D22 Card 6，重开触发器 = 出现需 `.stop` 的 fixture → 编译期拒绝门或 tStop 行字段）；eval 结果通道重开触发器引用（"文字可读"红线）。
-- [ ] **Step 5: 文档账（C3 同轮）**：status.md phase 行加 slice-2 green + 测试计数（fresh-run 实数）；next steps 勾掉 web/container 切片、留 winmac-wry / HMI-Renderer / compile-slice2 人眼档；mvp-checklist 若 B0 有 web 消费面行则补注（无则不动，不硬造）。spec 头部状态行补"implemented by plan 2026-10-26-slice2-web-container.md"（若有既定格式则遵循）。
+(The envelope files assertion surface = index.html + pages js/css + main.js + omnilet-runtime.js; sidecars omnilet.manifest.json / omnilet.d.ts / manifest.json itself are not in the files list — consistent with T4's envelopeFiles filter; if T4 chose another filter surface, this test is the contract and the implementation aligns to it; test-first means red.)
+- [ ] **Step 3: full gate**: `pixi run pnpm -r test` + `pixi run pnpm --dir compiler exec playwright test`
+- [ ] **Step 4: README runbook** — append a `## web target (slice 2)` section to compiler/README.md: CLI usage (`--target web`); artifact composition table (8 files); measured bytes (web vendor dev/prod measured, compared with the WeChat 49,868/17,451 table); human-eye tier steps (open `tests/out-web/index.html` directly in a browser + container `pixi run cargo run -p omnilet-container -- --dir tests/out-web`); deferred minor registration: web v1 event modifier `.stop` silently dropped (D22 Card 6, reopen trigger = a fixture needing `.stop` appears -> compile-time rejection gate or a tStop row field); eval result channel reopen trigger reference ("text readable" red line).
+- [ ] **Step 5: docs ledger (C3 same round)**: status.md phase row adds slice-2 green + test counts (fresh-run actual numbers); next steps tick off the web/container slice, leave winmac-wry / HMI-Renderer / compile-slice2 human-eye tier; mvp-checklist adds a note if B0 has a web consumption row (otherwise leave it, no fabrication). spec header status line adds "implemented by plan 2026-10-26-slice2-web-container.md" (follow any established format).
 - [ ] **Step 6: Commit** `test(compiler): web gate assembly (P1/P3/P4 web probes, structural tier) + README web runbook + docs closeout`
 
 ---
 
-## Spec 覆盖映射（spec §1-§8 → 任务）
+## Spec coverage mapping (spec §1-§8 -> tasks)
 
-| spec 条目 | 任务 |
+| spec item | Tasks |
 |---|---|
-| §1.1 同源双目标（--target 唯一 delta） | T4（same-source.test.ts 红线 4 具名） |
-| §1.2 浏览器行为档（Playwright 真 Chromium，非 jsdom） | T9（+T7 裸 vm 层） |
-| §1.3 容器两腿判定（像素非空白 + DOM 探针） | T8（证明环）+ T9（闭环腿） |
-| §1.4 桥存储往返（native 观测，禁 eval 返回） | T7（双模）+ T8（handler + store 轮询） |
-| §1.5 微信回归红线（fresh-run + 零漂移） | 每任务门禁 + Global Constraints |
-| §2 文件布局 / D15-4 和解（自包含 + minEngineVersion） | T3（信封）+ T8（validate_manifest_version） |
-| §3 组件清单（NEW/MOD 全表） | T1-T9 Files 面 |
-| §3.1 词表（4A 全宽） | T2（web.ts 全表） |
-| §4 零新诊断码 + 降级语义 | T2/T3（复用 301/302/303/212）+ T7（probe once degrade once） |
-| §5 验收矩阵（结构/行为双层） | T9（双层）+ T10（结构） |
-| §5 红线 4/5 具名测试 | T4（same-source + 隔离 grep） |
-| §6 风险（repaint 队列命名、Playwright 接线账、probe 时序） | T6（微任务队列）+ T9 Step 1 + T7（懒探测） |
-| §7 deferred minors 折叠 | Global Constraints + T10 Step 4 |
-| §8 重开触发器 | T10 Step 4/5 登记 |
+| §1.1 same-source dual target (--target sole delta) | T4 (same-source.test.ts red line 4 named) |
+| §1.2 browser behavior tier (Playwright real Chromium, not jsdom) | T9 (+T7 bare vm layer) |
+| §1.3 container two-leg verdict (pixels non-blank + DOM probe) | T8 (proof loop) + T9 (closed-loop leg) |
+| §1.4 bridge storage roundtrip (native observation, no eval return) | T7 (dual mode) + T8 (handler + store polling) |
+| §1.5 WeChat regression red line (fresh-run + zero drift) | per-task gate + Global Constraints |
+| §2 file layout / D15-4 reconciliation (self-contained + minEngineVersion) | T3 (envelope) + T8 (validate_manifest_version) |
+| §3 component list (NEW/MOD full table) | T1-T9 Files surface |
+| §3.1 vocabulary (4A full width) | T2 (web.ts full table) |
+| §4 zero new diagnostic codes + degradation semantics | T2/T3 (reuse 301/302/303/212) + T7 (probe once degrade once) |
+| §5 acceptance matrix (structural/behavioral two layers) | T9 (two layers) + T10 (structure) |
+| §5 red lines 4/5 named tests | T4 (same-source + isolation grep) |
+| §6 risks (repaint queue naming, Playwright wiring accounting, probe timing) | T6 (microtask queue) + T9 Step 1 + T7 (lazy probe) |
+| §7 deferred minors fold-in | Global Constraints + T10 Step 4 |
+| §8 reopen triggers | T10 Step 4/5 registration |
 
-## Plan Self-Review 记录
+## Plan Self-Review record
 
-- **覆盖**：spec §1-§8 逐条映射上表 ✓；D22 六卡全落点（Card 1→T1、Card 2→T3/T8、Card 3→T3 css.ts、Card 4→T8/T9、Card 5→T9+T7、Card 6→T10 登记）✓
-- **占位符扫描**：全部代码块可运行；T6 renderTemplate 的函数体在 Step 3 内补全为声明契约（测试先行的合法 RED 阶段形状，非 TBD）✓
-- **类型一致**：`TableRow.forItem/forIndex`（T1 定义，T2 消费）✓；`emitManifestEnvelope`（T3 定义，T4 消费）✓；`buildVendor(mode, target)`（T6 定义，T4 引用注 明 T6 时同步）✓；`createPage(def, doc?, repaint?)`（T6 定义，T9 消费）✓；`storage.get/set` Promise 面（T7 定义，T9 localStorage 断言消费）✓；Rust `register_storage_handlers(&Path)` / `validate_manifest_version(&str, &str)`（T8 内自洽）✓
-- **诊断码**：全计划新增诊断 = 0（301/302/303/212/401/402 复用）✓
+- **Coverage**: spec §1-§8 mapped item by item in the table above yes; all six D22 cards land (Card 1->T1, Card 2->T3/T8, Card 3->T3 css.ts, Card 4->T8/T9, Card 5->T9+T7, Card 6->T10 registration) yes
+- **Placeholder scan**: every code block is runnable; T6 renderTemplate's function body is completed in Step 3 as a declared contract (the legitimate RED-stage shape of test-first, not TBD) yes
+- **Type consistency**: `TableRow.forItem/forIndex` (T1 defined, T2 consumed) yes; `emitManifestEnvelope` (T3 defined, T4 consumed) yes; `buildVendor(mode, target)` (T6 defined, T4 reference notes sync at T6) yes; `createPage(def, doc?, repaint?)` (T6 defined, T9 consumed) yes; `storage.get/set` Promise surface (T7 defined, T9 localStorage assertion consumed) yes; Rust `register_storage_handlers(&Path)` / `validate_manifest_version(&str, &str)` (self-consistent in T8) yes
+- **Diagnostic codes**: new diagnostics in the whole plan = 0 (301/302/303/212/401/402 reused) yes
 
 ## Spec-code reconciliation notes
 
-1. **页面模板的交付通道**（spec §2 文件列表不含页面模板文件）：spec §2 的 web 包文件清单（index.html / pages/*/index.js|css / manifest.json / 两个侧车 / omnilet-runtime.js）是字节钉死的冻结面（golden + 结构探针），但 dom-adapter 需要 per-page 模板（data-if/data-for/data-key 重写后的 DOM 形状）。裁缝口：**模板内联进 shell**——`index.html` 每页一个 `<script type="text/omnilet-template" data-page="<name>">` 块（T3 emitHtml / T4 组装 / T6 vendor-entry 解析 / T10 结构探针 `data-page=` 断言）。理由：文件清单零扩（不新增 pages/*/index.html 产物文件）；无 fetch/CORS 面（file:// 与 omnilet:// 双协议都活——fetch 相对路径在 omnilet:// 自定义协议下需要 serving 面配合，内联完全绕开）；模板字节仍由 web golden 钉死（g-web-g100 的 index.html 含块内容）。代价：单文件 shell 变大——counter 量级无关紧要，多页大模板的重排是重开触发器级别的未来议题。
-2. **splitDirective 行字段命名**（spec §0/§2 说 "item/index attr names from the row" 未钉标识符）：落为 `forItem` / `forIndex`（TableRow 可选 string，schema 同名镜像）。理由：与微信 `wx:for-item`/`wx:for-index` 语义一一对应、与现有 `t`/`wrap`/`exempt` 短行字段风格一致；缺省值 = 今日字面量，wechat 行显式写默认值后字节零变有既有 golden 背书。
-3. **探测面细节**（spec §2 写 "`window.cefQuery`" 面而 D22 评审折入项已改 omnilet.storage 面）：以 spec §3/§4 的修订后谓词为准——`window.omnilet?.storage?.get === 'function' && window.cefQuery === 'function'` 双面同时为真才走桥（T7 实现与此一致）；与 spec §2 "runtime detects no window.cefQuery" 的简写不冲突（那是单面简述）。
-4. **Rust handler 注册时机**（spec §3 说 "registration inside browser_router() get_or_init (race-free) or before first pump"）：落为 **load_offline_dir 时显式注册**（before-first-pump 路线）——store 根依赖 `--dir` 运行期参数，get_or_init 里拿不到；幂等性由 registry insert 覆盖语义保证，与两选一许可兼容。
+1. **Page-template delivery channel** (spec §2 file list contains no page-template file): spec §2's web package file list (index.html / pages/*/index.js|css / manifest.json / two sidecars / omnilet-runtime.js) is a byte-pinned frozen surface (golden + structure probe), but dom-adapter needs a per-page template (the DOM shape rewritten with data-if/data-for/data-key). Tailoring point: **inline templates into the shell** — `index.html` has one `<script type="text/omnilet-template" data-page="<name>">` block per page (T3 emitHtml / T4 assembly / T6 vendor-entry parsing / T10 structure probe `data-page=` assertion). Reason: zero file-list expansion (no new pages/*/index.html artifact files); no fetch/CORS surface (file:// and omnilet:// both stay alive — fetch relative paths under the omnilet:// custom scheme need serving cooperation, inline avoids it entirely); template bytes are still pinned by the web golden (g-web-g100's index.html contains the block contents). Cost: the single-file shell grows — irrelevant at counter scale; multi-page large-template reshuffling is a reopen-trigger-level future topic.
+2. **splitDirective row-field naming** (spec §0/§2 says "item/index attr names from the row" without pinning identifiers): landed as `forItem` / `forIndex` (TableRow optional string, same-name schema mirror). Reason: one-to-one with WeChat `wx:for-item`/`wx:for-index` semantics, consistent with existing short row-field style `t`/`wrap`/`exempt`; defaults = current literals, WeChat rows explicitly write defaults and zero byte change is backed by existing goldens.
+3. **Probe surface detail** (spec §2 says the `window.cefQuery` surface while the D22 review fold-in changed it to the omnilet.storage surface): follow the revised predicate in spec §3/§4 — `window.omnilet?.storage?.get === 'function' && window.cefQuery === 'function'` must both be true to take the bridge (T7 implementation matches); no conflict with spec §2's shorthand "runtime detects no window.cefQuery" (that is a single-surface summary).
+4. **Rust handler registration timing** (spec §3 says "registration inside browser_router() get_or_init (race-free) or before first pump"): landed as **explicit registration at load_offline_dir** (before-first-pump route) — the store root depends on the runtime `--dir` argument, unavailable inside get_or_init; idempotence is guaranteed by registry insert overwrite semantics, compatible with the two-option allowance.

@@ -86,7 +86,7 @@ docs/
 ├── README.md            section guide (updated to this tree)
 ├── AGENTS.md            docs-local placement rules
 ├── architecture.md      macro living architecture
-├── whitepaper.md        product definition (OmniLet only; no 万应 gloss)
+├── whitepaper.md        product definition (OmniLet only; no Chinese-gloss parenthetical)
 ├── tech-whitepaper.md   engine/tech baseline
 ├── contracts/
 │   ├── dsl-spec.md
@@ -143,7 +143,7 @@ Lenses:
    `> Translation note (2026-12-15): English rendering of the Chinese record written <date>; counts, paths and decisions are as of that date.`
 3. **Living docs headers**: remove the "English rendering of Chinese original / `.zh.md` is
    authoritative" translation notes (8 docs + `reference/README.md`) and replace with a one-line
-   pointer-free status where useful; `docs/whitepaper.md` drops the `(万应)` gloss (4 occurrences);
+   pointer-free status where useful; `docs/whitepaper.md` drops its Chinese-gloss parenthetical (4 occurrences);
    `docs/AGENTS.md` translates its one Chinese word to "takeaway".
 4. **Deleted pairs**: the 7 root `*.zh.md` plus `docs/reference/README.zh.md` are removed by `git rm`
    after their English counterparts are in place; the translation note on each English file says
