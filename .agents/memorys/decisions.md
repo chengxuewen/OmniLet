@@ -588,3 +588,9 @@
 - **Evidence**: `python3 scripts/skill-lint.py` -> 44 clean; `agent-sync` rc=0; `pixi run ci-all` ->
   16/16 green (all gates, no early exit); resident budget 17 591 / 18 000; `grep -rn 'superpowers:'
   docs/plans` returns nothing in active plans.
+
+## D33: Docs tree English-only and reference-repo shaped (2026-12-15, user ruling)
+- **Context**: `docs/` held 78 files, 36 with Chinese (2,006 lines): 8 `*.zh.md` pairs (D2 authority), 17 profiles under `reference/` (HISTORICAL), 9 plan/evidence records (RECORD), plus 万应 in the whitepaper and one Chinese word in `docs/AGENTS.md`.
+- **Decision** (user 2026-12-15): option A — translate all Chinese profiles and records to English, delete the `.zh.md` pairs after their English counterparts stand alone; adopt the reference-repo tree: `contracts/` (`dsl-spec`, `devtools-spec`, `test-matrix`), `acceptance/` (`mvp-checklist`), `modules/` (index only), `governance/` (`governance-surfaces`), `reference/` English, `plans/` unchanged (D28).
+- **Supersedes**: D2's pair authority for `docs/`; the docs/ entries in language-gate's FUNCTIONAL (`docs/*.zh.md`), HISTORICAL (`docs/reference/*`) and RECORD (11 paths) are retired empty. Originals remain in git history.
+- **Consequences**: docs is English-only; C4 exceptions keep product data, verbatim quotations, product name outside docs, pre-C2 formatting. Plan `docs/plans/docs-english-restructure/`.

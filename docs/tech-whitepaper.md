@@ -1,9 +1,6 @@
 # Technical Whitepaper: Cross-Platform Lightweight Mini-Program Engine and HMI Render Architecture
 
-> **Translation note**: this file is the English rendering of the Chinese original
-> `docs/tech-whitepaper.zh.md` (V4.0.1, ruling carrier for D3/D5/D16 — see the addenda
-> in decisions.md). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of batch-5
-> migration (card 5.3).
+> English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
 **Document version**: V4.0.1 (errata: §3.2/§9/§10 engine matrix and metric split aligned, 2026-10-16 doc-audit)
 **Audience**: system architects, client-side engineers, HMI/IVI developers, technical decision makers

@@ -1,9 +1,6 @@
 # OmniLet Test Matrix (D6 deliverable)
 
-> **Translation note**: this file is the English rendering of the Chinese original
-> `docs/test-matrix.zh.md` (v1.1, user-adjudicated 2026-10-16, incl. T4 platform
-> correction). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of
-> batch-5 migration (card 5.3).
+> English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
 **Version**: v1.1 | **Date**: 2026-10-16 | **Nature**: release-gate panorama table (user-adjudicated 2026-10-16, incl. the T4 platform fix)
 **Philosophy** (D1 distillation "testing-honesty"): reporting "pass" must carry the tier name; gates must prove they can bite (positive sample must red); no observable assertions on HashMap/iteration order.

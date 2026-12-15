@@ -1,7 +1,6 @@
 # OmniLet Architecture Design Baseline
 
-> **Translation note**: this file is the English rendering of the Chinese original
-> `docs/architecture.zh.md` (v0.1, ruling carrier for D1–D16 — see decisions.md). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Reviewed per file as part of batch-5 migration (card 5.3).
+> English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
 **v0.2 | 2026-12-14** | Revision: §⑥-a/§⑥-b added (D8 trust chain + threat model, audit item A15); §⑦ Fallback / Linux-distribution / Render-base rows errata-swept (D12-add2/D16/D18). Supersedes **v0.1 | 2026-10-16**, the original baseline — Inputs: `docs/whitepaper.md` v1.0 + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
 Status: **design-goal baseline** (zero code). Every component in the diagrams is design intent, not implemented; the actual current state lives in `.agents/memorys/status.md`; decision evolution goes through `.agents/memorys/decisions.md` (D1 registered).

@@ -1,10 +1,6 @@
 # OmniLet DSL Specification (v0.3)
 
-> **Translation note**: this file is the English rendering of the Chinese original
-> `docs/dsl-spec.zh.md` (compiler contract; ruling carrier D9/D10/D13/D14/D15/D17/D21/D22 —
-> see decisions.md). The `.zh.md` file is the frozen migration-time original: authoritative for what was said at that date, while THIS file is the living face that later decisions edit (D24 card 4). A section added here after the migration has no counterpart there and does not yield to it. Terminology aligns with the English comments
-> already living in compiler/src (negative-copy, word-list passthrough, security cage,
-> three primitives). Reviewed per file as part of batch-5 migration (card 5.3).
+> English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
 > **Status**: skeleton (G3, landed at scaffold; content grows with the A1–A4 slices).
 > **Ecosystem stance** (D9-2 ruling): **the MVP ships its own core component set (covering 80% of page scenarios); npm UI-component interop = Phase 2; pure-JS logic npm packages work from day one.**

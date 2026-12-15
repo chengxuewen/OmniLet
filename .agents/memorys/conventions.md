@@ -30,9 +30,8 @@ Listing options for the user to choose without the above analysis is forbidden.
 
 - **product data**: compiler diagnostic copy (`message`/`hint`, product output for Chinese DSL authors) and the Chinese trigger phrases inside skill bodies (they ARE the routing key for Chinese instructions). The gate implements this as a **whole-`.agents/` carve-out**, which is wider than the rationale: skill helper code that describes CJK data (book-to-skill's chapter classifiers) is legitimately Chinese, but an ordinary Chinese comment there is not caught either — a declared limit, not a guarantee
 - **verbatim quotations**: user-ruling wording kept inside a decisions entry as evidence
-- **historical archives**: the 17 dated competitor profiles under `docs/reference/`, the three plan records named in the gate's `RECORD` class (F-A: a named list, never a directory
-  wildcard), and the `docs/*.zh.md` originals (the authoritative side of each translation pair, D2)
-- **the product name** 万应, which stays inside English prose by the terminology ruling
+- **historical archives**: none under `docs/` since D33 (2026-12-15) — the former Chinese profiles, plan records and `.zh.md` originals were translated or deleted, their originals live only in git history (outside docs, dated ledgers follow the quotation/product-data classes)
+- **the product name** 万应, which stays inside English prose outside `docs/` by the terminology ruling
 - **pre-C2 ledger formatting**: circled digits in entries written before the ban — append-only history, never rewritten
 
 **Check**: `pixi run language-gate` scans every `*.md` under `docs/`, `.agents/`, `crates/`, `compiler/`, `.sisyphus/` and the repo root, plus comment lines in tracked source/config (the exemption lists live in the script; a file leaves `GRACE` the moment it is migrated). `gate-prose` deliberately keeps the narrower corpus of live docs — plan records cite the counts and paths of the day they were written, so machine predicates over them red a defect-free artifact (PIT-9).

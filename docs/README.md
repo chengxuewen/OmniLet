@@ -6,9 +6,8 @@ Everything a human or an agent needs to know where to look. The living index of 
 | Section | Contents | Nature |
 |---|---|---|
 | `*.md` at this level | living specs: `whitepaper.md`, `tech-whitepaper.md`, `architecture.md`, `dsl-spec.md`, `mvp-checklist.md`, `test-matrix.md`, `devtools-spec.md` | living — edited with a decision, never silently |
-| `*.zh.md` at this level | the frozen translation-time originals (D2 pair semantics) | archive — authoritative for what was said, never edited |
 | `plans/` | one directory per round; the status index is `plans/README.md` | records — never deleted, only re-statused and archived |
-| `reference/` | 17 dated competitor profiles plus the DSL design-space synthesis and the uni-app compiler map | research archive — dated snapshots, Chinese kept by class |
+| `reference/` | 17 dated competitor profiles plus the DSL design-space synthesis and the uni-app compiler map | research archive — English translations of dated snapshots (D33) |
 | `agents/` | the agent-governance surface map (D25) | living |
 
 ## Rules

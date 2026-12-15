@@ -1,21 +1,18 @@
-# OmniLet (万应) Whitepaper
+# OmniLet Whitepaper
 
 ## Multi-End Light-App Container Platform
 
-> **Translation note**: this file is the English rendering of the Chinese original
-> `docs/whitepaper.zh.md` (v1.0.1, verbatim user text per D2). The Chinese original is
-> authoritative: in any discrepancy, the original rules and this translation yields.
-> The user reviews this translation chapter by chapter (D2 addendum, batch 5).
+> English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
 **Version**: 1.0.1 (errata edition)
 **Date**: October 2026
-**Brand**: OmniLet (万应)
+**Brand**: OmniLet
 
 ---
 
 ## Abstract
 
-OmniLet (万应) is a light-app container platform built for multi-end release and runtime. It lets developers write one codebase on a unified tech stack and compile-release it to external mini-program platforms such as WeChat, Alipay, Feishu, and Quick App; at the same time, its in-house container SDK gives the company's own apps the ability to run light apps — hot-updatable, embeddable, UI-designable — with support for demanding visualization scenarios including high-performance charts, tables, animations, 3D, and SCADA HMI.
+OmniLet is a light-app container platform built for multi-end release and runtime. It lets developers write one codebase on a unified tech stack and compile-release it to external mini-program platforms such as WeChat, Alipay, Feishu, and Quick App; at the same time, its in-house container SDK gives the company's own apps the ability to run light apps — hot-updatable, embeddable, UI-designable — with support for demanding visualization scenarios including high-performance charts, tables, animations, 3D, and SCADA HMI.
 
 OmniLet's core value: **develop once, release to many ends; own container, dynamic updates; high-performance rendering, industrial-grade visualization.**
 
@@ -180,7 +177,7 @@ For designers and operations staff: drag-and-drop page assembly.
 
 - **Sandboxed execution**: light apps run in an isolated sandbox and cannot touch host-sensitive data.
 - **Permission control**: grants at app, page, and API granularity.
-  > ⚠️ **Errata (D29, 2026-12-14)**: "app, page and API granularity" is the product-level phrasing. The authoritative model is one **capability word** (declaration = grant = audit) with **app-level prompting**; page granularity does not exist in the model, and per-API prompting is explicitly rejected (D5-add5 layer 3). A hot update that declares a new capability prompts on its first use. The `.zh.md` original is unchanged — this note annotates the English rendering, it does not reword the definition.
+  > ⚠️ **Errata (D29, 2026-12-14)**: "app, page and API granularity" is the product-level phrasing. The authoritative model is one **capability word** (declaration = grant = audit) with **app-level prompting**; page granularity does not exist in the model, and per-API prompting is explicitly rejected (D5-add5 layer 3). A hot update that declares a new capability prompts on its first use. This errata annotates the English definition; it does not reword it.
 - **Signature verification**: offline packages are signed to prevent tampering.
 - **Storage isolation**: each light app's storage is independent.
 - **Network allowlist**: restricts which domains a light app may reach.
@@ -266,7 +263,7 @@ For designers and operations staff: drag-and-drop page assembly.
 
 ## 9. Summary
 
-OmniLet (万应) is a light-app container platform built for multi-end release and runtime. It resolves enterprises' core pain points in multi-end development, hot updates, high-performance visualization, and embeddability. Through the dual-core architecture of "compile-time multi-end + runtime container", OmniLet both releases one codebase to external platforms such as WeChat, Alipay, Feishu, and Quick App, and gives the company's own apps the ability to run light apps — supporting demanding scenarios including high-performance charts, tables, animation, 3D, and SCADA HMI.
+OmniLet is a light-app container platform built for multi-end release and runtime. It resolves enterprises' core pain points in multi-end development, hot updates, high-performance visualization, and embeddability. Through the dual-core architecture of "compile-time multi-end + runtime container", OmniLet both releases one codebase to external platforms such as WeChat, Alipay, Feishu, and Quick App, and gives the company's own apps the ability to run light apps — supporting demanding scenarios including high-performance charts, tables, animation, 3D, and SCADA HMI.
 
 **OmniLet's vision: make light apps ubiquitous, make multi-end development unrepeated, make high-performance visualization within reach.**
 

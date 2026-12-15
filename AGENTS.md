@@ -30,7 +30,7 @@ OmniLet/
 ├── packages/                  # TS shared packages: rule-schema (manifest/app/sig schemas + capabilities.json) + keys (TEST-ONLY dev-1 signing keypair, D30)
 ├── console/                   # TS console cell — stub today (package.json + smoke test); console UI slice not open
 ├── docs/              # ALL project knowledge lives here (see docs/AGENTS.md)
-│   ├── whitepaper.md          # product definition v1.0.1 EN rendering (pair: .zh.md verbatim authoritative, D2)
+│   ├── whitepaper.md          # product definition v1.0.1 (English-only since D33)
 │   ├── tech-whitepaper.md     # engine tech V4.0.1 (Rust dual-mode, engine matrix, flavor-split metrics, D3+D5)
 │   ├── architecture.md        # design baseline v0.2: 6 invariants; §⑦ stack table COMPLETE (D3/D5/D6)
 │   ├── test-matrix.md         # 4-tier pyramid + 3 release red-lines (D6)
@@ -39,7 +39,7 @@ OmniLet/
 │   ├── devtools-spec.md       # B0 dev-shell spec skeleton (G3)
 │   ├── plans/                 # one directory per round; index = plans/README.md (D28)
 │   ├── agents/                # agent-governance surface map (D25)
-│   └── reference/             # 17 competitor profiles (ZH, HISTORICAL) + README EN/zh pair (snapshot 2026-10-16)
+│   └── reference/             # 17 competitor profiles (English translations, snapshot 2026-10-16) + README
 ├── .agents/           # agent toolchain: memory/rules/skills (see .agents/AGENTS.md)
 ├── .githooks/         # commit-msg + pre-commit gate (installed by pixi run hooks-install)
 ├── .github/           # workflows/ci.yml (CI mirror of the local gate chain)
@@ -52,7 +52,7 @@ OmniLet/
 
 | Task | Location | Notes |
 |------|----------|-------|
-| "What is this product?" | `docs/whitepaper.md` | EN rendering; the `.zh.md` original is authoritative (D2) — never edit without user ruling |
+| "What is this product?" | `docs/whitepaper.md` | product definition v1.0.1, English-only (D33); content edits only via a new decision |
 | Engine/JS-engine/render decisions | `docs/tech-whitepaper.md` | D3 authoritative |
 | Architecture invariants | `docs/architecture.md` §invariants | outrank every diagram; amend only via explicit decision |
 | Competitor / prior art | `docs/reference/README.md` index | each file: snapshot-dated, UNCERTAIN-marked |
@@ -78,7 +78,7 @@ OmniLet/
 ## ANTI-PATTERNS (THIS PROJECT)
 
 - NEVER cite predecessor numbering (VisiaEngine C15-C24 / D1-D25 / PIT-{n}) as if it lived in this repo's stores — archives are at `.refinfo/VisiaEngine/`, methodology citations OK.
-- NEVER edit `docs/whitepaper.zh.md` (verbatim user ruling, D2) or silently re-word the EN `docs/whitepaper.md` rendering — propose content changes as decisions first.
+- Do NOT edit `docs/whitepaper.md` without a decision — content changes go through `decisions.md` first; `docs/` is English-only (D33).
 - NEVER widen the frozen WebViewBackend trait surface without an explicit decision (ten-method freeze, D12-add4; the two pump slots were earned by hardest-consumer measurement, D19).
 - `.refinfo/` research clones (e.g. `.refinfo/kraken-repo/`, evidence for `docs/reference/kraken.md`) are read-only reference material — do not import, build, or treat as project code.
 
@@ -198,8 +198,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 4 older entries omitted (read the full file)
-- D8: Hot-update chain hardening (2026-10-16, user-adjudicated one by one; doc-audit O-3 bundle, 5 adjudications)
+- ... 5 older entries omitted (read the full file)
 - D9: Architecture benchmark batch (2026-10-19, user-adjudicated one by one; 3-lane benchmark vs uniapp/taro/chameleon/finclip/wechat/lynx/hippy + WeChat CI docs same-day)
 - D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
 - D11: Environment management = pixi single-source (2026-10-19, user ruling; resolves D1's suspended pixi question at its recorded timing)
@@ -224,6 +223,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
 - D31: Skill tree aligned with the OpenDIADS donor — 10 ported, 6 retired, 22 hardened (2026-12-15, user-adjudicated one by one; 8 cards)
 - D32: D31 follow-up — active-plan dead pointers fixed, brainstorming visual + spec self-review restored (2026-12-15, user-adjudicated one by one; 2 cards)
+- D33: Docs tree English-only and reference-repo shaped (2026-12-15, user ruling)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

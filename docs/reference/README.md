@@ -1,12 +1,6 @@
 # OmniLet reference-project library
 
-> **Translation note**: this file is the English rendering of the Chinese original
-> `docs/reference/README.zh.md` (index snapshot 2026-10-16). The Chinese original
-> is authoritative: in any discrepancy, the original rules and this translation
-> yields. The 17 profile files indexed here are dated research snapshots and stay
-> in Chinese under the language gate's HISTORICAL exemption (batch-5.3 ruling):
-> they are research records, not living docs. Reviewed per file as part of
-> batch-5 migration (card 5.3).
+> English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
 **Data snapshot date: 2026-10-16** (GitHub stars/activity measured same-day; qualitative descriptions verified same-day on the research line; anything marked *UNCERTAIN* must be re-verified before use).
 Purpose: the design-evidence baseline for the container SDK / multi-end compilation engine / sandbox / self-drawn rendering (aligned with the D3 engine-stack ruling + the D4 pending compile-side stack). **Each file keeps only the parts "useful to OmniLet" — this is not an encyclopedia.**

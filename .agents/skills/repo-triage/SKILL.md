@@ -58,8 +58,7 @@ the risk.
 2. **Schema ownership.** A manifest field is defined in `packages/rule-schema/schema/`, emitted by
    `compiler/`, and verified by `crates/omnilet-container`. Changing it is a three-layer change, not
    a compiler change.
-3. **Doc pair.** `docs/*.zh.md` is the authoritative side (D2) and its `.md` is a rendering; never
-   edit the `.zh.md` without a ruling, and keep the pair consistent.
+3. **Docs language.** `docs/` is English-only (D33); the former Chinese originals live in git history.
 
 ## Rationalizations (anti-excuse)
 
