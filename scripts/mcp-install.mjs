@@ -57,7 +57,7 @@ export function ensureInstalled(name, spec, { root = repoRoot, repair = false } 
   }
   if (!repair && have === spec.version && !binOk) {
     const err = new Error(
-      `${spec.pkg}@${have} binary missing in ${prefix} (run: pixi run mcp setup)`)
+      `${spec.pkg}@${have} binary missing in ${prefix}`)
     err.code = 'MISSING_BIN'
     throw err
   }
