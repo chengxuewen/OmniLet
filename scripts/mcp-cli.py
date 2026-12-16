@@ -92,7 +92,7 @@ def _install_pinned(node, name):
     print("%s installing %s at pin ..." % (PREFIX, name))
     proc = subprocess.run(
         [node, os.path.join(ac.ROOT, "scripts", "mcp-install.mjs"),
-         "--from", SPECS, "--name", name],
+         "--from", SPECS, "--name", name, "--repair"],
         cwd=ac.ROOT,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,

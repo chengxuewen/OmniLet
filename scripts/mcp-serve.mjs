@@ -44,7 +44,7 @@ let prefix
 try {
   prefix = ensureInstalled(name, spec)
 } catch (err) {
-  if (err.code === 'PIN_DRIFT') {
+  if (err.code === 'PIN_DRIFT' || err.code === 'MISSING_BIN') {
     console.error(`[mcp-serve] ${err.message}`)
     console.error('[mcp-serve] run: pixi run mcp setup')
   } else {

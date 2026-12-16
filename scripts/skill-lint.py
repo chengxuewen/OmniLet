@@ -52,6 +52,32 @@ HOST_SIDE = {"create-skill", "create-subagent", "qoder-ide-helper", "canvas", "v
 ALLOWED_STATUS = {"inoperative"}
 
 
+def strip_yaml_comment(value):
+    """Strip a YAML inline comment (whitespace-preceded #) outside quotes."""
+    quote = None
+    i = 0
+    while i < len(value):
+        ch = value[i]
+        if quote == '"':
+            if ch == "\\":
+                i += 2
+                continue
+            if ch == '"':
+                quote = None
+        elif quote == "'":
+            if ch == "'":
+                if i + 1 < len(value) and value[i + 1] == "'":
+                    i += 2
+                    continue
+                quote = None
+        elif ch in ('"', "'"):
+            quote = ch
+        elif ch == "#" and (i == 0 or value[i - 1].isspace()):
+            return value[:i].rstrip()
+        i += 1
+    return value.rstrip()
+
+
 def parse_frontmatter(text):
     lines = text.split("\n")
     if not lines or lines[0].strip() != "---":
@@ -69,7 +95,7 @@ def parse_frontmatter(text):
         match = re.match(r"^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$", line)
         if match:
             key = match.group(1)
-            value = match.group(2).strip()
+            value = strip_yaml_comment(match.group(2).strip())
             if value in (">", "|", ">-", "|-", ">+", "|+"):
                 value = ""
             data[key] = value

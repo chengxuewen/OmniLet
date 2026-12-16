@@ -20,8 +20,8 @@ jobs:
       # so drift fails unfixed; agent-sync then materializes and git diff proves the
       # tracked generated surfaces match the commit (.qoder/rules is gitignored - only
       # the check gate covers it); gate-mcp runs last because on a clean runner its
-      # probe takes mcp-serve's first-install path (by design) which writes package.json
-      # outside the diff-guarded paths.
+      # probe takes mcp-serve's first-install path (by design), which installs into the
+      # ignored .cache/mcp/<name> prefix and never rewrites the tracked root package.json.
       # Single source: pixi.toml. The workflow has never executed on a runner here
       # (D24-2), so it mirrors the task graph instead of hand-listing members.
       - name: Agent governance gates

@@ -21,7 +21,7 @@
 | Asset | Hard cap | Counting rule | Over-cap action |
 |---|---|---|---|
 | roles | 9 | `.agents/agents/*.md` excluding README | gate fails; a tenth role needs a fresh ruling |
-| team members | 4 | members listed under `## Members` in each `.agents/teams/*.md` | gate fails; split the team or drop a member |
+| team members | 4 | deduplicated bullet-list or standalone backticked names under `## Members`; unparseable content fails | gate fails; split the team or drop a member |
 | MCP servers | none | entries in `.agents/mcp.json` / `scripts/mcp-servers.json`; quality via pins + probe | no count cap; pin/probe gate enforces quality |
 | skills | +2 per quarter net (report-only) | directories under `.agents/skills/` | report only |
 

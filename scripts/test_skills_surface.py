@@ -101,5 +101,20 @@ class SkillsSurfaceTest(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_skill_lint_strips_yaml_inline_comments_outside_quotes(self):
+        spec = importlib.util.spec_from_file_location(
+            "skill_lint_yaml", os.path.join(ac.ROOT, "scripts", "skill-lint.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        text = ("---\nname: demo\n"
+                "description: \"Use C# #1\"  # <!-- c1:allow:trigger -->\n"
+                "notes: C# expert # trailing comment\n---\n\nbody\n")
+        front = mod.parse_frontmatter(text)
+        self.assertEqual(front["description"], '"Use C# #1"')
+        self.assertEqual(front["notes"], "C# expert")
+        real = mod.parse_frontmatter(open(os.path.join(
+            SKILLS, "adjudication-walkthrough", "SKILL.md"), encoding="utf-8").read())
+        self.assertNotIn("c1:allow", real["description"])
+
 if __name__ == "__main__":
     unittest.main()

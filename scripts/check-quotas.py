@@ -68,8 +68,9 @@ def count_roles(root):
 def team_counts(root):
     teams = os.path.join(root, ".agents", "teams")
     if not os.path.isdir(teams):
-        return []
+        return [], []
     out = []
+    problems = []
     for filename in sorted(os.listdir(teams)):
         if not filename.endswith(".md"):
             continue
@@ -83,14 +84,34 @@ def team_counts(root):
         if start is None:
             continue
         members = []
+        seen = set()
+        content = False
+
+        def add_member(raw):
+            name = raw.strip().strip("`")
+            if name and name not in seen:
+                seen.add(name)
+                members.append(name)
+
         for line in lines[start:]:
             if line.startswith("## "):
                 break
-            match = re.match(r"^\s*[-*]\s+(?:`([^`]+)`|(\S+))", line)
-            if match:
-                members.append(match.group(1) or match.group(2))
+            if line.strip():
+                content = True
+            bullet = re.match(r"^\s*[-*]\s+(.*)$", line)
+            if bullet:
+                body = bullet.group(1).strip()
+                if not body:
+                    continue
+                quoted = re.search(r"`([^`]+)`", body)
+                add_member(quoted.group(1) if quoted else body.split()[0])
+            else:
+                for token in re.findall(r"`([^`]+)`", line):
+                    add_member(token)
+        if content and not members:
+            problems.append("%s: ## Members section has no recognized members" % filename)
         out.append((filename, len(members)))
-    return out
+    return out, problems
 
 
 def report_counts(root):
@@ -131,13 +152,15 @@ def main(argv):
     if len(roles) > role_cap:
         findings.append("%s over cap: %d > %d (a new role needs a ruling)" % (role_line, len(roles), role_cap))
     team_cap = quotas["team members"]
-    teams = team_counts(root)
+    teams, team_problems = team_counts(root)
     team_bad = []
     for filename, count in teams:
         if count > team_cap:
             team_bad.append("%s: %d members > %d" % (filename, count, team_cap))
     if team_bad:
         findings.extend(team_bad)
+    if team_problems:
+        findings.extend(team_problems)
     mcp_count, pinned, skills = report_counts(root)
     for finding in findings:
         print("GATE-QUOTAS ✗ %s" % finding)

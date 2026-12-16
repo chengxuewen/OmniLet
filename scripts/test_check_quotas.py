@@ -90,5 +90,36 @@ class CheckQuotasTest(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+    def test_standalone_backticked_members_are_counted_and_over_cap_red(self):
+        extra = ("parsed.md", "## Members\n\n`role-0` `role-1` `role-2` `role-3` `role-4`\n")
+        tmp = make_fixture(roles=5, extra_team=extra)
+        try:
+            proc = run_gate(tmp)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("parsed.md", proc.stdout + proc.stderr)
+            self.assertIn("5 members", proc.stdout + proc.stderr)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_duplicate_member_names_are_deduplicated(self):
+        extra = ("dup.md", "## Members\n\n- `role-0` — one\n- `role-0` — repeat\n"
+                           "`role-1` `role-0` `role-2` `role-1`\n")
+        tmp = make_fixture(roles=3, extra_team=extra)
+        try:
+            proc = run_gate(tmp)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_unparseable_members_section_is_red(self):
+        extra = ("broken.md", "## Members\n\n- \nmembers are chosen ad hoc\n")
+        tmp = make_fixture(roles=1, extra_team=extra)
+        try:
+            proc = run_gate(tmp)
+            self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+            self.assertIn("no recognized members", proc.stdout + proc.stderr)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()

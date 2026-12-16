@@ -3,7 +3,7 @@
 // scripts/mcp-cli.py so host launches and setup share one isolated prefix:
 // .cache/mcp/<name>. Never installs into the tracked root manifest.
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -44,16 +44,24 @@ export function binPath(prefix, bin) {
   return join(prefix, 'node_modules', '.bin', name)
 }
 
-export function ensureInstalled(name, spec, { root = repoRoot } = {}) {
+export function ensureInstalled(name, spec, { root = repoRoot, repair = false } = {}) {
   const prefix = cachePrefix(name, root)
   const have = installedVersion(prefix, spec.pkg)
-  if (have && have !== spec.version) {
+  const binOk = existsSync(binPath(prefix, spec.bin))
+  if (have === spec.version && binOk) return prefix
+  if (!repair && have && have !== spec.version) {
     const err = new Error(
       `pin drift: ${spec.pkg} installed @${have} in ${prefix}, pin wants @${spec.version}`)
     err.code = 'PIN_DRIFT'
     throw err
   }
-  if (have === spec.version) return prefix
+  if (!repair && have === spec.version && !binOk) {
+    const err = new Error(
+      `${spec.pkg}@${have} binary missing in ${prefix} (run: pixi run mcp setup)`)
+    err.code = 'MISSING_BIN'
+    throw err
+  }
+  if (repair) rmSync(prefix, { recursive: true, force: true })
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   process.stderr.write(`[mcp-install] installing ${spec.pkg}@${spec.version} into ${prefix} ...\n`)
   const res = spawnSync(
@@ -72,22 +80,27 @@ export function ensureInstalled(name, spec, { root = repoRoot } = {}) {
   if (after !== spec.version) {
     throw new Error(`install did not reach pin: ${spec.pkg} installed @${after || 'missing'}, pin wants @${spec.version}`)
   }
+  if (!existsSync(binPath(prefix, spec.bin))) {
+    throw new Error(`install did not produce binary: ${binPath(prefix, spec.bin)}`)
+  }
   return prefix
 }
 
 function main(argv) {
   let from = 'scripts/mcp-servers.json'
   let name
+  let repair = false
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--from') from = argv[++i]
     else if (argv[i] === '--name') name = argv[++i]
+    else if (argv[i] === '--repair') repair = true
     else {
       process.stderr.write(`[mcp-install] unknown arg: ${argv[i]}\n`)
       return 2
     }
   }
   if (!name || !from) {
-    process.stderr.write('usage: node scripts/mcp-install.mjs --from scripts/mcp-servers.json --name <server>\n')
+    process.stderr.write('usage: node scripts/mcp-install.mjs --from scripts/mcp-servers.json --name <server> [--repair]\n')
     return 2
   }
   try {
@@ -96,11 +109,13 @@ function main(argv) {
       process.stderr.write(`[mcp-install] ${name} is not an npm server\n`)
       return 2
     }
-    ensureInstalled(name, spec)
+    ensureInstalled(name, spec, { repair })
     return 0
   } catch (err) {
     process.stderr.write(`[mcp-install] ${err.message}\n`)
-    if (err.code === 'PIN_DRIFT') process.stderr.write('[mcp-install] run: pixi run mcp setup\n')
+    if (err.code === 'PIN_DRIFT' || err.code === 'MISSING_BIN') {
+      process.stderr.write('[mcp-install] run: pixi run mcp setup\n')
+    }
     return 1
   }
 }

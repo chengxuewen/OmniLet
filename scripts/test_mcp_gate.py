@@ -1,7 +1,10 @@
 """MCP probe classification: blocked vs fail vs pass shape."""
 import importlib.util
+import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -111,11 +114,107 @@ class LauncherParityTest(unittest.TestCase):
     def test_cli_setup_uses_shared_installer_and_isolated_prefix(self):
         source = open(os.path.join(ac.ROOT, "scripts", "mcp-cli.py"), encoding="utf-8").read()
         self.assertIn("mcp-install.mjs", source)
+        self.assertIn("--repair", source)
         self.assertNotIn("install\", \"-D\"", source)
         self.assertNotIn("--save-exact", source)
         cli = self.load_cli()
         prefix = cli._prefix("local-codegraph")
         self.assertTrue(prefix.endswith(os.path.join(".cache", "mcp", "local-codegraph")), prefix)
+
+
+class InstallerRepairTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="mcp-install-test-")
+        self.root = os.path.join(self.tmp, "root")
+        self.bin = os.path.join(self.tmp, "bin")
+        os.makedirs(self.bin)
+        self.node = shutil.which("node")
+        if not self.node:
+            self.skipTest("node not available")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def fixture(self, version, with_bin=False):
+        pkgdir = os.path.join(self.root, ".cache", "mcp", "stub", "node_modules", "stubpkg")
+        os.makedirs(pkgdir, exist_ok=True)
+        with open(os.path.join(pkgdir, "package.json"), "w", encoding="utf-8") as handle:
+            json.dump({"version": version}, handle)
+        if with_bin:
+            bindir = os.path.join(self.root, ".cache", "mcp", "stub", "node_modules", ".bin")
+            os.makedirs(bindir, exist_ok=True)
+            path = os.path.join(bindir, "stub")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("#!/bin/sh\nexit 0\n")
+            os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+            return path
+        return None
+
+    def fake_npm(self, version):
+        path = os.path.join(self.bin, "npm")
+        script = (
+            '#!/bin/sh\n'
+            'prefix=""\n'
+            'while [ $# -gt 0 ]; do\n'
+            '  if [ "$1" = "--prefix" ]; then shift; prefix="$1"; fi\n'
+            '  shift\n'
+            'done\n'
+            'mkdir -p "$prefix/node_modules/stubpkg" "$prefix/node_modules/.bin"\n'
+            "printf '{\"version\":\"%s\"}\\n' > \"$prefix/node_modules/stubpkg/package.json\"\n"
+            'printf \'#!/bin/sh\\nexit 0\\n\' > "$prefix/node_modules/.bin/stub"\n'
+            'chmod +x "$prefix/node_modules/.bin/stub"\n'
+        ) % version
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(script)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IEXEC)
+
+    def call_installer(self, pin, repair):
+        module = "file://" + os.path.join(ac.ROOT, "scripts", "mcp-install.mjs")
+        code = (
+            "import { ensureInstalled } from %r;\n"
+            "try { const p = ensureInstalled('stub', {pkg:'stubpkg', version:%r, bin:'stub'}, "
+            "{root:%r, repair:%s}); console.log('OK:' + p); }\n"
+            "catch (err) { console.log('ERR:' + err.code); process.exitCode = 1; }\n"
+            % (module, pin, self.root, "true" if repair else "false")
+        )
+        env = dict(os.environ)
+        env["PATH"] = self.bin + os.pathsep + env.get("PATH", "")
+        return subprocess.run([self.node, "--input-type=module", "-e", code],
+                              env=env, capture_output=True, text=True)
+
+    def test_repair_fixes_pin_drift(self):
+        self.fixture("0.0.1")
+        self.fake_npm("0.0.2")
+        proc = self.call_installer("0.0.2", repair=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        manifest = os.path.join(self.root, ".cache", "mcp", "stub", "node_modules",
+                                "stubpkg", "package.json")
+        self.assertEqual(json.load(open(manifest, encoding="utf-8"))["version"], "0.0.2")
+        self.assertTrue(os.path.isfile(os.path.join(
+            self.root, ".cache", "mcp", "stub", "node_modules", ".bin", "stub")))
+
+    def test_repair_fixes_missing_binary_when_version_matches(self):
+        self.fixture("0.0.2", with_bin=False)
+        self.fake_npm("0.0.2")
+        proc = self.call_installer("0.0.2", repair=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertTrue(os.path.isfile(os.path.join(
+            self.root, ".cache", "mcp", "stub", "node_modules", ".bin", "stub")))
+
+    def test_host_mode_fails_closed_on_drift_and_missing_binary(self):
+        self.fixture("0.0.1")
+        self.fake_npm("0.0.2")
+        proc = self.call_installer("0.0.2", repair=False)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("ERR:PIN_DRIFT", proc.stdout)
+        manifest = os.path.join(self.root, ".cache", "mcp", "stub", "node_modules",
+                                "stubpkg", "package.json")
+        self.assertEqual(json.load(open(manifest, encoding="utf-8"))["version"], "0.0.1")
+        shutil.rmtree(os.path.join(self.root, ".cache"), ignore_errors=True)
+        self.fixture("0.0.2", with_bin=False)
+        proc = self.call_installer("0.0.2", repair=False)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("ERR:MISSING_BIN", proc.stdout)
 
 if __name__ == "__main__":
     unittest.main()
