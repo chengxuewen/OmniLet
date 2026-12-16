@@ -31,6 +31,7 @@
 1. **Write immediately**: write at the moment the problem is found, don't wait until the session ends
 2. **Verify after fix**: after writing, verify the rule is executable (has concrete commands, not empty talk)
 3. **Deduplication check**: before writing, `grep` the target file to confirm it's not duplicated
+- **Single writer under parallel sessions**: workers write branch-local reports/evidence; closeout writes shared memory and updates indexes.
 
 ## Rule Quality Standards
 

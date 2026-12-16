@@ -13,11 +13,7 @@ The Feature Implementation Workflow describes the development pipeline: research
    - Prefer adopting or porting a proven approach over writing net-new code when it meets the requirement.
 
 1. **Plan First**
-   - Use **planner** agent to create implementation plan
-   - Generate planning docs before coding: PRD, architecture, system_design, tech_doc, task_list
-   - Identify dependencies and risks
-   - Break down into phases
-   - Present the plan to the user
+   - Plan in the main session (`writing-plans`); present scope and get confirmation before code
 
 1.5 **Execution Confirmation Gate** _(mandatory — NEVER skip)_
    - **MUST get explicit user confirmation** before executing ANY plan or todo list:
@@ -37,11 +33,7 @@ The Feature Implementation Workflow describes the development pipeline: research
    - **Process**: Present plan → display confirmation prompt → wait for user → execute only after explicit affirmative
 
 2. **TDD Approach**
-   - Use **tdd-guide** agent
-   - Write tests first (RED)
-   - Implement to pass tests (GREEN)
-   - Refactor (IMPROVE)
-   - Verify 80%+ coverage
+   - Write tests first (RED), implement minimally (GREEN), refactor (IMPROVE), verify 80%+ coverage
 
 3. **Code Review**
    - Use **code-reviewer** agent immediately after writing code
@@ -91,3 +83,9 @@ When creating PRs:
 ## API Changes Ship With Proof (distilled predecessor lesson)
 
 Every public API addition/change should land with a runnable consumer (example, test, or doc snippet) in the same commit — a feature that compiles but is never executed is unverified. Keep the proportion honest: if an automated check cannot cover a surface yet, say so explicitly instead of implying coverage.
+
+## Governed evolution and multi-session discipline
+
+- Evolution: a proposal card (options, recommendation, source, strategy tag, pre-registered recheck criterion) needs a user ruling; batches cite the ruling id; drafts in `evidence/`, solidify via ruled batch + gates + rollback anchor; merge-back updates the pointer in the same commit; recheck closes.
+- Execution: plans are self-contained for the coldest executor and reconcile baseline first; delegated review gets two rounds, then revise the plan.
+- Multi-session: one task/batch = one worktree + branch + session; one integration lane re-runs gates on the merged tree; config, `.agents/memorys/*`, and `docs/plans/README.md` have one writer (closeout).

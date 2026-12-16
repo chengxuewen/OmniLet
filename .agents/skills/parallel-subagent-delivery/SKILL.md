@@ -207,3 +207,11 @@ batch gate chain yourself. Parallel green is not integrated green.
 - The review after each task names severity and a verdict.
 - The fix loop is bounded (a count of rounds), not open-ended.
 - The final integrated `pixi run ci-all` is green, quoted.
+
+## Multi-session handoff, merge-back, and review rounds
+
+Resident rule: `rules/common/development-workflow.md` (Governed evolution and multi-session discipline).
+
+- **Single-writer handoff**: workers write branch-local reports/evidence only; they do not edit `.opencode/opencode.json`, `.agents/memorys/*`, or `docs/plans/README.md`; closeout/integration commits those.
+- **Worktree merge-back**: dispatched worktree tasks merge through the single integration lane; update the plan pointer in the merge commit and re-run gates on the merged tree.
+- **Review rounds**: run one spec-and-quality review after each task; allow at most two fix/review rounds, then revise the plan instead of pushing a third round. User-collaborative iteration is exempt from the round cap.

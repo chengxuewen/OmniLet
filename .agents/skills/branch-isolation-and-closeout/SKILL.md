@@ -193,3 +193,13 @@ the host: leave them.
 - `think-before-act` owns the act gate; a closeout decision is still a decision.
 - `documentation-and-adrs` records a durable decision when the closeout settles
   one (base choice, deferred work).
+
+## Multi-session and parallel work
+
+Resident rule: `rules/common/development-workflow.md` (Governed evolution and multi-session discipline).
+
+- **Worktree naming/directory**: one task or batch = one worktree (short slug directory), one branch, one session. Never share one worktree between concurrent writers.
+- **Integration lane**: the main checkout merges one branch at a time and re-runs the gates on the merged tree before the next merge.
+- **Hot-spot ownership**: `.opencode/opencode.json`, `.agents/memorys/*`, and `docs/plans/README.md` are written by closeout, not worker sessions; workers keep branch-local plans/evidence.
+- **Merge-back**: update the plan pointer in the merge commit; re-check the touch surface and never merge a stale worktree.
+- **Shared resources and git safety**: reuse the integration checkout's build cache where possible; stage path-scoped, wait out `index.lock` (never delete it), and avoid repo-wide renames or bulk restores while another agent runs.
