@@ -44,6 +44,7 @@
 12. **Skill tree aligned with the OpenDIADS donor 2026-12-15** (D31, 8 cards): 10 skills ported (`rust-patterns`/`rust-testing`/`rust-engineering`/`skill-authoring`/`decision-lenses`/`brainstorming`/`writing-plans`/`executing-plans`/`repo-triage`/`repo-audit`), 6 retired (5 `openspec-*` + `review-hardcode`), 22 same-name skills given Rationalizations / Red Flags / Verification. Skills 40 → 44; the `rust-patterns`/`rust-testing` dead pointers in the Rust rule files now resolve. `skill-lint` 44 clean, `ci-all` 16/16, resident 17 591 / 18 000. Card 6 openly supersedes the earlier "do not port" ruling for the superpowers trio. Follow-up D32: active-plan dead pointers fixed; brainstorming visual check + spec self-review restored.
 
 13. **Docs English-only restructure COMPLETE 2026-12-15** (D33): docs/ translated to English (17 profiles + 9 plan records), 8 `.zh.md` pairs retired, tree gains `contracts/` `acceptance/` `modules/` `governance/`; `language-gate` docs exemptions empty (0 historical / 0 record); plan archived at `docs/plans/_archive/docs-english-restructure/`; fresh clone green, budget 17 735.
+14. **Agent-governance hardening plan drafted 2026-12-16**: `docs/plans/agent-governance-hardening/PLAN.md` + `design.md` (reference analysis of MediaServo/ms_rtc/OpenDIADS/PolyOrch; 10-card adjudication all A); execution gate NOT opened. Baseline: `ci-all` 15/16 (`gate-cargo-deny` yanked `serde_derive`), resident 17,735 / 18,000.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

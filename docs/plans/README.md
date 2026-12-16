@@ -16,6 +16,7 @@
 | [compile-slice1](compile-slice1/PLAN.md) | [PLAN.md](compile-slice1/PLAN.md) | ▶ active | 2026-10-21 | WeChat end-to-end thin slice; machine tiers green, A1 human tier open |
 | [slice2-web-container](slice2-web-container/PLAN.md) | [PLAN.md](slice2-web-container/PLAN.md) | ▶ active | 2026-10-26 | web + container targets; Playwright tier has never run green (evidence in `evidence/sdd/`) |
 | [container-core-wry](container-core-wry/PLAN.md) | [PLAN.md](container-core-wry/PLAN.md) | ⏳ planned | 2026-10-20 | wry-based standard-mode host, first Renderer consumer |
+| [agent-governance-hardening](agent-governance-hardening/PLAN.md) | [PLAN.md](agent-governance-hardening/PLAN.md) | ⏳ planned | 2026-12-16 | reference-repo parity: host config, models, MCP, repo-audit, truth gates, memory, language, quotas, skills, cleanup; 10 rulings A |
 | [_archive/docs-english-restructure](_archive/docs-english-restructure/PLAN.md) | [PLAN.md](_archive/docs-english-restructure/PLAN.md) | ✅ delivered | 2026-12-15 | docs English-only + reference-repo tree; 17 profiles + 9 records translated; exemptions retired empty |
 | [_archive/agent-governance](_archive/agent-governance/PLAN.md) | [PLAN.md](_archive/agent-governance/PLAN.md) | ⛔ superseded | 2026-11-09 | superseded by agent-governance-parity (R2); 14 boxes untouched |
 | [_archive/agent-governance-parity](_archive/agent-governance-parity/PLAN.md) | [PLAN.md](_archive/agent-governance-parity/PLAN.md) | ✅ delivered | 2026-12-14 | full agent-governance port; 59/59, fresh clone green |
