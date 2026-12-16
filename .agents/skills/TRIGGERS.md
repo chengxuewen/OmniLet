@@ -20,7 +20,6 @@ Status column flips back automatically.
 | Reduce Rust/TS complexity, dead code, borrow fights | `code-simplification` | complements the edit-safety rule |
 | Route multi-language work to the right rules per file/module | `context-engineering` | loads Rust/TS/FFI rule sets by extension and domain |
 | Audit docs/architecture self-consistency, interactively | `doc-audit` | confirmed findings feed decisions.md |
-| Scan .agents/ and the community ecosystem for adoptable pieces | `ecosystem-scan` | governance maintenance cadence (D23) |
 | Implement multi-file, multi-layer changes slice by slice | `incremental-implementation` | evidence/ under docs/plans/<slug>/ |
 | Batch-review a session and write lessons to project memory | `lesson-review` | sinks: pitfalls.md, decisions.md |
 | Profile latency, throughput, UI render, benchmark regressions | `performance-optimization` | binary-envelope perf slice (mvp-checklist) |
@@ -35,7 +34,7 @@ Status column flips back automatically.
 | Three always-on lenses on any option set (community/long-term/stand) | `decision-lenses` | full form of C1; C1 stays the floor |
 | Add, revise or retire a project skill | `skill-authoring` | frontmatter, registry, TRIGGERS row, lint |
 | Route an ambiguous multi-layer task to a layer and a gate | `repo-triage` | layer → skill → gate |
-| Gates-first whole-repo scan (no gate re-run, no doc/code re-read) | `repo-audit` | hands .agents/docs/code domains to their owners |
+| Whole-repo engineering + governance scan (2D/3D, external adoption; no gate re-run, no doc/code re-read) | `repo-audit` | hands docs/code depth to doc-audit / ponytail-audit |
 | Rust gate workflow: test/clippy/deny/ci-all, unsafe/FFI review | `rust-engineering` | workspace facts read from Cargo.toml |
 | Idiomatic Rust: ownership, errors, enums vs traits, unsafe | `rust-patterns` | the knowledge layer under rust-engineering |
 | Rust test shapes and the four tiers | `rust-testing` | no proptest/insta/rstest here; std fixtures |

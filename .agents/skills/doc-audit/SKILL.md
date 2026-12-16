@@ -203,15 +203,13 @@ Next suggestion: [issue-dense area]
 
 ---
 
-## Division of labor with ecosystem-scan
+## Division of labor with repo-audit
 
-| Dimension | ecosystem-scan | doc-audit |
+| Dimension | repo-audit | doc-audit |
 |------|:---:|:---:|
-| Agent infrastructure (skills/rules/MCP) | ✅ specialty | ✅ dimension 3 |
-| External community comparison | ✅ core capability | ❌ |
+| Agent infrastructure (skills/rules/MCP) + external scan | ✅ specialty | hands off |
 | Internal doc consistency | ❌ | ✅ specialty |
 | Decision verification | ❌ | ✅ specialty |
-| Security audit gate | ✅ Full mode | ❌ |
 
 ## Rationalizations (anti-excuse)
 

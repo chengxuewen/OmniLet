@@ -29,7 +29,7 @@ Read the user message and classify it:
 | **Test** | "测试"/"E2E"/"覆盖率" | `/test-driven-development` + `/browser-testing` |
 | **Docs** | "文档"/"README"/"说明" | `/doc-audit` |
 | **Security** | "安全"/"权限"/"认证" | `/security-hardening` |
-| **Explore** | "调研"/"对比"/"有什么方案" | `/ecosystem-scan` + an `explore` subagent |
+| **Explore** | "调研"/"对比"/"有什么方案" | `/repo-audit` + an `explore` subagent |
 | **Plan-write** | "写计划"/"方案落地"/"怎么实施" | `/writing-plans` |
 | **Plan-execute** | "开工"/"按计划执行"/"一步步来" | `/executing-plans` |
 | **Repo health** | "全仓体检"/"哪里没门禁"/"仓库健康" | `/repo-audit` |

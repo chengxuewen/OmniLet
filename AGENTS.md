@@ -146,7 +146,6 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `design-system` | inoperative | Govern the console design-token layer (abs... |
 | `doc-audit` | operative | Project documentation and architecture audit. |
 | `documentation-and-adrs` | operative | Record OmniLet decisions and keep docs con... |
-| `ecosystem-scan` | operative | Audit the .agents/ system and scan the com... |
 | `executing-plans` | operative | Execute an implementation plan inline, tas... |
 | `expert-panel-review` | operative | Multi-role expert panel reviewing ONE arti... |
 | `incremental-implementation` | operative | Thin vertical slice methodology — implemen... |
@@ -156,7 +155,7 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `parallel-subagent-delivery` | operative | Dispatch work to subagents inside one sess... |
 | `performance-optimization` | operative | Generic performance profiling and optimiza... |
 | `plan-brief` | operative | Compress one plan document into a browsabl... |
-| `repo-audit` | operative | Gates-first whole-repo engineering scan: v... |
+| `repo-audit` | operative | Whole-repo engineering audit across 12 dom... |
 | `repo-triage` | operative | Layer triage for an ambiguous task in this... |
 | `reuse-first` | operative | Borrow before build: prove the existing fa... |
 | `rust-engineering` | operative | Rust workflow for the OmniLet workspace: e... |

@@ -139,7 +139,7 @@ drop the line.
 
 | Skill | Boundary |
 |-------|----------|
-| `ecosystem-scan` | finds *candidates* to adopt; this skill authors the ones that are ruled in |
+| `repo-audit` | finds *candidates* to adopt; this skill authors the ones that are ruled in |
 | `mechanism-porting` | lands a user-ruled external mechanism; authoring is the format layer underneath it |
 | `doc-audit` | audits the doc corpus including skills; this skill is the how-to when the audit says "write one" |
 | `context-engineering` | routes a task to rule files; this skill routes a *skill* into the tree |

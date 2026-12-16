@@ -30,7 +30,7 @@ notes: "route a task to the right layer before editing; one intent, one owner"
 | **rule-schema** | `packages/rule-schema/` (schemas + tests) | ditto | `pnpm test` (schema suite) | `api-interface-design` |
 | **console** | `console/` (code-zero today) | ditto | — (slice not open) | `console-ts`, `browser-testing` |
 | **build infra** | `pixi.toml`, `cmake/`, `CMakeLists.txt`, `PolyOrch/` | `.agents/rules/common` | `pixi run ci`, the cmake lane | `build-ci`, `ci-cd-automation` |
-| **agent governance** | `.agents/`, `scripts/`, generated layers | `.agents/rules/common` | `pixi run ci-all`, `agent-sync` | `skill-authoring`, `ecosystem-scan`, `docs-governance` |
+| **agent governance** | `.agents/`, `scripts/`, generated layers | `.agents/rules/common` | `pixi run ci-all`, `agent-sync` | `skill-authoring`, `repo-audit`, `docs-governance` |
 | **docs** | `docs/`, `AGENTS.md`, `SKILL.md`, `CONSTRAINTS.md` | `.agents/rules/common` | `gate-prose`, `language-gate` | `doc-audit`, `documentation-and-adrs` |
 
 **Reading the table**: a change in one layer needs only that layer's ruleset and gate. A change
