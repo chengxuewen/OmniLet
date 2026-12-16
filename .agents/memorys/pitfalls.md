@@ -207,3 +207,35 @@
   nothing; `pixi run ci-all` = 16/16, resident 17 305 / 18 000.
 - **Forbidden**: treating a load-time error as sufficient evidence that a plugin is disposable, and
   declaring a config edit "done" before sweeping the docs that name the removed component.
+
+## PIT-20: A shared installer whose only repair path is the same fail-closed check cannot recover (2026-12-16, D35 card 1)
+
+- **Symptom**: `mcp-serve.mjs` reported pin drift or a missing binary and told the user to run `pixi run mcp setup`; `setup` invoked the same shared installer and failed with `PIN_DRIFT` or looped "still not at pin". A partial cache (`package.json` at pin, `.bin` missing) was also treated as installed.
+- **Root cause**: the shared installer had one mode: refuse on version mismatch and trust the manifest version; it checked neither binary presence nor an explicit repair path. Setup and launch shared that single fail-closed path, so the hinted remedy could not repair the state it described.
+- **Solution**: add an explicit opt-in repair mode to `scripts/mcp-install.mjs` (remove the isolated prefix and reinstall the exact pin), have `mcp-cli.py setup` pass `--repair`, have host launch keep failing closed on drift/missing binary with a hint, and validate both package version and `.bin/<bin>` after install.
+- **Verification**: `scripts/test_mcp_gate.py::InstallerRepairTest` covers drift repair, missing-binary repair, and fail-closed host behavior; `pixi run mcp setup` reports all servers ready; `pixi run gate-mcp` and `pixi run gate-mcp-probe` pass.
+- **Forbidden**: correcting a self-healing path with a new check that fails on the same state; or treating a matching manifest version as proof that the executable exists.
+
+## PIT-21: Appending to an active ledger without measuring char headroom crosses the rotation limit (2026-12-16, D35 write-back)
+
+- **Symptom**: adding a D35 addendum pushed active `decisions.md` from 59,590 to 60,144 chars; `pixi run gate-memory-ledger` failed with "+144 over 60,000" after the entry was already written.
+- **Root cause**: the active ledger was close to its 60,000-char threshold (410 chars headroom) and the edit was made without checking remaining capacity; the rotation tool had not been run before appending.
+- **Solution**: check remaining ledger headroom before editing (for example `pixi run gate-memory-ledger` or a char count), keep ledger addenda within the remaining chars, or rotate with `python3 scripts/memory-rotate.py --ledger=decisions` first; never raise the limit.
+- **Verification**: `pixi run gate-memory-ledger` reports active decisions <= 60,000 (after trim: 59,968 chars); `pixi run gate-numbering` and `pixi run gate-memory-index` stay green.
+- **Forbidden**: appending a large addendum or decision without checking the limit, or editing history or raising the cap to hide an overshoot.
+
+## PIT-22: A raw HTML line marker in YAML frontmatter breaks quoted descriptions and naive parsers keep it as text (2026-12-16, language marker migration)
+
+- **Symptom**: appending `<!-- c1:allow:trigger -->` directly to a quoted YAML `description:` line made four skills disappear from the host skill list; after moving it to a YAML comment, repo `skill-lint` still returned the marker inside `description`, inflating length/value checks.
+- **Root cause**: the marker was appended after the closing quote instead of forming a YAML comment, and `parse_frontmatter` splits on `key: value` without stripping inline comments outside quotes.
+- **Solution**: put the marker on the CJK line as a YAML comment (`# <!-- c1:allow:trigger -->` or `# <!-- c1:allow:vocab -->`) and make `skill-lint.strip_yaml_comment` strip whitespace-preceded `#` comments outside single/double quotes while keeping quoted `#` and word-internal `#` (for example `C#`).
+- **Verification**: `scripts/test_skills_surface.py` asserts quoted/mid-word `#` preservation and that the real skill description contains no `c1:allow`; `pixi run gate-skills`, `pixi run language-gate`, and `pixi run gate-agent-lint` pass.
+- **Forbidden**: appending raw HTML markers after YAML scalars without a comment prefix, or declaring a frontmatter parser correct while it treats inline comments as data.
+
+## PIT-23: Updating a yanked transitive crate to the next patch can break a pinned downstream dependency (2026-12-16, Task 16 lockfile cleanup)
+
+- **Symptom**: after clearing yanked `serde_derive` and `pin-project-lite`, updating yanked `owned_ttf_parser` from 0.25.1 to 0.25.3 made `pixi run test` fail compiling `ab_glyph 0.2.32` (private field `face` access in `ttfp.rs`).
+- **Root cause**: `ab_glyph 0.2.32` was compiled against `owned_ttf_parser 0.25.1`'s public shape; patch release 0.25.3 changed field visibility, a semver-compatible lock update that breaks the pinned consumer. The yanked warning from `gate-cargo-deny` was non-blocking (exit 0).
+- **Solution**: keep `owned_ttf_parser 0.25.1` locked (the yanked warning is documented) and move only when a compatible `ab_glyph` upgrade exists; verify the build after any lockfile update, not just `gate-cargo-deny`.
+- **Verification**: `pixi run test` passes with 0.25.1 (cargo suite green; compiler 235/235); `pixi run gate-cargo-deny` returns 0 with the remaining yanked warning recorded in plan/status.
+- **Forbidden**: treating `cargo update` or a clean deny check as proof of a buildable lockfile without running the workspace tests.
