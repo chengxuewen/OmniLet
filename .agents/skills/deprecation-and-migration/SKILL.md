@@ -18,7 +18,7 @@ description: Deprecate and migrate OmniLet surfaces safely: mark the old surface
 - Changing a wire frame shape (`DownFrame` / `EventFrame`) or a `Patch` op.
 - Replacing a compiler CLI surface (`compiler/src/cli.ts`) or a generated runtime API (`omnilet-runtime.js`).
 - A consumer-facing behavior needs a compatibility window.
-- 用户说“弃用 / 迁移 / 移除旧接口 / 兼容窗口” <!-- c49:trigger -->
+- 用户说“弃用 / 迁移 / 移除旧接口 / 兼容窗口” <!-- c1:allow:trigger -->
 
 ## Do Not Use
 

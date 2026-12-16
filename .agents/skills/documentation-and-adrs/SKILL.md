@@ -17,7 +17,7 @@ description: Record OmniLet decisions and keep docs consistent: D-series entries
 - A design choice changes a public contract, a gate, or a cross-crate boundary.
 - Code and `docs/architecture.md` disagree.
 - A new feature needs a book chapter or a migration note.
-- 用户说“记录决策 / ADR / 更新架构文档 / 写进文档” <!-- c49:trigger -->
+- 用户说“记录决策 / ADR / 更新架构文档 / 写进文档” <!-- c1:allow:trigger -->
 
 ## Do Not Use
 

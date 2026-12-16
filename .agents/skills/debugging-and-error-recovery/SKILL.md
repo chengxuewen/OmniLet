@@ -18,7 +18,7 @@ description: Systematic debugging for OmniLet: reproduce, capture evidence, loca
 - Runtime behavior is wrong but nothing crashes (silent bug).
 - A compiled web package misbehaves in the browser, or the CEF container paints/serves/probes wrongly, with no stack trace.
 - A browser-tier spec regresses.
-- 用户说“调试 / 复现 / 定位根因 / 回归 / 先别改” <!-- c49:trigger -->
+- 用户说“调试 / 复现 / 定位根因 / 回归 / 先别改” <!-- c1:allow:trigger -->
 
 ## Do Not Use
 

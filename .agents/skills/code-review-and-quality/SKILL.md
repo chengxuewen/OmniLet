@@ -17,7 +17,7 @@ description: Review OmniLet changes on five axes (correctness, security, maintai
 - A PR or local diff is ready for review.
 - A change touches a public contract, a gate, or a cross-crate boundary.
 - You need a merge verdict, not a style opinion.
-- 用户说“代码评审 / 审查这个改动 / 质量把关 / 帮我看 diff” <!-- c49:trigger -->
+- 用户说“代码评审 / 审查这个改动 / 质量把关 / 帮我看 diff” <!-- c1:allow:trigger -->
 
 ## Do Not Use
 

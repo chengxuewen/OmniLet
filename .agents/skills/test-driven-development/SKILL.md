@@ -17,7 +17,7 @@ description: Red-green-refactor for OmniLet Rust and protocol work: write the fa
 - New behavior with an observable contract.
 - A bug fix that needs a regression guard.
 - A protocol or API change where the wire contract must be pinned.
-- 用户说“测试先行 / 红绿重构 / TDD / 先写失败测试” <!-- c49:trigger -->
+- 用户说“测试先行 / 红绿重构 / TDD / 先写失败测试” <!-- c1:allow:trigger -->
 
 ## Do Not Use
 

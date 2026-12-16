@@ -1,6 +1,6 @@
 ---
 name: decision-lenses
-description: "Three lenses that are ALWAYS ON whenever options are put to the user for a choice: community/mainstream practice with an evidence-caliber column, long-term evolution across version horizons, and an explicit most-reasonable-option stand. Use when the user says '社区/主流项目做法?', '长远考虑', '最合理优雅方案?', 'community practice', 'long-term', 'most reasonable option', or whenever any A/B/C option set is presented for a ruling."
+description: "Three lenses that are ALWAYS ON whenever options are put to the user for a choice: community/mainstream practice with an evidence-caliber column, long-term evolution across version horizons, and an explicit most-reasonable-option stand. Use when the user says '社区/主流项目做法?', '长远考虑', '最合理优雅方案?', 'community practice', 'long-term', 'most reasonable option', or whenever any A/B/C option set is presented for a ruling."  # <!-- c1:allow:trigger -->
 type: process
 notes: "the full form of convention C1; C1 stays the always-on floor"
 ---
@@ -65,9 +65,9 @@ without the analysis that would make it cheap.
 The lenses are default-on, so these phrases should rarely be needed. When one is, it means a lens
 was omitted and the user is summoning it — re-present the **same** option set with the missing lens:
 
-- "社区/主流项目做法?" / "community practice" → lens 1 only.
-- "长远考虑" / "long-term" → lens 2 (and 3 if also missing).
-- "最合理优雅方案?" / "most reasonable option" → lens 3, stated before any further analysis.
+- "社区/主流项目做法?" / "community practice" → lens 1 only. <!-- c1:allow:trigger -->
+- "长远考虑" / "long-term" → lens 2 (and 3 if also missing). <!-- c1:allow:trigger -->
+- "最合理优雅方案?" / "most reasonable option" → lens 3, stated before any further analysis. <!-- c1:allow:trigger -->
 
 A fallback re-presentation is ONE message about the SAME options. It is not a new adjudication and
 not permission to add options.

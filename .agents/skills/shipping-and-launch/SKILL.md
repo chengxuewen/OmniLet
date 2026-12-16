@@ -17,7 +17,7 @@ description: OmniLet release checklist: full gates, version/tag policy, changelo
 - Preparing a version, tag, or production handoff.
 - A release candidate needs a final gate and a rollback plan.
 - The changelog/version/artifact set must be frozen.
-- 用户说“发布 / 上线 / 发版 / 打 tag / 回滚” <!-- c49:trigger -->
+- 用户说“发布 / 上线 / 发版 / 打 tag / 回滚” <!-- c1:allow:trigger -->
 
 ## Do Not Use
 

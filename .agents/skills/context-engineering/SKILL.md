@@ -126,28 +126,28 @@ After recognizing user intent, proactively suggest loading the matching skill:
 
 | Keywords/scenario | Suggested skill | Trigger condition |
 |------------|---------|---------|
-| "实现/添加/创建 + 功能" (implement/add/create + feature) | `incremental-implementation` | cross-file changes |
-| "修复/bug/报错/不工作" (fix/bug/error/not working) | `debugging-and-error-recovery` | runtime errors |
-| "怎么用/文档/API + 库名" (how-to-use/docs/API + library name) | `source-driven-development` | external dependencies |
-| "写测试/测试失败" (write tests/tests failing) | `test-driven-development` | testing-related |
-| "页面/UI/前端/仪表盘" (page/UI/frontend/dashboard) | `browser-testing` | browser changes |
-| "安全/密钥/认证/漏洞" (security/secret/auth/vulnerability) | `security-hardening` | security-related |
-| "审查/review/检查代码" (review/check code) | `code-review-and-quality` | after code changes |
-| "性能/慢/卡顿/延迟" (performance/slow/lag/latency) | `performance-optimization` | performance issues |
-| "架构/设计/trait/协议" (architecture/design/trait/protocol) | `api-interface-design` | API design |
-| "切换/上下文/语言" (switch/context/language) | `context-engineering` | multi-language tasks |
+| "实现/添加/创建 + 功能" (implement/add/create + feature) | `incremental-implementation` | cross-file changes  <!-- c1:allow:trigger --> |
+| "修复/bug/报错/不工作" (fix/bug/error/not working) | `debugging-and-error-recovery` | runtime errors  <!-- c1:allow:trigger --> |
+| "怎么用/文档/API + 库名" (how-to-use/docs/API + library name) | `source-driven-development` | external dependencies  <!-- c1:allow:trigger --> |
+| "写测试/测试失败" (write tests/tests failing) | `test-driven-development` | testing-related  <!-- c1:allow:trigger --> |
+| "页面/UI/前端/仪表盘" (page/UI/frontend/dashboard) | `browser-testing` | browser changes  <!-- c1:allow:trigger --> |
+| "安全/密钥/认证/漏洞" (security/secret/auth/vulnerability) | `security-hardening` | security-related  <!-- c1:allow:trigger --> |
+| "审查/review/检查代码" (review/check code) | `code-review-and-quality` | after code changes  <!-- c1:allow:trigger --> |
+| "性能/慢/卡顿/延迟" (performance/slow/lag/latency) | `performance-optimization` | performance issues  <!-- c1:allow:trigger --> |
+| "架构/设计/trait/协议" (architecture/design/trait/protocol) | `api-interface-design` | API design  <!-- c1:allow:trigger --> |
+| "切换/上下文/语言" (switch/context/language) | `context-engineering` | multi-language tasks  <!-- c1:allow:trigger --> |
 | "CI/CD/Docker/pipeline" | `ci-cd-automation` | CI changes |
-| "简化/重构/清理" (simplify/refactor/cleanup) | `code-simplification` | reduce complexity |
-| "优化 agent/审计/技能" (optimize agents/audit/skills) | `repo-audit` | agent-system work |
-| "总结/记录/教训/经验" (summarize/record/lessons/experience) | `lesson-review` | session end |
+| "简化/重构/清理" (simplify/refactor/cleanup) | `code-simplification` | reduce complexity  <!-- c1:allow:trigger --> |
+| "优化 agent/审计/技能" (optimize agents/audit/skills) | `repo-audit` | agent-system work  <!-- c1:allow:trigger --> |
+| "总结/记录/教训/经验" (summarize/record/lessons/experience) | `lesson-review` | session end  <!-- c1:allow:trigger --> |
 | before any non-trivial operation | `think-before-act` | automatic |
-| "审计/一致性/文档矛盾" (audit/consistency/doc contradictions) | `doc-audit` | documentation audit |
-| "方案/提案/标准化变更" (plan/proposal/spec-driven change) | `writing-plans` | architecture changes |
-| "实施/按方案/逐步" (implement/per-plan/stepwise) | `executing-plans` | plan execution |
-| "探索/调研/思路" (explore/research/ideas) | `brainstorming` | option research |
-| "生成测试/测试骨架" (generate tests/test skeletons) | `test-harness` | test framework |
-| "硬编码/密钥/端口扫描" (hardcode/secret/port scan) | `security-hardening` | security scan |
-| "文档转技能/书籍" (docs-to-skill/book) | `book-to-skill` | document conversion |
+| "审计/一致性/文档矛盾" (audit/consistency/doc contradictions) | `doc-audit` | documentation audit  <!-- c1:allow:trigger --> |
+| "方案/提案/标准化变更" (plan/proposal/spec-driven change) | `writing-plans` | architecture changes  <!-- c1:allow:trigger --> |
+| "实施/按方案/逐步" (implement/per-plan/stepwise) | `executing-plans` | plan execution  <!-- c1:allow:trigger --> |
+| "探索/调研/思路" (explore/research/ideas) | `brainstorming` | option research  <!-- c1:allow:trigger --> |
+| "生成测试/测试骨架" (generate tests/test skeletons) | `test-harness` | test framework  <!-- c1:allow:trigger --> |
+| "硬编码/密钥/端口扫描" (hardcode/secret/port scan) | `security-hardening` | security scan  <!-- c1:allow:trigger --> |
+| "文档转技能/书籍" (docs-to-skill/book) | `book-to-skill` | document conversion  <!-- c1:allow:trigger --> |
 
 ## Proactive Suggestion Mechanism
 

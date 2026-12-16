@@ -15,8 +15,8 @@ description: "Borrow before build: prove the existing face cannot take it BEFORE
 ## Trigger Conditions
 
 - About to write any NEW mechanism: a CMake target/function, a script verb, a wrapper, a generator, a config block
-- A review or the user asks "doesn't this already exist?" / "这不已经有了吗" <!-- c49:trigger -->
-- 用户说「复用优先 / 借先于造 / 别自造」 <!-- c49:trigger -->
+- A review or the user asks "doesn't this already exist?" / "这不已经有了吗" <!-- c1:allow:trigger -->
+- 用户说「复用优先 / 借先于造 / 别自造」 <!-- c1:allow:trigger -->
 
 ## Why — this workspace's own scars (every rule has a receipt)
 

@@ -18,7 +18,7 @@ description: Semantic pre-change impact analysis for OmniLet: find definitions, 
 - Before touching the C ABI/FFI surface or a wire contract.
 - Before renaming a symbol shared across crates and their consumers (container, TS compiler/runtime).
 - Before removing a plugin/media extension point.
-- 用户说“改这个会影响谁 / 找实现 / 找引用 / 调用链 / 影响面” <!-- c49:trigger -->
+- 用户说“改这个会影响谁 / 找实现 / 找引用 / 调用链 / 影响面” <!-- c1:allow:trigger -->
 
 ## Do Not Use
 

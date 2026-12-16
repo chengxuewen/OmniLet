@@ -1,6 +1,6 @@
 ---
 name: adjudication-walkthrough
-description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when the user says '裁决逐项过', '一个个来', '不要一起列出', '每项列出细节，方案和对应优缺点、来源、影响、推荐，说人话', or 'walk the options one by one'. Pure text, never batch, seven-part template, plain language."
+description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when the user says '裁决逐项过', '一个个来', '不要一起列出', '每项列出细节，方案和对应优缺点、来源、影响、推荐，说人话', or 'walk the options one by one'. Pure text, never batch, seven-part template, plain language."  # <!-- c1:allow:trigger -->
 ---
 
 # adjudication-walkthrough — One-at-a-Time Adjudication Protocol
@@ -9,7 +9,7 @@ description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when t
 
 ## Trigger Conditions (user phrases -- these are the activation surface)
 
-- Chinese: "裁决逐项过" / "一个个来" / "不要一起列出" / "每项列出细节，方案和对应优缺点、来源、影响、推荐，说人话" (kept verbatim -- they ARE the trigger keywords)
+- Chinese: "裁决逐项过" / "一个个来" / "不要一起列出" / "每项列出细节，方案和对应优缺点、来源、影响、推荐，说人话" (kept verbatim -- they ARE the trigger keywords) <!-- c1:allow:trigger -->
 - English: "walk the options one by one", "decide between options", "go through the decision points"
 - A plan document contains multiple adjudication points and the user asks to walk them
 - Any multi-option design walkthrough where the user asks for one-by-one presentation
@@ -26,10 +26,10 @@ description: "裁决逐项过 -- one-at-a-time adjudication protocol. Use when t
    - **Recommendation**: an explicit stand + one-line reason; if there is no room for debate, say "no-contest"
 4. **Plain language**: no jargon pileup; every paragraph must survive being read aloud to a colleague outside the CMake/compiler domain. Analogies allowed, jargon stacking forbidden.
 5. **Self-check before sending a card (MANDATORY, live-lesson 2026-10-08: same user correction twice
-   in one session -- '说人话' x2)**: read the first 10 lines. If an API identifier / tool name /
+   in one session -- '说人话' x2)**: read the first 10 lines. If an API identifier / tool name / <!-- c1:allow:trigger -->
    spec-ese token (e.g. `configure_package_config_file`, `IMPORTED_NO_SONAME`, `DT_NEEDED`) appears
    BEFORE the plain sentence saying what the decision is in everyday words, rewrite: open with
-   **"一句话版本：<what is being decided, in objects a non-specialist can picture>"** then the
+   **"一句话版本：<what is being decided, in objects a non-specialist can picture>"** then the <!-- c1:allow:trigger -->
    seven sections. Tool names belong in **Sources** (as evidence anchors), not in Details/options
    prose. A card whose "Details" section cannot be read aloud to a colleague outside the domain
    without them frowning is a failed card, regardless of how accurate it is.
@@ -89,8 +89,8 @@ After all adjudications are walked:
 | Presenting adjudications via the question tool | Plain text + "Reply: Adjudication N -- A / B / C" |
 | Pros/cons only for the recommended option | Every option gets paired pros AND cons; cons are not hidden |
 | Jargon pileup ("semantically isomorphic to") | Plain language: "the name says RUST but serves node -- that is technical debt" |
-| Card opens with tool/API names before the plain statement | Lead with "一句话版本" in everyday objects; API names go to Sources |
-| Two cards in one session need "说人话" corrections | Rule 5 self-check runs before sending, not after being told |
+| Card opens with tool/API names before the plain statement | Lead with "一句话版本" in everyday objects; API names go to Sources  <!-- c1:allow:trigger --> |
+| Two cards in one session need "说人话" corrections | Rule 5 self-check runs before sending, not after being told  <!-- c1:allow:trigger --> |
 | Adjudication results not written back | Closure protocol: summary table + plan/D-entry write-back |
 
 ## Rationalizations (anti-excuse)

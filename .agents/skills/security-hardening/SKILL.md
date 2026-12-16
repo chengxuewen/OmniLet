@@ -15,7 +15,7 @@ description: "Generic security audit and hardening: OWASP Top 10 checks, hardcod
 - After changes to the Auth module
 - New WebSocket endpoint
 - New PSK key / JWT secret
-- The user says "security review" / "安全审计"
+- The user says "security review" / "安全审计" <!-- c1:allow:trigger -->
 - New FFI boundary (C/ObjC bridge)
 
 ## Mode A: audit mode

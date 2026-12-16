@@ -72,10 +72,10 @@ _ROMAN_HEAD = re.compile(r"^\s*([IVXLCDM]+)\s*[:.]\s+[A-ZÀ-Þ\"“(]")
 _ROMAN_VALUES = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
 
 # Chinese chapter headings. Two common styles:
-#   1. explicit "第N章" / "第 3 回" / "第十二节" / "第一讲" — 第 + numeral + a
-#      chapter classifier (章回卷节篇讲);
+#   1. explicit "第N章" / "第 3 回" / "第十二节" / "第一讲" — 第 + numeral + a <!-- c1:allow:vocab -->
+#      chapter classifier (章回卷节篇讲); <!-- c1:allow:vocab -->
 #   2. a Markdown heading led by a CJK ordinal and a separator, e.g.
-#      "## 一 · 缘起" or "## 第一讲" — common in CJK ebooks and lecture notes.
+#      "## 一 · 缘起" or "## 第一讲" — common in CJK ebooks and lecture notes. <!-- c1:allow:vocab -->
 # Scoped to CJK numerals, so Latin/Roman detection above is completely unaffected
 # (e.g. "## 5 Setup" is still not treated as a heading here). detect_structure()
 # dedupes by number, so a "##" heading and a repeated "###" sub-ordinal collapse
@@ -87,7 +87,7 @@ _CN_NUM_VALUES = {
 _CN_NUM_UNITS = {"十": 10, "百": 100, "千": 1000}
 _CN_NUM_CLASS = "〇零一二两三四五六七八九十百千"
 # Full-width Arabic digits (U+FF10–U+FF19) are common in Japanese typesetting,
-# e.g. "第１章". int() already parses them (str.isdigit() is True), so only the
+# e.g. "第１章". int() already parses them (str.isdigit() is True), so only the <!-- c1:allow:vocab -->
 # regex character classes need to accept them.
 _FW_DIGITS = "０-９"
 _CN_CHAPTER = re.compile(rf"^\s*第\s*([0-9{_FW_DIGITS}{_CN_NUM_CLASS}]+)\s*[章回卷节篇讲]")

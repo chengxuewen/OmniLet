@@ -28,7 +28,7 @@ Listing options for the user to choose without the above analysis is forbidden.
 
 **Constraint**: every tracked byte a human reads is English — docs (including `crates/*/SDD.md` and `compiler/README.md`), memory ledgers, rules, skills, plan records under `docs/plans/`, and comments in tracked source/config. Chinese exists in exactly one place: AI-session conversation. The exceptions are functional classes, not debt:
 
-- **product data**: compiler diagnostic copy (`message`/`hint`, product output for Chinese DSL authors) and the Chinese trigger phrases inside skill bodies (they ARE the routing key for Chinese instructions). The gate implements this as a **whole-`.agents/` carve-out**, which is wider than the rationale: skill helper code that describes CJK data (book-to-skill's chapter classifiers) is legitimately Chinese, but an ordinary Chinese comment there is not caught either — a declared limit, not a guarantee
+- **product data**: compiler diagnostic copy (`message`/`hint`, product output for Chinese DSL authors) and Chinese trigger phrases/data inside `.agents/` stay by **per-line markers** `<!-- c1:allow:trigger -->` or `<!-- c1:allow:vocab -->`; skill files have no file-level exemption, and `.agents/` code comments are scanned
 - **verbatim quotations**: user-ruling wording kept inside a decisions entry as evidence
 - **historical archives**: none under `docs/` since D33 (2026-12-15) — the former Chinese profiles, plan records and `.zh.md` originals were translated or deleted, their originals live only in git history (outside docs, dated ledgers follow the quotation/product-data classes)
 - **the product name** 万应, which stays inside English prose outside `docs/` by the terminology ruling

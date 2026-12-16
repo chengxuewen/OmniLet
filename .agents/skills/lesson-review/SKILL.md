@@ -1,13 +1,13 @@
 ---
 name: lesson-review
-description: "Batch session review: systematically extract lessons learned, write them to project memory. Use after long debugging sessions (>1h or >3 failed attempts), when user corrects multiple errors, after build fixes, on '总结经验'/'更新记忆'/'记录教训'/'回顾会话', or via the /lesson-review command."
+description: "Batch session review: systematically extract lessons learned, write them to project memory. Use after long debugging sessions (>1h or >3 failed attempts), when user corrects multiple errors, after build fixes, on '总结经验'/'更新记忆'/'记录教训'/'回顾会话', or via the /lesson-review command."  # <!-- c1:allow:trigger -->
 ---
 
 # lesson-review — Batch Lesson Consolidation
 
 ## Trigger Conditions
 
-- The user says "总结经验" / "更新记忆" / "记录教训" / "回顾会话" (summarize experience / update memory / record lessons / review the session)
+- The user says "总结经验" / "更新记忆" / "记录教训" / "回顾会话" (summarize experience / update memory / record lessons / review the session) <!-- c1:allow:trigger -->
 - A long debugging session ends (>1h or >3 failed attempts)
 - After the user points out multiple errors
 - After solving a problem that took >30min
@@ -42,7 +42,7 @@ Review which moments in this session triggered the rule but may have been missed
 - compile/build failures
 - >1 failed attempt before locating the root cause
 - user corrections of approach/preference
-- surprise discoveries ("原来如此" / "没想到" — so-that's-how / didn't-expect-that)
+- surprise discoveries ("原来如此" / "没想到" — so-that's-how / didn't-expect-that) <!-- c1:allow:trigger -->
 - problems that took >30min
 - post-edit syntax corruption (unbalanced braces, duplicate lines, etc.)
 

@@ -25,7 +25,7 @@ and put it back only when the suite is green and the user picked how.
 
 - Starting a long or risky change that must not disturb the current workspace.
 - Implementation is complete and integration is the next decision.
-- The user says "worktree" / "隔离工作区" / "分支收尾" / "开个分支干活". <!-- c49:trigger -->
+- The user says "worktree" / "隔离工作区" / "分支收尾" / "开个分支干活". <!-- c1:allow:trigger -->
 
 **Explicit non-triggers:**
 

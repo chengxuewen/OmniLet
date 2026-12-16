@@ -5,8 +5,9 @@ Two corpora, one enumeration -- the split is load-bearing, not taste:
   cjk_files()   what THIS gate scans for Chinese: every *.md under docs/, .agents/,
                 crates/, compiler/, .sisyphus/ and the repo root, plus comment lines in
                 tracked source/config (*.rs .ts .tsx .js .mjs .py .sh .toml .cmake,
-                CMakeLists.txt) outside .agents/ -- skill bodies stay functional-CJK
-                because Chinese trigger phrases ARE the routing key.
+                CMakeLists.txt), including .agents/ helper code. Product-functional CJK
+                lines carry a line marker: `<!-- c1:allow:trigger -->` or
+                `<!-- c1:allow:vocab -->`.
   prose_files() the NARROWER corpus scripts/gate-prose.py reuses for its link/path/count
                 predicates: *.md under docs/, .agents/ and the root only. Plan records
                 under .sisyphus/ are excluded there on purpose -- they cite the counts
@@ -19,8 +20,8 @@ Exemption classes (every hit must live in exactly one; the gate is green only th
   TERMS       term-level, permanent. Product name (万应) stays inside EN prose by the
               terminology ruling — stripped before scanning, everything else still gated.
   FUNCTIONAL  file-level, permanent. User-ruling verbatim quotes (decision
-              ledgers keep the original words as evidence), and skill bodies — Chinese
-              trigger phrases ARE the routing function (host intent matching), not debt.
+              ledgers keep the original words as evidence). Skill CJK lines use line
+              markers instead of a whole-file exemption.
   HISTORICAL  permanent, currently EMPTY. Held the 17 dated competitor profiles under
               docs/reference/ until the 2026-12-15 docs-English round (D33) translated them;
               the class stays as the mechanism for a future ruled archive exemption.
@@ -68,8 +69,8 @@ FUNCTIONAL = [
     "docs/AGENTS.md",               # verbatim ruling quotes ("same-day measurement")
     ".agents/memorys/*",            # decision ledgers: original words are evidence
     ".agents/memorys/**",
-    ".agents/skills/*/SKILL.md",    # trigger phrases + routing tables (the function itself)
 ]
+LINE_MARKER = re.compile(r"<!--\s*c1:allow:(?:trigger|vocab)\s*-->")
 
 HISTORICAL = []   # retired empty 2026-12-15 (D33): the reference profiles are English
 
@@ -98,11 +99,6 @@ def _git_files():
 
 
 def _is_code(path):
-    if path.startswith(".agents/"):
-        # Whole-tree carve-out, wider than "trigger phrases": skill helper code may also
-        # DESCRIBE CJK data (book-to-skill's chapter classifiers quote Chinese ordinals).
-        # Known limit: an ordinary Chinese explanatory comment here is not caught.
-        return False
     if path.startswith(".githooks/"):
         return True  # extensionless shell hooks
     return path.endswith(CODE_SUFFIXES) or os.path.basename(path) in CODE_BASENAMES
@@ -137,6 +133,8 @@ def _hits(path, handle):
     for lineno, line in enumerate(handle, 1):
         if code and not line.lstrip().startswith(COMMENT_MARKS):
             continue
+        if LINE_MARKER.search(line):
+            continue
         bare = line
         for term in TERMS:
             bare = bare.replace(term, "")
@@ -144,9 +142,52 @@ def _hits(path, handle):
             yield lineno, line.strip()[:60]
 
 
+def self_test():
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="language-gate-selftest-")
+    try:
+        unmarked = os.path.join(tmp, "unmarked.md")
+        with open(unmarked, "w", encoding="utf-8") as handle:
+            handle.write("plain\n\u4e2d\u6587\n")
+        with open(unmarked, encoding="utf-8") as handle:
+            red = [line for line, _ in _hits(unmarked, handle)]
+        marked = os.path.join(tmp, "marked.md")
+        with open(marked, "w", encoding="utf-8") as handle:
+            handle.write("\u4e2d\u6587 <!-- c1:allow:trigger -->\n"
+                         "\u4e2d\u6587 <!-- c1:allow:vocab -->\n")
+        with open(marked, encoding="utf-8") as handle:
+            green = [line for line, _ in _hits(marked, handle)]
+        code = os.path.join(tmp, "helper.py")
+        with open(code, "w", encoding="utf-8") as handle:
+            handle.write("# \u4e2d\u6587\n# \u4e2d\u6587 <!-- c1:allow:vocab -->\nprint(1)\n")
+        with open(code, encoding="utf-8") as handle:
+            code_hits = [line for line, _ in _hits(code, handle)]
+        checks = [
+            ("unmarked lexical line red", red == [2]),
+            ("marked lines green", green == []),
+            ("agent code comment marker", code_hits == [1]),
+            ("skill not file-exempt",
+             not _in_patterns(".agents/skills/demo/SKILL.md", FUNCTIONAL)),
+            ("skill helper code scanned",
+             _is_code(".agents/skills/book-to-skill/book_to_skill/utils.py")),
+            ("memory ledger still exempt",
+             _in_patterns(".agents/memorys/decisions.md", FUNCTIONAL)),
+        ]
+        failed = [label for label, ok in checks if not ok]
+        for label, ok in checks:
+            print("LANGUAGE-GATE %s self-test: %s" % ("✓" if ok else "✗", label))
+        return 0 if not failed else 1
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.parse_args(argv[1:])
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args(argv[1:])
+    if args.self_test:
+        return self_test()
 
     scanned = 0
     exempt = {"functional": 0, "historical": 0, "record": 0, "grace": 0}

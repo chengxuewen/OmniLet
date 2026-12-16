@@ -28,7 +28,7 @@ rulings, and the ledger that survives compaction.
   that one context would smear across tasks.
 - 3+ unrelated failures need separate investigation (different crates, different
   root causes, no shared state).
-- The user says "并行派发" / "子代理执行计划" / "dispatch subagents" / "parallel agents". <!-- c49:trigger -->
+- The user says "并行派发" / "子代理执行计划" / "dispatch subagents" / "parallel agents". <!-- c1:allow:trigger -->
 
 **Explicit non-triggers (routing fence — do not steal these words):**
 

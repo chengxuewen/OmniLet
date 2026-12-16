@@ -1,6 +1,6 @@
 ---
 name: skill-router
-description: "Analyze user intent and output a recommended skill list. Auto-activates when the user says '怎么做' or '用什么技能', or when intent is ambiguous. Use when the user asks 'what skill should I use', 'how to approach this', or when intent is ambiguous."
+description: "Analyze user intent and output a recommended skill list. Auto-activates when the user says '怎么做' or '用什么技能', or when intent is ambiguous. Use when the user asks 'what skill should I use', 'how to approach this', or when intent is ambiguous."  # <!-- c1:allow:trigger -->
 ---
 
 # skill-router — Skill Routing Analysis
@@ -9,7 +9,7 @@ description: "Analyze user intent and output a recommended skill list. Auto-acti
 
 ## Trigger Conditions
 
-- The user says "怎么做" / "用什么技能" / "帮我选择" (how-to / which skill / help me choose)
+- The user says "怎么做" / "用什么技能" / "帮我选择" (how-to / which skill / help me choose) <!-- c1:allow:trigger -->
 - User intent is ambiguous and needs clarifying before recommending
 - Multiple skills could apply and a comparative choice is needed
 
@@ -21,21 +21,21 @@ Read the user message and classify it:
 
 | Class | Keywords | Default recommendation |
 |------|--------|---------|
-| **Implement** | "添加"/"实现"/"创建"/"修改" | `/think-before-act` + `/test-driven-development` |
-| **Fix** | "修复"/"bug"/"错误"/"不工作" | `/debugging-and-error-recovery` |
-| **Refactor** | "重构"/"优化"/"简化"/"清理" | `/think-before-act` + `/code-simplification` |
-| **Design** | "设计"/"架构"/"方案"/"怎么做" | `/brainstorming` + `/writing-plans` |
-| **Adjudication** | "裁决逐项过"/"一个个来"/"不要一起列出"/"walk the options one by one" | `/adjudication-walkthrough` |
-| **Test** | "测试"/"E2E"/"覆盖率" | `/test-driven-development` + `/browser-testing` |
-| **Docs** | "文档"/"README"/"说明" | `/doc-audit` |
-| **Security** | "安全"/"权限"/"认证" | `/security-hardening` |
-| **Explore** | "调研"/"对比"/"有什么方案" | `/repo-audit` + an `explore` subagent |
-| **Plan-write** | "写计划"/"方案落地"/"怎么实施" | `/writing-plans` |
-| **Plan-execute** | "开工"/"按计划执行"/"一步步来" | `/executing-plans` |
-| **Repo health** | "全仓体检"/"哪里没门禁"/"仓库健康" | `/repo-audit` |
+| **Implement** | "添加"/"实现"/"创建"/"修改" | `/think-before-act` + `/test-driven-development`  <!-- c1:allow:trigger --> |
+| **Fix** | "修复"/"bug"/"错误"/"不工作" | `/debugging-and-error-recovery`  <!-- c1:allow:trigger --> |
+| **Refactor** | "重构"/"优化"/"简化"/"清理" | `/think-before-act` + `/code-simplification`  <!-- c1:allow:trigger --> |
+| **Design** | "设计"/"架构"/"方案"/"怎么做" | `/brainstorming` + `/writing-plans`  <!-- c1:allow:trigger --> |
+| **Adjudication** | "裁决逐项过"/"一个个来"/"不要一起列出"/"walk the options one by one" | `/adjudication-walkthrough`  <!-- c1:allow:trigger --> |
+| **Test** | "测试"/"E2E"/"覆盖率" | `/test-driven-development` + `/browser-testing`  <!-- c1:allow:trigger --> |
+| **Docs** | "文档"/"README"/"说明" | `/doc-audit`  <!-- c1:allow:trigger --> |
+| **Security** | "安全"/"权限"/"认证" | `/security-hardening`  <!-- c1:allow:trigger --> |
+| **Explore** | "调研"/"对比"/"有什么方案" | `/repo-audit` + an `explore` subagent  <!-- c1:allow:trigger --> |
+| **Plan-write** | "写计划"/"方案落地"/"怎么实施" | `/writing-plans`  <!-- c1:allow:trigger --> |
+| **Plan-execute** | "开工"/"按计划执行"/"一步步来" | `/executing-plans`  <!-- c1:allow:trigger --> |
+| **Repo health** | "全仓体检"/"哪里没门禁"/"仓库健康" | `/repo-audit`  <!-- c1:allow:trigger --> |
 | **Layer unclear** | spans crates + TS + docs | `/repo-triage` |
-| **New skill** | "加技能"/"改技能触发" | `/skill-authoring` |
-| **Rust** | ".rs 改动"/"clippy"/"unsafe" | `/rust-engineering` + `/rust-patterns` |
+| **New skill** | "加技能"/"改技能触发" | `/skill-authoring`  <!-- c1:allow:trigger --> |
+| **Rust** | ".rs 改动"/"clippy"/"unsafe" | `/rust-engineering` + `/rust-patterns`  <!-- c1:allow:trigger --> |
 | **Ambiguous** | no clear keyword | propose 2-3 possible directions and let the user choose |
 
 ### Step 2: Context Check
@@ -82,7 +82,7 @@ Confirmed: loading the /think-before-act skill...
 ## Relation to context-engineering
 
 - **context-engineering**: passive triggering (auto-recommends when a scenario is detected, via the AGENTS.md directory table)
-- **skill-router**: active invocation (deep-analysis recommendation when the user asks "怎么做" or intent is vague)
+- **skill-router**: active invocation (deep-analysis recommendation when the user asks "怎么做" or intent is vague) <!-- c1:allow:trigger -->
 
 The two are complementary: context-engineering's routing table handles keyword matching, skill-router handles ambiguous intent and multi-skill combination recommendations.
 
