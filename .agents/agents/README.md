@@ -16,9 +16,15 @@
 | `skills` | yes | every entry must exist as `.agents/skills/<name>/SKILL.md` |
 | `model` | yes | `new-api/max` \| `new-api/flash` |
 
-## Caps (quota — machine-checked)
+## Caps (quota — machine-checked by `gate-quotas`)
 
-- **9 roles**, hard cap. A tenth role needs a fresh ruling, not a file.
+| Asset | Hard cap | Counting rule | Over-cap action |
+|---|---|---|---|
+| roles | 9 | `.agents/agents/*.md` excluding README | gate fails; a tenth role needs a fresh ruling |
+| team members | 4 | members listed under `## Members` in each `.agents/teams/*.md` | gate fails; split the team or drop a member |
+| MCP servers | none | entries in `.agents/mcp.json` / `scripts/mcp-servers.json`; quality via pins + probe | no count cap; pin/probe gate enforces quality |
+| skills | +2 per quarter net (report-only) | directories under `.agents/skills/` | report only |
+
 - A `read_only: true` role may not carry `write`, `edit`, `shell` or `task` in its tool list.
 - Body ≤ 300 lines (a prompt, not a document).
 - One owner per surface: only `docs-governance` lists `scripts/` and `.agents/` as its own.

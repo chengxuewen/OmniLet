@@ -18,9 +18,20 @@ def load():
     return mod
 
 
+def load_quotas():
+    spec = importlib.util.spec_from_file_location(
+        "check_quotas_agree", os.path.join(ac.ROOT, "scripts", "check-quotas.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 class QuotaTest(unittest.TestCase):
     def test_quota_value_is_nine(self):
         self.assertEqual(load().QUOTA, 9)
+
+    def test_agent_lint_and_check_quotas_agree_on_cap(self):
+        self.assertEqual(load().QUOTA, load_quotas().load_role_cap(ac.ROOT))
 
     def test_a_tenth_role_turns_the_gate_red(self):
         mod = load()

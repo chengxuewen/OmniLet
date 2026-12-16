@@ -8,7 +8,7 @@ Checks (card 1 / T4.6):
     none of write/edit/shell/task;
   * every `skills:` entry exists as `.agents/skills/<name>/SKILL.md`;
   * body <= 300 lines (a prompt, not a document);
-  * the role count is <= QUOTA (9) — a tenth role needs a ruling, not a file;
+  * the role count is <= QUOTA (from the quota table) — a tenth role needs a ruling;
   * every backticked member name in `.agents/teams/*.md` resolves to a role.
 
 `README.md` is documentation: skipped by name, and not counted toward the quota.
@@ -18,6 +18,7 @@ usage: python3 scripts/agent-lint.py
 exit: 0 clean, 1 findings, 2 guard
 """
 
+import importlib.util
 import os
 import re
 import sys
@@ -29,7 +30,17 @@ AGENTS = os.path.join(ac.ROOT, ".agents", "agents")
 TEAMS = os.path.join(ac.ROOT, ".agents", "teams")
 SKILLS = os.path.join(ac.ROOT, ".agents", "skills")
 SKIP = {"README"}
-QUOTA = 9
+
+
+def _load_role_cap():
+    spec = importlib.util.spec_from_file_location(
+        "check_quotas", os.path.join(ac.ROOT, "scripts", "check-quotas.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.load_role_cap(ac.ROOT)
+
+
+QUOTA = _load_role_cap()
 TOOLS = {"read", "grep", "glob", "shell", "write", "edit", "task", "webfetch", "websearch", "skill"}
 READ_ONLY_FORBIDDEN = {"write", "edit", "shell", "task"}
 MODES = {"subagent", "primary", "all"}

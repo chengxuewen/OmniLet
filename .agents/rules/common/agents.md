@@ -39,10 +39,10 @@ Roles are **in-repo** files under `.agents/agents/` (rendered to each host's age
 ## Immediate Agent Usage
 
 No user prompt needed:
-1. Complex feature requests - Use **planner** agent
+1. Complex feature requests - plan in the main session (`writing-plans`)
 2. Code just written/modified - Use **code-reviewer** agent
-3. Bug fix or new feature - Use **tdd-guide** agent
-4. Architectural decision - Use **architect** agent
+3. Bug fix or new feature - the domain role implements with a failing test first (`test-driven-development`)
+4. Architectural decision - main session with **evidence-critic** review
 
 ## Execution Gate (NON-NEGOTIABLE)
 
