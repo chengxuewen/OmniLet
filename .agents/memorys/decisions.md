@@ -471,3 +471,4 @@
 ### D35 addendum (2026-12-16): four fixes landed
 
 - MCP repair mode + binary check, quota member parsing, YAML comment stripping, CI comment; evidence: `scripts/test_mcp_gate.py`, `scripts/test_check_quotas.py`, `scripts/test_skills_surface.py`, `pixi run ci-all`.
+- Re-review card 1/1 (duplicate setup hint): A — error message states problem; callers print hint once; pending go.
