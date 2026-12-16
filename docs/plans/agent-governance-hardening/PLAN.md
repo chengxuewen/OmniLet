@@ -1,6 +1,6 @@
 # Agent Governance Hardening Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-16
+> Status: ▶ active | opened 2026-12-16
 > Goal: bring OmniLet's agent-governance layer to verified parity with the four reference
 > repositories across host configuration, models, MCP, repo-audit, truth gates, memory hygiene,
 > language/gate self-testing, rules/roles/quotas, skills, and audit cleanup.
@@ -11,7 +11,7 @@
 > Baseline: HEAD `513680a`; `pixi run ci-all` 15/16 green (`gate-cargo-deny` red from yanked
 > `serde_derive 1.0.229`); resident memory 17,735 at analysis / 17,818 after this plan's status
 > entry (hard cap 18,000); skills 44; roles 9.
-> Execution gate: **NOT opened** — nothing below runs until the user says go.
+> Execution gate: **opened 2026-12-16** — tasks execute in order with per-task verification.
 
 ## Global Constraints
 

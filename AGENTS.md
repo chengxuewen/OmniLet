@@ -198,8 +198,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 5 older entries omitted (read the full file)
-- D9: Architecture benchmark batch (2026-10-19, user-adjudicated one by one; 3-lane benchmark vs uniapp/taro/chameleon/finclip/wechat/lynx/hippy + WeChat CI docs same-day)
+- ... 6 older entries omitted (read the full file)
 - D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
 - D11: Environment management = pixi single-source (2026-10-19, user ruling; resolves D1's suspended pixi question at its recorded timing)
 - D12 draft-bundle (evidence accumulating, user-adjudicated in parts): Linux platform strategy
@@ -224,6 +223,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D31: Skill tree aligned with the OpenDIADS donor — 10 ported, 6 retired, 22 hardened (2026-12-15, user-adjudicated one by one; 8 cards)
 - D32: D31 follow-up — active-plan dead pointers fixed, brainstorming visual + spec self-review restored (2026-12-15, user-adjudicated one by one; 2 cards)
 - D33: Docs tree English-only and reference-repo shaped (2026-12-15, user ruling)
+- D34: Agent-governance hardening — reference-repo parity across config, models, MCP, gates, memory, language, roles, skills, and cleanup (2026-12-16, user-adjudicated one by one; 10 cards + 8 re-review corrections, all A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
