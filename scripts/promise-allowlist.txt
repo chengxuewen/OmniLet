@@ -1,0 +1,4 @@
+# promise-allowlist for scripts/gate-promises.py
+#
+# Format: <path>:<line>   # reason (genuine historical claim only)
+# Prefer fixing the wording; no entries are expected today.

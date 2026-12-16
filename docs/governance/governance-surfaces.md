@@ -39,7 +39,7 @@ face on this machine (it has never executed here — D24-2).
 
 ## The whole chain
 
-`pixi run ci` (17 members) covers structure, prose, numbering, budget, roles, MCP and
+`pixi run ci` (19 members) covers structure, prose, numbering, budget, roles, MCP and
 supply chain; `pixi run ci-all` sweeps every `gate-*` task and fails if the discovered
 set and `pixi.toml`'s `ci` chain disagree.
 
@@ -64,3 +64,5 @@ set and `pixi.toml`'s `ci` chain disagree.
 | `gate-agent-tests` | ruff + scripts unittest suite |
 | `gate-cargo-deny` | dependency policy and advisory check |
 | `gate-citations` | full-corpus C/D/PIT citation resolution |
+| `gate-ruling-evidence` | D34+ decision coverage/test claims name evidence |
+| `gate-promises` | summary docs paths exist and no delivered/planned overclaim |

@@ -60,4 +60,6 @@ without removing that class is the failure it guards against.
 15. `gate-agent-tests`
 16. `gate-cargo-deny`
 17. `gate-citations`
+18. `gate-ruling-evidence`
+19. `gate-promises`
 <!-- END:ci-gates -->

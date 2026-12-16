@@ -180,7 +180,7 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 
 | Domain | Ruling | Basis |
 |---|---|---|
-| Container core language/toolchain | **Rust** (rustfmt/clippy discipline in force via rules/rust/) | D3 / tech-whitepaper §1.2 |
+| Container core language/toolchain | **Rust** (rustfmt/clippy discipline in force via `.agents/rules/rust/`) | D3 / tech-whitepaper §1.2 |
 | Render base | **dual mode**: standard = CefBackend on Linux (D18), wry on Windows/macOS · HMI = in-house (skia-safe/vello + wgpu) | D3+D18 / tech-whitepaper §4–§5 |
 | JS engine | **three-engine matrix** (D5): iOS=JSC · Android/Linux/Win/DevTools=rusty_v8 · embedded lite flavor=rquickjs · Hermes removed (the ObjC glue bridge is a declared exception) | D5 addendum / tech-whitepaper §3.2 |
 | DSL→render mapping | compile-time **Display List binary instruction stream** (HMI mode; dirty-rect redraws) | D3 / tech-whitepaper §5.3 |

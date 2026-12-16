@@ -41,9 +41,11 @@ gate-mcp-probe = { cmd = "python3 scripts/mcp-probe.py --name local-codegraph" }
 gate-agent-tests = { cmd = "bash scripts/tools-check.sh" }
 gate-cargo-deny = { cmd = "cargo deny --manifest-path Cargo.toml check" }   # T9.1; advisory DB is fetched on first run
 gate-citations = { cmd = "python3 scripts/gate-citations.py" }   # full-corpus C/D/PIT citation resolution
+gate-ruling-evidence = { cmd = "python3 scripts/gate-ruling-evidence.py" }   # D34+ coverage claims name evidence
+gate-promises = { cmd = "python3 scripts/gate-promises.py" }   # summary docs paths + overclaim guard
 mcp-selftest = { cmd = "python3 scripts/mcp-selftest.py" }
 memory-rotate = { cmd = "python3 scripts/memory-rotate.py" }   # dry run; --apply moves the block
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe", "gate-agent-tests", "gate-cargo-deny", "gate-citations"] }
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe", "gate-agent-tests", "gate-cargo-deny", "gate-citations", "gate-ruling-evidence", "gate-promises"] }
 # `mcp` / `agents` are subcommand CLIs: the task names the SCRIPT, and pixi appends
 # the trailing words, so `./omnilet.sh mcp setup` and `./omnilet.sh agents sync` work.
 # The flat aliases below (mcp-setup / agent-sync / gate-*) stay for `ci` and the docs.
