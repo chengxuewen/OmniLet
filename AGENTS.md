@@ -217,6 +217,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D32: D31 follow-up — active-plan dead pointers fixed, brainstorming visual + spec self-review restored (2026-12-15, user-adjudicated one by one; 2 cards)
 - D33: Docs tree English-only and reference-repo shaped (2026-12-15, user ruling)
 - D34: Agent-governance hardening — reference-repo parity across config, models, MCP, gates, memory, language, roles, skills, and cleanup (2026-12-16, user-adjudicated one by one; 10 cards + 8 re-review corrections, all A)
+- D35: Code-review findings on agent-governance-hardening — four fixes adjudicated A (2026-12-16, user-adjudicated one by one; 4 cards)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
