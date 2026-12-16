@@ -1,17 +1,113 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "new-api/deepseek-v4-pro",
+  "default_agent": "build",
   "compaction": {
     "auto": true,
-    "tail_turns": 15
+    "keep": {
+      "tokens": 15000
+    },
+    "buffer": "15%"
   },
-  "enabled_providers": [
-    "new-api"
-  ],
-  "plugin": [
+  "plugins": [
     "@dietrichgebert/ponytail",
     "context-mode"
   ],
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "new-api",
+      "effect": "allow"
+    },
+    {
+      "action": "skill.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "mcp.use",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "plugin.use",
+      "resource": "*",
+      "effect": "allow"
+    }
+  ],
+  "permissions": [
+    {
+      "action": "subagent",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    }
+  ],
+  "watcher": {
+    "ignore": [
+      "**/__pycache__/**",
+      "**/node_modules/**",
+      "**/target/**",
+      "**/.pixi/**",
+      "**/.git/**",
+      "**/.refinfo/**",
+      "**/build/**"
+    ]
+  },
+  "references": {
+    "memorys": {
+      "path": "../.agents/memorys",
+      "description": "Project memory (status/conventions/decisions/pitfalls) — read on demand"
+    },
+    "rules": {
+      "path": "../.agents/rules",
+      "description": "Product rules; includes the on-demand edit-safety cases archive"
+    }
+  },
+  "skills": [
+    ".agents/skills"
+  ],
+  "commands": {
+    "audit": {
+      "template": "/repo-audit",
+      "description": "Whole-repo engineering audit",
+      "agent": "docs-governance",
+      "subagent": true
+    },
+    "docs": {
+      "template": "/doc-audit",
+      "description": "Documentation audit",
+      "agent": "docs-governance",
+      "subagent": true
+    },
+    "review": {
+      "template": "/code-review-and-quality",
+      "description": "Review the current diff",
+      "agent": "code-reviewer",
+      "subagent": true
+    },
+    "secure": {
+      "template": "/security-hardening",
+      "description": "Security audit and hardening",
+      "agent": "code-reviewer",
+      "subagent": true
+    },
+    "lesson": {
+      "template": "/lesson-review",
+      "description": "Consolidate session lessons",
+      "agent": "docs-governance",
+      "subagent": true
+    }
+  },
   "instructions": [
     ".agents/memorys/status.md",
     ".agents/memorys/conventions.md",
