@@ -6,9 +6,11 @@
 > language/gate self-testing, rules/roles/quotas, skills, and audit cleanup.
 > Attachments: [design.md](design.md) (reference inventory, gap analysis, adjudication ledger)
 > Rulings: 2026-12-16 adjudication ledger — 10 cards, all user-adjudicated A (design.md §4);
-> D34 is minted in Task 1 and records the same ruling set.
+> re-review corrections 2026-12-16 — 8 cards, all A (design.md §6); D34 is minted in Task 1 and
+> records the same ruling set.
 > Baseline: HEAD `513680a`; `pixi run ci-all` 15/16 green (`gate-cargo-deny` red from yanked
-> `serde_derive 1.0.229`); resident memory 17,735 / 18,000 tokens; skills 44; roles 9.
+> `serde_derive 1.0.229`); resident memory 17,735 at analysis / 17,818 after this plan's status
+> entry (hard cap 18,000); skills 44; roles 9.
 > Execution gate: **NOT opened** — nothing below runs until the user says go.
 
 ## Global Constraints
@@ -31,7 +33,13 @@
 - **Git discipline**: re-read shared files immediately before editing; stage explicit paths only;
   never stage or revert another session's changes; `PolyOrch/` is untouched (card 7-A).
 - **Verification honesty**: every completion claim names the command actually run and its result;
-  do not report all-green while a known red gate remains. No invented `pixi run` task names.
+  do not report all-green while a known red gate remains. Named check tasks must exist in
+  `pixi.toml`; `pixi run <binary> ...` passthrough commands (for example `pixi run python3`,
+  `pixi run pnpm`, `pixi run cargo`) follow the repo's existing usage and must resolve as written.
+- **Gate surface sync (re-review 1)**: every task that adds a `gate-*` task to `pixi.toml` updates
+  `docs/governance/governance-surfaces.md` (member count and gate list), runs `pixi run agent-sync`
+  to regenerate `CONSTRAINTS.md`, and runs `pixi run gate-prose` + `pixi run gate-agents` in the
+  same commit. Final `ci` count after Tasks 6, 7, 8, 11 is 22 members.
 - **Commit shape**: `type(scope): summary` (<=120 chars), bullet body (<=120 chars per line), and
   a memory disposition line (`- Memory: D34 ...` or staged ledger).
 - **Scope boundary**: no product-code changes (except the lockfile resolution in Task 16); no
@@ -56,13 +64,15 @@
    numbering / citation resolution / digests. Pinned by `test_memory_rotate.py` and
    `test_memory_gates.py`.
 5. **Language marker migration breaks trigger routing or leaves unmarked CJK** — Task 9 keeps
-   `.agents/memorys/**` and the two AGENTS hubs exempt for verbatim quotes, applies markers to all
-   87 CJK lines across 21 SKILL.md files, scans `.agents/` code comments, and proves red-without /
-   green-with via `--self-test`. Pinned by `test_language_gate.py`.
+   `.agents/memorys/**` and the two AGENTS hubs exempt for verbatim quotes, recomputes the CJK hit
+   baseline at execution (including `.agents/` code comments and the Task 14 skill), applies markers
+   to every hit, and proves red-without / green-with via `--self-test`. Pinned by
+   `test_language_gate.py`.
 6. **Rules/quota refresh exceeds the resident budget or duplicates existing skill text** — Task
-   11/12 keeps the quota table in `.agents/agents/README.md` (not mounted instructions), adds only
-   capped resident prose, and verifies `gate-memory-budget <= 18,000`. Pinned by quota tests and
-   the memory budget gate.
+   11/12 keeps the quota table in `.agents/agents/README.md` (not mounted instructions), caps
+   Task 12 resident additions to the measured headroom (about 180 tokens at drafting), moves long
+   procedures to on-demand skills, and verifies `gate-memory-budget <= 18,000` after every edit.
+   Pinned by quota tests and the memory budget gate.
 7. **Cleanup changes break the build** — Task 16 resolves yanked `serde_derive` in the lockfile
    only, then runs `gate-cargo-deny` and `pixi run test`; if the registry cannot resolve a
    non-yanked version, record the blocker and do not claim all-green. Pinned by Task 16 commands.
@@ -75,6 +85,15 @@ Recorded in full in [design.md §4](design.md#4-adjudication-ledger-2026-12-16-u
 Summary: Card 1 A -> Task 2; Card 2 A -> Task 3; Card 3 A -> Task 4; Card 4 A -> Tasks 5 and 13;
 Card 5 A -> Tasks 6 and 7; Card 6 A -> Task 8; Card 7 A -> Tasks 9 and 10; Card 8 A -> Tasks 11
 and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
+
+## Re-review adjudication ledger (2026-12-16; 8 cards, all user-adjudicated A)
+
+Recorded in full in [design.md §6](design.md#6-re-review-adjudication-ledger-2026-12-16-8-cards-all-user-adjudicated-a).
+Summary: Card 1 -> per-gate surface/count sync in Tasks 6/7/8/11; Card 2 -> execution-time dry-run
+range in Task 8; Card 3 -> citation gate excludes `docs/plans/<slug>/**` in Task 6; Card 4 ->
+baseline 17,818 and budget-bounded Task 12; Card 5 -> shared MCP installer and resolved-arg parity
+test in Task 4; Card 6 -> HOME/PATH isolation in Task 10 entry test; Card 7 -> dynamic CJK baseline
+and Task 14 markers in Tasks 9/14; Card 8 -> accurate CLI/passthrough wording in Tasks 15 and self-review.
 
 ---
 
@@ -93,11 +112,12 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 
 - [ ] **Step 1: Append D34**
   Content: context (four reference repos analyzed read-only; 11 findings; 10-card adjudication
-  all A on 2026-12-16); decision (the 10 headings and their landing tasks, pointing to this plan);
-  consequences (new gates will enter `ci`, model aliases fixed to `new-api/max`/`new-api/flash`,
-  MCP moved to isolated pinned launcher, repo-audit rebuilt and ecosystem-scan retired, memory
-  ledger rotated, cleanup tracked); evidence (include exact command names in backticks whenever a
-  coverage/test claim is made so Task 7's ruling-evidence gate passes on D34).
+  all A on 2026-12-16, plus 8 re-review corrections all A in design.md §6); decision (the 10
+  headings and their landing tasks, pointing to this plan); consequences (new gates will enter
+  `ci`, model aliases fixed to `new-api/max`/`new-api/flash`, MCP moved to isolated pinned
+  launcher, repo-audit rebuilt and ecosystem-scan retired, memory ledger rotated, cleanup tracked);
+  evidence (include exact command names in backticks whenever a coverage/test claim is made so
+  Task 7's ruling-evidence gate passes on D34).
 - [ ] **Step 2: Update status.md**
   Update the existing item 14 line under Next steps to record execution start (plan path,
   execution gate state, attachment design.md, 10 rulings A). Do not paste plan body.
@@ -204,8 +224,10 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 ### Task 4: Unify MCP launcher with pinned isolated cache
 
 **Files:**
-- Modify: `scripts/mcp-serve.mjs`, `scripts/mcp-probe.py` (only if launch_command needs parity),
-  `scripts/mcp-cli.py` (setup/status path changes)
+- Create: `scripts/mcp-install.mjs` (shared isolated-prefix installer/verifier)
+- Modify: `scripts/mcp-serve.mjs` (imports the shared installer), `scripts/mcp-probe.py` (only if
+  launch_command needs parity), `scripts/mcp-cli.py` (setup invokes shared installer; status reads
+  isolated prefix)
 - Modify: `.agents/mcp.json`, `scripts/mcp-servers.json`
 - Modify: `package.json`, `pnpm-lock.yaml`
 - Delete: `.opencode/init-mcp-codegraph.mjs`, `.opencode/init-mcp-playwright.mjs`
@@ -215,25 +237,31 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 **Interfaces:**
 - Consumes: `scripts/mcp-servers.json` pin records; `.opencode/with-node.sh` node resolver.
 - Produces: one npm MCP launch path: `bash .opencode/with-node.sh node scripts/mcp-serve.mjs
-  --from scripts/mcp-servers.json --name <name>`; isolated cache root `.cache/mcp/<name>`; registry
-  args for playwright become `["--isolated"]`.
+  --from scripts/mcp-servers.json --name <name>`; one shared installer module
+  `scripts/mcp-install.mjs`; isolated cache root `.cache/mcp/<name>`; registry args for playwright
+  become `["--isolated"]`.
 
 - [ ] **Step 1: Write failing tests**
-  Extend `scripts/test_mcp_gate.py`: assert every npm server entry in `.agents/mcp.json` uses
-  `scripts/mcp-serve.mjs` with `--from scripts/mcp-servers.json --name <server>`; assert no entry
-  names `init-mcp-codegraph.mjs` or `init-mcp-playwright.mjs`; assert playwright registry args
-  equal `["--isolated"]`; assert `scripts/mcp-probe.py` launch command for npm servers equals the
-  host script/args (`mcp-serve.mjs --from ... --name ...`); assert root `package.json` has no
-  `@colbymchenry/codegraph` entry (or, if retained, an exact version equal to the registry pin —
-  prefer removal). Run test and expect FAIL where current state disagrees.
-- [ ] **Step 2: Implement isolated pinned launcher**
-  In `scripts/mcp-serve.mjs`: resolve cache prefix `.cache/mcp/<name>` under repo root; read
-  installed version from `<prefix>/node_modules/<pkg>/package.json`; if version is present but not
-  equal to pin, print pin-drift error and exit 1; if missing, run
+  Extend `scripts/test_mcp_gate.py`: parse the node arguments from each npm host entry in
+  `.agents/mcp.json` and from `scripts/mcp-probe.py`'s `launch_command`; assert both resolve to
+  `scripts/mcp-serve.mjs` with `--from scripts/mcp-servers.json --name <server>` (ignore outer
+  wrapper differences such as `.opencode/with-node.sh`); assert no entry names
+  `init-mcp-codegraph.mjs` or `init-mcp-playwright.mjs`; assert playwright registry args equal
+  `["--isolated"]`; assert root `package.json` has no `@colbymchenry/codegraph` entry (or, if
+  retained, an exact version equal to the registry pin — prefer removal); assert `mcp-cli.py`
+  setup uses the shared installer/prefix and does not run root `npm install -D`. Run test and
+  expect FAIL where current state disagrees.
+- [ ] **Step 2: Implement shared isolated installer and wire both callers**
+  Create `scripts/mcp-install.mjs` (importable Node module plus small CLI
+  `--from scripts/mcp-servers.json --name <server>`): resolve cache prefix `.cache/mcp/<name>`
+  under repo root; read installed version from `<prefix>/node_modules/<pkg>/package.json`; if
+  version is present but not equal to pin, print pin-drift error and exit 1; if missing, run
   `npm install --prefix <prefix> --no-package-lock --save-exact <pkg>@<version>` (stdout to stderr
-  so JSON-RPC channel stays clean); spawn `<prefix>/node_modules/.bin/<bin>` with registry args.
-  Update `scripts/mcp-cli.py` installed-version/bin lookups to the same prefix, and keep setup
-  installing at the exact pin; keep status read-only.
+  so JSON-RPC channel stays clean). `scripts/mcp-serve.mjs` imports/uses it and spawns
+  `<prefix>/node_modules/.bin/<bin>` with registry args. `scripts/mcp-cli.py` setup invokes
+  `node scripts/mcp-install.mjs --from scripts/mcp-servers.json --name <server>` (or equivalent
+  shared invocation) and status reads the same prefix; keep status read-only and never run root
+  `npm install -D`.
 - [ ] **Step 3: Rewire host config and remove legacy wrappers**
   Update `.agents/mcp.json` codegraph/playwright entries to the unified command; keep serena on
   `scripts/serena-launch.sh`. Add `"args": ["--isolated"]` to local-playwright in
@@ -245,7 +273,9 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   Run: `cd scripts && pixi run python3 -m unittest test_mcp_gate -v` (PASS);
   `pixi run gate-mcp`; `pixi run gate-mcp-probe`; `pixi run mcp status`;
   `grep -rn 'init-mcp-' .agents .opencode scripts --exclude-dir=node_modules` (expect no live
-  references). Confirm no unpinned install remains in any host-used launcher.
+  references). Confirm no unpinned install remains in any host-used launcher, root `package.json`
+  is not rewritten by `mcp status`/setup, and both host and probe resolve to the same
+  `mcp-serve.mjs --from ... --name ...` invocation.
 - [ ] **Step 5: Commit**
   Explicit paths; bullet body; `- Memory: D34 (MCP pinning task)`.
 
@@ -315,6 +345,7 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   `scripts/skills-links.py`, `scripts/skills-index.py`, `scripts/skill-lint.py`,
   `scripts/rule-ref-lint.py` (plus any additional findings from baseline scan)
 - Modify: `pixi.toml` (add `gate-citations` task and include in `ci` depends-on)
+- Modify: `docs/governance/governance-surfaces.md` (ci members 16 -> 17; add gate-citations row)
 - Generated: `CONSTRAINTS.md` via `pixi run agent-sync`
 
 **Interfaces:**
@@ -326,16 +357,20 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 - [ ] **Step 1: Write failing test**
   `scripts/test_gate_citations.py`: in a temp fixture, plant a bare `D999` citation in a doc/script
   -> gate returns non-zero naming file:line; a valid local id (D34) -> zero; an allowlisted
-  predecessor id from the allowlist -> zero; current repo scan must be green after fixes.
+  predecessor id from the allowlist -> zero; an unmarked predecessor-like id inside a
+  `docs/plans/<slug>/` record fixture -> zero (plan records are excluded like `gate-prose`);
+  `docs/plans/README.md` remains scanned as a living index; current repo scan must be green after
+  fixes.
 - [ ] **Step 2: Implement `scripts/gate-citations.py`**
-  Scan tracked files under `docs/` (excluding `docs/plans/_archive/**` for dated-history),
-  `scripts/`, `crates/`, `compiler/`, `.opencode/`, and root `*.md/*.toml/*.json`, skipping
-  generated/ignored trees (`.refinfo`, `.pixi`, `PolyOrch`, `node_modules`, `target`, `build`,
-  `.git`, `.sisyphus`, `.omo`, `.superpowers`) and memory ledger self-references. Resolve each
-  token against memory headings (active + archived) and the allowlist; report all findings with
-  file:line. Exclude shape tokens that are not citations only through explicit justified entries
-  in the allowlist (never silent regex exceptions); add a `--self-test` mode (or test fixture) that
-  plants a ghost and verifies red.
+  Scan tracked files under `docs/` (excluding all `docs/plans/<slug>/**` record directories for
+  dated-history; keep `docs/plans/README.md` in scope), `scripts/`, `crates/`, `compiler/`,
+  `.opencode/`, and root `*.md/*.toml/*.json`, skipping generated/ignored trees (`.refinfo`,
+  `.pixi`, `PolyOrch`, `node_modules`, `target`, `build`, `.git`, `.sisyphus`, `.omo`,
+  `.superpowers`) and memory ledger self-references. Resolve each token against memory headings
+  (active + archived) and the allowlist; report all findings with file:line. Exclude shape tokens
+  that are not citations only through explicit justified entries in the allowlist (never silent
+  regex exceptions); add a `--self-test` mode (or test fixture) that plants a ghost and verifies
+  red.
 - [ ] **Step 3: Run baseline and fix findings**
   Run the scanner before fixing; fix every real leftover (for example mark predecessor history as
   `predecessor archive PIT-xx` / remove dead ids in `scripts/agent_common.py:190,198`,
@@ -345,9 +380,10 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   Any external id still needed gets an allowlist line with repository/date/source comment.
 - [ ] **Step 4: Wire and verify**
   Add `gate-citations = { cmd = "python3 scripts/gate-citations.py" }` to `pixi.toml` and append
-  `"gate-citations"` to the `ci` depends-on list; run `pixi run agent-sync` (CONSTRAINTS regenerates);
-  run `pixi run gate-citations`, `pixi run rule-ref`, `pixi run gate-agent-tests`,
-  `pixi run gate-prose`, `pixi run language-gate`.
+  `"gate-citations"` to the `ci` depends-on list; update `docs/governance/governance-surfaces.md`
+  ci count to 17 and add the gate row; run `pixi run agent-sync` (CONSTRAINTS regenerates); run
+  `pixi run gate-citations`, `pixi run rule-ref`, `pixi run gate-agent-tests`,
+  `pixi run gate-prose`, `pixi run gate-agents`, `pixi run language-gate`.
 - [ ] **Step 5: Commit**
   Explicit paths; bullet body; `- Memory: D34 (citation task)`.
 
@@ -359,6 +395,7 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 - Create: `scripts/gate-ruling-evidence.py`, `scripts/test_gate_ruling_evidence.py`
 - Create: `scripts/gate-promises.py`, `scripts/test_gate_promises.py`
 - Modify: `pixi.toml` (add `gate-ruling-evidence`, `gate-promises`, include both in `ci`)
+- Modify: `docs/governance/governance-surfaces.md` (ci members 17 -> 19; add both gate rows)
 - Generated: `CONSTRAINTS.md`
 
 **Interfaces:**
@@ -383,10 +420,11 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   `planned|in progress|coming soon|pending|roadmap`; include `--self-test` and a small allowlist
   file only for genuine historical claims (prefer fixing wording; no allowlist entries expected).
 - [ ] **Step 4: Wire and verify**
-  Add tasks to `pixi.toml`, append to `ci` depends-on, run `pixi run agent-sync`, then
+  Add tasks to `pixi.toml`, append to `ci` depends-on, update `docs/governance/governance-surfaces.md`
+  ci count to 19 and add both gate rows, run `pixi run agent-sync`, then
   `pixi run gate-ruling-evidence`, `pixi run gate-promises`, `pixi run gate-agent-tests`,
-  `pixi run gate-prose`, `cd scripts && pixi run python3 -m unittest test_gate_ruling_evidence
-  test_gate_promises -v`.
+  `pixi run gate-prose`, `pixi run gate-agents`, `cd scripts && pixi run python3 -m unittest
+  test_gate_ruling_evidence test_gate_promises -v`.
 - [ ] **Step 5: Commit**
   Explicit paths; bullet body; `- Memory: D34 (truth gates task)`.
 
@@ -399,8 +437,9 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 - Create: `scripts/gate-memory-ledger.py`, `scripts/gate-memory-index.py`,
   `scripts/test_memory_rotate.py`, `scripts/test_memory_gates.py`
 - Modify: `pixi.toml` (add `gate-memory-ledger`, `gate-memory-index`, include in `ci`)
+- Modify: `docs/governance/governance-surfaces.md` (ci members 19 -> 21; add both gate rows)
 - Move content in data: `.agents/memorys/decisions.md` -> `.agents/memorys/decisions-archived.md`
-  via the fixed `--apply` tool (D6..D13 expected by dry-run)
+  via the fixed `--apply` tool (execution-time dry-run decides the moved range; do not hardcode ids)
 - Generated: `AGENTS.md` digest via `pixi run agent-sync`
 
 **Interfaces:**
@@ -427,13 +466,18 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   must contain `<!-- BEGIN:memory-index ... -->` / `<!-- END:memory-index -->` block whose data rows
   equal `## ` heading count; archived files exempt. Add both tasks to `pixi.toml` and `ci`.
 - [ ] **Step 4: Rotate and verify**
-  Run `python3 scripts/memory-rotate.py --ledger=decisions` (dry-run: inspect planned ids/counts;
-  expect active <=60,000); then run `python3 scripts/memory-rotate.py --apply --ledger=decisions`.
-  Run: `pixi run agent-sync`, `pixi run gate-memory-ledger`, `pixi run gate-memory-index`,
+  After Task 1 has added D34 and the script boundary fix has landed, run
+  `python3 scripts/memory-rotate.py --ledger=decisions` (dry-run: record the actual moved id range
+  and planned counts; assert planned active length <= 60,000); then run
+  `python3 scripts/memory-rotate.py --apply --ledger=decisions`.
+  Invariants to verify (do not hardcode D14): the moved ids exist only in `decisions-archived.md`;
+  the active ledger starts at the next id after the moved range; active length stays <= 60,000
+  chars; numbering stays continuous with no lost/duplicate ids across active + archive; the
+  resident digest lists active ids correctly; citations resolve.
+  Update `docs/governance/governance-surfaces.md` ci count to 21 and add both gate rows. Run:
+  `pixi run agent-sync`, `pixi run gate-memory-ledger`, `pixi run gate-memory-index`,
   `pixi run gate-numbering`, `pixi run rule-ref`, `pixi run gate-memory-budget`,
-  `pixi run gate-agent-tests`, `pixi run gate-prose`. Confirm D6..D13 are only in
-  `decisions-archived.md`, active ledger starts at D14 and stays <= 60,000 chars, digest lists
-  active ids correctly, citations resolve.
+  `pixi run gate-agent-tests`, `pixi run gate-prose`, `pixi run gate-agents`.
 - [ ] **Step 5: Commit**
   Explicit paths including both ledger files and generated AGENTS.md; bullet body;
   `- Memory: D34 (memory ledger rotation task)`.
@@ -445,8 +489,9 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 **Files:**
 - Modify: `scripts/language-gate.py`
 - Create: `scripts/test_language_gate.py`
-- Modify: `.agents/skills/*/SKILL.md` (add line markers to 87 CJK lines across 21 files, plus any
-  findings in `.agents/` code comments)
+- Modify: `.agents/skills/*/SKILL.md` and `.agents/` code comments (line markers for every CJK hit
+  found by the execution-time `language-gate` baseline; do not hardcode 21/87 — Task 5 deletes
+  `ecosystem-scan`, Task 14 adds a skill, and code comments such as `book-to-skill` are included)
 - Modify: `.agents/memorys/conventions.md` C4 marker wording (few lines; watch resident budget)
 
 **Interfaces:**
@@ -465,11 +510,13 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   `.agents/` code comment lines are scanned; allow a line when it contains one of the two marker
   comments; add `--self-test` mode that uses a temporary directory/fixture (never writes repo).
 - [ ] **Step 3: Migrate markers**
-  Run language-gate to list hits; add the correct marker to every CJK line in skill files (use
-  `trigger` for trigger phrases/routing keys, `vocab` for functional vocabulary/data); fix any
-  unmarked non-functional CJK comment in `.agents/` code by writing English or adding a justified
-  marker only if genuinely functional. Update `conventions.md` C4 wording to describe line markers
-  and run `python3 scripts/check-memory-budget.py` to ensure <=18,000.
+  Run language-gate to list the real hit set at execution time (skill files plus `.agents/` code
+  comments such as `book-to-skill/book_to_skill/utils.py` if flagged); add the correct marker to
+  every CJK hit (use `trigger` for trigger phrases/routing keys, `vocab` for functional
+  vocabulary/data); fix any unmarked non-functional CJK comment in `.agents/` code by writing
+  English or adding a justified marker only if genuinely functional. Re-run the scan until zero
+  unmarked hits; do not assume the drafting-time count. Update `conventions.md` C4 wording to
+  describe line markers and run `python3 scripts/check-memory-budget.py` to ensure <=18,000.
 - [ ] **Step 4: Verify**
   Run `pixi run language-gate`; `python3 scripts/language-gate.py --self-test`;
   `pixi run gate-skills`; `pixi run gate-prose`; `cd scripts && pixi run python3 -m unittest
@@ -499,11 +546,14 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   literal, tracked-vs-ignored contradiction fixture, missing rule title/bad annex row, Python/JS
   syntax error) -> non-zero; clean fixture -> zero. `test_gate_bite.py` invokes each and asserts.
 - [ ] **Step 2: Add entry contract test**
-  `scripts/test_entry_contract.py` uses a temporary fake `pixi` shim prepended to PATH (and a
-  PATH without `~/.pixi/bin` branch) to assert `omnilet.sh` passes arguments through unchanged,
-  propagates the fake pixi exit code, exits 127 with a message when no pixi is found, and sets a
-  writable TMPDIR fallback when `/tmp` is not writable (test can skip the /tmp branch if root or
-  not reproducible; document skip explicitly). Do not start real pixi tasks from inside the test.
+  `scripts/test_entry_contract.py` creates an empty temporary HOME and a restricted PATH (so
+  `$HOME/.pixi/bin/pixi` cannot be found), prepends a temporary fake `pixi` shim when testing
+  pass-through, and invokes `omnilet.sh` by absolute path from a different working directory:
+  assert arguments pass through unchanged, the fake pixi exit code propagates, and a clean
+  HOME + restricted PATH exits 127 with a message when no pixi is found. Also assert the TMPDIR
+  fallback when `/tmp` is not writable (test can skip the /tmp branch if root or not reproducible;
+  document skip explicitly). Do not start real pixi tasks from inside the test; do not rely on the
+  host's real HOME or PATH for the missing-pixi branch.
 - [ ] **Step 3: Verify**
   Run: `cd scripts && pixi run python3 -m unittest test_gate_bite test_entry_contract -v`;
   `pixi run gate-agent-tests`; `pixi run gate-agent-lint`; `pixi run gate-rules-lint`;
@@ -525,6 +575,7 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 - Modify: `scripts/agent-lint.py` (read role cap from the same table or delegate to shared parser;
   keep one source), `scripts/test_quota_gate.py`
 - Modify: `pixi.toml` (add `gate-quotas`; add to `ci` depends-on)
+- Modify: `docs/governance/governance-surfaces.md` (ci members 21 -> 22; add gate-quotas row)
 - Generated: `CONSTRAINTS.md`, `.qoder/rules`
 
 **Interfaces:**
@@ -545,10 +596,11 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   reporting MCP count/pins and skills count report-only. Wire `agent-lint.py` to consume the same
   parsed role cap (no duplicate constant). Add `gate-quotas` task and `ci` membership.
 - [ ] **Step 3: Fix agents.md dangling guidance and verify**
-  Update lines 42-45 as specified; run `pixi run agent-sync`; `pixi run gate-quotas`,
+  Update lines 42-45 as specified; update `docs/governance/governance-surfaces.md` ci count to 22
+  and add the gate-quotas row; run `pixi run agent-sync`; `pixi run gate-quotas`,
   `pixi run gate-agent-lint`, `pixi run gate-agents`, `pixi run gate-rules-lint`,
-  `pixi run gate-agent-tests`, `pixi run gate-memory-budget`. Confirm no references to
-  planner/tdd-guide/architect remain in `agents.md`.
+  `pixi run gate-agent-tests`, `pixi run gate-prose`, `pixi run gate-memory-budget`. Confirm no
+  references to planner/tdd-guide/architect remain in `agents.md`.
 - [ ] **Step 4: Commit**
   Explicit paths; bullet body; `- Memory: D34 (quota gate task)`.
 
@@ -572,17 +624,22 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 - Produces: resident short binding rules + on-demand detailed procedures; budget stays <=18,000.
 
 - [ ] **Step 1: Draft budget-bounded resident text**
-  Add to `development-workflow.md` concise clauses: governance changes need a proposal card
-  (options, recommendation, sources, strategy tag, pre-registered recheck criterion) and user
-  ruling; a batch cites its ruling id; drafts in `evidence/` then solidified via ruled batch + gates
-  + rollback anchor; worktree merge-back updates pointer in same commit; recheck closure; execution
-  discipline (self-contained plan for coldest executor, baseline reconciliation before start,
-  delegated review max two rounds then revise plan); multi-session (one task/batch = one worktree +
-  one branch + one session; one integration lane re-runs gates on merged tree; single writer for
-  `.opencode/opencode.json`, `.agents/memorys/*`, `docs/plans/README.md`).
-  Add one bullet to `lesson-memory.md` mirroring the single-writer paragraph. Keep total additions
-  short (~200 tokens target) and measure with `python3 scripts/check-memory-budget.py`; if the total
-  exceeds 18,000, move procedural detail into the two skills and leave short pointers in rules.
+  First measure `python3 scripts/check-memory-budget.py` (baseline 17,818 / 18,000 after this
+  plan's status entry; remaining headroom about 180 tokens at drafting — use the execution-time
+  measurement). Add to `development-workflow.md` only concise binding clauses; keep detailed
+  procedures in the two skills: governance changes need a proposal card (options, recommendation,
+  sources, strategy tag, pre-registered recheck criterion) and user ruling; a batch cites its
+  ruling id; drafts in `evidence/` then solidified via ruled batch + gates + rollback anchor;
+  worktree merge-back updates pointer in same commit; recheck closure; execution discipline
+  (self-contained plan for coldest executor, baseline reconciliation before start, delegated review
+  max two rounds then revise plan); multi-session (one task/batch = one worktree + one branch +
+  one session; one integration lane re-runs gates on merged tree; single writer for
+  `.opencode/opencode.json`, `.agents/memorys/*`, `docs/plans/README.md`). Add one bullet to
+  `lesson-memory.md` mirroring the single-writer paragraph. Hard rule: net resident addition must
+  stay within the execution-time headroom; move detailed text to the two skills and, if needed,
+  trim/relocate equivalent existing resident prose (never raise the cap) so
+  `python3 scripts/check-memory-budget.py` stays <= 18,000 after every edit; re-measure after each
+  sub-edit rather than only at the end.
 - [ ] **Step 2: Add detailed skill procedures**
   Add multi-session/parallel sections to `branch-isolation-and-closeout/SKILL.md` (worktree
   naming/directory, integration lane, hot-spot ownership) and `parallel-subagent-delivery/SKILL.md`
@@ -692,8 +749,10 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
 - [ ] **Step 2: Wire sign-package and update surfaces**
   Add `sign-package` task in `pixi.toml`; add a row/section in `docs/modules/README.md` describing
   manual package signing usage (`node scripts/sign-package.mjs <package-dir>`, D30 F1); verify
-  `pixi run sign-package` with no args exits 2 with usage (expected), and `node
-  scripts/sign-package.mjs --help`/bad path behavior per script; document only real behavior.
+  `pixi run sign-package` with no args exits 2 with usage (expected); do not add or claim a
+  `--help` option (the script has none — passing `--help` treats it as a directory and fails).
+  Document only the real behavior: valid directory is signed per D30 F1; bad/absent directory is
+  the script's own error.
   Update `docs/governance/governance-surfaces.md` rows/counts for all new gates, host config
   commands, quota table, language marker mechanism, report-2d task.
 - [ ] **Step 3: Regenerate and verify**
@@ -755,8 +814,10 @@ and 12; Card 9 A -> Task 14; Card 10 A -> Tasks 15 and 16.
   implementation; Task 15/16 verification commands pin cleanup and baseline acceptance.
 - Every "Produces" name is consumed later: D34 (all memory trailers), gate scripts (pixi tasks and
   Task 13 report map), quota table (agent-lint + check-quotas), markers (Task 14 skill).
-- Commands used are existing tasks or explicitly added by an earlier task; new tasks are added to
-  `pixi.toml` and, for checks, to `ci` depends-on before verification.
+- Named `pixi run <task>` commands are existing tasks or explicitly added by an earlier task; new
+  tasks are added to `pixi.toml` and, for checks, to `ci` depends-on before verification.
+  Passthrough `pixi run <binary> ...` commands (for example `pixi run python3`, `pixi run pnpm`,
+  `pixi run cargo`) follow existing repo usage and must resolve as written; they are not pixi tasks.
 - No TBD steps: threshold values, role model sets, marker syntax, quota caps, and file paths are
   fixed above.
 - Review Focus items each name an owning task and a pinned test.

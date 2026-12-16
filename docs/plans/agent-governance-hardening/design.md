@@ -11,7 +11,7 @@
 |---|---|
 | Baseline commit | `513680a` (`chore(docs): close the docs-english-restructure round`) |
 | Gate census | `pixi run ci-all`: 15 of 16 check tasks green; `gate-cargo-deny` red because `Cargo.lock` pins `serde_derive 1.0.229` (yanked upstream) |
-| Resident memory | `pixi run gate-memory-budget`: 17,735 tokens over 16 resident files (hard cap 18,000; warn 17,000) |
+| Resident memory | `pixi run gate-memory-budget`: 17,735 tokens at analysis, 17,818 after this plan's status entry, over 16 resident files (hard cap 18,000; warn 17,000) |
 | Skills / roles / teams | 44 skills (4 inoperative), 9 roles (cap 9), 5 team-intent files including `routing.md` |
 | Host surfaces | `.opencode/opencode.json` (merged with generated `mcp` segment), `.agents/mcp.json`, `scripts/agent-targets.json` |
 | Workspace state | No tracked edits outside `PolyOrch` at analysis time; analysis was read-only |
@@ -52,7 +52,7 @@ All ten cards were presented one at a time in plain text and answered by the use
 | 3 | MCP launcher unification and version pinning | A — one pinned launcher with per-server isolated cache prefix; host `.agents/mcp.json` and probe use the same path; pin registry is the single version source; root dependency removed or made exact consistently | Task 4 |
 | 4 | `repo-audit` repair and upgrade | A — rebuild from the reference version adapted to this repo (2D nine-asset inventory, 3D increment table, gatekeeper/dismissal log, fixed gap checks, mechanical report script); retire `ecosystem-scan` into it | Tasks 5, 13 |
 | 5 | Citation, ruling-evidence and summary-promise gates | A — extend citation checks to full corpus and fix predecessor-number comments; add ruling-evidence gate from D34 with self-test; add promises/overclaim gate with self-test | Tasks 6, 7 |
-| 6 | Memory ledger size gate, index gate, and rotation | A — enforce existing 60,000 / 40,000 char thresholds via a gate; fix pointer-boundary accounting; rotate D6..D13 now; add >100 KiB index gate | Task 8 |
+| 6 | Memory ledger size gate, index gate, and rotation | A — enforce existing 60,000 / 40,000 char thresholds via a gate; fix pointer-boundary accounting; rotate now using the execution-time dry-run range (no hardcoded ending id); add >100 KiB index gate | Task 8 |
 | 7 | Language gate tightening and gate self-proof | A — per-line CJK markers instead of whole-file/tree exemptions; add `language-gate --self-test`; add self-tests/negative tests for gates lacking them and an `omnilet.sh` entry-contract test | Tasks 9, 10 |
 | 8 | Rules and roles refresh | A — fix dangling role names; add machine-readable quota table + quota gate (roles <=9, team members <=4, MCP quality-gated, skills report-only); add governed self-evolution, execution-discipline, and multi-session single-writer clauses while respecting the 18,000 resident token cap | Tasks 11, 12 |
 | 9 | Remaining reference skills and skill-lint gap | A — port and adapt `observability-and-instrumentation`; skip `weaknet-testing`; add inoperative TRIGGERS-row marker and status-value validation to `skill-lint.py` | Task 14 |
@@ -75,3 +75,21 @@ All ten cards were presented one at a time in plain text and answered by the use
   syntax-verified only, and `.github/workflows/ci.yml` has never executed on a runner.
 - **Yanked dependency resolution**: if the package mirror cannot resolve a non-yanked `serde_derive` during Task 15,
   the task records the blocker and does not claim an all-green `ci-all`; it is not silently waived.
+
+## 6. Re-review adjudication ledger (2026-12-16; 8 cards, all user-adjudicated A)
+
+After the first plan draft was committed, a read-only adversarial re-review produced 10 findings
+(3 HIGH, 4 MEDIUM, 3 LOW); finding 8 (stale resident baseline) was folded into card 4, and LOW
+findings 9/10 were combined into card 8. All eight cards were presented one at a time and the user
+answered A for each.
+
+| Card | Re-review finding | Ruling | Plan landing |
+|---|---|---|---|
+| 1 | Per-gate additions would redden `gate-prose` via the `16 members` count in `governance-surfaces.md` | A — every gate-adding task updates the surface map member count/gate list, runs `agent-sync`, and runs `gate-prose`/`gate-agents` in the same commit; final count 22 | Tasks 6, 7, 8, 11 + Global Constraints |
+| 2 | Task 8 hardcoded `D6..D13` / active starts at `D14`, but Task 1 adds D34 | A — derive the moved range from the execution-time dry-run and verify invariants (active <= limit, archive/active disjoint, next id contiguous, digest/citations resolve) instead of hardcoding ids | Task 8 |
+| 3 | Task 6 citation gate would flag predecessor ids quoted as evidence in this plan's own active plan record | A — exclude all `docs/plans/<slug>/**` record directories (keep `docs/plans/README.md` scanned), matching `gate-prose`; test both record exclusion and living-index scanning | Task 6 |
+| 4 | Resident baseline was 17,818 after plan status entry (not 17,735), leaving ~180 tokens for Task 12 | A — record both measured values; Task 12 caps net resident additions to execution-time headroom, moves long procedures to on-demand skills, trims/relocates existing prose if needed, measures after each edit | Header/design baseline + Task 12 |
+| 5 | Task 4 did not move `mcp-cli.py` `_install` off root `npm install -D`; raw host-vs-probe command comparison would false-fail on wrapper | A — shared `scripts/mcp-install.mjs` used by `mcp-serve.mjs` and `mcp-cli.py setup`, isolated prefix reads for status; test parses node args and compares `mcp-serve.mjs --from ... --name` plus forbids root install | Task 4 |
+| 6 | Task 10 entry test did not isolate HOME, so missing-pixi branch could find real `$HOME/.pixi/bin/pixi` | A — temp empty HOME + restricted PATH, absolute script invoked from another cwd; pass-through/exit-code propagation also tested; `/tmp` branch may skip if explicitly documented | Task 10 |
+| 7 | Task 9's fixed 21 SKILL.md / 87 CJK lines included Task 5's retired skill and missed Task 14's new skill / code comments | A — recompute CJK hit baseline at execution, include `.agents/` code comments (e.g., `book-to-skill` if flagged) and Task 14 trigger lines; migrate all hits | Tasks 9, 14 |
+| 8 | Task 15 claimed `sign-package.mjs --help` exists (it does not); self-review claimed all `pixi run` commands are named `pixi.toml` tasks | A — document only real script behavior (no `--help`; no-arg exits 2 with usage); self-review distinguishes named tasks from valid pixi passthrough commands | Task 15 + Self-review checklist |
