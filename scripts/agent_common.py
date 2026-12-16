@@ -187,7 +187,7 @@ def host_paths(host):
 
 
 def hub_budget(path):
-    """D47: the hub must fit the host's per-turn injection ceiling.
+    """The hub must fit the host's per-turn injection ceiling (predecessor rule).
 
     Both units are checked because the observed cut was measured in bytes while
     editors count characters; CJK text makes the two diverge.
@@ -195,7 +195,7 @@ def hub_budget(path):
     text = open(path, "r", encoding="utf-8").read()
     chars, nbytes = len(text), len(text.encode("utf-8"))
     if chars > HUB_LIMIT or nbytes > HUB_LIMIT:
-        print("GATE-HUB ✗ %s %d chars / %d bytes > %d (see predecessor D47)"
+        print("GATE-HUB ✗ %s %d chars / %d bytes > %d (see predecessor hub-ceiling rule)"
               % (os.path.basename(path), chars, nbytes, HUB_LIMIT))
         return False
     if chars > HUB_WARN or nbytes > HUB_WARN:

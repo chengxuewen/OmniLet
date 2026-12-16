@@ -64,7 +64,7 @@ def check_forbidden(forbidden):
     shadows the single source for every same-named skill (Trae: `.trae/skills`
     wins over `.agents/skills`). Reported as a finding, never as a guard: we
     never write into that folder, so escalating would let one local skill file
-    abort every host's sync (D50 R3).
+    abort every host's sync (predecessor host-config rule R3).
     """
     findings = []
     for rel in forbidden:
@@ -251,7 +251,7 @@ def check_target(skills, skills_dir, canonical_real, copy_mode):
 
 def _content_lint():
     """Run the skill content quality lint (scripts/skill-lint.py) and fold its exit
-    code into this gate. Placement follows the Adj 4 = A ruling (D551): a same-family
+    code into this gate. Placement follows the Adj 4 = A ruling (predecessor placement ruling): a same-family
     check joins the existing gate instead of spawning a script + pixi task + ci site,
     so there stays ONE gate name to remember and CONSTRAINTS.md does not drift.
     The link layer (above) answers "is the activation surface in sync"; this answers
@@ -290,7 +290,7 @@ def do_check(targets, skills, canonical_real, force_copy, forbidden=()):
         copy_mode = force_copy or target.get("mode") == "copy"
         if target.get("optional") and not os.path.isdir(skills_dir):
             # gitignored activation layer: absent means this host was never set
-            # up here (a fresh clone, a CI runner). Not a defect (D50 B1).
+            # up here (a fresh clone, a CI runner). Not a defect (predecessor host-config rule B1).
             print(" [ SKIP ] %-12s %s (layer absent)" % (label, target["skills_dir"]))
             continue
         findings = check_target(skills, skills_dir, canonical_real, copy_mode)

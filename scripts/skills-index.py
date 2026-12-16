@@ -41,7 +41,7 @@ def _frontmatter(text):
 def _english_only(text):
     """The skill DIRECTORY is a summary for the English hub; the routing triggers
     live in the real SKILL.md description, so strip CJK trigger runs here to keep
-    AGENTS.md English (C17/D38: triggers stay in SKILL.md, not in the hub index)."""
+    AGENTS.md English (predecessor rule: triggers stay in SKILL.md, not in the hub index)."""
     text = re.sub(r"[\u4e00-\u9fff]+", "", text)
     text = re.sub(r"\s{2,}", " ", text).strip()
     return text.lstrip("-—:： ").strip()
@@ -174,7 +174,7 @@ def _without_own_region(hub_text):
 
 
 def _place(hub_text, block):
-    """Insert the skills region BEFORE the memory region (D47/B4).
+    """Insert the skills region BEFORE the memory region (predecessor ordering rule B4).
 
     Hosts truncate long instruction files from the tail, so the skill directory
     must not sit at EOF. Idempotent: an already-correct region rewrites to itself.

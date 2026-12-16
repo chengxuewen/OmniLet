@@ -7,7 +7,7 @@ Targets: declared in scripts/agent-targets.json (rules_dir per host).
 Two modes, driven by each target's `rules_mode` (team-review #11, adjudicated 2026-10-28):
 - `links` (default): transfer canonical `.md` as relative symlinks (or copies on Windows) verbatim — kept for hosts that read raw `.md`.
 - `mdc`: generate CodeBuddy/Cursor-style `.mdc` — one subfolder per rule (`.codebuddy/rules/<lang>-<topic>/RULE.mdc`) with synthesized frontmatter (description/alwaysApply/enabled/updatedAt) and the canonical body verbatim (after stripping any canonical frontmatter), with ONE transform: cross-rule links `../<lang>/<topic>.md` are retargeted to the generated layout `../<lang>-<topic>/RULE.mdc` (a verbatim copy would point at a path that does not exist in the generated tree). Canonical is filtered by the target's `langs` allowlist. `gate-agents` compares regenerated content byte-for-byte (true-green).
-- `copy` (2026-10-29, D50 Adj 1-B): generate plain `.md` project rules for a host with no frontmatter/alwaysApply switch (Trae). Only an explicit `rules_files` whitelist is transferred — `langs` cannot express "these exact files" — flattened to `<lang>-<topic>.md` in ONE directory so every rule stays project-wide. Frontmatter is stripped and cross-rule links are flattened to siblings. When `router_card` is set, a synthesized `00-router.md` indexes the canonical tree with per-language triggers; it is generated, never canonical prose, because canonical files are mirrored into the other hosts (R2).
+- `copy` (2026-10-29, predecessor host-config adjustment 1-B): generate plain `.md` project rules for a host with no frontmatter/alwaysApply switch (Trae). Only an explicit `rules_files` whitelist is transferred — `langs` cannot express "these exact files" — flattened to `<lang>-<topic>.md` in ONE directory so every rule stays project-wide. Frontmatter is stripped and cross-rule links are flattened to siblings. When `router_card` is set, a synthesized `00-router.md` indexes the canonical tree with per-language triggers; it is generated, never canonical prose, because canonical files are mirrored into the other hosts (R2).
 
 Exit codes: 0 clean, 1 findings, 2 guard violation (nothing written).
 Reuses scripts/agent_common.py (guard / classify / link / backup).
@@ -203,7 +203,7 @@ def _resolve(target):
 
 # --- copy mode (plain `.md` project rules: no frontmatter, no globs, no links) --
 # Trae reads `.trae/rules/*.md` as project-wide rules and has no alwaysApply switch,
-# so "which files exist" IS the budget decision (D50 Adj 1-B). The whitelist is an
+# so "which files exist" IS the budget decision (predecessor host-config adjustment 1-B). The whitelist is an
 # explicit file list because `langs` means "language folders", not "these files".
 # The router card is SYNTHESIZED from the tree rather than kept as canonical prose:
 # canonical files are mirrored into every other host, and a card naming host-specific
@@ -474,7 +474,7 @@ def run(command, targets, cfg, dry_run):
         for t in active:
             if t.get("optional") and not os.path.isdir(_resolve(t)):
                 # gitignored activation layer: absent means this host was never
-                # set up here (a fresh clone, a CI runner). Not a defect (D50 B1).
+                # set up here (a fresh clone, a CI runner). Not a defect (predecessor host-config rule B1).
                 print(" [ SKIP ] %-10s %s (layer absent)" % (t["label"], t.get("rules_dir")))
                 continue
             reasons = ac.guard_reasons(_resolve(t), canonical_real)

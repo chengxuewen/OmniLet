@@ -21,7 +21,7 @@ Per-target flags (scripts/agent-targets.json):
   - `optional`: the layer is gitignored and only exists on machines that ran
     sync for that host; an absent file is a SKIP in `check`, not a finding.
   - `structured_compare`: compare parsed JSON instead of bytes. A host that owns
-    its config file re-indents it on save (Trae, D50 R1), so byte comparison
+    its config file re-indents it on save (Trae, predecessor host-config rule R1), so byte comparison
     would redden on formatting alone and rewrite the file on every sync.
 """
 
@@ -107,7 +107,7 @@ def _same_doc(have, want, structured):
     Two comparison modes (`structured_compare` on the target):
     - byte-ish (default): whitespace-insensitive string compare, as before.
     - structured: parse both and compare the objects. Some hosts own their
-      config file and re-indent / re-key it on save (Trae, D50 R1); a formatting
+      config file and re-indent / re-key it on save (Trae, predecessor host-config rule R1); a formatting
       churn would otherwise redden the gate and rewrite the file on every sync.
     """
     if not structured:

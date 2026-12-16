@@ -39,6 +39,28 @@ face on this machine (it has never executed here — D24-2).
 
 ## The whole chain
 
-`pixi run ci` (16 members) covers structure, prose, numbering, budget, roles, MCP and
+`pixi run ci` (17 members) covers structure, prose, numbering, budget, roles, MCP and
 supply chain; `pixi run ci-all` sweeps every `gate-*` task and fails if the discovered
 set and `pixi.toml`'s `ci` chain disagree.
+
+## Check gates (ci members)
+
+| Gate | Checks |
+|---|---|
+| `gate-agents` | generated agent layers and registries match sources |
+| `gate-mcp` | every MCP server starts; pins and registry shape are valid |
+| `rule-ref` | skill/rule citations resolve to local memory or the allowlist |
+| `gate-skills` | skill frontmatter, registry coverage, trigger boundary map |
+| `language-gate` | tracked corpus stays English within functional exemptions |
+| `gate-generated` | tracked-XOR-ignored shape of generated layers |
+| `gate-rules-lint` | rule frontmatter, titles and annex rows |
+| `gate-memory-budget` | resident instruction tokens within cap |
+| `gate-numbering` | C/D/PIT ids continuous and duplicate-free |
+| `gate-prose` | living-doc links, cited paths, counts, glyph ban |
+| `gate-no-parent` | parent-directory path escapes in tracked scripts |
+| `gate-scripts-lint` | script syntax and orphan report |
+| `gate-agent-lint` | role/team schema, read-only rule, quota |
+| `gate-mcp-probe` | real MCP JSON-RPC handshake for codegraph |
+| `gate-agent-tests` | ruff + scripts unittest suite |
+| `gate-cargo-deny` | dependency policy and advisory check |
+| `gate-citations` | full-corpus C/D/PIT citation resolution |

@@ -162,7 +162,7 @@ def lint(skills_dir, registry_path, boundary_path=None):
 
 
 def self_test(skills_dir, registry_path, boundary_path):
-    """C19 breakage probes: every predicate must be shown to bite, and each probe must
+    """Breakage probes (predecessor convention): every predicate must be shown to bite, and each probe must
     name the defect it planted. Temp files only; the repo is never touched."""
     if not os.path.isdir(skills_dir):
         print("SKILL-LINT SKIP self-test (no skill tree)")

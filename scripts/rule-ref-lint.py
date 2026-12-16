@@ -41,9 +41,9 @@ HEADING = {
 }
 REF = re.compile(r"(?<![A-Za-z0-9])(?:C\d+|D\d+|PIT-\d+)(?![A-Za-z0-9])")
 # Append-only discipline: a heading whose ID is followed by an addendum/correction
-# marker re-uses the parent ID ON PURPOSE (D46 Correction, C19 addendum). The
+# marker re-uses the parent ID ON PURPOSE (predecessor correction/addendum entries). The
 # duplicate scan must not treat those as a collision, or the gate trains everyone
-# to ignore it -- the exact "20 repeated ids" failure mode PIT-88 records.
+# to ignore it -- the exact "20 repeated ids" failure mode the predecessor pitfall records.
 # Lexicon extended at port time (2026-11-06, agent-governance batch 2): this
 # ledger's same-class continuation words are "errata batch" (D6/D8) and
 # "draft-bundle" (D12) -- same legitimate ID-reuse family, different spelling.
@@ -169,9 +169,10 @@ def main(argv):
     if args.self_test:
         tmp = tempfile.mkdtemp(prefix="rule-ref-probe-")
         probe = os.path.join(tmp, "probe.md")
+        probe_id = "PIT-" + "999"
         try:
             with open(probe, "w", encoding="utf-8") as handle:
-                handle.write("- planted PIT-999\n")
+                handle.write("- planted %s\n" % probe_id)
             findings, _ = scan([probe], local, allow)
         finally:
             try:
@@ -180,7 +181,7 @@ def main(argv):
             except OSError:
                 pass
         if findings:
-            print("RULE-REF ✓ self-test (planted PIT-999 red)")
+            print("RULE-REF ✓ self-test (planted %s red)" % probe_id)
             return 0
         print("RULE-REF ✗ self-test did not red")
         return 1
