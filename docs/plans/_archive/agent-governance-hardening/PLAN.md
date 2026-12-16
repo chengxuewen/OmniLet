@@ -1,9 +1,14 @@
 # Agent Governance Hardening Implementation Plan
 
-> Status: ▶ active | opened 2026-12-16
+> Status: ✅ delivered 2026-12-16 | opened 2026-12-16
 > Goal: bring OmniLet's agent-governance layer to verified parity with the four reference
 > repositories across host configuration, models, MCP, repo-audit, truth gates, memory hygiene,
 > language/gate self-testing, rules/roles/quotas, skills, and audit cleanup.
+> Outcome: Tasks 1-16 landed; `pixi run ci-all` 0 red / 22 check tasks; `pixi run test` green
+> (cargo + pnpm, compiler 235/235); resident budget 17,986 / 18,000; rotation moved D6-D16
+> (decisions active 57,761 chars <= 60,000); skills 44, roles 9, team cap 4; `gate-cargo-deny`
+> rc=0 (one pre-existing yanked warning remains on owned_ttf_parser 0.25.1 because 0.25.3
+> breaks ab_glyph 0.2.32).
 > Attachments: [design.md](design.md) (reference inventory, gap analysis, adjudication ledger)
 > Rulings: 2026-12-16 adjudication ledger — 10 cards, all user-adjudicated A (design.md §4);
 > re-review corrections 2026-12-16 — 8 cards, all A (design.md §6); D34 is minted in Task 1 and
@@ -11,7 +16,7 @@
 > Baseline: HEAD `513680a`; `pixi run ci-all` 15/16 green (`gate-cargo-deny` red from yanked
 > `serde_derive 1.0.229`); resident memory 17,735 at analysis / 17,818 after this plan's status
 > entry (hard cap 18,000); skills 44; roles 9.
-> Execution gate: **opened 2026-12-16** — tasks execute in order with per-task verification.
+> Execution gate: **OPENED 2026-12-16** — user said go; all 16 tasks executed and verified.
 
 ## Global Constraints
 
