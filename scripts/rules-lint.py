@@ -27,10 +27,11 @@ CONSTRAINTS = os.path.join(RULES, "common", "constraints.md")
 ANNEX_ROWS = 5
 
 
-def check_annex():
-    if not os.path.isfile(CONSTRAINTS):
-        return ["%s missing" % os.path.relpath(CONSTRAINTS, ac.ROOT)]
-    text = open(CONSTRAINTS, encoding="utf-8").read()
+def check_annex(path=None):
+    constraints = path or CONSTRAINTS
+    if not os.path.isfile(constraints):
+        return ["%s missing" % os.path.relpath(constraints, ac.ROOT)]
+    text = open(constraints, encoding="utf-8").read()
     if text.count("<!-- BEGIN:always-on-core -->") != 1 or text.count("<!-- END:always-on-core -->") != 1:
         return ["always-on core annex markers are not exactly one BEGIN/END pair"]
     body = text.split("<!-- BEGIN:always-on-core -->")[1].split("<!-- END:always-on-core -->")[0]
@@ -51,7 +52,7 @@ def check_annex():
     return problems
 
 
-def check_titles(files):
+def check_titles(files, root=None):
     problems = []
     for path in files:
         with open(path, encoding="utf-8") as handle:
@@ -66,14 +67,15 @@ def check_titles(files):
             idx += 1  # leading blockquote preamble is allowed (the web/ files use it)
         if idx >= len(lines) or not lines[idx].startswith("# "):
             problems.append("%s has no `# ` title (frontmatter is allowed, a body without a "
-                            "title is not)" % os.path.relpath(path, ac.ROOT))
+                            "title is not)" % os.path.relpath(path, root or ac.ROOT))
     return problems
 
 
-def check_layers():
+def check_layers(rules_dir=None):
+    rules_dir = rules_dir or RULES
     declared = {"common", "cpp", "csharp", "dart", "golang", "java", "kotlin",
                 "perl", "php", "python", "rust", "swift", "typescript", "web"}
-    present = {d for d in os.listdir(RULES) if os.path.isdir(os.path.join(RULES, d))}
+    present = {d for d in os.listdir(rules_dir) if os.path.isdir(os.path.join(rules_dir, d))}
     stray = sorted(present - declared)
     return ["stray layer-2 folder `%s` (not declared, never projected)" % s for s in stray]
 
@@ -99,5 +101,43 @@ def main():
     return ac.EXIT_OK
 
 
+def self_test():
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="rules-lint-selftest-")
+    try:
+        rules = os.path.join(tmp, ".agents", "rules")
+        common = os.path.join(rules, "common")
+        os.makedirs(common)
+        annex = os.path.join(common, "constraints.md")
+        valid = ["<!-- BEGIN:always-on-core -->"]
+        for i in range(1, 6):
+            valid.append("| %d | rule %d | why %d |" % (i, i, i))
+        valid.append("<!-- END:always-on-core -->")
+        with open(annex, "w", encoding="utf-8") as handle:
+            handle.write("\n".join(valid) + "\n")
+        rule_file = os.path.join(common, "good.md")
+        with open(rule_file, "w", encoding="utf-8") as handle:
+            handle.write("# good rule\n\nbody\n")
+        clean = (not check_annex(annex) and not check_titles([rule_file], root=tmp)
+                 and not check_layers(rules))
+        with open(rule_file, "w", encoding="utf-8") as handle:
+            handle.write("body without title\n")
+        missing_title = bool(check_titles([rule_file], root=tmp))
+        bad_annex = os.path.join(common, "bad.md")
+        with open(bad_annex, "w", encoding="utf-8") as handle:
+            handle.write("<!-- BEGIN:always-on-core -->\n| 1 | only | one |\n"
+                         "<!-- END:always-on-core -->\n")
+        bad_rows = bool(check_annex(bad_annex))
+        ok = clean and missing_title and bad_rows
+        print("%s %s self-test (planted missing title red, bad annex row red, clean fixture green)"
+              % (PREFIX, "✓" if ok else "✗"))
+        return ok
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
+    if "--self-test" in sys.argv[1:]:
+        sys.exit(ac.EXIT_OK if self_test() else ac.EXIT_FINDINGS)
     sys.exit(main())

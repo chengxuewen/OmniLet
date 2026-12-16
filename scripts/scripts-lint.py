@@ -49,6 +49,43 @@ def callers_text():
     return blobs
 
 
+def check_syntax(root, shs, pys):
+    findings = []
+    for rel in shs:
+        proc = subprocess.run(["bash", "-n", os.path.join(root, rel)], capture_output=True, text=True)
+        if proc.returncode != 0:
+            findings.append("%s does not parse: %s" % (rel, proc.stderr.strip().splitlines()[0]))
+    for rel in pys:
+        try:
+            ast.parse(open(os.path.join(root, rel), encoding="utf-8").read(), filename=rel)
+        except SyntaxError as exc:
+            findings.append("%s does not parse: %s (line %s)" % (rel, exc.msg, exc.lineno))
+    return findings
+
+
+def self_test():
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="scripts-lint-selftest-")
+    try:
+        with open(os.path.join(tmp, "ok.sh"), "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\necho ok\n")
+        with open(os.path.join(tmp, "ok.py"), "w", encoding="utf-8") as handle:
+            handle.write("print('ok')\n")
+        clean = not check_syntax(tmp, ["ok.sh"], ["ok.py"])
+        with open(os.path.join(tmp, "bad.sh"), "w", encoding="utf-8") as handle:
+            handle.write("#!/bin/sh\nif then\n")
+        with open(os.path.join(tmp, "bad.py"), "w", encoding="utf-8") as handle:
+            handle.write("def broken(:\n")
+        bad = check_syntax(tmp, ["bad.sh"], ["bad.py"])
+        ok = clean and len(bad) == 2
+        print("%s %s self-test (planted shell and Python syntax errors red, clean fixture green)"
+              % (PREFIX, "✓" if ok else "✗"))
+        return ok
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     shs = tracked(".sh")
     pys = tracked(".py")
@@ -56,17 +93,7 @@ def main():
         print("%s ✗ no tracked scripts found (nothing to check -- not a pass)" % PREFIX)
         return ac.EXIT_GUARD
 
-    findings = []
-    for rel in shs:
-        proc = subprocess.run(["bash", "-n", os.path.join(ac.ROOT, rel)], capture_output=True, text=True)
-        if proc.returncode != 0:
-            findings.append("%s does not parse: %s" % (rel, proc.stderr.strip().splitlines()[0]))
-    for rel in pys:
-        try:
-            ast.parse(open(os.path.join(ac.ROOT, rel), encoding="utf-8").read(), filename=rel)
-        except SyntaxError as exc:
-            findings.append("%s does not parse: %s (line %s)" % (rel, exc.msg, exc.lineno))
-
+    findings = check_syntax(ac.ROOT, shs, pys)
     blobs = callers_text()
     orphans = []
     for rel in sorted(shs + pys):
@@ -93,4 +120,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--self-test" in sys.argv[1:]:
+        sys.exit(ac.EXIT_OK if self_test() else ac.EXIT_FINDINGS)
     sys.exit(main())
