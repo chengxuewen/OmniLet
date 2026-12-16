@@ -46,6 +46,7 @@ def _digest(path):
     seen: dict[str, int] = {}
     indexed: set[str] = set()
     deeper: dict[str, int] = {}
+    id_ledger = os.path.basename(path) in ("decisions.md", "pitfalls.md", "conventions.md")
     with open(path) as handle:
         for lineno, line in enumerate(handle, 1):
             m = ENTRY_ID.match(line)
@@ -55,6 +56,8 @@ def _digest(path):
                 else:
                     deeper.setdefault(m.group(1), lineno)
             if line.startswith("## "):
+                if id_ledger and not m:
+                    continue
                 heading = line[3:].strip()
                 key = heading.split(":", 1)[0].strip()
                 if key in seen:

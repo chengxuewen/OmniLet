@@ -197,14 +197,6 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 6 older entries omitted (read the full file)
-- D10: Scaffold first-round adjudications — DSL syntax + WeChat codegen mode (2026-10-19, user-adjudicated one by one; benchmark S-1 bundle)
-- D11: Environment management = pixi single-source (2026-10-19, user ruling; resolves D1's suspended pixi question at its recorded timing)
-- D12 draft-bundle (evidence accumulating, user-adjudicated in parts): Linux platform strategy
-- D13: web-view nesting model (2026-10-19, user-adjudicated one by one, 5 cards)
-- D14: HMI-mode platform matrix (2026-10-19, user ruling A; supersedes D13-3's Apple-merged wording)
-- D15: Dual-thread data flow package (2026-10-19, user-adjudicated one by one, 4 cards)
-- D16: Linux platform strategy FINAL — CEF-as-default for Linux standard mode (2026-10-19, user ruling D; converges & supersedes D12 draft-bundle)
 - D17: Capability naming = permission unit (2026-10-19, user ruling A)
 - D18: CefBackend pulled forward — Linux line goes straight to final form (2026-10-19, user ruling)
 - D19: cef-backend slice findings evidence log (2026-10-20, T1-T10 landed; research-artifact entry like D4 — not a decision)
@@ -226,7 +218,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
-- ... 6 older entries omitted (read the full file)
+- ... 4 older entries omitted (read the full file)
 - PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
 - PIT-6: Editor save-failure ghost errors — reported failure is unreliable (landed OR truly failed); verify on disk before any retry (2026-11-06, agent-governance session, three faces)
 - PIT-7: pnpm .bin shims are shell scripts, not node entries — `node <shim>` crashes (2026-11-06, agent-governance batch 1, mcp-cli port)

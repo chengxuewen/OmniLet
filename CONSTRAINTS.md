@@ -62,4 +62,6 @@ without removing that class is the failure it guards against.
 17. `gate-citations`
 18. `gate-ruling-evidence`
 19. `gate-promises`
+20. `gate-memory-ledger`
+21. `gate-memory-index`
 <!-- END:ci-gates -->

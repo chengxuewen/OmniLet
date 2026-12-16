@@ -40,11 +40,16 @@ def blocks(text, pattern):
     return out
 
 
-def rotate(ledger, apply):
-    active = os.path.join(MEM, ledger + ".md")
-    archive = os.path.join(MEM, ledger + "-archived.md")
-    text = open(active, encoding="utf-8").read()
-    limit = LIMITS[ledger]
+def rotate(ledger, apply, mem_dir=None, limit=None):
+    mem = mem_dir or MEM
+    active = os.path.join(mem, ledger + ".md")
+    archive = os.path.join(mem, ledger + "-archived.md")
+    if not os.path.isfile(active):
+        print("%s ✗ %s missing (guard)" % (ledger, active))
+        return ac.EXIT_GUARD
+    limit = LIMITS[ledger] if limit is None else limit
+    with open(active, encoding="utf-8") as handle:
+        text = handle.read()
     if len(text) <= limit:
         print("%s: %d chars <= %d, nothing to rotate" % (ledger, len(text), limit))
         return 0
@@ -54,15 +59,28 @@ def rotate(ledger, apply):
         print("%s ✗ no entries found (nothing to rotate -- not a pass)" % ledger)
         return ac.EXIT_GUARD
     preamble = text[:marks[0][1]]
-    archived_existing = open(archive, encoding="utf-8").read() if os.path.isfile(archive) else ""
-    existing_ids = set(re.findall(r"(?m)^## ((?:D|PIT)\d+)\b", archived_existing))
+    archived_existing = ""
+    if os.path.isfile(archive):
+        with open(archive, encoding="utf-8") as handle:
+            archived_existing = handle.read()
+    existing_ids = set(re.findall(r"(?m)^## ((?:D\d+|PIT-\d+))\b", archived_existing))
+
+    today = ac.datetime.date.today().isoformat()
+
+    def pointer_for(first_id, last_id):
+        return ("> Entries %s..%s were moved to [%s-archived.md](%s-archived.md) on %s "
+                "(threshold %d chars). Ids are unchanged and citations still resolve.\n\n"
+                % (first_id, last_id, ledger, ledger, today, limit))
 
     cut_index = None
-    for i, (_id, start) in enumerate(marks):
+    pointer = ""
+    for i, (_id, _start) in enumerate(marks):
         end = marks[i + 1][1] if i + 1 < len(marks) else len(text)
-        remaining = len(preamble) + (len(text) - end)
+        candidate_pointer = pointer_for(marks[0][0], marks[i][0])
+        remaining = len(preamble) + len(candidate_pointer) + (len(text) - end)
         if remaining <= limit:
             cut_index = i
+            pointer = candidate_pointer
             break
     if cut_index is None:
         print("%s ✗ even rotating every entry cannot reach %d chars" % (ledger, limit))
@@ -75,27 +93,41 @@ def rotate(ledger, apply):
               % (ledger, ", ".join(clash)))
         return ac.EXIT_FINDINGS
 
-    cut_at = marks[cut_index + 1][1]
+    cut_at = marks[cut_index + 1][1] if cut_index + 1 < len(marks) else len(text)
     moved = text[marks[0][1]:cut_at]
-    pointer = ("> Entries %s..%s were moved to [%s-archived.md](%s-archived.md) on %s "
-               "(threshold %d chars). Ids are unchanged and citations still resolve.\n\n"
-               % (move_ids[0], move_ids[-1], ledger, ledger,
-                  ac.datetime.date.today().isoformat(), limit))
     new_active = preamble + pointer + text[cut_at:]
+    if len(new_active) > limit:
+        print("%s ✗ computed active %d > %d (guard)" % (ledger, len(new_active), limit))
+        return ac.EXIT_GUARD
     header = ("# %s — archive\n\n> Rotation archive (card F5-B). Append-only; ids are never "
               "reused. Read here when the active ledger's pointer sends you.\n\n" % ledger)
-    new_archive = (header + archived_existing.split("\n\n", 1)[-1].rstrip("\n") + "\n\n" + moved
-                   if archived_existing else header + moved)
+    if archived_existing:
+        if archived_existing.startswith("# ") and "\n\n" in archived_existing:
+            body = archived_existing.split("\n\n", 1)[1]
+        elif archived_existing.startswith("# "):
+            body = ""
+        else:
+            body = archived_existing
+        new_archive = header + (body.rstrip("\n") + "\n\n" if body.strip() else "") + moved
+    else:
+        new_archive = header + moved
     new_archive = new_archive.rstrip("\n") + "\n"
 
-    print("%s: %d chars > %d; would move %s (%d chars) -> %d active / %d archive"
+    print("%s: %d chars > %d; would move %s (%d chars) -> active %d (pre %d, post %d), archive %d"
           % (ledger, len(text), limit, ", ".join(move_ids), len(moved),
-             len(new_active), len(new_archive)))
+             len(new_active), len(text), len(new_active), len(new_archive)))
     if not apply:
         return ac.EXIT_FINDINGS
+    active_ids = set(re.findall(r"(?m)^## ((?:D\d+|PIT-\d+))\b", new_active))
+    archive_ids = set(re.findall(r"(?m)^## ((?:D\d+|PIT-\d+))\b", new_archive))
     assert len(moved) > 0 and new_active and new_archive
-    open(archive, "w", encoding="utf-8").write(new_archive)
-    open(active, "w", encoding="utf-8").write(new_active)
+    assert len(new_active) <= limit
+    assert not (set(move_ids) & active_ids)
+    assert set(move_ids) <= archive_ids
+    with open(archive, "w", encoding="utf-8") as handle:
+        handle.write(new_archive)
+    with open(active, "w", encoding="utf-8") as handle:
+        handle.write(new_active)
     print("%s: rotated (apply)" % ledger)
     return 0
 
