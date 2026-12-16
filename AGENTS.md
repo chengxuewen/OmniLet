@@ -22,6 +22,7 @@ OmniLet/
 ├── clippy.toml + deny.toml    # lint + dependency-policy config (T9.1; gate-cargo-deny reads deny.toml)
 ├── package.json + pnpm-workspace.yaml + pnpm-lock.yaml + tsconfig.base.json   # TS monorepo root (workspaces over compiler/runtime/packages/console)
 ├── omnilet.sh + omnilet.bat   # single front door, pass-through to pixi (Linux + Windows)
+├── scripts/                   # gates, generators, tests and the agent toolchain
 ├── CONSTRAINTS.md             # what "done" means: anti-gaming rules + generated gate list (source: pixi.toml)
 ├── crates/                    # 8 crates: contract (render/webview/patch/channel/protocol/jsengine) + omnilet-cef (CefBackend, cage.rs inside) + omnilet-container (bin)
 ├── examples/demo-app/         # offline-package sample (manifest.json + index.html)
@@ -61,7 +62,7 @@ OmniLet/
 | MVP done-definition | `docs/acceptance/mvp-checklist.md` | 21 acceptance + 7 exclusions; entry change = new decision |
 | DSL contract (template/units/negative list) | `docs/contracts/dsl-spec.md` | skeleton at scaffold; grows with compiler slices |
 | Dev shell (B0) spec | `docs/contracts/devtools-spec.md` | winit+wry+wgpu shell; automator driver contract |
-| Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D31 (D1-D5 archived; D24 = machine anchors bind to ids, never to doc wording) |
+| Past decisions | `.agents/memorys/decisions.md` | append-only, D1-D34 (D1-D16 archived; D24 = machine anchors bind to ids, never to doc wording) |
 | CEF runtime contracts (boot/serving/OSR/cage) | `crates/omnilet-container/SDD.md` | CEF-01..14; single source for landed behavior |
 | Plan status (every round) | `docs/plans/README.md` | the index is the authority: one row per round, state judged by header not checkboxes (D28) |
 | Last delivered plan (docs English-only) | `docs/plans/_archive/docs-english-restructure/PLAN.md` | ✅ 2026-12-15: docs English-only, reference-repo tree, exemptions retired empty, fresh clone green |

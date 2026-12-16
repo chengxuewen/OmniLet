@@ -8,3 +8,16 @@ a module earns a page only when there is real behavior to document.
 | container (entry, package verification, CEF contracts) | [SDD](../../crates/omnilet-container/SDD.md) | landed (CEF-01..14) |
 | compiler (TS compile-side) | [README](../../compiler/README.md) | compile-slice1 landed; A1 human tier open |
 | contract crates (render/webview/patch/channel/protocol/jsengine) | [crates/](../../crates/) | frozen skeleton surfaces; no module docs yet |
+
+## Manual package signing
+
+For hand-written offline packages such as `examples/demo-app` (D30 F1), run
+`node scripts/sign-package.mjs <package-dir>` (or `pixi run sign-package <package-dir>`).
+The tool rewrites `manifest.json` with content hashes for every file except `manifest.json`
+and `manifest.sig`, then signs those exact bytes into `manifest.sig` (Ed25519).
+
+- The signing key comes from `OMNILET_SIGNING_KEY` (PEM path) or defaults to the repo's
+  TEST-ONLY `packages/keys/dev-1.private.pem`; `OMNILET_SIGNING_KEY_ID` overrides `keyId`
+  (default `dev-1`).
+- With no package directory the script exits 2 and prints its usage line; it has no `--help`
+  option, and a missing or invalid directory is reported by the script's own error.

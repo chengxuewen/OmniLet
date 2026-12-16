@@ -13,6 +13,8 @@
 | Roles / teams | `.agents/agents/*.md`, `.agents/teams/*.md` | `docs-governance` |
 | Memory ledgers | `.agents/memorys/*.md` (+ `*-archived.md`) | any role, C9 timing |
 | Host declarations | `scripts/agent-targets.json` (v2 `hosts[]`) | `docs-governance` |
+| Host config | `.opencode/opencode.json` (policies, permissions, commands, models) | `docs-governance` |
+| Quota table | `.agents/agents/README.md` (roles/team caps) | `docs-governance` |
 | MCP registry | `scripts/mcp-servers.json` (+ `.agents/mcp.json` for the enabled set) | `build-ci` |
 
 ## Projections (generated; never hand-edited)
@@ -43,6 +45,11 @@ face on this machine (it has never executed here — D24-2).
 supply chain; `pixi run ci-all` sweeps every `gate-*` task and fails if the discovered
 set and `pixi.toml`'s `ci` chain disagree.
 
+Mechanisms added by D34: host policies/commands and per-role models in `.opencode/opencode.json`;
+the quota table in `.agents/agents/README.md` enforced by `gate-quotas`; CJK line markers
+(`<!-- c1:allow:trigger -->` / `<!-- c1:allow:vocab -->`) in `language-gate`; and the
+mechanical 2D inventory with `pixi run report-2d` (audits judge the judgment column).
+
 ## Check gates (ci members)
 
 | Gate | Checks |
@@ -51,7 +58,7 @@ set and `pixi.toml`'s `ci` chain disagree.
 | `gate-mcp` | every MCP server starts; pins and registry shape are valid |
 | `rule-ref` | skill/rule citations resolve to local memory or the allowlist |
 | `gate-skills` | skill frontmatter, registry coverage, trigger boundary map |
-| `language-gate` | tracked corpus stays English within functional exemptions |
+| `language-gate` | tracked corpus stays English; CJK needs `c1:allow:trigger/vocab` line markers |
 | `gate-generated` | tracked-XOR-ignored shape of generated layers |
 | `gate-rules-lint` | rule frontmatter, titles and annex rows |
 | `gate-memory-budget` | resident instruction tokens within cap |

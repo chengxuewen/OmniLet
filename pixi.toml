@@ -49,6 +49,7 @@ gate-quotas = { cmd = "python3 scripts/check-quotas.py" }   # roles/team-member 
 mcp-selftest = { cmd = "python3 scripts/mcp-selftest.py" }
 memory-rotate = { cmd = "python3 scripts/memory-rotate.py" }   # dry run; --apply moves the block
 report-2d = "python3 scripts/report-2d.py"   # mechanical nine-asset governance report
+sign-package = "node scripts/sign-package.mjs"   # D30 F1 manual envelope/sign tool
 ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe", "gate-agent-tests", "gate-cargo-deny", "gate-citations", "gate-ruling-evidence", "gate-promises", "gate-memory-ledger", "gate-memory-index", "gate-quotas"] }
 # `mcp` / `agents` are subcommand CLIs: the task names the SCRIPT, and pixi appends
 # the trailing words, so `./omnilet.sh mcp setup` and `./omnilet.sh agents sync` work.
