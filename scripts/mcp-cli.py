@@ -11,13 +11,12 @@ Design notes:
 - Subcommands: `setup` (install at pin), `index` (init on first run, full rebuild
   after), `sync` (incremental), `status` (read-only).
 - `status` is read-only and always exits 0; missing `node` exits 127 with a hint.
-- `setup` is the ONLY explicit installer (`--save-exact`); the launcher still
-  installs when a binary is missing (panel first run / clean clone), but the
-  launcher no longer reinstalls on pin drift -- it fails with a hint instead.
-- Pins live in scripts/mcp-servers.json (single source). package-lock.json /
-  node_modules are gitignored local echoes; the root package.json IS tracked (the
-  workspace manifest), so a `setup` that installs can leave it dirty -- revert it
-  unless the pin itself moved.
+- `setup` repairs installs explicitly; both setup and the launcher call the shared
+  scripts/mcp-install.mjs, which installs the exact pin into the isolated prefix on
+  a clean clone and fails with a hint on pin drift.
+- Pins live in scripts/mcp-servers.json (single source) and install into the
+  gitignored isolated prefix .cache/mcp/<name> through the shared
+  scripts/mcp-install.mjs; the tracked root package.json is never modified.
 """
 
 import argparse
@@ -42,10 +41,15 @@ def _specs():
         return json.load(handle)
 
 
-def _installed_version(pkg):
-    """Version of `pkg` currently in ./node_modules, or None when absent."""
+def _prefix(name):
+    """Isolated install prefix shared with scripts/mcp-install.mjs."""
+    return os.path.join(ac.ROOT, ".cache", "mcp", name)
+
+
+def _installed_version(name, pkg):
+    """Version of `pkg` currently in the isolated prefix, or None when absent."""
     parts = pkg.split("/") if pkg.startswith("@") else [pkg]
-    manifest = os.path.join(ac.ROOT, "node_modules", *parts, "package.json")
+    manifest = os.path.join(_prefix(name), "node_modules", *parts, "package.json")
     if not os.path.exists(manifest):
         return None
     try:
@@ -55,9 +59,9 @@ def _installed_version(pkg):
         return None
 
 
-def _bin_path(bin_name):
-    name = bin_name + ".cmd" if os.name == "nt" else bin_name
-    return os.path.join(ac.ROOT, "node_modules", ".bin", name)
+def _bin_path(name, bin_name):
+    base = bin_name + ".cmd" if os.name == "nt" else bin_name
+    return os.path.join(_prefix(name), "node_modules", ".bin", base)
 
 
 def _run_codegraph_status(node):
@@ -68,7 +72,7 @@ def _run_codegraph_status(node):
     so `node <shim>` is a syntax error under pnpm workspaces. The shim carries
     its own shebang; POSIX shims and Windows .cmd both exec fine directly.
     """
-    binary = _bin_path("codegraph")
+    binary = _bin_path("local-codegraph", "codegraph")
     if not os.path.exists(binary):
         print("%s codegraph binary missing -- run: pixi run mcp setup" % PREFIX)
         return
@@ -83,19 +87,16 @@ def _run_codegraph_status(node):
     sys.stderr.write(proc.stderr)
 
 
-def _install(pkg, version, npm):
-    """npm install -D --save-exact <pkg>@<version>; npm's stdout goes to stderr.
-
-    Keep the package manager's chatter off stdout: for an MCP server, stdout is
-    the JSON-RPC channel, and this code path is shared with the launcher.
-    """
-    print("%s installing %s@%s ..." % (PREFIX, pkg, version))
+def _install_pinned(node, name):
+    """Run the shared isolated-prefix installer (scripts/mcp-install.mjs)."""
+    print("%s installing %s at pin ..." % (PREFIX, name))
     proc = subprocess.run(
-        [npm, "install", "-D", "--save-exact", "%s@%s" % (pkg, version)],
+        [node, os.path.join(ac.ROOT, "scripts", "mcp-install.mjs"),
+         "--from", SPECS, "--name", name],
         cwd=ac.ROOT,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
-        stderr=None,  # npm's progress already goes to stderr; inherit it
+        stderr=None,
         text=True,
     )
     if proc.stdout:
@@ -103,7 +104,7 @@ def _install(pkg, version, npm):
     return proc.returncode == 0
 
 
-def _unblock(pkg):
+def _unblock(name, pkg):
     """Move stale npm temp dirs aside so npm's rename cannot hit ENOTEMPTY.
 
     When a version switch is interrupted, npm leaves a non-empty staging dir
@@ -113,7 +114,7 @@ def _unblock(pkg):
     them out of node_modules is enough to unblock the install.
     """
     parts = pkg.split("/") if pkg.startswith("@") else [pkg]
-    scope_dir = os.path.join(ac.ROOT, "node_modules", parts[0])
+    scope_dir = os.path.join(_prefix(name), "node_modules", parts[0])
     if not os.path.isdir(scope_dir):
         return 0
     name = parts[-1]
@@ -174,9 +175,12 @@ def _pixi_version(spec):
 
 def cmd_setup(args):
     specs = _specs()
-    npm = shutil.which("npm")
+    node = shutil.which("node")
     needs_npm = any(not _is_pixi(spec) for spec in specs.values())
-    if needs_npm and npm is None:
+    if needs_npm and node is None:
+        print("%s %s" % (PREFIX, NODE_HINT))
+        return 127
+    if needs_npm and shutil.which("npm") is None:
         print("%s %s" % (PREFIX, NPM_HINT))
         return 127
     failures = 0
@@ -197,21 +201,21 @@ def cmd_setup(args):
                 print("%s %-16s ok (pixi %s, %s)" % (PREFIX, name, spec["pixi_env"], reported))
             continue
         pkg = spec["pkg"]
-        have = _installed_version(pkg)
-        if have == version and os.path.exists(_bin_path(spec["bin"])):
+        have = _installed_version(name, pkg)
+        if have == version and os.path.exists(_bin_path(name, spec["bin"])):
             print("%s %-16s ok (%s@%s)" % (PREFIX, name, pkg, version))
             continue
         if have is not None:
             print("%s %-16s drift: installed %s, pin %s -- reinstalling" % (PREFIX, name, have, version))
-        unblocked = _unblock(pkg)
+        unblocked = _unblock(name, pkg)
         if unblocked:
             print("%s %-16s moved %d stale staging dir(s) aside" % (PREFIX, name, unblocked))
-        if not _install(pkg, version, npm):
-            print("%s %-16s ✗ npm install failed" % (PREFIX, name))
+        if not _install_pinned(node, name):
+            print("%s %-16s ✗ pinned install failed" % (PREFIX, name))
             failures += 1
             continue
-        after = _installed_version(pkg)
-        if after != version or not os.path.exists(_bin_path(spec["bin"])):
+        after = _installed_version(name, pkg)
+        if after != version or not os.path.exists(_bin_path(name, spec["bin"])):
             print("%s %-16s ✗ still not at pin (installed %s)" % (PREFIX, name, after or "-"))
             failures += 1
         else:
@@ -225,7 +229,7 @@ def cmd_setup(args):
 
 def _codegraph(node, *path_args):
     """Run the pinned codegraph binary with inherited stdio (progress stays visible)."""
-    binary = _bin_path("codegraph")
+    binary = _bin_path("local-codegraph", "codegraph")
     if not os.path.exists(binary):
         print("%s codegraph binary missing -- run: pixi run mcp setup" % PREFIX)
         return 127
@@ -349,7 +353,7 @@ def cmd_status(args):
                 % (name, "pixi:" + spec["pixi_env"], version, reported or "-", state, langs)
             )
             continue
-        have = _installed_version(spec["pkg"])
+        have = _installed_version(name, spec["pkg"])
         if have is None:
             state = "missing"
         elif have != version:

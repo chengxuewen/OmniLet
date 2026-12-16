@@ -66,7 +66,7 @@
   "references": {
     "memorys": {
       "path": "../.agents/memorys",
-      "description": "Project memory (status/conventions/decisions/pitfalls) — read on demand"
+      "description": "Project memory (status/conventions/decisions/pitfalls) \u2014 read on demand"
     },
     "rules": {
       "path": "../.agents/rules",
@@ -134,7 +134,11 @@
         "bash",
         ".opencode/with-node.sh",
         "node",
-        ".opencode/init-mcp-codegraph.mjs"
+        "scripts/mcp-serve.mjs",
+        "--from",
+        "scripts/mcp-servers.json",
+        "--name",
+        "local-codegraph"
       ]
     },
     "local-playwright": {
@@ -144,7 +148,11 @@
         "bash",
         ".opencode/with-node.sh",
         "node",
-        ".opencode/init-mcp-playwright.mjs"
+        "scripts/mcp-serve.mjs",
+        "--from",
+        "scripts/mcp-servers.json",
+        "--name",
+        "local-playwright"
       ]
     },
     "local-serena": {

@@ -64,5 +64,58 @@ class ProbeClassifyTest(unittest.TestCase):
                 self.assertTrue(spec.get("pkg"), name)
 
 
+def _node_args(command, args):
+    tokens = [command] + list(args or [])
+    if "node" in tokens:
+        return tokens[tokens.index("node") + 1:]
+    return tokens
+
+
+class LauncherParityTest(unittest.TestCase):
+    def setUp(self):
+        self.mod = load()
+
+    def load_cli(self):
+        spec = importlib.util.spec_from_file_location(
+            "mcp_cli", os.path.join(ac.ROOT, "scripts", "mcp-cli.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_npm_host_entries_use_shared_serve_launcher(self):
+        host = open(os.path.join(ac.ROOT, ".agents", "mcp.json"), encoding="utf-8").read()
+        self.assertNotIn("init-mcp-codegraph.mjs", host)
+        self.assertNotIn("init-mcp-playwright.mjs", host)
+        servers = __import__("json").loads(host)["mcpServers"]
+        reg = self.mod.registry()
+        for name, entry in servers.items():
+            if reg[name].get("kind") != "npm":
+                continue
+            parsed = _node_args(entry.get("command"), entry.get("args"))
+            self.assertEqual(
+                parsed[:5],
+                ["scripts/mcp-serve.mjs", "--from", "scripts/mcp-servers.json", "--name", name],
+                name)
+            probe_cmd = self.mod.launch_command(name, reg[name])
+            parsed_probe = _node_args(probe_cmd[0], probe_cmd[1:])
+            self.assertEqual(parsed_probe, parsed, name)
+
+    def test_playwright_registry_uses_isolated(self):
+        reg = self.mod.registry()
+        self.assertEqual(reg["local-playwright"].get("args"), ["--isolated"])
+
+    def test_root_manifest_has_no_mcp_package(self):
+        pkg = __import__("json").load(open(os.path.join(ac.ROOT, "package.json"), encoding="utf-8"))
+        self.assertNotIn("@colbymchenry/codegraph", pkg.get("devDependencies", {}))
+
+    def test_cli_setup_uses_shared_installer_and_isolated_prefix(self):
+        source = open(os.path.join(ac.ROOT, "scripts", "mcp-cli.py"), encoding="utf-8").read()
+        self.assertIn("mcp-install.mjs", source)
+        self.assertNotIn("install\", \"-D\"", source)
+        self.assertNotIn("--save-exact", source)
+        cli = self.load_cli()
+        prefix = cli._prefix("local-codegraph")
+        self.assertTrue(prefix.endswith(os.path.join(".cache", "mcp", "local-codegraph")), prefix)
+
 if __name__ == "__main__":
     unittest.main()

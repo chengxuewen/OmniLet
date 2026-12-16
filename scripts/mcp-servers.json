@@ -15,7 +15,9 @@
     "pkg": "@playwright/mcp",
     "version": "0.0.82",
     "bin": "playwright-mcp",
-    "args": [],
+    "args": [
+      "--isolated"
+    ],
     "notes": "enabled since D26 (2026-12-14) and probed by gate-mcp (25 tools, a real browser_find answer); the browser TEST tier stays unverified (D24 card 5) -- a working seat is not test proof; same blueprint-carried pin policy -- the 0.0.83 break-on-publish incident is why the pin exists"
   },
   "local-serena": {
