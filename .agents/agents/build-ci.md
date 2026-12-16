@@ -1,4 +1,5 @@
 ---
+model: new-api/flash
 name: build-ci
 description: Build and CI surface: `pixi.toml`, `cmake/`, the PolyOrch wiring, `.githooks/`, `.github/`.
 mode: subagent

@@ -1,4 +1,5 @@
 ---
+model: new-api/max
 name: rust-engine
 description: Rust workspace implementation: the contract crates (`render`/`webview`/`patch`/`channel`/`jsengine`/`protocol`), `omnilet-cef`, `omnilet-container`.
 mode: subagent

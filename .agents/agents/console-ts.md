@@ -1,4 +1,5 @@
 ---
+model: new-api/max
 name: console-ts
 description: Console track: `console/` (Node + React + PostgreSQL, currently code-zero).
 mode: subagent

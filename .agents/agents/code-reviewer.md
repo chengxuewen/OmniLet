@@ -1,4 +1,5 @@
 ---
+model: new-api/flash
 name: code-reviewer
 description: Read-only review of a diff: correctness, security, maintainability, tests, docs/ops, with finding labels.
 mode: subagent

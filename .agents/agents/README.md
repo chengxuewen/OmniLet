@@ -14,7 +14,7 @@
 | `read_only` | yes | `true` \| `false` |
 | `tools` | yes | subset of `read, grep, glob, shell, write, edit, task, webfetch, websearch, skill` |
 | `skills` | yes | every entry must exist as `.agents/skills/<name>/SKILL.md` |
-| `model` | no | **omitted on purpose** — the gateway aliases are not probe-verified yet (T4.1 open). A host falls back to the session model |
+| `model` | yes | `new-api/max` \| `new-api/flash` |
 
 ## Caps (quota — machine-checked)
 
@@ -22,6 +22,7 @@
 - A `read_only: true` role may not carry `write`, `edit`, `shell` or `task` in its tool list.
 - Body ≤ 300 lines (a prompt, not a document).
 - One owner per surface: only `docs-governance` lists `scripts/` and `.agents/` as its own.
+- Per-role models are declared in each role file; the former five-tier tier document is retired.
 
 ## How a role differs from a skill
 

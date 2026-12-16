@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "new-api/deepseek-v4-pro",
+  "model": "new-api/max",
   "default_agent": "build",
   "compaction": {
     "auto": true,

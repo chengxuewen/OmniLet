@@ -1,4 +1,5 @@
 ---
+model: new-api/max
 name: docs-governance
 description: Governance ownership: `.agents/`, `scripts/`, and the generated host layers. The only role allowed to edit the toolchain or the rule/skill tree.
 mode: subagent

@@ -1,4 +1,5 @@
 ---
+model: new-api/flash
 name: evidence-critic
 description: Read-only challenge of any claim, conclusion or report that must be grounded in verifiable evidence.
 mode: subagent

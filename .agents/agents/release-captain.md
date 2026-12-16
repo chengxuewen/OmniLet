@@ -1,4 +1,5 @@
 ---
+model: new-api/flash
 name: release-captain
 description: Release and pin work: submodule pointers, tags, changelog decisions, the parent-shell gates.
 mode: subagent

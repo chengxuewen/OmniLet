@@ -33,8 +33,9 @@ QUOTA = 9
 TOOLS = {"read", "grep", "glob", "shell", "write", "edit", "task", "webfetch", "websearch", "skill"}
 READ_ONLY_FORBIDDEN = {"write", "edit", "shell", "task"}
 MODES = {"subagent", "primary", "all"}
-REQUIRED = ("name", "description", "mode", "read_only", "tools", "skills")
-ALLOWED = set(REQUIRED) | {"model"}  # model is optional (T4.1 open: aliases unproven)
+REQUIRED = ("name", "description", "mode", "read_only", "tools", "skills", "model")
+ALLOWED = set(REQUIRED)
+MODELS = {"new-api/max", "new-api/flash"}
 MAX_BODY = 300
 MEMBER = re.compile(r"`([a-z][a-z0-9-]+)`")
 
@@ -87,6 +88,8 @@ def main():
         if data.get("name") in names:
             findings.append("%s: duplicate role name `%s`" % (filename, data.get("name")))
         names.add(data.get("name"))
+        if data.get("model") not in MODELS:
+            findings.append("%s: model `%s` not in %s" % (filename, data.get("model"), sorted(MODELS)))
         if data.get("mode") not in MODES:
             findings.append("%s: mode `%s` not in %s" % (filename, data.get("mode"), sorted(MODES)))
         ro = data.get("read_only")

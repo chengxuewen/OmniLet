@@ -39,5 +39,20 @@ class AgentLintTest(unittest.TestCase):
         self.assertEqual(self.mod.main(), ac.EXIT_OK)
 
 
+    def test_roles_declare_allowed_models(self):
+        roles_dir = os.path.join(ac.ROOT, ".agents", "agents")
+        models = {}
+        for filename in sorted(os.listdir(roles_dir)):
+            if not filename.endswith(".md") or filename[:-3] in self.mod.SKIP:
+                continue
+            data, _body = self.mod.parse(os.path.join(roles_dir, filename))
+            self.assertIn(data.get("model"), {"new-api/max", "new-api/flash"}, filename)
+            models[filename[:-3]] = data.get("model")
+        expected_max = {"docs-governance", "rust-engine", "cef-container", "compiler-ts", "console-ts"}
+        expected_flash = {"build-ci", "code-reviewer", "evidence-critic", "release-captain"}
+        for role, model in models.items():
+            self.assertEqual(model, "new-api/max" if role in expected_max else "new-api/flash", role)
+        self.assertEqual(set(models), expected_max | expected_flash)
+
 if __name__ == "__main__":
     unittest.main()

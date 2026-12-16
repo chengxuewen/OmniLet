@@ -1,4 +1,5 @@
 ---
+model: new-api/max
 name: compiler-ts
 description: Compile-side TypeScript: `compiler/`, `runtime/`, `packages/` (table-driven compiler, DSL, target rule tables).
 mode: subagent
