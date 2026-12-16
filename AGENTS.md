@@ -152,6 +152,7 @@ grep -rIn 'UNCERTAIN' docs/reference/
 | `lesson-review` | operative | Batch session review: systematically extra... |
 | `lsp-code-analysis` | operative | Semantic pre-change impact analysis for Om... |
 | `mechanism-porting` | operative | Execute a USER-RULED adoption of an extern... |
+| `observability-and-instrumentation` | operative | Instrument OmniLet with useful logs, metri... |
 | `parallel-subagent-delivery` | operative | Dispatch work to subagents inside one sess... |
 | `performance-optimization` | operative | Generic performance profiling and optimiza... |
 | `plan-brief` | operative | Compress one plan document into a browsabl... |

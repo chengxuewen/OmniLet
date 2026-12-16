@@ -1,7 +1,10 @@
-"""Skills surface: registry, boundary map, dormancy markers."""
+"""Skills surface: registry, boundary map, dormancy markers, lint lifecycle."""
+import importlib.util
 import os
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,6 +42,64 @@ class SkillsSurfaceTest(unittest.TestCase):
             os.path.join(SKILLS, "test-driven-development", "SKILL.md"), encoding="utf-8").read()),
             r"status: inoperative")
 
+
+    def test_observability_skill_exists_and_is_triggered(self):
+        path = os.path.join(SKILLS, "observability-and-instrumentation", "SKILL.md")
+        self.assertTrue(os.path.isfile(path))
+        text = open(path, encoding="utf-8").read()
+        self.assertIn("name: observability-and-instrumentation", text)
+        self.assertIn("observability-and-instrumentation", open(
+            os.path.join(SKILLS, "TRIGGERS.md"), encoding="utf-8").read())
+
+    def test_inoperative_rows_in_triggers_carry_marker(self):
+        triggers = open(os.path.join(SKILLS, "TRIGGERS.md"), encoding="utf-8").read()
+        for name in ("design-library", "design-system", "ui-ux-review", "ui-conformance",
+                     "book-to-skill"):
+            rows = [line for line in triggers.splitlines() if "`%s`" % name in line]
+            self.assertTrue(rows, name)
+            self.assertTrue(any("INOPERATIVE" in row.upper() for row in rows), name)
+
+    def test_skill_lint_lifecycle_rules(self):
+        spec = importlib.util.spec_from_file_location(
+            "skill_lint_t", os.path.join(ac.ROOT, "scripts", "skill-lint.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        tmp = tempfile.mkdtemp(prefix="skill-lint-test-")
+        try:
+            skills = os.path.join(tmp, "skills")
+            for name, status in (("bad", "deprecated"), ("inop", "inoperative"), ("normal", None)):
+                d = os.path.join(skills, name)
+                os.makedirs(d)
+                lines = ["---", "name: %s" % name]
+                if status:
+                    lines.append("status: %s" % status)
+                desc = "INOPERATIVE: dormant" if name == "inop" else "normal skill"
+                lines.append("description: %s" % desc)
+                lines.extend(["---", "", "body"])
+                with open(os.path.join(d, "SKILL.md"), "w", encoding="utf-8") as handle:
+                    handle.write("\n".join(lines) + "\n")
+            boundary = os.path.join(tmp, "TRIGGERS.md")
+            registry = os.path.join(tmp, "SKILL.md")
+            with open(registry, "w", encoding="utf-8") as handle:
+                handle.write("`bad` `inop` `normal`\n")
+            rows = ("| Intent | Owning skill | Hand-off |\n|---|---|---|\n"
+                    "| bad intent | `bad` | none |\n"
+                    "| inop intent | `inop` | dormant |\n"
+                    "| normal intent | `normal` | none |\n")
+            with open(boundary, "w", encoding="utf-8") as handle:
+                handle.write(rows)
+            findings, _count = mod.lint(skills, registry, boundary)
+            messages = " ".join(m for _n, m in findings)
+            self.assertIn("unknown status", messages)
+            self.assertIn("INOPERATIVE", messages)
+            with open(boundary, "w", encoding="utf-8") as handle:
+                handle.write(rows.replace("dormant", "INOPERATIVE dormant"))
+            findings, _count = mod.lint(skills, registry, boundary)
+            messages = " ".join(m for _n, m in findings)
+            self.assertIn("unknown status", messages)
+            self.assertNotIn("INOPERATIVE marker", messages)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 if __name__ == "__main__":
     unittest.main()

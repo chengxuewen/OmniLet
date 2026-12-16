@@ -49,6 +49,7 @@ OWNER_TOKEN = re.compile(r"`([a-z][a-z0-9-]{2,})`")
 # built-in -- a row in TRIGGERS.md must say so, and skill-lint keeps checking every other
 # owner token against the real tree.
 HOST_SIDE = {"create-skill", "create-subagent", "qoder-ide-helper", "canvas", "vercel-deploy"}
+ALLOWED_STATUS = {"inoperative"}
 
 
 def parse_frontmatter(text):
@@ -105,7 +106,10 @@ def check_skill(skill_dir):
         candidate = ref[2:] if ref.startswith("./") else ref
         if not os.path.exists(os.path.join(skill_dir, candidate)):
             findings.append((name, "unresolved @ref %s" % ref))
-    if front.get("status", "").strip() == "inoperative":
+    status = front.get("status", "").strip()
+    if status and status not in ALLOWED_STATUS:
+        findings.append((name, "unknown status `%s` (allowed: %s)" % (status, sorted(ALLOWED_STATUS))))
+    if status == "inoperative":
         if "INOPERATIVE" not in desc.upper():
             findings.append((name, "inoperative but description lacks INOPERATIVE"))
     return findings
@@ -119,10 +123,11 @@ def skill_names(skills_dir):
     )
 
 
-def check_boundary_map(names, boundary_path):
-    """Both rot directions of the trigger boundary map."""
+def check_boundary_map(names, boundary_path, inoperative_names=None):
+    """Both rot directions of the trigger boundary map + inoperative row marker."""
     if not os.path.isfile(boundary_path):
         return [("TRIGGERS.md", "boundary map missing (one intent, one owner)")]
+    inoperative_names = inoperative_names or set()
     with open(boundary_path, encoding="utf-8", errors="ignore") as handle:
         text = handle.read()
     findings = []
@@ -139,6 +144,8 @@ def check_boundary_map(names, boundary_path):
         for token in OWNER_TOKEN.findall(cells[1]):
             if token not in known:
                 findings.append(("TRIGGERS.md", "owner `%s` has no skill directory" % token))
+            if token in inoperative_names and "INOPERATIVE" not in line.upper():
+                findings.append((token, "inoperative skill row lacks INOPERATIVE marker"))
     return findings
 
 
@@ -147,8 +154,16 @@ def lint(skills_dir, registry_path, boundary_path=None):
         return None, 0
     names = skill_names(skills_dir)
     findings = []
+    inoperative = set()
     for name in names:
-        findings.extend(check_skill(os.path.join(skills_dir, name)))
+        skill_dir = os.path.join(skills_dir, name)
+        findings.extend(check_skill(skill_dir))
+        skill_md = os.path.join(skill_dir, "SKILL.md")
+        if os.path.isfile(skill_md):
+            with open(skill_md, encoding="utf-8", errors="ignore") as handle:
+                front = parse_frontmatter(handle.read())
+            if front and front.get("status", "").strip() == "inoperative":
+                inoperative.add(name)
     if os.path.isfile(registry_path):
         with open(registry_path, encoding="utf-8", errors="ignore") as handle:
             registry = handle.read()
@@ -157,7 +172,7 @@ def lint(skills_dir, registry_path, boundary_path=None):
                 findings.append((name, "not mentioned in SKILL.md registry"))
     if boundary_path is None:
         boundary_path = os.path.join(ROOT, ".agents", "skills", "TRIGGERS.md")
-    findings.extend(check_boundary_map(names, boundary_path))
+    findings.extend(check_boundary_map(names, boundary_path, inoperative))
     return findings, len(names)
 
 

@@ -23,6 +23,7 @@ Status column flips back automatically.
 | Implement multi-file, multi-layer changes slice by slice | `incremental-implementation` | evidence/ under docs/plans/<slug>/ |
 | Batch-review a session and write lessons to project memory | `lesson-review` | sinks: pitfalls.md, decisions.md |
 | Profile latency, throughput, UI render, benchmark regressions | `performance-optimization` | binary-envelope perf slice (mvp-checklist) |
+| Instrument container/host/compiler paths with logs, metrics, traces, alerts | `observability-and-instrumentation` | hands tuning to performance-optimization, failure debug to debugging-and-error-recovery, redaction to security-hardening |
 | Full security audit (OWASP, PSK/JWT auth, WS transport) | `security-hardening` | before release, after auth changes |
 | Ambiguous intent — "how should I approach this" | `skill-router` | outputs a recommended skill list |
 | Ground a dependency/API decision in official upstream docs | `source-driven-development` | cef-rs read-bindings-before-use discipline (#22) |
@@ -56,7 +57,7 @@ Status column flips back automatically.
 | Isolate a risky change in a worktree, then close it | `branch-isolation-and-closeout` | Verify → base → integration menu |
 | Prepare a release, tag or production handoff | `shipping-and-launch` | Gates + pins + rollback |
 | Semantic impact analysis before editing a symbol | `lsp-code-analysis` | LSP seat first, codegraph fallback |
-| Review a UI surface for usability/accessibility | `ui-ux-review` | Dormant (console code-zero) |
-| Pixel-diff an implemented surface against its design | `ui-conformance` | Dormant (no prototype yet) |
-| Govern design tokens / component styling | `design-system` | Dormant (token layer absent) |
-| Explore styles, palettes, typography, industry rules | `design-library` | Dormant (data payload deferred) |
+| Review a UI surface for usability/accessibility | `ui-ux-review` | INOPERATIVE — dormant (console code-zero) |
+| Pixel-diff an implemented surface against its design | `ui-conformance` | INOPERATIVE — dormant (no prototype yet) |
+| Govern design tokens / component styling | `design-system` | INOPERATIVE — dormant (token layer absent) |
+| Explore styles, palettes, typography, industry rules | `design-library` | INOPERATIVE — dormant (data payload deferred) |
