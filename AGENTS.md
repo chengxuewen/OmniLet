@@ -199,7 +199,6 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- D24: Machine anchors bind to stable ids, never to doc wording; contract-doc living face is the EN primary (2026-11-11, user-adjudicated one by one; governance walkthrough cards 1-4)
 - D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
 - D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
 - D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
@@ -219,6 +218,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D41: Track T kickoff — Windows license/provider policy and macOS resource choice (2026-12-17, user-adjudicated one by one)
 - D42: Phase 5 pre-phase adjudications — three cards, all A (2026-12-17, user-adjudicated one by one)
 - D43: Phase 4 plan detail adjudications — three cards, all A (2026-12-17, user-adjudicated one by one)
+- D44: Phase 4 closeout with explicit blocked/unverified iOS items (2026-12-17, user ruling A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

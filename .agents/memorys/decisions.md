@@ -29,15 +29,7 @@
 
 > Entries D23..D23 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-17 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
-## D24: Machine anchors bind to stable ids, never to doc wording; contract-doc living face is the EN primary (2026-11-11, user-adjudicated one by one; governance walkthrough cards 1-4)
-
-- **Trigger**: batch 5.3 rendered `docs/dsl-spec.md` in English and `compiler/src/diag.test.ts` went red on a defect-free artifact — its cross-check was bound to Chinese wording twice (`cells[0].includes(entry.form)` to derive ids, and `expect(e.message).toBe(rows[i][1])` asserting the compiler's Chinese copy equals the spec cell). Root-cause class: edit-safety #28 (a check greping translatable prose dies silently when that prose moves).
-- **Card 1 (no push)**: 14 local commits (7 compile-side 2026-10-28 + 7 governance 2026-11-09) stay local-only by user choice; the single-copy risk is knowingly carried, 5.6's remote drift experiment stays blocked.
-- **Card 2 (CI promise downgraded to fact)**: the sole remote is gitee and no `.workflow/` (Gitee Go) exists, so `.github/workflows/ci.yml` has never executed anywhere. Ruling: keep the file, document the gap honestly — the enforcement face is "pre-commit hook + local full sweep (`pixi run ci-all`)", the drift experiment moves local (`--no-verify` planted drift → `ci-all` must red → revert), and the missing executor is registered as an environment decision (GitHub mirror / Gitee Go both remain open options). Note the compounding evidence: the red in Trigger was exactly the class the never-running `js` job would have caught.
-- **Card 3 (stray in-flight work)**: slice-2 Task 9 (first Playwright tier: config + `web-behavior.test.ts` + pin + vitest exclude) is run first and committed only on a real green; running it is authorized, editing it is not; if red, report and re-adjudicate.
-- **Card 4 (the anchor fix, option E)**: (1) dsl-spec §2 gains a language-neutral **`Id` column** and that column alone is the doc↔code anchor — no future translation can break it; row set + order are still read from the doc, so T9's "the derivation IS the pin" stands unmodified. (2) **Copy source reverses**: `compiler/src/diag.ts` becomes the single source of the Chinese user-facing diagnostic copy (product output aimed at Chinese DSL authors, never documentation prose); the doc's Why/Replacement columns are English descriptions. The verbatim-equality assertions are replaced by structural ones (id equality + non-empty columns), and the re-anchored check was breakage-probed: renaming one id in the doc turns it red naming that row, restoring turns it green. (3) **Pair semantics refined, not reversed**: a `.zh.md` archive is the frozen migration-time original (authoritative for what was actually said at that date); the EN primary is the living face that subsequent decisions edit — content changes to the whitepaper pair still require a ruling first.
-- **Boundary**: applies to doc surfaces read by executable checks. Product-facing Chinese (compiler diagnostics, DSL author wording, runtime rule tables) stays Chinese and stays outside the language gate's scope (unchanged from batch 5.4).
-- **Rejected**: reading the zh archive as the machine face (pins a gate to a file that must never evolve, against 14-B); bilingual cells (human cost, enforcement still manual); dropping the doc cross-check (overturns T9 and loses the doc↔code tie); rolling back the dsl-spec migration (reopens GRACE, special-cases one file of seven).
+> Entries D24..D24 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-17 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
 ## D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
 
@@ -291,15 +283,6 @@
   and the absence of a signed `appId` in manifest v1 (identity is the package directory name today).
   All four are inputs to open item P3, and are listed in architecture §6-b's "not yet ruled" cells.
 
-### D24 note (2026-12-14): card 5's condition met — the browser tier ran green
-
-- `playwright test` 6/6 in 3.6 s and vitest 235/235 in the same tree; both logs are tracked under
-  `docs/plans/slice2-web-container/evidence/`. The UNVERIFIED label is washed off per card 5's own
-  condition, and the tier may now be cited as proof.
-- The 2026-11-11 cause recorded here ("`/tmp` turned read-only") was wrong: the real causes were
-  Playwright 1.52's ESM loader deadlock under a `type: module` package, a 1.3 MB stub Chromium, and
-  two ESM-shaped constructs in the spec. The bisect is in `browser-tier-blocker.md`.
-
 ## D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
 
 - **Trigger**: the expert panel found zero signature verification in the tree while C3 ("tampered
@@ -473,3 +456,11 @@
 - **Rulings**: card P4-D1 (A) — pin the Android toolchain in `android_versions.env` (cmdline-tools 11076708, platform android-35, build-tools 35.0.0, system image android-35 google_apis x86_64, NDK 27.2.12479018, Gradle 8.9, AGP 8.7.3); `provision_android.sh` installs into `${ANDROID_SDK_ROOT:-.tools/android-sdk}`, verifies checksums against Google's repository manifest, and accepts an existing SDK only if versions match exactly (mismatch -> doctor blocked); human license record remains mandatory; no unpinned or container-only build route in Phase 4. Card P4-D2 (A) — `SharedRingBuffer` v1 is a fixed 64 KiB instruction-zone in-memory single-producer/single-consumer ring with the 64-byte header (magic `OMRB`, version 1, capacity, head, tail, seq, reserved) and length-prefixed `seq u64 + payload` frames; named `RING_FULL`/`RING_CORRUPT`/`RING_VERSION_MISMATCH` errors; data zone reserved unused; no runtime capacity negotiation or OS shared-memory layer in Phase 4; HMI L2 remains contract verification with test-double consumers. Card P4-D3 (A) — Worker L1 runs on a dedicated host thread with a fresh engine instance/context per worker created through `ScriptEngineFactory`, communicates via `postMessage`/`onmessage` and `WorkerHandle::{post_message,recv_timeout,shutdown}`; no host storage/capability access (overreach `WORKER_CAPABILITY_DENIED`), bounded message queue/backpressure, shutdown joins and rejects new messages; L2 read-only snapshot + diff via dual channels; L3 doc-only; no per-worker OS process isolation.
 - **Consequences**: Phase 4 plan Tasks 4.1/4.2/4.4/4.7 reflect these rulings; D39/D40 boundaries unchanged; no code has run; execution gate remains closed until explicit user go.
 - **Plan of record**: `docs/plans/mvp-roadmap/PLAN.md` (rev 11, adjudication table rows 30-32) and `docs/plans/mvp-phase4/PLAN.md`.
+
+
+## D44: Phase 4 closeout with explicit blocked/unverified iOS items (2026-12-17, user ruling A)
+
+- **Context**: after D39 card 4 and D41 T2 recorded no confirmed macOS resource, the Phase 4 plan allowed Task 4.7 to close with blocked iOS items, but B1/B2/B4/F2/R1 still name iOS/JSC/R1; the closeout rule needed an explicit ruling.
+- **Ruling**: Phase 4 may close/archive with iOS-dependent items explicitly recorded as blocked/unverified; Android 4a, C ABI, engine abstraction, dual channels, Worker contracts and Android E2E may be recorded as complete with evidence, while B1/B2/B4/F2/R1 and iOS checkboxes remain unchecked until a real Mac/cloud Mac resource is supplied and re-verification passes. `accept-mvp` must continue to return non-zero while those entries are not pass; no false completion claim is allowed.
+- **Consequences**: Phase 4 plan Task 4.7 closeout must list every blocked/unverified item and reason; Phase 4 closure does not imply full-platform MVP completion; reopening 4b/JSC/R1 after a Mac resource arrives is a follow-up, not a new scope change.
+- **Plan of record**: `docs/plans/mvp-roadmap/PLAN.md` (rev 12, adjudication table row 33) and `docs/plans/mvp-phase4/PLAN.md`.

@@ -14,6 +14,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
 
 - **Background**: the repo's .agents/.opencode/.omo were ported wholesale from the completed project VisiaEngine (Rust/wgpu rendering engine); ~2000 lines of old-project memory (785-line status.md, D1-D25 decisions, wgpu/render pitfalls, conventions C15-C24) would load into every session and mislead the new project. This repeats the exact situation the predecessor itself faced: VisiaEngine's own D1 (2026-09-03) was the identical surgery MediaServo to VisiaEngine.
@@ -333,3 +335,22 @@
 - **14-B (repo language)**: FULL-REPO English migration — Chinese lives in AI sessions only. Whitepaper gets an EN primary with the ZH verbatim original archived; THIS ruling is the dated D2 addendum (user-voiced, not a silent edit). New memory entries written in English from D23 on; D1-D22 titles+bodies undergo a one-time translation surgery with diff/numbering/ref-assertion protocol (F10). PolyOrch submodule untouched (outside repo boundary). Language gate joins the check chain.
 - **Landing**: proposal.md + design.md + tasks.md all complete (2026-11-06, second-pass panel review applied); implementation pending user go; ~5 batches (port → sources+stop-bleeding → hosts+commit-gate → task surface+front door → skill audit+English migration+closeout), each independently stoppable, compile-side mainline preempts at any boundary.
 - **Deferred (explicit, never silently dropped)**: serena; CodeBuddy/Trae/claude/cursor enablement; CMakePresets lanes; mdBook; devcontainer; PolyOrch cross-repo memory refs; JS version surfaces; check_promises/check_docs_links ports (P2 register, re-adjudicated when each surface lands).
+
+## D24: Machine anchors bind to stable ids, never to doc wording; contract-doc living face is the EN primary (2026-11-11, user-adjudicated one by one; governance walkthrough cards 1-4)
+
+- **Trigger**: batch 5.3 rendered `docs/dsl-spec.md` in English and `compiler/src/diag.test.ts` went red on a defect-free artifact — its cross-check was bound to Chinese wording twice (`cells[0].includes(entry.form)` to derive ids, and `expect(e.message).toBe(rows[i][1])` asserting the compiler's Chinese copy equals the spec cell). Root-cause class: edit-safety #28 (a check greping translatable prose dies silently when that prose moves).
+- **Card 1 (no push)**: 14 local commits (7 compile-side 2026-10-28 + 7 governance 2026-11-09) stay local-only by user choice; the single-copy risk is knowingly carried, 5.6's remote drift experiment stays blocked.
+- **Card 2 (CI promise downgraded to fact)**: the sole remote is gitee and no `.workflow/` (Gitee Go) exists, so `.github/workflows/ci.yml` has never executed anywhere. Ruling: keep the file, document the gap honestly — the enforcement face is "pre-commit hook + local full sweep (`pixi run ci-all`)", the drift experiment moves local (`--no-verify` planted drift → `ci-all` must red → revert), and the missing executor is registered as an environment decision (GitHub mirror / Gitee Go both remain open options). Note the compounding evidence: the red in Trigger was exactly the class the never-running `js` job would have caught.
+- **Card 3 (stray in-flight work)**: slice-2 Task 9 (first Playwright tier: config + `web-behavior.test.ts` + pin + vitest exclude) is run first and committed only on a real green; running it is authorized, editing it is not; if red, report and re-adjudicate.
+- **Card 4 (the anchor fix, option E)**: (1) dsl-spec §2 gains a language-neutral **`Id` column** and that column alone is the doc↔code anchor — no future translation can break it; row set + order are still read from the doc, so T9's "the derivation IS the pin" stands unmodified. (2) **Copy source reverses**: `compiler/src/diag.ts` becomes the single source of the Chinese user-facing diagnostic copy (product output aimed at Chinese DSL authors, never documentation prose); the doc's Why/Replacement columns are English descriptions. The verbatim-equality assertions are replaced by structural ones (id equality + non-empty columns), and the re-anchored check was breakage-probed: renaming one id in the doc turns it red naming that row, restoring turns it green. (3) **Pair semantics refined, not reversed**: a `.zh.md` archive is the frozen migration-time original (authoritative for what was actually said at that date); the EN primary is the living face that subsequent decisions edit — content changes to the whitepaper pair still require a ruling first.
+- **Boundary**: applies to doc surfaces read by executable checks. Product-facing Chinese (compiler diagnostics, DSL author wording, runtime rule tables) stays Chinese and stays outside the language gate's scope (unchanged from batch 5.4).
+- **Rejected**: reading the zh archive as the machine face (pins a gate to a file that must never evolve, against 14-B); bilingual cells (human cost, enforcement still manual); dropping the doc cross-check (overturns T9 and loses the doc↔code tie); rolling back the dsl-spec migration (reopens GRACE, special-cases one file of seven).
+
+### D24 note (2026-12-14): card 5's condition met — the browser tier ran green
+
+- `playwright test` 6/6 in 3.6 s and vitest 235/235 in the same tree; both logs are tracked under
+  `docs/plans/slice2-web-container/evidence/`. The UNVERIFIED label is washed off per card 5's own
+  condition, and the tier may now be cited as proof.
+- The 2026-11-11 cause recorded here ("`/tmp` turned read-only") was wrong: the real causes were
+  Playwright 1.52's ESM loader deadlock under a `type: module` package, a 1.3 MB stub Chromium, and
+  two ESM-shaped constructs in the spec. The bisect is in `browser-tier-blocker.md`.

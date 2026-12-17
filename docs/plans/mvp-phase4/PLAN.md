@@ -3,7 +3,7 @@
 > Status: ⏳ planned | opened 2026-12-17 | execution gate: **NOT opened** — nothing below runs until the user says go.
 > Goal: deliver Android-first mobile container embedding, the three-engine matrix, dual channels with a unified setData API, and Worker L1/L2 boundaries per D39-D43.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 11, D39-D43).
-> Rulings: D39 cards 1-4 (2026-12-17, all A) + D40 ABI host-to-core event dispatch supplement (2026-12-17, A) + D41 Track T Windows provider/macOS resource policies (2026-12-17, A) + D43 plan detail cards P4-D1/D2/D3 (2026-12-17, all A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
+> Rulings: D39 cards 1-4 (2026-12-17, all A) + D40 ABI host-to-core event dispatch supplement (2026-12-17, A) + D41 Track T Windows provider/macOS resource policies (2026-12-17, A) + D43 plan detail cards P4-D1/D2/D3 (2026-12-17, all A) + D44 Phase 4 blocked/iOS closeout rule (2026-12-17, A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
 
 ## Global Constraints
 
@@ -205,7 +205,7 @@
   - `omnilet-engine-runner --engine <rquickjs|v8|jsc> --script <path>` prints the canonical JSON result; unavailable engine returns blocked/non-zero with named reason (`ENGINE_UNAVAILABLE`/`JSC_REQUIRES_MACOS`).
   - `scripts/engine_consistency.py`: runs `business_api.js` and `worker_l1.js` through every required engine and compares canonical outputs; `--planted-bad` injects a known divergent output and must exit non-zero; R1 evidence requires rquickjs + V8 + JSC all equal (full green only when Task 4.6 is verified; otherwise records JSC blocked and R1 open).
   - F2 evidence mapping: existing permission three-tier matrix (`pixi run cargo test -p omnilet-container permission` + `pixi run testlab run --provider linux-host --scenario permissions`) + Worker contract tests (`pixi run cargo test -p omnilet-worker`) + R1 green; F2 ticks only when all three are evidenced green; mobile bridge tests assert capability calls still route through the shared permission/sandbox lane (no bypass).
-  - Closeout: update checklist B1-B4 and F2 only for criteria fully evidenced; any iOS-dependent/unverified entry remains open with blocked note; update roadmap/status/modules, move plan to `docs/plans/_archive/mvp-phase4/PLAN.md` only after the delivery record is complete (including blocked items); evidence stays under `docs/plans/mvp-roadmap/evidence/phase4/` (no second move).
+  - Closeout (D44): update checklist B1-B4 and F2 only for criteria fully evidenced; any iOS-dependent/unverified entry remains open with blocked note; Phase 4 may close/archive with iOS-dependent items explicitly blocked/unverified after Android/contracts/Worker/Android E2E evidence is complete, but B1/B2/B4/F2/R1 and iOS boxes stay unchecked and `accept-mvp` stays non-zero until real Mac re-verification; update roadmap/status/modules, move plan to `docs/plans/_archive/mvp-phase4/PLAN.md` only after the delivery record lists every blocked/unverified item and reason; evidence stays under `docs/plans/mvp-roadmap/evidence/phase4/` (no second move).
 
 **Steps:**
 - [ ] **Step 1 (RED)**: Add engine consistency tests: three-engine diff empty on fixture; planted-bad probe exits non-zero; missing engine returns blocked; F2 test fails while Worker/R1 evidence files are absent.
@@ -222,7 +222,7 @@ pixi run test-e2e-mobile --platform ios   # blocked non-zero on this host; macOS
 pixi run engine-consistency               # created by Task 4.7; JSC green only on macOS
 ```
 
-Exit criteria: D39 cards 1-4 each map to passing tests/evidence; Task 4a Android emulator E2E green with real APK/WebView/signed package and T4 real-device pending; TL-1 provider proven with human license record; C ABI v1 header limited to D39 surface; L1 Worker tested on available engines/platforms, L2 contract green across both envelopes, L3 doc-only; B1-B4/F2 updated only where fully evidenced; iOS explicitly verified on macOS or recorded blocked/unverified with no Linux-VM macOS claim; every new alias has a planted-red proof; docs/roadmap/status synchronized.
+Exit criteria: D39 cards 1-4 each map to passing tests/evidence; Task 4a Android emulator E2E green with real APK/WebView/signed package and T4 real-device pending; TL-1 provider proven with human license record; C ABI v1 header limited to D39 surface plus D40 post_event; L1 Worker tested on available engines/platforms, L2 contract green across both envelopes, L3 doc-only; B1-B4/F2 updated only where fully evidenced; iOS explicitly verified on macOS or recorded blocked/unverified with no Linux-VM macOS claim; D44 permits archival with explicit blocked/unverified iOS items while those checkboxes stay unchecked and `accept-mvp` stays non-zero; every new alias has a planted-red proof; docs/roadmap/status synchronized.
 
 ## Expert panel review record (2026-12-17)
 
