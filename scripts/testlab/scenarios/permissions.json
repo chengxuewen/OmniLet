@@ -8,5 +8,5 @@
     "mode": "dev",
     "appId": "dev.omnilet.counter"
   },
-  "evidence_dir": "docs/plans/mvp-phase2/evidence/e2e"
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase2/e2e"
 }

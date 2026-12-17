@@ -6,5 +6,5 @@
     "source": "compiler/tests/fixtures/counter",
     "appId": "dev.omnilet.sandbox"
   },
-  "evidence_dir": "docs/plans/mvp-phase2/evidence/e2e/sandbox"
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase2/e2e/sandbox"
 }

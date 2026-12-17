@@ -218,7 +218,7 @@
 - **Verification**: `crates/omnilet-container/src/verify.rs` appId/capability tests,
   `permission.rs` grant-state/callback/audit tests, `crates/omnilet-cef/src/lib.rs` dispatch
   guard test, testlab `permissions` scenario; evidence
-  `docs/plans/mvp-phase2/evidence/task-2.1.log` and `evidence/e2e/report.json`.
+  `docs/plans/mvp-roadmap/evidence/phase2/task-2.1.log` and `evidence/e2e/report.json`.
 
 ## CEF-17: P2 update slice — atomic switch, dry-run, supervisor rollback, disable list (2026-12-17, D37 cards 4-5)
 
@@ -239,7 +239,7 @@
   appId mismatch, storage-full/switch interruption leave current intact, atomic switch + rollback,
   disable-list signature/refusal); testlab `update` scenario 14/14 cases (install, dry-run, six
   fault injections, apply/switch, 3-strike crash rollback, healthy reset); evidence
-  `docs/plans/mvp-phase2/evidence/task-2.2.log` and `evidence/e2e/update/report.json`.
+  `docs/plans/mvp-roadmap/evidence/phase2/task-2.2.log` and `evidence/e2e/update/report.json`.
 
 ## CEF-18: D2 sandbox isolation — per-app storage, fail-closed network filter, path denial audit (2026-12-17, Task 2.4)
 
@@ -255,4 +255,4 @@
 - **Verification**: `crates/omnilet-container/src/sandbox.rs` filter/storage/path unit tests,
   `crates/omnilet-cef/src/lib.rs` path audit path, testlab `sandbox` scenario 5/5 (network blocked
   audit, path denial audit, per-app storage root, A/B isolation, no cross-app leak); evidence
-  `docs/plans/mvp-phase2/evidence/task-2.4.log` and `evidence/e2e/sandbox/report.json`.
+  `docs/plans/mvp-roadmap/evidence/phase2/task-2.4.log` and `evidence/e2e/sandbox/report.json`.

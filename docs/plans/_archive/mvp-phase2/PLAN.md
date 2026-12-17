@@ -1,6 +1,6 @@
 # Phase 2 — Security, update, and distribution closure Implementation Plan
 
-> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-17)
+> Status: ✅ delivered 2026-12-17 | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-17)
 > Goal: deliver the P3 permission lane, P2 update/rollback chain, P1 Linux distribution slice, and D2 sandbox isolation with automated tests and tracked evidence.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 4, D37).
 > Rulings: D37 cards 1-7 (2026-12-17, all A); prior anchors D8-3/D8-5, D17, D29, D30, D5-add5, D12-add4.
@@ -10,7 +10,7 @@
 - All commands go through `pixi run` (D11); new task aliases are created by their owning task with an existence test.
 - Tracked docs are English-only (D33/C4); no circled-number glyphs (C2).
 - Every task follows RED -> GREEN -> refactor; a test that passes before the change is not a test of the change.
-- Evidence lives under `docs/plans/mvp-phase2/evidence/` (tracked, never gitignored, PIT-17).
+- Evidence lives under `docs/plans/mvp-roadmap/evidence/phase2/` (tracked, never gitignored, PIT-17).
 - `WebViewBackend` keeps its frozen ten-method surface (D12-add4) plus the two extension slots; no new trait method is added by this phase.
 - Manifest v1 adds required `appId` without bumping `schemaVersion` (D37 card 1); packages lacking it fail closed with a named `PACKAGE_*` error.
 - Grants are sticky per (appId, capability word) and independent of package version (D37 card 2); capability-word semantic expansion needs a new word.
@@ -54,7 +54,7 @@
 - [x] **Step 2 (RED)**: Add permission unit tests: declared `storage` grants silently and audits; unknown/high-sensitivity capability invokes host callback and defaults deny; grant persists across restart and across package versions; denied/revoked call fails closed; different appId directories do not share grants; audit line fields pinned.
 - [x] **Step 3 (GREEN)**: Implement manifest `appId`, `VerifiedPackage`, state root, permission store/callback, bridge guard; switch container storage root and cage audit identity from directory name to `appId`; update `scripts/sign-package.mjs` to preserve `appId`; re-sign `examples/demo-app`; update web goldens/fixtures and testlab fixture `--app-id dev.omnilet.counter`.
 - [x] **Step 4 (GREEN)**: Add testlab `permissions` scenario (declared low-sensitivity silent grant; high-sensitivity default deny; debug callback allow; revoke/deny audit) and wire into `test-e2e-container`; update capability matrix.
-- [x] **Step 5**: Run `pixi run cargo test --workspace`, `pixi run pnpm -r test`, `pixi run test-e2e-container --scenario permissions`; save evidence under `docs/plans/mvp-phase2/evidence/task-2.1.log`.
+- [x] **Step 5**: Run `pixi run cargo test --workspace`, `pixi run pnpm -r test`, `pixi run test-e2e-container --scenario permissions`; save evidence under `docs/plans/mvp-roadmap/evidence/phase2/task-2.1.log`.
 
 ## Task 2.2: P2 update slice
 
@@ -76,14 +76,14 @@
 - [x] **Step 1 (RED)**: Unit tests for state read/write atomicity, diff apply, appId mismatch refusal, dry-run zero mutation, switch interruption leaving current intact, storage-full named error, version-disable refusal, supervisor 3-strike rollback and counter reset.
 - [x] **Step 2 (GREEN)**: Implement `update.rs`/`supervisor.rs` and CLI flags; keep existing `--dir` launch behavior unchanged when not updating/supervising.
 - [x] **Step 3 (GREEN)**: Add `update` scenario with fault injections: corrupted diff, wrong hash, truncated package, storage-full, disabled version, switch interruption, startup crash loop rollback, dry-run zero side effects; assert JSON state/status and JSONL events.
-- [x] **Step 4**: Wire scenario into `test-e2e-container --scenario update`; save evidence `docs/plans/mvp-phase2/evidence/task-2.2.log`; keep R2 tamper refusal green.
+- [x] **Step 4**: Wire scenario into `test-e2e-container --scenario update`; save evidence `docs/plans/mvp-roadmap/evidence/phase2/task-2.2.log`; keep R2 tamper refusal green.
 
 ## Task 2.3: P1 distribution slice and G6 floor
 
 **Files:**
 - Modify: `crates/omnilet-container/build.rs` (new), `crates/omnilet-cef/src/lib.rs` (resource/locale path resolution), `crates/omnilet-container/src/main.rs` (preflight check)
 - Create: `scripts/dist.sh` (repo-root build/package script), `scripts/test_dist.py` (or bash smoke), `scripts/dist/install-manifest.schema.json`
-- Modify: `pixi.toml` add `test-dist`; `docs/plans/mvp-phase2/evidence/task-2.3.log`; `crates/omnilet-container/SDD.md` CEF-03/CEF-04/CEF-13 closure notes.
+- Modify: `pixi.toml` add `test-dist`; `docs/plans/mvp-roadmap/evidence/phase2/task-2.3.log`; `crates/omnilet-container/SDD.md` CEF-03/CEF-04/CEF-13 closure notes.
 
 **Interfaces:**
 - `scripts/dist.sh <out-dir>` builds a relocatable tree `bin/omnilet-container`, `lib/libcef.so` + CEF resources/locales, `install-manifest.json` (schemaVersion, appVersion, arch, files with sha256/size, runtime deps from `ldd`, environment floor fields), optional tree `deb/`.
@@ -96,7 +96,7 @@
 - [x] **Step 1 (RED)**: Add dist script tests/checker: missing artifact fails; missing dependency sample fails; rpath check with cleared `LD_LIBRARY_PATH`; manifest schema validation.
 - [x] **Step 2 (GREEN)**: Implement release-time CEF path resolution and install manifest generation; build tar.gz primary and optional deb from same tree.
 - [x] **Step 3 (MEASURE)**: Measure Ubuntu 20.04 x86_64 floor for standard headless and windowed modes (CPU/RAM/GPU/software rendering); record command/output in evidence and update SDD CEF-13 + install-manifest floor fields.
-- [x] **Step 4**: Add `pixi run test-dist` alias + existence test; run clean smoke and record evidence `docs/plans/mvp-phase2/evidence/task-2.3.log`.
+- [x] **Step 4**: Add `pixi run test-dist` alias + existence test; run clean smoke and record evidence `docs/plans/mvp-roadmap/evidence/phase2/task-2.3.log`.
 
 ## Task 2.4: D2 sandbox isolation
 
@@ -112,7 +112,7 @@
 **Steps:**
 - [x] **Step 1 (RED)**: Unit/integration tests for per-app storage root, cross-app denial, network filter default deny/audit, host-sensitive path denial.
 - [x] **Step 2 (GREEN)**: Implement isolation wiring and arm filter in shipped container; add `sandbox` scenario.
-- [x] **Step 3**: Run `pixi run test-int`, `pixi run test-e2e-container --scenario sandbox`, `pixi run ci-all`; record `docs/plans/mvp-phase2/evidence/task-2.4.log`.
+- [x] **Step 3**: Run `pixi run test-int`, `pixi run test-e2e-container --scenario sandbox`, `pixi run ci-all`; record `docs/plans/mvp-roadmap/evidence/phase2/task-2.4.log`.
 
 ## Phase 2 Acceptance
 
@@ -135,3 +135,10 @@ Exit criteria: D37 cards 1-7 implemented with tests; D1/D2/P1 evidence tracked; 
 - [x] Produces names appear in later tasks' Consumes (state root/permission gate -> update/sandbox; manifest appId/verify meta -> update/dist fixtures).
 - [x] Verification commands are existing tasks or created by the owning task with an existence test (`test-dist` by Task 2.3; scenarios by their tasks).
 - [x] No placeholder steps; Global Constraints carry exact values; Review Focus lines pinned to owning tests.
+
+## Delivery record (2026-12-17)
+
+- **Acceptance run**: `pixi run ci-all` 0 red / 22 checks; `pixi run test-unit` (cargo test workspace + clippy + pnpm tests) rc=0; `pixi run test-int` 24 passed; `pixi run test-e2e-container --scenario permissions` 4/4; `--scenario update` 14/14; `--scenario sandbox` 5/5; `pixi run test-dist` 12/12 checks.
+- **Evidence**: `docs/plans/mvp-roadmap/evidence/phase2/` (task-2.1..2.4 logs + permissions/update/sandbox reports).
+- **Rulings landed**: D37 cards 1-7 (signed appId, sticky grants, host callback only, supervisor 3-strike rollback, state/JSONL/dry-run, tar.gz + optional deb, measured Ubuntu 20.04 x86_64 floor); checklist C1/D1/D2 ticked; SDD CEF-03/04/13/16/17/18 updated.
+- **Known limits**: distribution verified on debug-profile binary (release cargo profile fetch blocked offline); fault injections storage-full/switch/crash use debug-only hooks; non-Ubuntu/Wayland/HMI GPU floor unmeasured.

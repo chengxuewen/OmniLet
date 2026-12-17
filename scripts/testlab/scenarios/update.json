@@ -6,5 +6,5 @@
     "source": "compiler/tests/fixtures/counter",
     "appId": "dev.omnilet.update"
   },
-  "evidence_dir": "docs/plans/mvp-phase2/evidence/e2e/update"
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase2/e2e/update"
 }
