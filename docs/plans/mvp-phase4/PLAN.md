@@ -3,7 +3,7 @@
 > Status: ⏳ planned | opened 2026-12-17 | execution gate: **NOT opened** — nothing below runs until the user says go.
 > Goal: deliver Android-first mobile container embedding, the three-engine matrix, dual channels with a unified setData API, and Worker L1/L2 boundaries per D39.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 7, D39).
-> Rulings: D39 cards 1-4 (2026-12-17, all A) + D40 ABI host-to-core event dispatch supplement (2026-12-17, A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
+> Rulings: D39 cards 1-4 (2026-12-17, all A) + D40 ABI host-to-core event dispatch supplement (2026-12-17, A) + D41 Track T Windows provider/macOS resource policies (2026-12-17, A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
 
 ## Global Constraints
 
