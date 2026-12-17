@@ -134,7 +134,7 @@
 | Environment | Status | Evidence |
 |---|---|---|
 | Headless: no `$DISPLAY`, server/CI/bare industrial box | **proven** | CEF-02 (`headless=new` + `ozone-platform=headless`, software-GL fallback, non-black sampling over 1924 frames) |
-| X11 display present | **assumed** — never measured | T2 ran `headless software OSR, zero X` (cef-backend tasks.md); the X11 window variant was only ever "Optional … if DISPLAY available" and has no execution record. The design note that called it "verified via T2" overstated its own experiment |
+| X11 display present | **proven** (Xvfb + Xorg :0, 2026-12-17) | CEF-15: native window host opened, rendered/clicked counter fixture, resized 800x600->1024x768, closed cleanly (Task 1.0/1.1 evidence); Wayland remains assumed |
 | Wayland | **assumed** — XWayland path only, never measured here | design note in the cef-backend plan; not a test result |
 | Ubuntu 20.04 minimal desktop satisfies the runtime closure | **proven, one point** — a measurement, not a distro matrix | CEF-04 (`libcef.so` ldd closure, 30+ entries) |
 | Any other distribution | `unmeasured` | — |
@@ -145,7 +145,7 @@
 
 - **Why this clause exists in this shape**: two environment facts are proven (headless, and the Ubuntu 20.04 dependency closure) and were scattered across two documents and one plan file, while the questions a customer actually asks (minimum CPU/RAM/GPU, which distros) have never been measured. Writing plausible numbers would convert an unmeasured guess into a product promise; writing nothing leaves the proven rows uncitable. The table above is the honest third option.
 - **Consequence for docs**: `tech-whitepaper` §9 lists performance *targets*, not floors — do not cite them as minimum requirements.
-- **Registered gap**: measuring the floor — and the X11 row, which is an assumption until a windowed example runs against a real display — is open item G6 in `.agents/memorys/status.md` (trigger: the first external host integration or the first release artifact, whichever comes first).
+- **Registered gap**: measuring the remaining floor rows (distro matrix, CPU/RAM/GPU) stays open item G6 in `.agents/memorys/status.md`; the X11 row is now proven by CEF-15 (Wayland still assumed).
 
 ## CEF-14: package authentication at the entry (2026-12-14, D30)
 
@@ -167,3 +167,30 @@
   the browser tier's container leg both still pass on a signed package.
 - **Not implemented**: D8-2's second (standby) key slot and rollover notices — the verifier honours
   `keyId` but only one key is pinned per build; production custody (KMS/HSM) is the console slice (E2).
+
+## CEF-15: windowed Linux host B0 — CEF native window mode (2026-12-17, Phase 1 Task 1.0/1.1/1.2)
+
+- **Rule (B branch, measured winner)**: `BootOptions { windowed, debug_port }` selects the mode at
+  process boot; `CefBackend::boot_with` stays CEF-01 ordered (a pre-scan only picks mode/port; no
+  argument is rejected before `execute_process`). Windowed mode sets
+  `windowless_rendering_enabled=false`, uses `WindowInfo { parent_window: 0, runtime_style: ALLOY,
+  windowless_rendering_enabled: 0 }` so CEF owns the native X11 window, omits the three headless
+  switches (`headless=new`, `ozone-platform=headless`, `disable-gpu-compositing`), and appends
+  `disable-lcd-text` so glyph rasterization is identical under Xvfb and a real Xorg display.
+- **CLI / dev shell**: existing `--dir <path>` stays the headless proof lane (`LOADED ... probe=OK`).
+  `--window --dir <path>` opens the native window (800x600) and runs the same fail-closed
+  `verify_package` check; `--dev-unpacked` is the explicit dev-only verification bypass;
+  `--watch` enables bounded hot reload (<=512 files, depth<=8, 300ms quiet debounce; signed packages
+  re-verify before reload; windowed only); `--debug-port <p>` is loopback-only CDP (default 9222
+  windowed, 0 headless; 0 disables; 1024-65535 otherwise). Named errors: `ENGINE_BOOT_FAILED`,
+  `PACKAGE_MISSING_MANIFEST`, `PACKAGE_MISSING_SIGNATURE`, `PACKAGE_BAD_SIGNATURE`,
+  `PACKAGE_TAMPERED`, `INVALID_DEBUG_PORT`, `INVALID_ARGS`, `WATCH_REQUIRES_WINDOW`.
+- **Shutdown / resize**: `Page.close` or native close reaches `LifeSpanHandler.on_before_close`,
+  sets the shared closed flag, `destroy()` runs, and the host prints `WINDOW-CLOSED` rc=0; native
+  window resize updates the page viewport directly (OSR `resize()` also calls `host.was_resized()`,
+  spike-measured: invalidate alone left innerWidth stale).
+- **Debug-only test hook**: `OMNILET_TEST_ENGINE_BOOT_FAIL=1` returns `ENGINE_BOOT_FAILED` rc=1
+  (compiled out of release builds) for Task 1.2 engine-boot failure injection.
+- **Verification**: `docs/plans/mvp-phase1/evidence/window-spike.md` (both A/B five-probe matrix,
+  B verdict), `task-1.1.log`, `e2e/report.json` + screenshot baselines; `cargo test -p
+  omnilet-container` 21 tests; testlab `linux-host` provider with failure injections.

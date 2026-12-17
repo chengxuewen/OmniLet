@@ -1,6 +1,6 @@
 # Phase 0 — Closeout and baseline Implementation Plan
 
-> Status: ✅ delivered 2026-12-17 | opened 2026-12-17 | execution gate opened by user ("A，开工", 2026-12-17)
+> Status: ✅ delivered 2026-12-17 | opened 2026-12-17 | execution gate opened by user (user "A, explicit go", 2026-12-17)
 > Goal: make the recorded state match measured reality, add the first local acceptance task aliases, establish a reproducible clean-environment Linux gate, and add the Track T TL-0 testlab `doctor` scaffold.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (D36, rev 3).
 > Rulings: D36 (cards 1-4 A/C/A/C and provider-based two-tier test lab B).

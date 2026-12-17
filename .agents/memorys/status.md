@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-15 | Phase: 4 done-slice1 (compile-side) + cef-backend T1-T11 green + agent-governance D23/D25/D26/D27 landed | Branch: master
+**Generated**: 2026-12-17 | Phase: 4 done-slice1 (compile-side) + cef-backend T1-T11 green + agent-governance D23/D25/D26/D27 landed | Branch: master
 
 ## Overview
 
@@ -26,7 +26,7 @@
 
 ## Next steps
 
-1. **MVP roadmap active; Phase 0 delivered 2026-12-17** (`docs/plans/_archive/mvp-phase0/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): closeout done, local aliases + clean-env gate + testlab doctor green; next is Phase 1 (`docs/plans/mvp-phase1/PLAN.md`, window spike first; gate not opened).
+1. **Phase 1 machine work complete 2026-12-17; T4 human visual check pending** (`docs/plans/mvp-phase1/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): Task 1.0 B verdict, Task 1.1 B0 window host, Task 1.2 testlab `linux-host` harness green; Phase 1b blocked; next is Phase 2 kickoff pre-adjudications.
 2. T7 bridge lane LIVE (D20-A, 6f18578: facade render-local, hits=3 echo=true); eval result-channel stays T7+ event-surface extension
 3. Renderer interface consumers: winmac-wry slice (D18: wry-Linux retired; win/mac keep wry)
 4. Post-T7 slice candidates: binary-envelope perf measurement (mvp-checklist) / HMI-Renderer consumer contract check / doc-audit quick pass

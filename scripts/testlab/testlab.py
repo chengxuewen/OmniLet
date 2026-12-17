@@ -8,6 +8,7 @@ import sys
 
 SCHEMA_VERSION = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def _mem_bytes():
@@ -106,16 +107,85 @@ def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
     }
 
 
-def main(argv):
-    if len(argv) < 2 or argv[1] != "doctor":
-        print("usage: testlab doctor [--require-ready]", file=sys.stderr)
+def _parse_run_args(args):
+    provider = scenario = out_dir = None
+    update = False
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--provider":
+            if i + 1 >= len(args):
+                return None, "usage: testlab run --provider <name> --scenario <name|path> [--out-dir <dir>] [--update-baselines]"
+            provider = args[i + 1]
+            i += 1
+        elif arg == "--scenario":
+            if i + 1 >= len(args):
+                return None, "usage: testlab run --provider <name> --scenario <name|path> [--out-dir <dir>] [--update-baselines]"
+            scenario = args[i + 1]
+            i += 1
+        elif arg == "--out-dir":
+            if i + 1 >= len(args):
+                return None, "usage: testlab run --provider <name> --scenario <name|path> [--out-dir <dir>] [--update-baselines]"
+            out_dir = args[i + 1]
+            i += 1
+        elif arg == "--update-baselines":
+            update = True
+        else:
+            return None, f"unknown arg: {arg}"
+        i += 1
+    if not provider or not scenario:
+        return None, "usage: testlab run --provider <name> --scenario <name|path> [--out-dir <dir>] [--update-baselines]"
+    return (provider, scenario, out_dir, update), None
+
+
+def _write_blocked_report(out_dir, report):
+    if not out_dir:
+        return
+    os.makedirs(out_dir, exist_ok=True)
+    with open(os.path.join(out_dir, "report.json"), "w", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+
+
+def _run_cli(args):
+    parsed, err = _parse_run_args(args)
+    if err:
+        print(err, file=sys.stderr)
         return 2
-    require_ready = "--require-ready" in argv[2:]
-    report = collect_report()
+    provider, scenario, out_dir, update = parsed
+    if provider != "linux-host":
+        report = {
+            "schema_version": SCHEMA_VERSION,
+            "status": "blocked",
+            "provider": provider,
+            "scenario": scenario,
+            "reason": f"unknown provider: {provider} (declared: linux-host)",
+        }
+        _write_blocked_report(out_dir, report)
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return 3
+    from providers import linux_host
+    report, code = linux_host.run_scenario(
+        scenario, root=ROOT, out_dir=out_dir, env=dict(os.environ), update_baselines=update
+    )
+    if report.get("status") == "blocked":
+        _write_blocked_report(out_dir or os.path.join(ROOT, report.get("out_dir", "")), report)
     print(json.dumps(report, indent=2, sort_keys=True))
-    if require_ready and report["blockers"]:
-        return 1
-    return 0
+    return code
+
+
+def main(argv):
+    if len(argv) >= 2 and argv[1] == "doctor":
+        require_ready = "--require-ready" in argv[2:]
+        report = collect_report()
+        print(json.dumps(report, indent=2, sort_keys=True))
+        if require_ready and report["blockers"]:
+            return 1
+        return 0
+    if len(argv) >= 2 and argv[1] == "run":
+        return _run_cli(argv[2:])
+    print("usage: testlab doctor [--require-ready] | testlab run --provider <name> --scenario <name|path> [--out-dir <dir>]", file=sys.stderr)
+    return 2
 
 
 if __name__ == "__main__":

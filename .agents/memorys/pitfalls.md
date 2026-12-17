@@ -239,3 +239,11 @@
 - **Solution**: keep `owned_ttf_parser 0.25.1` locked (the yanked warning is documented) and move only when a compatible `ab_glyph` upgrade exists; verify the build after any lockfile update, not just `gate-cargo-deny`.
 - **Verification**: `pixi run test` passes with 0.25.1 (cargo suite green; compiler 235/235); `pixi run gate-cargo-deny` returns 0 with the remaining yanked warning recorded in plan/status.
 - **Forbidden**: treating `cargo update` or a clean deny check as proof of a buildable lockfile without running the workspace tests.
+
+## PIT-24: CEF native window mode must drop headless/windowless settings; OSR resize needs was_resized() (2026-12-17, Phase 1 spike)
+
+- **Symptom**: reusing the OSR boot profile under `--window` either fails with "Missing X server or $DISPLAY" during headless switches or silently stays windowless; OSR `resize()` left page innerWidth at the old size (800x600 after requesting 1024x768).
+- **Root cause**: `CefBackend::boot` hardcoded `windowless_rendering_enabled=true` and `EngineApp` always appended `headless=new`, `ozone-platform=headless`, `disable-gpu-compositing`; OSR resize invalidated but never called `host.was_resized()`. Also creating an X window before `boot()` duplicates windows in CEF child processes (CEF-01).
+- **Solution**: select mode via `BootOptions` before boot, set `windowless_rendering_enabled=false`, omit the three headless switches for windowed mode, use `WindowInfo { parent_window: 0, runtime_style: ALLOY }`, add `disable-lcd-text` for cross-X-server screenshot equality, call `host.was_resized()` in OSR resize, and always boot before creating host windows.
+- **Verification**: `docs/plans/mvp-phase1/evidence/window-spike.md`, `task-1.1.log`, `e2e/report.json` (windowed open/click/close rc=0; :0 and :99 baselines changed_pixels=0).
+- **Forbidden**: appending headless/ozone switches unconditionally, assuming OSR invalidate resizes the viewport, or creating windows before CEF-01 boot.

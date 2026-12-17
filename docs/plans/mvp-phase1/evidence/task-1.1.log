@@ -1,0 +1,92 @@
+== Task 1.1 RED (tests first) ==
+running 21 tests
+test tests::parse_debug_port_zero_disables_and_bad_port_is_named_error ... FAILED
+test tests::parse_default_headless_dir_has_no_debug_port ... FAILED
+test tests::parse_windowed_dev_watch_and_explicit_port ... FAILED
+test tests::parse_windowed_defaults_debug_port_loopback_value ... FAILED
+test tests::parse_debug_port_zero_disables_and_bad_port_is_named_error ... FAILED
+test tests::parse_default_headless_dir_has_no_debug_port ... FAILED
+test tests::parse_windowed_dev_watch_and_explicit_port ... FAILED
+test tests::parse_windowed_defaults_debug_port_loopback_value ... FAILED
+test tests::parse_watch_requires_window_and_unknown_or_missing_dir_is_invalid_args ... FAILED
+test tests::prescan_picks_windowed_mode_and_port_before_cli_parsing ... FAILED
+test verify::tests::named_error_classes_map_expected_reasons ... FAILED
+test watch::tests::debounce_resets_when_signature_changes_before_quiet ... FAILED
+test watch::tests::debounce_waits_for_quiet_period_and_fires_once ... FAILED
+test watch::tests::snapshot_is_bounded_by_entry_and_depth_limits ... FAILED
+test watch::tests::snapshot_changes_when_a_file_changes ... FAILED
+test result: FAILED. 10 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+== Task 1.1 GREEN: cargo test -p omnilet-container ==
+running 21 tests
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+== Task 1.1 clippy workspace all-targets ==
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+== Task 1.1 headless --dir proof lane preserved ==
+LOADED "/tmp/opencode/counter-web" painted served=5 probe=OK
+headless_rc=0
+== Task 1.1 windowed signed package via CDP ==
+{
+  "ready": "WINDOW-READY dir=\"/tmp/opencode/counter-web\" debug_port=9560",
+  "cdp_before": {
+    "texts": [
+      "0",
+      "a",
+      "b"
+    ],
+    "inner": [
+      800,
+      600
+    ],
+    "url": "omnilet://app/index.html",
+    "ready": "complete"
+  },
+  "cdp_after_click": {
+    "texts": [
+      "1",
+      "a",
+      "b"
+    ],
+    "inner": [
+      800,
+      600
+    ],
+    "url": "omnilet://app/index.html",
+    "ready": "complete"
+  },
+  "screenshot": "docs/plans/mvp-phase1/evidence/task-1.1-windowed.png",
+  "exit_code": 0,
+  "closed_marker": true,
+  "stderr_tail": "\nDevTools listening on ws://127.0.0.1:9560/devtools/browser/dff957e7-b94f-4330-a9e9-0eb4bb997d92\n[1271010:1271010:1217/150546.008493:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget\n"
+}== Task 1.1 failure injection ==
+== missing manifest ==
+rc=1
+error: PACKAGE_MISSING_MANIFEST: no manifest.json (offline package must carry one; fail-closed D8-1)
+== missing signature ==
+rc=1
+error: PACKAGE_MISSING_SIGNATURE: no manifest.sig (offline package must carry a detached signature; D30)
+== tampered package ==
+rc=1
+error: PACKAGE_TAMPERED: size mismatch for index.html (tampered package)
+== bad signature ==
+rc=1
+error: PACKAGE_BAD_SIGNATURE: signature does not verify against the pinned key (package refused)
+== engine boot failure injection ==
+rc=1
+error: ENGINE_BOOT_FAILED: backend lifecycle error: injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)
+== invalid debug port ==
+rc=1
+
+DevTools listening on ws://127.0.0.1:9222/devtools/browser/5cfd93c5-cc26-4d73-a1e2-e73bdd8b2a2a
+error: INVALID_DEBUG_PORT: 80 must be 0 (disabled) or 1024-65535 (loopback)
+== watch requires window ==
+rc=1
+error: WATCH_REQUIRES_WINDOW: --watch requires --window
+== Task 1.1 bounded debounced watch/hot reload ==
+out1: WINDOW-READY dir="/tmp/omnilet-watch-pkg-k9tsp7jv/pkg" debug_port=9558
+initial 0 {"action":"state","before":{"texts":["0","a","b"],"inner":[800,600],"url":"omnilet://app/index.html","ready":"complete"}}
+reloaded after 1 {"marker":true,"texts":["0","a","b"]}
+rc 0 stdout_tail WINDOW-CLOSED
+
+stderr relevant: WINDOW-RELOADED
+== Task 1.1 T4/manual visual check ==
+PENDING: automated screenshot docs/plans/mvp-phase1/evidence/task-1.1-windowed.png inspected by AI only; human visual pass not yet recorded.

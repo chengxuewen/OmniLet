@@ -1,0 +1,6 @@
+[1217/145300.324492:WARNING:cef/libcef/common/resource_util.cc:83] Please customize CefSettings.root_cache_path for your application. Use of the default value may lead to unintended process singleton behavior.
+
+DevTools listening on ws://127.0.0.1:9444/devtools/browser/de3fc865-be34-4996-9220-d6cc261d139e
+SPIKE snap wrote /tmp/opencode/window-spike-a-x11.ppm 800x600
+SPIKE resize 1024x768 last_dims=(800, 600)
+SPIKE close blits=222

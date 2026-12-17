@@ -1,0 +1,7 @@
+SPIKE initializing native windowless=0 port=9333
+[1217/145304.465721:WARNING:cef/libcef/common/resource_util.cc:83] Please customize CefSettings.root_cache_path for your application. Use of the default value may lead to unintended process singleton behavior.
+
+DevTools listening on ws://127.0.0.1:9333/devtools/browser/b7d45cb1-7ae8-4edb-bc9b-ae55ba204957
+SPIKE browser created
+SPIKE snap wrote /tmp/opencode/window-spike-b-x11.ppm 800x600
+SPIKE close

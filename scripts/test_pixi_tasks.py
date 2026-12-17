@@ -23,9 +23,11 @@ def tasks():
 class PixiTasksTest(unittest.TestCase):
     def test_required_phase0_aliases_exist(self):
         found = tasks()
-        for name in ("test-unit", "test-int", "test-ui-web", "test-linux-clean", "testlab"):
+        for name in ("test-unit", "test-int", "test-ui-web", "test-linux-clean", "testlab", "test-e2e-container"):
             self.assertIn(name, found, f"missing pixi task: {name}")
             self.assertIn("cmd", found[name], f"task has no cmd: {name}")
+        self.assertIn("testlab.py run --provider linux-host --scenario container-smoke",
+                      found["test-e2e-container"])
 
     def test_test_unit_covers_cargo_and_vitest(self):
         cmd = tasks()["test-unit"]

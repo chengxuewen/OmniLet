@@ -1,0 +1,197 @@
+{
+  "after_click": {
+    "dpr": 1,
+    "inner": [
+      800,
+      600
+    ],
+    "ready": "complete",
+    "rect": {
+      "h": 21,
+      "w": 31.203125,
+      "x": 28.6015625,
+      "y": 77.5
+    },
+    "texts": [
+      "1",
+      "a",
+      "b"
+    ],
+    "url": "omnilet://app/index.html"
+  },
+  "before": {
+    "dpr": 1,
+    "inner": [
+      800,
+      600
+    ],
+    "ready": "complete",
+    "texts": [
+      "0",
+      "a",
+      "b"
+    ],
+    "url": "omnilet://app/index.html"
+  },
+  "binary": "/home/ubuntu/Documents/OmniLet/target/debug/omnilet-container",
+  "capabilities": {
+    "actions": [
+      "readiness",
+      "evaluate-state",
+      "click",
+      "screenshot",
+      "expected-error",
+      "teardown"
+    ],
+    "cdp": "direct-websocket",
+    "debug_port_loopback": true,
+    "failure_injection": [
+      "tampered",
+      "missing-manifest",
+      "missing-signature",
+      "bad-signature",
+      "engine-boot-failure",
+      "headless-fallback"
+    ],
+    "headless_fallback": true,
+    "modes": [
+      "windowed",
+      "headless-fallback"
+    ],
+    "platform": "linux",
+    "screenshot_baseline": true
+  },
+  "debug_port": 59951,
+  "display": {
+    "name": ":0",
+    "source": "existing"
+  },
+  "duration_seconds": 2.653,
+  "failure_injections": [
+    {
+      "expected": "PACKAGE_TAMPERED",
+      "kind": "tampered",
+      "line": "error: PACKAGE_TAMPERED: size mismatch for index.html (tampered package)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "PACKAGE_MISSING_MANIFEST",
+      "kind": "missing-manifest",
+      "line": "error: PACKAGE_MISSING_MANIFEST: no manifest.json (offline package must carry one; fail-closed D8-1)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "PACKAGE_MISSING_SIGNATURE",
+      "kind": "missing-signature",
+      "line": "error: PACKAGE_MISSING_SIGNATURE: no manifest.sig (offline package must carry a detached signature; D30)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "PACKAGE_BAD_SIGNATURE",
+      "kind": "bad-signature",
+      "line": "error: PACKAGE_BAD_SIGNATURE: signature does not verify against the pinned key (package refused)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "ENGINE_BOOT_FAILED",
+      "kind": "engine-boot-failure",
+      "line": "error: ENGINE_BOOT_FAILED: backend lifecycle error: injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "LOADED",
+      "kind": "headless-fallback",
+      "line": "[1280885:1280885:1217/150747.725237:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1187 (initialize): ANGLE Display::initialize error 12289: Could not open the default X display.",
+      "matched": true,
+      "ok": true,
+      "rc": 0
+    }
+  ],
+  "fixture": {
+    "cmd": [
+      "/home/ubuntu/Documents/OmniLet/.pixi/envs/default/bin/pnpm",
+      "--dir",
+      "compiler",
+      "exec",
+      "tsx",
+      "src/cli.ts",
+      "--dir",
+      "/home/ubuntu/Documents/OmniLet/compiler/tests/fixtures/counter",
+      "--out",
+      "/tmp/omnilet-testlab-e2v6lblz/pkg",
+      "--target",
+      "web",
+      "--mode",
+      "dev"
+    ],
+    "manifest_sha256": "642e92b95581a1b4dcafa0d63b4d9eadd5b907e7851a8efd70fae0cea593dda0",
+    "rc": 0,
+    "sig_sha256": "1b36c43057aa448020f1c2d07761dccb2230151a4fc95e6b18246333d1ee02e8",
+    "source": "compiler/tests/fixtures/counter",
+    "stderr": "",
+    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-e2v6lblz/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
+  },
+  "logs": {
+    "stderr": "docs/plans/mvp-phase1/evidence/e2e/container.stderr.log",
+    "stderr_tail": "\nDevTools listening on ws://127.0.0.1:59951/devtools/browser/80027b34-4b41-4fc8-a287-073dc7e69fea\n",
+    "stdout": "docs/plans/mvp-phase1/evidence/e2e/container.stdout.log"
+  },
+  "provider": "linux-host",
+  "readiness_seconds": 1.037,
+  "scenario": "container-smoke",
+  "schema_version": 1,
+  "screenshots": {
+    "counter-state": {
+      "compare": {
+        "actual_sha256": "ab917d85bd9a7e2dd15a24a5a8e64e9588465d359cdca85cb1b9a1c42c721128",
+        "baseline": "scripts/testlab/baselines/linux-host/container-smoke-counter-state.png",
+        "baseline_sha256": "ab917d85bd9a7e2dd15a24a5a8e64e9588465d359cdca85cb1b9a1c42c721128",
+        "changed_pixels": 0,
+        "channels": 3,
+        "height": 600,
+        "max_channel_delta": 0,
+        "ok": true,
+        "threshold_changed_pixels": 0,
+        "width": 800
+      },
+      "path": "docs/plans/mvp-phase1/evidence/e2e/counter-state.png"
+    },
+    "first-frame": {
+      "compare": {
+        "actual_sha256": "aeb640b02f6c666dd1334ef763e9b53be5935b10821d977825a7da871b9185e7",
+        "baseline": "scripts/testlab/baselines/linux-host/container-smoke-first-frame.png",
+        "baseline_sha256": "aeb640b02f6c666dd1334ef763e9b53be5935b10821d977825a7da871b9185e7",
+        "changed_pixels": 0,
+        "channels": 3,
+        "height": 600,
+        "max_channel_delta": 0,
+        "ok": true,
+        "threshold_changed_pixels": 0,
+        "width": 800
+      },
+      "path": "docs/plans/mvp-phase1/evidence/e2e/first-frame.png"
+    }
+  },
+  "started_at_unix": 1797491265.453,
+  "status": "passed",
+  "teardown": {
+    "closed_marker": true,
+    "exit_code": 0,
+    "page_close_sent": true
+  },
+  "viewport": {
+    "device_scale_factor": 1,
+    "height": 600,
+    "width": 800
+  }
+}

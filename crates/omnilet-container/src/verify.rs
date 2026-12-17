@@ -72,18 +72,45 @@ fn pinned_key(key_id: &str) -> Option<&'static [u8; 32]> {
     None
 }
 
-/// Verify a package with the pinned key selected by its own `manifest.sig`.
-pub fn verify_package(dir: &Path) -> Result<(), String> {
-    let sig_bytes = std::fs::read(dir.join("manifest.sig"))
-        .map_err(|_| "no manifest.sig (offline package must carry a detached signature; D30)".to_string())?;
-    let sig: ManifestSig = serde_json::from_slice(&sig_bytes)
-        .map_err(|e| format!("manifest.sig is not valid JSON: {e}"))?;
-    if sig.algorithm != "ed25519" {
-        return Err(format!("unsupported signature algorithm: {}", sig.algorithm));
+/// Stable named error class for package verification failures (Task 1.1).
+pub fn classify_error(msg: &str) -> &'static str {
+    if msg.contains("no manifest.json") {
+        "PACKAGE_MISSING_MANIFEST"
+    } else if msg.contains("no manifest.sig") {
+        "PACKAGE_MISSING_SIGNATURE"
+    } else if msg.contains("hash mismatch") || msg.contains("size mismatch") {
+        "PACKAGE_TAMPERED"
+    } else if msg.contains("signature")
+        || msg.contains("keyId")
+        || msg.contains("base64")
+        || msg.contains("64 bytes")
+        || msg.contains("algorithm")
+        || msg.contains("manifest.sig")
+    {
+        "PACKAGE_BAD_SIGNATURE"
+    } else if msg.contains("manifest.json") || msg.contains("schemaVersion") {
+        "PACKAGE_INVALID_MANIFEST"
+    } else {
+        "PACKAGE_INVALID"
     }
-    let key = pinned_key(&sig.key_id)
-        .ok_or_else(|| format!("unknown keyId: {} (no pinned public key)", sig.key_id))?;
-    verify_with_key(dir, key)
+}
+
+/// Verify a package with the pinned key selected by its own `manifest.sig`.
+/// Errors carry the stable named class prefix (`PACKAGE_*`).
+pub fn verify_package(dir: &Path) -> Result<(), String> {
+    let raw = || -> Result<(), String> {
+        let sig_bytes = std::fs::read(dir.join("manifest.sig"))
+            .map_err(|_| "no manifest.sig (offline package must carry a detached signature; D30)".to_string())?;
+        let sig: ManifestSig = serde_json::from_slice(&sig_bytes)
+            .map_err(|e| format!("manifest.sig is not valid JSON: {e}"))?;
+        if sig.algorithm != "ed25519" {
+            return Err(format!("unsupported signature algorithm: {}", sig.algorithm));
+        }
+        let key = pinned_key(&sig.key_id)
+            .ok_or_else(|| format!("unknown keyId: {} (no pinned public key)", sig.key_id))?;
+        verify_with_key(dir, key)
+    };
+    raw().map_err(|msg| format!("{}: {msg}", classify_error(&msg)))
 }
 
 /// The verification itself, with the key supplied — so tests can sign with a throwaway
@@ -240,6 +267,14 @@ mod tests {
         let (dir, _key, _) = signed_package(&[("index.html", b"<b>hi</b>")]);
         let err = verify_package(dir.path()).unwrap_err();
         assert!(err.contains("unknown keyId"), "{err}");
+    }
+
+    #[test]
+    fn named_error_classes_map_expected_reasons() {
+        assert_eq!(classify_error("no manifest.json (offline package must carry one; fail-closed D8-1)"), "PACKAGE_MISSING_MANIFEST");
+        assert_eq!(classify_error("no manifest.sig (offline package must carry a detached signature; D30)"), "PACKAGE_MISSING_SIGNATURE");
+        assert_eq!(classify_error("hash mismatch for index.html (tampered package)"), "PACKAGE_TAMPERED");
+        assert_eq!(classify_error("signature does not verify against the pinned key (package refused)"), "PACKAGE_BAD_SIGNATURE");
     }
 
     #[test]

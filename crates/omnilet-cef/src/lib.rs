@@ -20,6 +20,18 @@ mod cage;
 
 pub use bridge::{register_storage_handlers, BOOTSTRAP_JS};
 
+/// Process-level engine boot options (Phase 1 Task 1.1 B branch).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BootOptions {
+    /// CEF native window mode (windowless_rendering_enabled=false, no headless switches).
+    pub windowed: bool,
+    /// Loopback remote-debugging port; 0 disables (CEF binds 127.0.0.1 by default).
+    pub debug_port: u16,
+}
+
+/// Selected at boot; read by EngineApp and CefBackend::create (one boot per process).
+static WINDOWED_MODE: AtomicBool = AtomicBool::new(false);
+
 /// Envelope version gate (D22 Card 2): `schemaVersion` must be 1 and
 /// `minEngineVersion` must be <= `engine` (segment-wise compare on dots; a
 /// missing segment reads as 0). Fail-closed: an Err verdict refuses the load
@@ -121,17 +133,22 @@ wrap_app! {
             _process_type: Option<&cef::CefStringUtf16>,
             command_line: Option<&mut CommandLine>,
         ) {
-            // CEF-02 headless launch contract (both switches required)
             if let Some(cl) = command_line {
-                cl.append_switch(Some(&"headless=new".into()));
-                cl.append_switch_with_value(
-                    Some(&"ozone-platform".into()),
-                    Some(&"headless".into()),
-                );
-                // OSR black-frame gate (windowless contract): GPU compositing
-                // under headless SwiftShader submits to a surface OnPaint never
-                // reads — force software compositing.
-                cl.append_switch(Some(&"disable-gpu-compositing".into()));
+                if !WINDOWED_MODE.load(Ordering::SeqCst) {
+                    // CEF-02 headless launch contract (both switches required)
+                    cl.append_switch(Some(&"headless=new".into()));
+                    cl.append_switch_with_value(
+                        Some(&"ozone-platform".into()),
+                        Some(&"headless".into()),
+                    );
+                    // OSR black-frame gate (windowless contract): GPU compositing
+                    // under headless SwiftShader submits to a surface OnPaint never
+                    // reads — force software compositing.
+                    cl.append_switch(Some(&"disable-gpu-compositing".into()));
+                } else {
+                    // Deterministic screenshot font rasterization across X servers.
+                    cl.append_switch(Some(&"disable-lcd-text".into()));
+                }
                 // standard host posture (osr/cefsimple examples): suppress the
                 // implicit startup browser — the host creates what it needs
                 cl.append_switch(Some(&"no-startup-window".into()));
@@ -352,19 +369,20 @@ wrap_request_handler! {
 
 wrap_client! {
     struct EngineClient {
-        render_handler: RenderHandler,
+        render_handler: Option<RenderHandler>,
         request_handler: RequestHandler,
+        closed: Arc<AtomicBool>,
     }
 
     impl Client {
         fn render_handler(&self) -> Option<RenderHandler> {
-            Some(self.render_handler.clone())
+            self.render_handler.clone()
         }
         fn request_handler(&self) -> Option<RequestHandler> {
             Some(self.request_handler.clone())
         }
         fn life_span_handler(&self) -> Option<LifeSpanHandler> {
-            Some(bridge::OmniletLsp::new())
+            Some(bridge::OmniletLsp::new(self.closed.clone()))
         }
         fn on_process_message_received(
             &self,
@@ -389,12 +407,19 @@ pub struct CefBackend {
     offline_dir: Option<std::path::PathBuf>,
     bridges: Vec<(String, crate::bridge::SharedBridge)>, // registered set (T7 live)
     event_cb: Option<Box<dyn Fn(WebviewEvent) + Send>>, // consumed T7/T8
+    closed: Arc<AtomicBool>,
 }
 
 impl CefBackend {
     /// Process-level boot (call once before the first `create`). Order is the
     /// CEF-01 contract; the returned guard marks the process as booted.
     pub fn boot() -> Result<(), WebviewError> {
+        Self::boot_with(BootOptions::default())
+    }
+
+    /// Boot with explicit window/debug-port options (Phase 1 B0 windowed host).
+    pub fn boot_with(options: BootOptions) -> Result<(), WebviewError> {
+        WINDOWED_MODE.store(options.windowed, Ordering::SeqCst);
         BOOT.get_or_init(|| {
             // CEF-01 order, each step crash-witnessed 2026-10-19:
             let _ = api_hash(sys::CEF_API_VERSION_LAST, 0);
@@ -410,10 +435,13 @@ impl CefBackend {
             let dbg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/debug");
             let dbg = dbg.canonicalize().unwrap_or(dbg);
             let locales = dbg.join("locales");
+            let cache_dir = std::env::temp_dir().join(format!("omnilet-cef-cache-{}", std::process::id()));
             let settings = Settings {
-                windowless_rendering_enabled: true as _,
+                windowless_rendering_enabled: !options.windowed as _,
                 external_message_pump: true as _,
                 no_sandbox: true as _, // CEF-05 security stance (omnilet layer owns promises)
+                remote_debugging_port: options.debug_port as i32,
+                root_cache_path: CefString::from(cache_dir.display().to_string().as_str()),
                 resources_dir_path: CefString::from(dbg.display().to_string().as_str()),
                 locales_dir_path: CefString::from(locales.display().to_string().as_str()),
                 ..Default::default()
@@ -449,6 +477,11 @@ impl CefBackend {
         self.serving.served.load(Ordering::Relaxed)
     }
 
+    /// Whether the native window/browser was closed by the user or CDP (B0 shutdown).
+    pub fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::SeqCst)
+    }
+
     fn host(&self) -> Result<BrowserHost, WebviewError> {
         self.browser
             .as_ref()
@@ -475,6 +508,7 @@ impl Default for CefBackend {
             offline_dir: None,
             bridges: Vec::new(),
             event_cb: None,
+            closed: Arc::new(AtomicBool::new(false)),
         }
     }
 }
@@ -486,23 +520,44 @@ impl WebViewBackend for CefBackend {
         }
         let size = (bounds.width as i32, bounds.height as i32);
         *self.bounds.lock().unwrap() = size;
+        let windowed = WINDOWED_MODE.load(Ordering::SeqCst);
+        self.closed.store(false, Ordering::SeqCst);
         let sink = FrameSink {
             bounds: self.bounds.clone(),
             painted: self.painted.clone(),
             last_frame: self.last_frame.clone(),
         };
+        let render_handler = if windowed { None } else { Some(FrameSinkHolder::new(sink)) };
         let rrh = OfflineRrh::new(OfflineProvider { state: self.serving.clone() });
         let rh = OfflineRh::new(rrh.clone());
-        let browser = browser_host_create_browser_sync(
-            Some(&WindowInfo {
-                windowless_rendering_enabled: true as _,
+        let window_info = if windowed {
+            WindowInfo {
+                window_name: CefString::from("OmniLet"),
+                bounds: Rect {
+                    x: bounds.x as i32,
+                    y: bounds.y as i32,
+                    width: bounds.width as i32,
+                    height: bounds.height as i32,
+                },
+                parent_window: 0,
+                windowless_rendering_enabled: 0,
+                runtime_style: RuntimeStyle::ALLOY,
                 ..Default::default()
-            }),
-            Some(&mut EngineClient::new(FrameSinkHolder::new(sink), rh)),
+            }
+        } else {
+            WindowInfo {
+                windowless_rendering_enabled: 1,
+                ..Default::default()
+            }
+        };
+        let mut client = EngineClient::new(render_handler, rh, self.closed.clone());
+        let browser = browser_host_create_browser_sync(
+            Some(&window_info),
+            Some(&mut client),
             // about:blank first; navigate()/load_offline_dir() own content
             Some(&"about:blank".into()),
             Some(&BrowserSettings {
-                windowless_frame_rate: 60,
+                windowless_frame_rate: if windowed { 0 } else { 60 },
                 ..Default::default()
             }),
             None,
@@ -520,8 +575,9 @@ impl WebViewBackend for CefBackend {
 
     fn resize(&mut self, bounds: Bounds) -> Result<(), WebviewError> {
         *self.bounds.lock().unwrap() = (bounds.width as i32, bounds.height as i32);
-        // OSR resize = view_rect reports new size, invalidate asks a frame
-        // (osr-example mechanism; no set_window_bounds in cef-rs 154 — verified)
+        // OSR resize = view_rect reports new size; was_resized() updates the viewport
+        // (spike-measured 2026-12-17: invalidate alone left innerWidth stale).
+        self.host()?.was_resized();
         self.host()?.invalidate(PaintElementType::VIEW);
         Ok(())
     }

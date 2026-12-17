@@ -1,0 +1,52 @@
+{
+  "name": "container-smoke",
+  "provider": "linux-host",
+  "mode": "windowed",
+  "allow_headless_fallback": true,
+  "fixture": {
+    "source": "compiler/tests/fixtures/counter",
+    "target": "web",
+    "mode": "dev"
+  },
+  "viewport": {
+    "width": 800,
+    "height": 600,
+    "device_scale_factor": 1
+  },
+  "debug_port": "auto",
+  "initial": {
+    "url_prefix": "omnilet://app/",
+    "texts": ["0", "a", "b"]
+  },
+  "click": {
+    "selector": "#app button",
+    "expect_texts": ["1", "a", "b"]
+  },
+  "screenshots": [
+    {
+      "name": "first-frame",
+      "when": "initial",
+      "baseline": "scripts/testlab/baselines/linux-host/container-smoke-first-frame.png",
+      "max_changed_pixels": 0
+    },
+    {
+      "name": "counter-state",
+      "when": "after-click",
+      "baseline": "scripts/testlab/baselines/linux-host/container-smoke-counter-state.png",
+      "max_changed_pixels": 0
+    }
+  ],
+  "failure_injections": [
+    "tampered",
+    "missing-manifest",
+    "missing-signature",
+    "bad-signature",
+    "engine-boot-failure",
+    "headless-fallback"
+  ],
+  "timeouts": {
+    "ready_seconds": 20,
+    "process_close_seconds": 10
+  },
+  "evidence_dir": "docs/plans/mvp-phase1/evidence/e2e"
+}

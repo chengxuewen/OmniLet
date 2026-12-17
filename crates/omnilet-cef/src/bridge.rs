@@ -193,9 +193,15 @@ wrap_render_process_handler! {
 // D13-2 popup gate (LifeSpanHandler; default deny + audit — the "host
 // adjudication" approval flow itself lands with the permission-lane slice).
 wrap_life_span_handler! {
-    pub struct OmniletLsp {}
+    pub struct OmniletLsp {
+        pub closed: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    }
 
     impl LifeSpanHandler {
+        fn on_before_close(&self, _browser: Option<&mut Browser>) {
+            self.closed.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+
         fn on_before_popup(
             &self,
             _browser: Option<&mut Browser>,

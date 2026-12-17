@@ -13,57 +13,249 @@ fn main() {
 }
 
 mod verify;
+mod watch;
 
 use omnilet_webview::{Bounds, WebViewBackend};
 
+const DEFAULT_WINDOWED_DEBUG_PORT: u16 = 9222;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Cli {
+    windowed: bool,
+    dir: std::path::PathBuf,
+    dev_unpacked: bool,
+    watch: bool,
+    debug_port: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CliError {
+    name: &'static str,
+    detail: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Preboot {
+    windowed: bool,
+    debug_port: u16,
+}
+
+fn valid_debug_port(port: u16) -> bool {
+    port == 0 || port >= 1024
+}
+
+fn prescan(args: &[String]) -> Preboot {
+    let windowed = args.iter().skip(1).any(|a| a == "--window");
+    let default_port = if windowed { DEFAULT_WINDOWED_DEBUG_PORT } else { 0 };
+    let mut debug_port = default_port;
+    let mut i = 1;
+    while i < args.len() {
+        if args[i] == "--debug-port"
+            && let Some(v) = args.get(i + 1)
+            && let Ok(p) = v.parse::<u16>()
+            && valid_debug_port(p)
+        {
+            debug_port = p;
+        }
+        i += 1;
+    }
+    Preboot { windowed, debug_port }
+}
+
+fn parse_args(args: &[String]) -> Result<Cli, CliError> {
+    let mut windowed = false;
+    let mut dev_unpacked = false;
+    let mut watch = false;
+    let mut dir: Option<std::path::PathBuf> = None;
+    let mut debug_port: Option<u16> = None;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--dir" => {
+                let Some(v) = args.get(i + 1) else {
+                    return Err(CliError { name: "INVALID_ARGS", detail: "--dir expects a path".into() });
+                };
+                if dir.is_some() {
+                    return Err(CliError { name: "INVALID_ARGS", detail: "--dir given twice".into() });
+                }
+                dir = Some(std::path::PathBuf::from(v));
+                i += 1;
+            }
+            "--window" => windowed = true,
+            "--dev-unpacked" => dev_unpacked = true,
+            "--watch" => watch = true,
+            "--debug-port" => {
+                let Some(v) = args.get(i + 1) else {
+                    return Err(CliError { name: "INVALID_DEBUG_PORT", detail: "--debug-port expects a value".into() });
+                };
+                let Ok(p) = v.parse::<u16>() else {
+                    return Err(CliError { name: "INVALID_DEBUG_PORT", detail: format!("bad port {v:?}") });
+                };
+                if !valid_debug_port(p) {
+                    return Err(CliError {
+                        name: "INVALID_DEBUG_PORT",
+                        detail: format!("{p} must be 0 (disabled) or 1024-65535 (loopback)"),
+                    });
+                }
+                debug_port = Some(p);
+                i += 1;
+            }
+            other => {
+                return Err(CliError { name: "INVALID_ARGS", detail: format!("unknown arg {other:?} (try --help)") });
+            }
+        }
+        i += 1;
+    }
+    if watch && !windowed {
+        return Err(CliError { name: "WATCH_REQUIRES_WINDOW", detail: "--watch requires --window".into() });
+    }
+    let Some(dir) = dir else {
+        return Err(CliError { name: "INVALID_ARGS", detail: "no mode given (try --help; --dir <path> is required)".into() });
+    };
+    let debug_port = debug_port.unwrap_or(if windowed { DEFAULT_WINDOWED_DEBUG_PORT } else { 0 });
+    Ok(Cli { windowed, dir, dev_unpacked, watch, debug_port })
+}
+
+fn help_text() -> &'static str {
+    "omnilet-container [options]\n\
+     \x20 --dir <path>       load a signed mini-app package directory (default: headless proof lane)\n\
+     \x20 --window           open the CEF native window host (with --dir)\n\
+     \x20 --dev-unpacked     dev-only: load an unpacked directory without signature verification\n\
+     \x20 --watch            windowed dev shell: bounded (<=512 files) 300ms debounced hot reload\n\
+     \x20 --debug-port <p>   loopback CDP port for --window (default 9222; 0 disables)\n\
+     \x20 --help             this message"
+}
+
 fn run(args: Vec<String>) -> i32 {
     // CEF-01 ordering (live-caught): engine boot (execute_process) runs BEFORE
-    // any CLI parsing — CEF relaunches this binary with --type=zygote/utility
-    // children that must not be judged by the flag parser below.
-    if let Err(e) = omnilet_cef::CefBackend::boot() {
-        eprintln!("error: engine boot failed: {e}");
+    // full CLI parsing — CEF relaunches this binary with --type=zygote/utility
+    // children that must not be judged by the flag parser below. The pre-scan
+    // only selects the boot mode/port; no argument is rejected before boot.
+    let pre = prescan(&args);
+    #[cfg(debug_assertions)]
+    let injected_boot_failure = std::env::var_os("OMNILET_TEST_ENGINE_BOOT_FAIL").is_some();
+    #[cfg(not(debug_assertions))]
+    let injected_boot_failure = false;
+    let boot_result = if injected_boot_failure {
+        Err(omnilet_webview::WebviewError::Lifecycle("injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)".into()))
+    } else {
+        omnilet_cef::CefBackend::boot_with(omnilet_cef::BootOptions {
+            windowed: pre.windowed,
+            debug_port: pre.debug_port,
+        })
+    };
+    if let Err(e) = boot_result {
+        eprintln!("error: ENGINE_BOOT_FAILED: {e}");
         return 1;
     }
-    match args.get(1).map(String::as_str) {
-        Some("--help" | "-h") => {
-            println!(
-                "omnilet-container [options]\n\
-                 \x20 --dir <path>   load an unpacked mini-app directory (dev shell, D9-1)\n\
-                 \x20 --help         this message\n\
-                 (window + WebView runtime wiring lands with renderer.rs — container-core-wry Phase 4)"
-            );
-            0
+    if matches!(args.get(1).map(String::as_str), Some("--help" | "-h")) {
+        println!("{}", help_text());
+        return 0;
+    }
+    let cli = match parse_args(&args[1..]) {
+        Ok(cli) => cli,
+        Err(err) => {
+            eprintln!("error: {}: {}", err.name, err.detail);
+            return 1;
         }
-        Some("--dir") => match args.get(2) {
-            Some(dir) => match std::fs::metadata(dir) {
-                Ok(m) if m.is_dir() => {
-                    // D30: authenticate before anything loads — detached signature over the
-                    // exact manifest bytes, then every listed file's sha256 and size.
-                    if let Err(why) = verify::verify_package(std::path::Path::new(dir)) {
-                        eprintln!("error: {dir}: {why}");
-                        return 1;
-                    }
-                    load_headless(std::path::Path::new(dir))
-                }
-                _ => {
-                    eprintln!("error: --dir expects an existing directory");
-                    1
-                }
-            },
-            None => {
-                eprintln!("error: --dir expects a path");
-                1
-            }
-        },
-        Some(other) => {
-            eprintln!("error: unknown arg {other:?} (try --help)");
-            1
-        }
-        None => {
-            eprintln!("error: no mode given (try --help; --dir <path> is the dev-shell mode)");
-            1
+    };
+    dispatch(cli)
+}
+
+fn dispatch(cli: Cli) -> i32 {
+    match std::fs::metadata(&cli.dir) {
+        Ok(m) if m.is_dir() => {}
+        _ => {
+            eprintln!("error: --dir expects an existing directory");
+            return 1;
         }
     }
+    if !cli.dev_unpacked {
+        // D30: authenticate before anything loads — detached signature over the
+        // exact manifest bytes, then every listed file's sha256 and size.
+        if let Err(why) = verify::verify_package(&cli.dir) {
+            eprintln!("error: {why}");
+            return 1;
+        }
+    }
+    if cli.windowed {
+        load_windowed(&cli)
+    } else {
+        load_headless(&cli.dir)
+    }
+}
+
+fn data_root_for(dir: &std::path::Path) -> std::path::PathBuf {
+    dir.parent()
+        .unwrap_or(dir)
+        .join(format!("{}-omnilet-data", dir.file_name().and_then(|n| n.to_str()).unwrap_or("pkg")))
+}
+
+fn load_windowed(cli: &Cli) -> i32 {
+    let data_root = data_root_for(&cli.dir);
+    omnilet_cef::register_storage_handlers(&data_root);
+    let mut backend = omnilet_cef::CefBackend::default();
+    let parent = omnilet_webview::WebviewParent(std::sync::Arc::new(0u8));
+    if let Err(e) = backend.create(parent, Bounds { x: 0, y: 0, width: 800, height: 600 }) {
+        eprintln!("error: WINDOW_CREATE_FAILED: {e}");
+        return 1;
+    }
+    if let Err(e) = backend.load_offline_dir(&cli.dir) {
+        eprintln!("error: WINDOW_LOAD_FAILED: {e}");
+        backend.destroy().ok();
+        return 1;
+    }
+    let mut watcher = if cli.watch {
+        match watch::snapshot(&cli.dir) {
+            Ok(sig) => Some(watch::ChangeDebounce::new(sig)),
+            Err(e) => {
+                eprintln!("warn: WATCH_BOUNDED: {e}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+    println!("WINDOW-READY dir={:?} debug_port={}", cli.dir, cli.debug_port);
+    let mut last_scan = std::time::Instant::now();
+    loop {
+        backend.pump_drive();
+        std::thread::sleep(std::time::Duration::from_millis(16));
+        if backend.is_closed() {
+            break;
+        }
+        if let Some(deb) = watcher.as_mut()
+            && last_scan.elapsed() >= std::time::Duration::from_millis(100)
+        {
+            last_scan = std::time::Instant::now();
+            match watch::snapshot(&cli.dir) {
+                Ok(sig) => {
+                    if deb.observe(sig, std::time::Instant::now(), watch::WATCH_DEBOUNCE) {
+                        if !cli.dev_unpacked
+                            && let Err(why) = verify::verify_package(&cli.dir)
+                        {
+                            eprintln!("error: {why}");
+                            backend.destroy().ok();
+                            return 1;
+                        }
+                        if let Err(e) = backend.load_offline_dir(&cli.dir) {
+                            eprintln!("error: WINDOW_LOAD_FAILED: {e}");
+                            backend.destroy().ok();
+                            return 1;
+                        }
+                        eprintln!("WINDOW-RELOADED");
+                    }
+                }
+                Err(e) => {
+                    eprintln!("warn: WATCH_BOUNDED: {e}");
+                    watcher = None;
+                }
+            }
+        }
+    }
+    backend.destroy().ok();
+    println!("WINDOW-CLOSED");
+    0
 }
 
 /// Headless load-and-prove lane (B0 full window form lands with the CEF-07
@@ -156,7 +348,7 @@ fn load_headless(dir: &std::path::Path) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::run;
+    use super::*;
 
     fn argv(a: &str, b: Option<&str>) -> Vec<String> {
         let mut v = vec!["omnilet-container".to_string(), a.to_string()];
@@ -186,4 +378,58 @@ mod tests {
         assert_eq!(run(argv("--dir", Some(dir.to_str().unwrap()))), 1);
         std::fs::remove_dir_all(&dir).unwrap();
     }
+    fn flags(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn parse_default_headless_dir_has_no_debug_port() {
+        let cli = parse_args(&flags(&["--dir", "/tmp/pkg"])).unwrap();
+        assert!(!cli.windowed);
+        assert_eq!(cli.dir, std::path::PathBuf::from("/tmp/pkg"));
+        assert!(!cli.dev_unpacked);
+        assert!(!cli.watch);
+        assert_eq!(cli.debug_port, 0);
+    }
+
+    #[test]
+    fn parse_windowed_defaults_debug_port_loopback_value() {
+        let cli = parse_args(&flags(&["--window", "--dir", "/tmp/pkg"])).unwrap();
+        assert!(cli.windowed);
+        assert_eq!(cli.debug_port, DEFAULT_WINDOWED_DEBUG_PORT);
+    }
+
+    #[test]
+    fn parse_windowed_dev_watch_and_explicit_port() {
+        let cli = parse_args(&flags(&["--dir", "pkg", "--window", "--dev-unpacked", "--watch", "--debug-port", "9333"])).unwrap();
+        assert!(cli.windowed && cli.dev_unpacked && cli.watch);
+        assert_eq!(cli.dir, std::path::PathBuf::from("pkg"));
+        assert_eq!(cli.debug_port, 9333);
+    }
+
+    #[test]
+    fn parse_debug_port_zero_disables_and_bad_port_is_named_error() {
+        let cli = parse_args(&flags(&["--window", "--dir", "pkg", "--debug-port", "0"])).unwrap();
+        assert_eq!(cli.debug_port, 0);
+        for bad in ["80", "65536", "abc"] {
+            let err = parse_args(&flags(&["--window", "--dir", "pkg", "--debug-port", bad])).unwrap_err();
+            assert_eq!(err.name, "INVALID_DEBUG_PORT");
+        }
+    }
+
+    #[test]
+    fn parse_watch_requires_window_and_unknown_or_missing_dir_is_invalid_args() {
+        assert_eq!(parse_args(&flags(&["--dir", "pkg", "--watch"])).unwrap_err().name, "WATCH_REQUIRES_WINDOW");
+        assert_eq!(parse_args(&flags(&["--window", "--wat"])).unwrap_err().name, "INVALID_ARGS");
+        assert_eq!(parse_args(&flags(&["--window"])).unwrap_err().name, "INVALID_ARGS");
+    }
+
+    #[test]
+    fn prescan_picks_windowed_mode_and_port_before_cli_parsing() {
+        assert_eq!(prescan(&flags(&["bin", "--dir", "pkg"])), Preboot { windowed: false, debug_port: 0 });
+        assert_eq!(prescan(&flags(&["bin", "--window", "--dir", "pkg"])), Preboot { windowed: true, debug_port: DEFAULT_WINDOWED_DEBUG_PORT });
+        assert_eq!(prescan(&flags(&["bin", "--window", "--dir", "pkg", "--debug-port", "9444"])), Preboot { windowed: true, debug_port: 9444 });
+        assert_eq!(prescan(&flags(&["bin", "--window", "--dir", "pkg", "--debug-port", "0"])), Preboot { windowed: true, debug_port: 0 });
+    }
+
 }

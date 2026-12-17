@@ -26,6 +26,7 @@ test-int = { cmd = "pnpm --dir compiler exec vitest run tests/gates.test.ts src/
 test-ui-web = { cmd = "pnpm --dir compiler exec playwright test" }
 test-linux-clean = { cmd = "bash scripts/test-linux-clean.sh" }
 testlab = { cmd = "python3 scripts/testlab/testlab.py" }
+test-e2e-container = { cmd = "python3 scripts/testlab/testlab.py run --provider linux-host --scenario container-smoke" }
 lint = { cmd = "cargo clippy --workspace -- -D warnings" }
 # --- agent-governance gates (D23): batch-4 full task surface; pixi.toml is the
 # single source — omnilet.sh is a pure pass-through front door (F15, no command

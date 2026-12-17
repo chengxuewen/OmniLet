@@ -1,0 +1,153 @@
+== Task 1.2 RED (tests first, CLI run absent) ==
+failed: test_missing_binary_returns_blocked_json_nonzero, test_missing_provider_returns_blocked_json_nonzero (stdout not JSON because run CLI absent)
+== Task 1.2 GREEN: unittest test_testlab + test_pixi_tasks ==
+test_engine_boot_failure_named_error (test_testlab.LinuxHostProviderTest.test_engine_boot_failure_named_error) ... ok
+test_missing_binary_returns_blocked_json_nonzero (test_testlab.LinuxHostProviderTest.test_missing_binary_returns_blocked_json_nonzero) ... ok
+test_missing_manifest_returns_named_error (test_testlab.LinuxHostProviderTest.test_missing_manifest_returns_named_error) ... ok
+test_missing_provider_returns_blocked_json_nonzero (test_testlab.LinuxHostProviderTest.test_missing_provider_returns_blocked_json_nonzero) ... ok
+test_missing_signature_and_bad_signature_named_errors (test_testlab.LinuxHostProviderTest.test_missing_signature_and_bad_signature_named_errors) ... ok
+test_provider_capability_matrix_declared (test_testlab.LinuxHostProviderTest.test_provider_capability_matrix_declared) ... ok
+test_tampered_package_returns_named_error (test_testlab.LinuxHostProviderTest.test_tampered_package_returns_named_error) ... ok
+test_cli_no_tools_env_outputs_json_and_require_ready_fails (test_testlab.TestlabDoctorTest.test_cli_no_tools_env_outputs_json_and_require_ready_fails) ... ok
+test_missing_tools_reports_blockers_not_ready (test_testlab.TestlabDoctorTest.test_missing_tools_reports_blockers_not_ready) ... ok
+test_present_tools_becomes_ready (test_testlab.TestlabDoctorTest.test_present_tools_becomes_ready) ... ok
+test_required_phase0_aliases_exist (test_pixi_tasks.PixiTasksTest.test_required_phase0_aliases_exist) ... ok
+test_test_unit_covers_cargo_and_vitest (test_pixi_tasks.PixiTasksTest.test_test_unit_covers_cargo_and_vitest) ... ok
+Ran 12 tests in 0.483s
+OK
+== Task 1.2 screenshot baseline determinism (5 repeated runs under DISPLAY=:99) ==
+run1: status=passed display=:99 sha={'counter-state': 'ab917d85bd9a7e2d', 'first-frame': 'aeb640b02f6c666d'}
+run2: status=passed display=:99 sha={'counter-state': 'ab917d85bd9a7e2d', 'first-frame': 'aeb640b02f6c666d'}
+run3: status=passed display=:99 sha={'counter-state': 'ab917d85bd9a7e2d', 'first-frame': 'aeb640b02f6c666d'}
+run4: status=passed display=:99 sha={'counter-state': 'ab917d85bd9a7e2d', 'first-frame': 'aeb640b02f6c666d'}
+run5: status=passed display=:99 sha={'counter-state': 'ab917d85bd9a7e2d', 'first-frame': 'aeb640b02f6c666d'}
+baseline_hashes:
+  container-smoke-first-frame.png: aeb640b02f6c666dd1334ef763e9b53be5935b10821d977825a7da871b9185e7
+  container-smoke-counter-state.png: ab917d85bd9a7e2dd15a24a5a8e64e9588465d359cdca85cb1b9a1c42c721128
+baseline environment: viewport 800x600, device_scale_factor 1 (asserted), --disable-lcd-text grayscale glyphs, no web fonts, counter page has no clock-dependent content, Xvfb 1024x768x24
+== Task 1.2 final report summary (pixi run test-e2e-container, bare uses existing :0) ==
+{
+  "after_click": {
+    "dpr": 1,
+    "inner": [
+      800,
+      600
+    ],
+    "ready": "complete",
+    "rect": {
+      "h": 21,
+      "w": 31.203125,
+      "x": 28.6015625,
+      "y": 77.5
+    },
+    "texts": [
+      "1",
+      "a",
+      "b"
+    ],
+    "url": "omnilet://app/index.html"
+  },
+  "before": {
+    "dpr": 1,
+    "inner": [
+      800,
+      600
+    ],
+    "ready": "complete",
+    "texts": [
+      "0",
+      "a",
+      "b"
+    ],
+    "url": "omnilet://app/index.html"
+  },
+  "display": {
+    "name": ":0",
+    "source": "existing"
+  },
+  "failure_injections": [
+    {
+      "expected": "PACKAGE_TAMPERED",
+      "kind": "tampered",
+      "line": "error: PACKAGE_TAMPERED: size mismatch for index.html (tampered package)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "PACKAGE_MISSING_MANIFEST",
+      "kind": "missing-manifest",
+      "line": "error: PACKAGE_MISSING_MANIFEST: no manifest.json (offline package must carry one; fail-closed D8-1)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "PACKAGE_MISSING_SIGNATURE",
+      "kind": "missing-signature",
+      "line": "error: PACKAGE_MISSING_SIGNATURE: no manifest.sig (offline package must carry a detached signature; D30)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "PACKAGE_BAD_SIGNATURE",
+      "kind": "bad-signature",
+      "line": "error: PACKAGE_BAD_SIGNATURE: signature does not verify against the pinned key (package refused)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "ENGINE_BOOT_FAILED",
+      "kind": "engine-boot-failure",
+      "line": "error: ENGINE_BOOT_FAILED: backend lifecycle error: injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)",
+      "matched": true,
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "expected": "LOADED",
+      "kind": "headless-fallback",
+      "line": "[1270871:1270871:1217/150535.667753:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1187 (initialize): ANGLE Display::initialize error 12289: Could not open the default X display.",
+      "matched": true,
+      "ok": true,
+      "rc": 0
+    }
+  ],
+  "status": "passed",
+  "teardown": {
+    "closed_marker": true,
+    "exit_code": 0,
+    "page_close_sent": true
+  },
+  "viewport": {
+    "device_scale_factor": 1,
+    "height": 600,
+    "width": 800
+  }
+}
+screenshots: {
+  "counter-state": {
+    "changed_pixels": 0,
+    "path": "docs/plans/mvp-phase1/evidence/e2e/counter-state.png",
+    "sha256": "ab917d85bd9a7e2dd15a24a5a8e64e9588465d359cdca85cb1b9a1c42c721128"
+  },
+  "first-frame": {
+    "changed_pixels": 0,
+    "path": "docs/plans/mvp-phase1/evidence/e2e/first-frame.png",
+    "sha256": "aeb640b02f6c666dd1334ef763e9b53be5935b10821d977825a7da871b9185e7"
+  }
+}
+== Task 1.2 blocked provider contract ==
+python3 scripts/testlab/testlab.py run --provider no-such-provider --scenario container-smoke -> non-zero rc, JSON status=blocked (see test_missing_provider_returns_blocked_json_nonzero)
+missing binary -> non-zero rc, JSON status=blocked reason=binary missing (see test_missing_binary_returns_blocked_json_nonzero)
+== Task 1.2 file-ownership grep (no scripts/e2e/container duplicate) ==
+test ! -e scripts/e2e/container: absent; single owner scripts/testlab
+
+== Task 1.2 final acceptance commands (2026-12-17) ==
+ci-all: rc=0, 0 red / 22 check tasks
+test-unit: rc=0 (cargo test --workspace + clippy all-targets -D warnings + pnpm -r test; compiler 235/235)
+test-int: rc=0 (4 files, 23 tests)
+test-ui-web: rc=0 (Playwright 6 passed)
+test-e2e-container: rc=0; status=passed; display=:0 existing; screenshots changed_pixels=0 against baselines; all 6 failure injections ok; teardown Page.close + exit_code=0 + WINDOW-CLOSED

@@ -113,28 +113,28 @@ Goal: a real desktop host that opens a signed package visibly, with an automated
 
 ### Task 1.0: Window-form spike (timebox <= 1 day)
 
-- [ ] Implement a throwaway spike comparing (A) existing OSR frame path + Rust window blit, and (B) CEF native window mode.
-- [ ] Run the same five probes for both: open + resize + clean close; render a compiled counter package; read page state via debug channel; simulate click + assert state; save a screenshot under a virtual display (Xvfb).
-- [ ] Pre-registered decision rule: choose B only if all five probes pass with no blocking platform unknowns and no more custom host glue than A; otherwise choose A. Record measurements, lines/glue notes, and the verdict in `docs/plans/mvp-roadmap/evidence/phase1/window-spike.md`.
-- [ ] Record the losing option's failure/measurement reason; if A wins, register a follow-up item for production-grade GPU compositing performance review (Phase 5 / MVP G2).
+- [x] Implement a throwaway spike comparing (A) existing OSR frame path + Rust window blit, and (B) CEF native window mode.
+- [x] Run the same five probes for both: open + resize + clean close; render a compiled counter package; read page state via debug channel; simulate click + assert state; save a screenshot under a virtual display (Xvfb).
+- [x] Pre-registered decision rule: choose B only if all five probes pass with no blocking platform unknowns and no more custom host glue than A; otherwise choose A. Record measurements, lines/glue notes, and the verdict in `docs/plans/mvp-phase1/evidence/window-spike.md`.
+- [x] Record the losing option's failure/measurement reason; if A wins, register a follow-up item for production-grade GPU compositing performance review (Phase 5 / MVP G2).
 
 Acceptance: spike evidence file exists with all five probe results and the explicit verdict; no production code depends on the losing branch.
 
 ### Task 1.1: Windowed Linux host (B0)
 
-- [ ] Implement the winning window path in `crates/omnilet-container`: open a real window, present frames, forward resize and input, clean shutdown; keep the existing headless `--dir` proof lane intact.
-- [ ] Support loading a signed package with the same fail-closed verification as the headless lane; add a clearly separated development flag for unpacked directories and an explicit failure message/exit code for bad signatures, missing manifests, and engine boot failures.
-- [ ] Add B0 dev-shell features from `docs/contracts/devtools-spec.md` §1: watch/hot-reload on file change (bounded, debounced) and a local-only debugging port (default loopback, disabled or explicit opt-in otherwise).
-- [ ] Add unit tests for argument parsing, watch debounce/state, error mapping; keep CEF process-launch ordering untouched (CEF-01).
+- [x] Implement the winning window path in `crates/omnilet-container`: open a real window, present frames, forward resize and input, clean shutdown; keep the existing headless `--dir` proof lane intact.
+- [x] Support loading a signed package with the same fail-closed verification as the headless lane; add a clearly separated development flag for unpacked directories and an explicit failure message/exit code for bad signatures, missing manifests, and engine boot failures.
+- [x] Add B0 dev-shell features from `docs/contracts/devtools-spec.md` §1: watch/hot-reload on file change (bounded, debounced) and a local-only debugging port (default loopback, disabled or explicit opt-in otherwise).
+- [x] Add unit tests for argument parsing, watch debounce/state, error mapping; keep CEF process-launch ordering untouched (CEF-01).
 
 ### Task 1.2: Container UI/E2E harness (testlab `linux-host` provider + scenarios)
 
-- [ ] Build the container E2E driver inside `scripts/testlab/` as the single scenario/provider owner: add a `linux-host` provider (launch the real binary with a compiled+signed fixture, wait readiness, read state, click, screenshot, collect logs, tear down) and shared scenario manifests; do not create a duplicate `scripts/e2e/container` harness.
-- [ ] Use the debug port via Playwright `connectOverCDP` if the Task 1.0 probe proves stable; otherwise use the CDP protocol directly for DOM/state evaluation and screenshots. Never assume `backend.eval` returns a value (the current eval result channel returns null); if native eval return is needed, add an explicit task to extend that channel.
-- [ ] Add screenshot baselines (first frame + counter state) with documented viewport/font/scale/clock setup and a pixel-diff threshold; verify deterministic repeated runs (3-5 identical runs) before accepting the baseline.
-- [ ] Add failure-injection cases: tampered package rejected, missing manifest rejected, engine boot failure exits non-zero with a named error, missing provider reports `status: "blocked"` with non-zero exit, headless fallback works without `DISPLAY`.
-- [ ] Add the `pixi run test-e2e-container` alias and an existence test; wire it into the Phase 1 acceptance script.
-- [ ] Add a windowed signed-package scenario proving the real compiler output loads in the container host (windowed A3 evidence).
+- [x] Build the container E2E driver inside `scripts/testlab/` as the single scenario/provider owner: add a `linux-host` provider (launch the real binary with a compiled+signed fixture, wait readiness, read state, click, screenshot, collect logs, tear down) and shared scenario manifests; do not create a duplicate `scripts/e2e/container` harness.
+- [x] Use the debug port via Playwright `connectOverCDP` if the Task 1.0 probe proves stable; otherwise use the CDP protocol directly for DOM/state evaluation and screenshots. Never assume `backend.eval` returns a value (the current eval result channel returns null); if native eval return is needed, add an explicit task to extend that channel.
+- [x] Add screenshot baselines (first frame + counter state) with documented viewport/font/scale/clock setup and a pixel-diff threshold; verify deterministic repeated runs (3-5 identical runs) before accepting the baseline.
+- [x] Add failure-injection cases: tampered package rejected, missing manifest rejected, engine boot failure exits non-zero with a named error, missing provider reports `status: "blocked"` with non-zero exit, headless fallback works without `DISPLAY`.
+- [x] Add the `pixi run test-e2e-container` alias and an existence test; wire it into the Phase 1 acceptance script.
+- [x] Add a windowed signed-package scenario proving the real compiler output loads in the container host (windowed A3 evidence).
 
 Acceptance for Phase 1:
 
@@ -148,6 +148,8 @@ pixi run test-e2e-container
 
 Exit criteria: B0 evidenced; windowed signed-package run (A3 window evidence) covered; Linux host window + reproducible UI/E2E harness are green; Windows/macOS wry status is tracked under Phase 1b (verified on real machines or explicitly blocked). One human visual check of the real window is recorded as T4/manual evidence, not conflated with automated tests.
 
+**Phase 1 status (2026-12-17): machine work complete and green** (`docs/plans/mvp-phase1/evidence/task-1.1.log`, `task-1.2.log`, `e2e/report.json`); **one T4 human visual check remains pending**, so the phase is not marked delivered.
+
 ## Phase 1b — Windows/macOS wry host (conditional, blocked on platform machines and TL-2)
 
 ### Task 1.3: Windows/macOS wry host
@@ -156,6 +158,8 @@ Exit criteria: B0 evidenced; windowed signed-package run (A3 window evidence) co
 - [ ] Implement the wry-backed `WebViewBackend`/window host on Windows (WebView2) and macOS (WKWebView); verified on the corresponding real machine/runner only.
 - [ ] Add the same scenario set (open signed package, render counter, click, storage, failure cases) behind the platform-agnostic E2E driver.
 - [ ] Prerequisite gate: TL-2 Windows provider (or an explicitly documented real Windows machine/runner provider) and a macOS build/run environment must exist before this task can be marked complete. If unavailable, mark the task and platform boxes *UNVERIFIED* / `status: "blocked"` rather than done.
+
+**Task 1.3 status (2026-12-17): BLOCKED / UNVERIFIED** — no Windows/macOS build/run environment or TL-2 provider on this host; no platform claim made.
 
 Acceptance for Phase 1b: `pixi run test-e2e-container --profile windows` and `--profile macos` return pass only on real machines/runners; unavailable platforms return non-zero with `status: "blocked"`. Phase 1b does not gate Phase 1 exit.
 

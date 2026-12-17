@@ -1,6 +1,6 @@
 # Phase 1 — Standard-mode window host B0 and UI/E2E base Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-17 | execution gate: **NOT opened** — starts only after Phase 0 closes and the user says go.
+> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit go, 2026-12-17)
 > Goal: deliver a real Linux desktop window host that opens a signed package visibly, plus a testlab-owned UI/E2E harness with DOM/state, click, screenshot, and failure-injection evidence.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (D36, rev 3).
 > Rulings: D36 card 2 C (timeboxed window-form spike with pre-registered decision rule, then implement the winner); D36 card 4 C (local Linux gates are the immediate hard gate; no platform claim without a real run).
@@ -36,10 +36,10 @@
 - Competing paths: (A) existing OSR frame path + Rust window present (blit) vs (B) CEF native window mode.
 - Five probes run for both: open + resize + clean close; render the real compiled+signed counter package; read page state via debug channel; simulate click + assert state; save a screenshot under Xvfb.
 
-- [ ] **Step 1**: Pre-register the decision rule in the evidence file before running: choose B only if all five probes pass with no blocking platform unknowns and no more custom host glue than A; otherwise choose A.
-- [ ] **Step 2**: Run both probes with the same fixture/viewport; record measurement table, glue notes, failures, and logs.
-- [ ] **Step 3**: Write the explicit verdict and losing-option reason; if A wins, register the production GPU-compositing performance review item for Phase 5/G2.
-- [ ] **Step 4**: Review the evidence file before Task 1.1 starts; no production code depends on the losing branch.
+- [x] **Step 1**: Pre-register the decision rule in the evidence file before running: choose B only if all five probes pass with no blocking platform unknowns and no more custom host glue than A; otherwise choose A.
+- [x] **Step 2**: Run both probes with the same fixture/viewport; record measurement table, glue notes, failures, and logs.
+- [x] **Step 3**: Write the explicit verdict and losing-option reason; if A wins, register the production GPU-compositing performance review item for Phase 5/G2.
+- [x] **Step 4**: Review the evidence file before Task 1.1 starts; no production code depends on the losing branch.
 
 **Acceptance:** `docs/plans/mvp-phase1/evidence/window-spike.md` contains pre-registered rule, both result sets, and verdict. This task must finish before Task 1.1 implementation details are finalized.
 
@@ -48,6 +48,51 @@
 ### Task 1.1: Windowed Linux host (B0)
 
 Conditional on Task 1.0 verdict; exact code steps (files/signatures/tests) are appended to this plan immediately after the verdict, then executed.
+
+**Task 1.0 verdict (2026-12-17)**: B wins (CEF native window mode); evidence
+`docs/plans/mvp-phase1/evidence/window-spike.md`. A's throwaway probe and temporary
+production edits were removed. Implementation below is the B branch only.
+
+**Exact files for B branch:**
+- Modify `crates/omnilet-cef/src/lib.rs`: add `BootOptions { windowed: bool, debug_port: u16 }`,
+  `CefBackend::boot_with(options)` (windowed sets `windowless_rendering_enabled=false`,
+  omits headless/ozone/disable-gpu switches, passes `remote_debugging_port`), `create()` native
+  `WindowInfo` (parent=0, runtime style alloy, no render handler), `is_closed()`.
+- Modify `crates/omnilet-cef/src/bridge.rs`: `OmniletLsp` carries a shared closed flag and sets
+  it in `on_before_close`.
+- Modify `crates/omnilet-container/src/main.rs`: CLI parser, headless `--dir` lane preserved,
+  windowed `--window --dir` host loop, named errors, bounded watcher hook.
+- Create `crates/omnilet-container/src/watch.rs`: bounded snapshot + debounce state.
+- Modify `crates/omnilet-container/src/verify.rs`: named package-error classification.
+
+**CLI interface (fixed for Task 1.2):**
+- `--dir <path>` (headless proof lane, unchanged default; keeps `LOADED ... probe=OK`).
+- `--window --dir <path>`: CEF native window host, 1024x768, loads signed package via the same
+  fail-closed `verify_package` path; clean exit when the window closes (CDP close).
+- `--dev-unpacked`: explicit dev-only bypass of package signature verification.
+- `--watch`: bounded (<=512 entries, depth<=8) debounced (300 ms) hot reload (windowed only).
+- `--debug-port <port>`: `0` disables; otherwise 1024-65535; default 9222 loopback in windowed
+  mode, 0 in headless mode. Named arg error on bad value.
+- Named stderr errors: `ENGINE_BOOT_FAILED`, `PACKAGE_MISSING_MANIFEST`,
+  `PACKAGE_MISSING_SIGNATURE`, `PACKAGE_BAD_SIGNATURE`, `PACKAGE_TAMPERED`,
+  `INVALID_DEBUG_PORT`, `INVALID_ARGS`, `WATCH_REQUIRES_WINDOW`.
+
+**Interfaces:**
+- `omnilet_cef::{BootOptions, CefBackend::boot_with, CefBackend::is_closed}`.
+- Debug-only failure injection `OMNILET_TEST_ENGINE_BOOT_FAIL=1` -> exit 1 with
+  `ENGINE_BOOT_FAILED` (Task 1.2 engine-boot failure injection; absent from release builds).
+
+**RED tests (written before production code):**
+- `crates/omnilet-container/src/main.rs` unit tests: CLI parse (headless default, windowed,
+  dev-unpacked, watch requires window, debug-port range/default, unknown flag), error mapping
+  names, deterministic argv helpers.
+- `crates/omnilet-container/src/watch.rs` unit tests: snapshot changes on file edit, max entry
+  bound returns bounded error, debounce waits for quiet period and resets on subsequent change.
+- `crates/omnilet-container/src/verify.rs` tests: missing manifest -> `PACKAGE_MISSING_MANIFEST`,
+  missing sig -> `PACKAGE_MISSING_SIGNATURE`, tampered file -> `PACKAGE_TAMPERED`,
+  bad signature -> `PACKAGE_BAD_SIGNATURE`.
+- Integration proof against real binary happens in Task 1.2 harness (CEF cannot unit-test
+  in-process: libtest argv trips CEF-01).
 
 **Files (expected):**
 - Modify: `crates/omnilet-container/src/main.rs`, new host/window module(s) in `crates/omnilet-container/src/`
@@ -60,10 +105,10 @@ Conditional on Task 1.0 verdict; exact code steps (files/signatures/tests) are a
 - failure cases (bad signature, missing manifest, engine boot failure) return non-zero with named errors.
 - B0 dev-shell capabilities from `docs/contracts/devtools-spec.md` §1: bounded debounced watch/hot-reload and a local-only debugging port (loopback default; otherwise explicit opt-in/disabled).
 
-- [ ] **Step 1**: After Task 1.0 verdict, append exact files/interfaces/RED tests for the winning path (A or B) before writing production code; keep CEF process-launch ordering untouched (CEF-01).
-- [ ] **Step 2**: Implement window presentation + resize/input forwarding + clean shutdown + headless `--dir` proof lane preserved; add unit tests for arg parsing, debounce/watch state, error mapping.
-- [ ] **Step 3**: Add signed-package open scenario proving real compiled fixture loads in the windowed host; failure cases must fail closed with named errors.
-- [ ] **Step 4**: Record one human visual check as T4/manual evidence; do not conflate with automated tests.
+- [x] **Step 1**: After Task 1.0 verdict, append exact files/interfaces/RED tests for the winning path (A or B) before writing production code; keep CEF process-launch ordering untouched (CEF-01).
+- [x] **Step 2**: Implement window presentation + resize/input forwarding + clean shutdown + headless `--dir` proof lane preserved; add unit tests for arg parsing, debounce/watch state, error mapping.
+- [x] **Step 3**: Add signed-package open scenario proving real compiled fixture loads in the windowed host; failure cases must fail closed with named errors.
+- [ ] **Step 4**: Record one human visual check as T4/manual evidence; do not conflate with automated tests. **PENDING**: automated screenshots/evidence recorded (`docs/plans/mvp-phase1/evidence/task-1.1-windowed.png`, `e2e/counter-state.png`); T4 record at `docs/plans/mvp-phase1/evidence/t4-manual.md`; human visual pass not yet claimed.
 
 **Acceptance:** Task 1.2 harness scenarios pass against the real windowed binary; B0 evidence recorded; headless lane still green.
 
@@ -83,11 +128,11 @@ Conditional on Task 1.0 verdict; exact code steps (files/signatures/tests) are a
 - Debug port via Playwright `connectOverCDP` if the spike shows it stable; otherwise direct CDP evaluation + screenshots; never rely on `backend.eval` return value.
 - Provider/scenario missing capability returns `status: "blocked"` JSON and non-zero exit.
 
-- [ ] **Step 1 (RED)**: Add tests for the `linux-host` provider/scenario: missing binary -> non-zero blocked JSON; tampered package -> non-zero named error; missing manifest -> non-zero named error; provider capability matrix declared.
-- [ ] **Step 2**: Implement the provider + scenario runner: readiness wait, state assertion, click, screenshot capture, log/artifact collection, teardown; add `test-e2e-container` alias and existence test.
-- [ ] **Step 3**: Add screenshot baselines (first frame + counter state) with documented viewport/font/scale/clock; run 3-5 repeated runs and prove identical baseline before accepting.
-- [ ] **Step 4 (GREEN)**: Run `pixi run test-e2e-container`; add failure-injection cases (tampered package, missing manifest, engine boot failure, missing provider blocked contract, headless fallback without DISPLAY); record evidence.
-- [ ] **Step 5**: Record a file-ownership grep confirming no `scripts/e2e/container` duplicate exists; run `pixi run ci-all`, `pixi run test-unit`, `pixi run test-int`, `pixi run test-ui-web`, `pixi run test-e2e-container`.
+- [x] **Step 1 (RED)**: Add tests for the `linux-host` provider/scenario: missing binary -> non-zero blocked JSON; tampered package -> non-zero named error; missing manifest -> non-zero named error; provider capability matrix declared.
+- [x] **Step 2**: Implement the provider + scenario runner: readiness wait, state assertion, click, screenshot capture, log/artifact collection, teardown; add `test-e2e-container` alias and existence test.
+- [x] **Step 3**: Add screenshot baselines (first frame + counter state) with documented viewport/font/scale/clock; run 3-5 repeated runs and prove identical baseline before accepting.
+- [x] **Step 4 (GREEN)**: Run `pixi run test-e2e-container`; add failure-injection cases (tampered package, missing manifest, engine boot failure, missing provider blocked contract, headless fallback without DISPLAY); record evidence.
+- [x] **Step 5**: Record a file-ownership grep confirming no `scripts/e2e/container` duplicate exists; run `pixi run ci-all`, `pixi run test-unit`, `pixi run test-int`, `pixi run test-ui-web`, `pixi run test-e2e-container`.
 
 **Acceptance:** all listed commands green; screenshot baseline deterministic; failure injection passes; blocked contract enforced; evidence tracked.
 
@@ -96,6 +141,8 @@ Conditional on Task 1.0 verdict; exact code steps (files/signatures/tests) are a
 ### Task 1.3: Phase 1b — Windows/macOS wry host (conditional)
 
 Separate round outside Phase 1 exit criteria. Starts only when TL-2 Windows provider / documented real Windows runner and a macOS build/run environment exist; otherwise returns `status: "blocked"`/UNVERIFIED. Exact files/interfaces/TDD steps are authored as `docs/plans/phase1b-wry-host/PLAN.md` at that time; reuse Task 1.2 scenario contract on real machines only.
+
+**Status (2026-12-17): BLOCKED / UNVERIFIED.** No Windows/macOS build-run environment and no TL-2 Windows provider or documented real Windows runner exist on this host; Task 1.3 is not implemented or claimed. Phase 1 exit does not gate on this round.
 
 ---
 

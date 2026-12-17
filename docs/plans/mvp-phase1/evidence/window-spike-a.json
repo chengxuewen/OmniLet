@@ -1,0 +1,94 @@
+{
+  "mode": "A",
+  "binary": "/home/ubuntu/Documents/OmniLet/target/debug/examples/osr_blit_probe",
+  "viewport_initial": [
+    800,
+    600
+  ],
+  "viewport_resized": [
+    1024,
+    768
+  ],
+  "ready_line": "READY",
+  "open_seconds": 0.13,
+  "cdp_initial_rc": 0,
+  "probe2_render_texts": [
+    "0",
+    "a",
+    "b"
+  ],
+  "probe3_state_before_click": {
+    "texts": [
+      "0",
+      "a",
+      "b"
+    ],
+    "inner": [
+      800,
+      600
+    ],
+    "url": "omnilet://app/index.html",
+    "ready": "complete"
+  },
+  "probe4_click": {
+    "buttonRect": {
+      "x": 28.6015625,
+      "y": 77.5,
+      "w": 31.203125,
+      "h": 21
+    },
+    "after": {
+      "texts": [
+        "1",
+        "a",
+        "b"
+      ],
+      "inner": [
+        800,
+        600
+      ],
+      "url": "omnilet://app/index.html",
+      "ready": "complete"
+    }
+  },
+  "probe5_screenshot": "docs/plans/mvp-phase1/evidence/window-spike-a-initial.png",
+  "x11_window_id": "0x400001",
+  "window_count_matching_title": 1,
+  "probe1_open_geometry": [
+    800,
+    600
+  ],
+  "probe5_x11_snapshot": "docs/plans/mvp-phase1/evidence/window-spike-a-x11.png",
+  "x11_nonwhite_bbox": [
+    13,
+    16,
+    44,
+    88
+  ],
+  "probe1_resize_detected_in_page": true,
+  "probe1_resize_state": {
+    "texts": [
+      "1",
+      "a",
+      "b"
+    ],
+    "inner": [
+      1024,
+      768
+    ],
+    "url": "omnilet://app/index.html",
+    "ready": "complete"
+  },
+  "probe1_resized_geometry": [
+    1024,
+    768
+  ],
+  "probe1_clean_close_rc": 0,
+  "closed_marker_in_stdout": true,
+  "stderr_tail": "[1217/145300.324492:WARNING:cef/libcef/common/resource_util.cc:83] Please customize CefSettings.root_cache_path for your application. Use of the default value may lead to unintended process singleton behavior.\n\nDevTools listening on ws://127.0.0.1:9444/devtools/browser/de3fc865-be34-4996-9220-d6cc261d139e\nSPIKE snap wrote /tmp/opencode/window-spike-a-x11.ppm 800x600\nSPIKE resize 1024x768 last_dims=(800, 600)\nSPIKE close blits=222\n",
+  "probe1_open_resize_clean_close": true,
+  "probe2_render_ok": true,
+  "probe3_debug_state_ok": true,
+  "probe4_click_ok": true,
+  "probe5_screenshot_ok": true
+}
