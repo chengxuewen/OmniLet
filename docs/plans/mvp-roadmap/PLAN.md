@@ -280,24 +280,63 @@ The goal is a repo-owned scaffold that can fetch/prepare platform environments, 
 
 Measured local capability (2026-12-17): `/dev/kvm` exists, host is x86_64 with 12 CPUs, ~11 GiB RAM and ~373 GiB free disk; `qemu-system-x86_64`, `adb`, and `emulator` are not installed yet.
 
-| Target | On Linux host | Recommended mechanism | Legal / licensing | Automation level | Limits |
-|---|---|---|---|---|---|
-| Linux VM | Yes | QEMU/KVM + Ubuntu cloud image + cloud-init + qcow2 overlay snapshot; container for fast unit checks | Free cloud image; pin URL + sha256 | Full: build, deploy, run, screenshot/log, reset | No real GPU; CEF software GL/OSR; nested virtualization performance |
-| Android emulator | Yes (KVM present) | Android SDK `sdkmanager`/`avdmanager` x86_64 system image, headless `emulator -no-window`, adb + UI Automator/Maestro | SDK license must be accepted; images are freely downloadable | Full: install APK, launch, tap, screenshots, logcat | Emulator WebView/GPU not vendor-device parity; T4 real-device sampling still required |
-| Windows VM | Possible with KVM | QEMU/KVM with a user-supplied licensed Windows image/VHDX; snapshot; WinRM or OpenSSH; install WebView2/MSVC | Windows license required; do NOT auto-download or ship Windows images | Full once a licensed base image exists: build wry host, CDP/Playwright + screenshot | Provisioning/drivers heavy; license delivery is a user decision; GUI automation more fragile than Linux |
-| macOS desktop | No (not legally/practically on Linux QEMU) | Apple hardware or macOS cloud runner; adapter over SSH/Xcode | Apple EULA/hardware requirement; no macOS image download | Full on a Mac/runner; adapter only otherwise | Must not implement "download macOS VM on Linux"; hardware/cloud cost |
-| iOS simulator/device | No (requires macOS + Xcode) | macOS runner with `xcrun simctl`/XCTest; real device via T4 | Apple tooling/licensing; simulator is not a real device | Full on macOS; otherwise blocked | Cannot run on Linux; real-device smoke stays T4 |
+**Adopted architecture (optimal solution): one scenario layer + target-native provider adapters.** The operational split is two tiers (Tier 1 general Linux/KVM virtualization and emulation; Tier 2 Apple-hardware lane), but the boundary is by provider, not "everything non-Apple is QEMU". Each target uses its native tooling: containers for fast Linux checks, QEMU/KVM for clean Linux VMs, Android's official emulator (not hand-rolled generic QEMU), QEMU-Windows or a native Windows runner as interchangeable providers, and real Mac hardware (or a remote/cloud Mac runner) for macOS/iOS. A scenario manifest never contains provider-specific shell commands; providers translate the same build/deploy/act/assert steps, and evidence records the provider identity and image digest.
+
+```text
+                 +--------------------------------------+
+                 |  scenarios/*.json  (one contract)    |
+                 |  build -> deploy -> act -> assert    |
+                 +------------------+-------------------+
+                                    |
+                 +------------------v-------------------+
+                 |  testlab CLI (JSON output)           |
+                 |  optional MCP wrapper for AI agents  |
+                 |  doctor / image / up / run / evidence|
+                 +------------------+-------------------+
+                                    |
+        +---------------------------+---------------------------+
+        |                                                       |
++-------v------------------------------------+    +-------------v-------------------+
+| Tier 1: general Linux/KVM virtualization   |    | Tier 2: Apple-hardware lane     |
+|  linux-container   (fast, local/CI)        |    |  apple-local  (real Mac)        |
+|  qemu-linux        (cloud-init, snapshots) |    |  apple-remote (SSH/cloud Mac)   |
+|  android-emulator  (official AVD + adb)    |    |  Xcode/simctl, WKWebView, JSC   |
+|  windows providers (swap without scenario):|    |  no Linux-QEMU macOS path       |
+|    qemu-windows (BYO licensed image)       |    +---------------------------------+
+|    windows-runner (native/cloud Windows)   |
++--------------------------------------------+
+                                    |
+                 +------------------v-------------------+
+                 |  Evidence collector                  |
+                 |  logs + screenshots + JSON report    |
+                 |  provider/image/commit recorded      |
+                 |  T3-sim never ticks T4 real device   |
+                 +--------------------------------------+
+```
+
+| Target | Provider(s) | Mechanism | Legal / licensing | Limits |
+|---|---|---|---|---|
+| Linux (fast) | `linux-container` | Container/current Linux environment for unit, compiler, Vite/vitest, quick CEF checks | No guest OS license | Not a clean-OS install test; no real desktop GPU |
+| Linux (clean/desktop) | `qemu-linux` | QEMU/KVM + Ubuntu cloud image + cloud-init + qcow2 overlay snapshot | Free cloud image; pin URL + sha256 | No real GPU; CEF software GL/OSR; nested virtualization performance |
+| Android | `android-emulator` | Android SDK `sdkmanager`/`avdmanager` x86_64 image, headless emulator, adb + UI Automator/Maestro | SDK license accepted; system images freely downloadable | Emulator WebView/GPU not vendor-device parity; T4 real-device sampling stays mandatory |
+| Windows | `qemu-windows` or `windows-runner` | QEMU/KVM with user-supplied licensed image/VHDX (WinRM/OpenSSH, WebView2/MSVC) OR native/cloud Windows runner; swap without changing scenarios | Windows license required; never auto-download/ship Windows images | QEMU provisioning heavy; native/cloud runner preferred when available; GUI automation less stable than Linux |
+| macOS desktop | `apple-local` or `apple-remote` | Real Mac with Xcode/Swift or SSH/cloud Mac runner; optional clean-install macOS guest VM on Apple hardware only if later justified | Apple hardware/EULA; no macOS image download | No Linux-QEMU macOS path; hardware/cloud cost |
+| iOS simulator/device | `apple-local` or `apple-remote` | Real Mac with `xcrun simctl`/XCTest; real device via T4 | Apple tooling/licensing; simulator is not a real device | Cannot run on Linux; real-device smoke stays T4 |
 
 ### Proposed scaffold (future paths; created at Track T implementation)
 
 ```text
 scripts/testlab/
   testlab.py                 # stdlib-oriented CLI: doctor, image, up, down, run, evidence, gc
-  profiles/                  # declarative env profiles: linux-vm, windows-vm, android-emu, macos-runner
-  scenarios/                 # shared scenario manifests (JSON) reused across lanes
+  providers/                 # adapters: linux-container, qemu-linux, android-emulator,
+                             #           qemu-windows / windows-runner, apple-local / apple-remote
+  profiles/                  # declarative env profiles bound to a provider + image/digest
+  scenarios/                 # shared scenario manifests (JSON); no provider-specific commands
   provisioning/              # cloud-init seeds, Android AVD setup, Windows/macOS bring-up notes
   README.md                  # image sourcing, licensing, security, evidence layout
 ```
+
+Provider contract: each provider declares supported capabilities (build, deploy, run, screenshot, input, device-log, snapshot/reset) and maps the shared scenario actions to its native tooling. A missing capability blocks the scenario explicitly; it never falls back silently to another provider.
 
 CLI contract for both humans and AI agents (JSON output on stdout, logs/artifacts in files):
 
@@ -318,9 +357,9 @@ AI-agent integration rules:
 ### Staged milestones
 
 - **TL-0 (Phase 0)**: `doctor` + profile/scenario schema + JSON report; measure current machine; document image licensing and security boundaries.
-- **TL-1 (Phase 0/1; prerequisite for Phase 4a)**: Linux VM lane + Android emulator lane; prove a Linux VM boots from a pinned cloud image and an Android emulator boots headless, runs one smoke scenario, and resets from snapshot.
-- **TL-2 (before Phase 1b)**: Windows VM lane consuming a user-provided licensed base image; boots, syncs repo, builds wry host, installs WebView2, runs one UI/E2E scenario with screenshot.
-- **TL-3 (before Phase 4b)**: macOS runner adapter over SSH to a real Mac or a cloud runner; builds host, runs simctl/XCTest scenario; explicitly no Linux-QEMU macOS path.
+- **TL-1 (Phase 0/1; prerequisite for Phase 4a)**: `linux-container`, `qemu-linux`, and `android-emulator` providers; prove a pinned Linux cloud VM boots, an Android emulator boots headless, both run one shared smoke scenario and reset from snapshot.
+- **TL-2 (before Phase 1b)**: Windows provider lane: `windows-runner` (native/cloud preferred) or `qemu-windows` consuming a user-provided licensed base image; boots, syncs repo, builds wry host, installs WebView2, runs one UI/E2E scenario with screenshot.
+- **TL-3 (before Phase 4b)**: `apple-local` / `apple-remote` providers on a real Mac or cloud Mac runner; builds host, runs simctl/XCTest scenario; explicitly no Linux-QEMU macOS path.
 - **TL-4 (continuous)**: agent-facing wrapper, scenario library shared across lanes, parallel runs, cleanup/garbage collection, evidence bundles.
 
 Acceptance for Track T: `pixi run testlab doctor` returns a valid JSON capability report; TL-1 smoke evidence is tracked; TL-2/TL-3 are either verified on real machines or explicitly reported blocked. Risk: virtualized GPU/WebView behavior differs from real hardware; real-device T4 acceptance remains mandatory.
