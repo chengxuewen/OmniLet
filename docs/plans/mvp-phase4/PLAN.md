@@ -1,0 +1,234 @@
+# Phase 4 — Mobile hosts, engine matrix, channels, and workers Implementation Plan
+
+> Status: ⏳ planned | opened 2026-12-17 | execution gate: **NOT opened** — nothing below runs until the user says go.
+> Goal: deliver Android-first mobile container embedding, the three-engine matrix, dual channels with a unified setData API, and Worker L1/L2 boundaries per D39.
+> Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 7, D39).
+> Rulings: D39 cards 1-4 (2026-12-17, all A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
+
+## Global Constraints
+
+- All commands go through `pixi run` (D11); new aliases are created by their owning task with an existence test.
+- Tracked docs are English-only (D33/C4); no circled-number glyphs (C2).
+- Every task follows RED -> GREEN; a test that passes before the change is not a test of the change.
+- Evidence lives under `docs/plans/mvp-roadmap/evidence/phase4/` (tracked, never gitignored, PIT-17).
+- Embedding standard (D39 card 2): Android `View` + iOS `UIView` only; host `Activity`/`ViewController` carries and forwards lifecycle. Container-owned Activity/VC and Fragment wrappers are deferred thin wrappers and must not be claimed.
+- C ABI v1 (D39 card 3): opaque handle, view attach/detach, open/destroy, foreground/background, event callback only. Android JNI and iOS Objective-C++ are thin glue; no wider exports without a new ruling. Callback threading rule: callbacks may arrive on a core thread; platform glue must marshal to the platform main thread and must not re-enter `om_container_*` synchronously.
+- Worker tiers (D39 card 1): L1 pure-compute worker real on all supported engines/platforms (V8 on Android, JSC on iOS, rquickjs lite); L2 vtree-diff is a contract over the existing dual channels (standard StructuredChannel JSON + HMI SharedRingBuffer binary layout) verified with test-double view consumers; HMI L2 is contract verification only, not pixel rendering; L3 (HMI engine-internal layout/text/decode background threads) is architecture-reserved, documented only, with no public API. Full HMI renderer stays post-MVP Track H.
+- Channel contract (D15): patches down with monotonic `seq`, events up with `view_seq`, latest-wins coalescing, one ordered queue, unified upper-layer `setData`; semantic equality across JSON and binary envelopes is required.
+- Prerequisites (D39 card 4): TL-1 `android-emulator` provider uses local official Android SDK tooling, pinned image, headless AVD, adb; Android SDK license acceptance is a human-only step recorded in `docs/plans/mvp-roadmap/evidence/phase4/android-sdk-license.txt` (never accepted by an agent). Task 4a gates on this provider; missing/blocked provider returns JSON `status: "blocked"` and non-zero exit. macOS resource is unconfirmed, so Phase 4b stays blocked/unverified and never uses a Linux-VM macOS path.
+- T3-sim never ticks T4 real-device boxes; real-device sampling stays pending until actually run.
+- Files stay under 800 lines; no `unwrap()` outside Rust tests; strict TypeScript; clippy `-D warnings`; no secrets in fixtures/logs; only TEST-ONLY dev keys in debug/test paths; real host builds remain debug-profile.
+- R1 engine consistency: same business-API fixture on JSC/V8/rquickjs produces empty semantic diff, plus a planted-bad probe proving the gate can fail.
+
+## Review Focus
+
+1. **Agent or script accepting the Android SDK license, or skipping a missing emulator** - license record must be human-created and provider must fail closed with `status: "blocked"`; pinned to Task 4.1 provider tests and the no-license planted-red case.
+2. **C ABI surface creep or unsafe handle/callback behavior** - header contains only v1 symbols, null/invalid handles fail closed, callbacks are marshaled once, no extra capability exports; pinned to Task 4.2 ABI/header and callback tests.
+3. **Engine output drift or a green R1 with one engine missing** - missing engine returns blocked/non-zero, three-engine diff must be empty, planted-bad probe must fail; pinned to Task 4.3/Task 4.6/Task 4.7 engine-matrix tests.
+4. **JSON/binary envelope semantic drift, ordering, or overflow corruption** - identical frames through StructuredChannel and SharedRingBuffer apply to the same final tree, wraparound/corruption/overflow are named errors; pinned to Task 4.4 channel tests.
+5. **Fake mobile pass without a real emulator/APK/WebView/signed package** - Android E2E installs the built APK, launches the real Activity, opens a signed package, asserts DOM/state/tap/storage/lifecycle and collects logcat/screenshots; pinned to Task 4.5 scenario tests.
+6. **iOS/TL-3 absence silently downgraded to manual or Linux-VM macOS** - `test-e2e-mobile --platform ios` returns blocked non-zero on Linux, no iOS checkbox is ticked without Mac evidence; pinned to Task 4.6 provider tests and Task 4.7 closeout checklist rules.
+
+---
+
+## Task 4.1: TL-1 Android emulator provider and license gate
+
+**Files:**
+- Create: `scripts/testlab/provisioning/android_versions.env`, `scripts/testlab/provisioning/provision_android.sh`, `scripts/testlab/provisioning/record_android_license.sh`, `scripts/testlab/provisioning/README.md`
+- Create: `scripts/testlab/providers/android_emulator.py`, `scripts/testlab/scenarios/android_smoke.json`, `scripts/test_testlab_android.py`
+- Scope: this task implements only the Phase 4 prerequisite `android-emulator` provider; `qemu-linux` and `linux-container` remain Track T TL-1 follow-ups outside this plan.
+- Modify: `scripts/testlab/testlab.py`, `scripts/test_pixi_tasks.py`, `pixi.toml`
+- Create/Modify: `docs/modules/testlab.md`, `docs/modules/README.md`
+- Evidence: `docs/plans/mvp-roadmap/evidence/phase4/android-sdk-license.txt`, `task-4.1.log`
+
+**Interfaces:**
+- Consumes: existing `testlab doctor` / `run` CLI and blocked JSON contract; `linux_host.py` provider shape (`capabilities()`, `run_scenario(scenario, root, out_dir, env, update_baselines=False)`).
+- Produces:
+  - Pinned `android_versions.env`: `ANDROID_CMDLINE_TOOLS_VERSION=11076708`, `ANDROID_PLATFORM=android-35`, `ANDROID_BUILD_TOOLS=35.0.0`, `ANDROID_SYSTEM_IMAGE=system-images;android-35;google_apis;x86_64`, `ANDROID_NDK_VERSION=27.2.12479018`, `ANDROID_AVD_NAME=omnilet_api35`, `GRADLE_VERSION=8.9`, `ANDROID_GRADLE_PLUGIN_VERSION=8.7.3`.
+  - `provision_android.sh`: installs into `${ANDROID_SDK_ROOT:-.tools/android-sdk}` from official Google URLs, verifies commandline-tools zip SHA256 against Google's published repository manifest (mismatch fails closed), installs the pinned packages and Android SDK license check; never runs license acceptance itself. Exits `ANDROID_SDK_LICENSE_NOT_ACCEPTED` when the human record is absent or its `licenses_sha256` does not match the current `<sdk>/licenses/` directory digest.
+  - Human record `docs/plans/mvp-roadmap/evidence/phase4/android-sdk-license.txt`: `accepted_by=`, `accepted_at=`, `licenses_sha256=` (SHA256 over all files under `<sdk>/licenses/`, sorted by relative path, each path+hash included), `packages=`; written only by `record_android_license.sh` after `sdkmanager --licenses` was run by a human with `OMNILET_LICENSE_ACCEPTED_BY` set; refuses empty `accepted_by`.
+  - `providers/android_emulator.py`: capabilities `build, deploy, run, screenshot, input, device-log, reset`; doctor blockers cover KVM, adb, emulator, AVD, and license record; boot waits for `sys.boot_completed=1`, captures provider/image identity, and tears down the emulator; blocked report `{schema_version:1,status:"blocked",provider:"android-emulator",reason:"<NAME>",blockers:[...]}` with exit code 3.
+  - `android-smoke` scenario: boot headless AVD, assert boot property, take screenshot, record provider/AVD identity; no APK required.
+
+**Steps:**
+- [ ] **Step 1 (RED)**: Add `scripts/test_testlab_android.py` cases: doctor reports `android-emulator` blocked without KVM/adb/emulator/AVD/license; missing or mismatched license record yields `ANDROID_SDK_LICENSE_NOT_ACCEPTED`; `provision_android.sh` refuses an auto-accept path; `testlab run --provider android-emulator --scenario android-smoke` returns blocked JSON exit 3 before provisioning.
+- [ ] **Step 2 (GREEN)**: Implement provisioning scripts, license recorder, provider module, doctor/run wiring, `docs/modules/testlab.md`, and `pixi run testlab doctor` / `pixi run testlab run --provider android-emulator --scenario android-smoke` behavior. Keep the provider file under 800 lines; reuse `testlab.py` report writer.
+- [ ] **Step 3**: Human accepts the Android SDK license (user action) and the record file is committed; run provisioning and `pixi run testlab run --provider android-emulator --scenario android-smoke --out-dir docs/plans/mvp-roadmap/evidence/phase4/android-smoke`; if the human/license/emulator prerequisite is absent, task returns blocked and Task 4a does not proceed.
+- [ ] **Step 4**: Run `pixi run ci-all` and record `docs/plans/mvp-roadmap/evidence/phase4/task-4.1.log`.
+
+## Task 4.2: Shared container core, minimal C ABI v1, and Android View embedding
+
+**Files:**
+- Create: `crates/omnilet-container/src/lib.rs`; modify `crates/omnilet-container/Cargo.toml` (`[lib]` target, dependencies as needed) and `crates/omnilet-container/src/main.rs` to consume the library; expose `verify`, `permission`, `sandbox`, `state` from the library without behavior changes.
+- Create: `crates/omnilet-abi/Cargo.toml`, `crates/omnilet-abi/src/lib.rs`, `crates/omnilet-abi/tests/abi_v1.rs`, `crates/omnilet-abi/cbindgen.toml`, `crates/omnilet-abi/include/omnilet.h`, `scripts/gen_abi_header.sh`, `scripts/check_abi_header.sh`; pin the CLI `cbindgen 0.27.0` installed by `cargo install --locked cbindgen --version 0.27.0 --root .tools/cbindgen` (`.tools/` gitignored); `gen_abi_header.sh` regenerates the checked-in header, `check_abi_header.sh` fails if it differs.
+- Create: `crates/omnilet-android-jni/Cargo.toml`, `crates/omnilet-android-jni/src/lib.rs` (cdylib `libomnilet_android.so`, thin JNI glue over `omnilet-abi`).
+- Create: `mobile/android/settings.gradle.kts`, `mobile/android/build.gradle.kts`, `mobile/android/app/build.gradle.kts`, `mobile/android/app/src/main/AndroidManifest.xml`, `mobile/android/app/src/main/java/dev/omnilet/demo/{MainActivity.java,ContainerView.java,OmniLetJni.java}`.
+- Modify: `scripts/testlab/providers/android_emulator.py` (add `build`/`deploy` for the demo APK), `scripts/test_testlab_android.py`; evidence `docs/plans/mvp-roadmap/evidence/phase4/task-4.2.log`.
+
+**Interfaces:**
+- Consumes: Task 4.1 provider and pinned SDK/NDK/Gradle versions; existing `verify_package` signing checks and dev-1 test key for debug packages; `omnilet-jsengine` existing rquickjs bridge (Task 4.3 swaps/extends engine backends).
+- Produces:
+  - Shared library `omnilet_container::{verify,permission,sandbox,state}` used by both the Linux binary and `omnilet-abi`; existing container tests still pass.
+  - C ABI v1 (header `crates/omnilet-abi/include/omnilet.h`, version constant `OMNILET_ABI_VERSION 1`):
+    ```c
+    typedef struct OmContainer OmContainer;
+    typedef struct OmAbiConfig { uint32_t struct_size; const char* data_dir; } OmAbiConfig;
+    typedef void (*OmEventCallback)(void* user_data, uint32_t kind, const char* message);
+    uint32_t om_abi_version(void);
+    int32_t om_container_create(const OmAbiConfig* config, OmContainer** out);
+    int32_t om_container_destroy(OmContainer* container);
+    int32_t om_container_attach_view(OmContainer* container, void* native_view);
+    int32_t om_container_detach_view(OmContainer* container);
+    int32_t om_container_open(OmContainer* container, const char* package_dir);
+    int32_t om_container_foreground(OmContainer* container);
+    int32_t om_container_background(OmContainer* container);
+    int32_t om_container_set_event_callback(OmContainer* container, OmEventCallback callback, void* user_data);
+    ```
+    Codes: `OM_OK=0`, `OM_ERR_INVALID_ARG=1`, `OM_ERR_INVALID_STATE=2`, `OM_ERR_VERIFY=3`, `OM_ERR_IO=4`, `OM_ERR_UNSUPPORTED=5`, `OM_ERR_INTERNAL=6`; events `OM_EVENT_READY=1`, `OM_EVENT_FOREGROUND=2`, `OM_EVENT_BACKGROUND=3`, `OM_EVENT_DESTROYED=4`, `OM_EVENT_ERROR=5`, `OM_EVENT_FRAME=6` (message = one StructuredChannel JSON down-frame).
+    Ownership and threading: every `const char*` input is borrowed only for the call and copied by the core; `message` in the callback is borrowed until the callback returns; `data_dir` is required non-empty and must be an existing app-private directory; `native_view` and `user_data` are host-owned and never freed by the core; `struct_size` must equal `sizeof(OmAbiConfig)` for v1 (`OM_ERR_INVALID_ARG` otherwise); commands on one handle are serialized by the caller, callbacks may run on a core thread and must be marshaled by glue; a destroyed handle must never be used again.
+    Open panel conflict C1 (requires user ruling before Task 4.2 starts): D39 card 3 enumerates no exported host-to-core event function, but B3 structured events from the Android WebView need one. The proposed minimal v1 addition is `int32_t om_container_post_event(OmContainer* container, const char* event_json);` (validated StructuredChannel JSON up-event); without it, JNI/Objective-C++ glue would need a non-C-ABI backdoor, violating D39 card 3. The plan below assumes this function is added; the conflict is reported and not silently absorbed.
+  - Android demo host application id `dev.omnilet.demo`, minSdk 26, targetSdk 35, ABI `x86_64`; `ContainerView` (Java `FrameLayout` hosting the system `WebView` and JS bridge) is the only embedding form; `MainActivity` forwards `onStart/onResume/onPause/onStop/onDestroy`; a debug-only signed package comes from APK assets, is extracted under `data_dir`, and is verified by the shared core before opening (path traversal/symlink checks reuse the existing sandbox rules); `MainActivity` logs lifecycle markers as `OmniLetDemo I`. Debug builds enable WebView remote debugging only for E2E; release builds keep `setWebContentsDebuggingEnabled(false)`.
+  - JNI exports only: `Java_dev_omnilet_demo_OmniLetJni_nativeAbiVersion`, `nativeCreate`, `nativeDestroy`, `nativeAttachView`, `nativeDetachView`, `nativeOpen`, `nativeForeground`, `nativeBackground`, `nativeSetEventCallback`; Java holds a global ref as opaque view handle; JNI glue never contains verification/storage/update logic. `OM_EVENT_READY` carries JSON `{"packageRoot":"<abs verified dir>","entry":"index.html"}`; glue serves that directory to `WebView` via a `WebViewAssetLoader` `PathHandler` (system appassets origin) under a virtual `omnilet://app/` URL, injects the TS view runtime, and forwards `window.OmniLetBridge.postEvent(json)` to `om_container_post_event` (pending C1); core frames arrive as `OM_EVENT_FRAME` and are injected via WebView JS evaluation. Core capability requests keep routing through the shared permission/sandbox lane (no bypass).
+  - `android_emulator.py build` runs pinned Gradle `:app:assembleDebug` and returns the APK; `deploy` installs it via adb.
+
+**Steps:**
+- [ ] **Step 1 (RED)**: Add Rust ABI tests: `om_abi_version() == 1`; null config/out/container/package fails `INVALID_ARG`; wrong `struct_size` and empty `data_dir` fail `INVALID_ARG`; path traversal/symlink package data is rejected; create -> attach -> open invalid package -> `OM_ERR_VERIFY` + `OM_EVENT_ERROR`; open signed fixture -> `OM_EVENT_READY` with packageRoot; foreground/background produce ordered events; destroy detaches and frees; callback never frees host `native_view`; header symbol test via `check_abi_header.sh` compiles a tiny C caller and rejects extra exports; Android build/existence test fails before `mobile/android` and JNI crate exist.
+- [ ] **Step 2 (GREEN)**: Extract the shared container core library, implement ABI v1 and JNI glue, create Gradle demo app and View host, generate/verify header, wire provider build/deploy; keep all files under 800 lines and no `unwrap()` outside tests.
+- [ ] **Step 3**: Run `pixi run cargo test --workspace`, `pixi run cargo clippy --workspace --all-targets -- -D warnings`, `scripts/check_abi_header.sh`, and provider build/installed smoke on the AVD; record `docs/plans/mvp-roadmap/evidence/phase4/task-4.2.log` (blocked if Task 4.1 prerequisite is absent).
+
+## Task 4.3: Engine abstraction, Android V8 backend, and rquickjs lite demo
+
+**Files:**
+- Modify: `crates/omnilet-jsengine/src/lib.rs`, `crates/omnilet-jsengine/Cargo.toml`; create `crates/omnilet-jsengine/src/{engine.rs,rquickjs_backend.rs}`; keep existing rquickjs tests passing.
+- Create: `crates/omnilet-jsengine-v8/Cargo.toml`, `crates/omnilet-jsengine-v8/src/lib.rs`, `crates/omnilet-jsengine-v8/tests/v8_basic.rs`; pin the `v8` crate (rusty_v8) to the newest version whose MSRV fits pixi Rust 1.85 and record the exact locked version in evidence.
+- Create: `scripts/testlab/fixtures/engine_matrix/business_api.js`, `scripts/testlab/fixtures/engine_matrix/expected.json`, `scripts/testlab/scenarios/mobile_lite.json`.
+- Modify: `crates/omnilet-abi/Cargo.toml` feature wiring (`v8` optional; Android standard default V8, lite feature rquickjs), `crates/omnilet-android-jni/Cargo.toml`, `mobile/android/app/build.gradle.kts` product flavors `standard` and `lite`, `scripts/testlab/providers/android_emulator.py` variant support; evidence `docs/plans/mvp-roadmap/evidence/phase4/task-4.3.log`.
+
+**Interfaces:**
+- Consumes: Task 4.2 shared core/ABI/JNI/host; existing storage bridge contract.
+- Produces:
+  - `ScriptEngine` trait:
+    ```rust
+    pub trait ScriptEngine: Send {
+        fn eval(&mut self, script: &str) -> Result<(), JsEngineError>;
+        fn eval_to_string(&mut self, script: &str) -> Result<String, JsEngineError>;
+    }
+    pub trait ScriptEngineFactory: Send + Sync {
+        fn create(&self, storage_tx: Sender<StorageRequest>) -> Result<Box<dyn ScriptEngine>, JsEngineError>;
+    }
+    ```
+    `RquickJsEngine`/`RquickJsFactory` wrap existing behavior; `V8Engine`/`V8Factory` provide the Android standard engine; engine factory selection is compile-time (no runtime engine switching, D5).
+  - Shared fixture `business_api.js` returns canonical JSON `{"counter":2,"echo":"ok","storage":"v"}` (storage via injected `storageGet`/`storageSet` bridge); `expected.json` holds that exact canonical string.
+  - Android `standard` flavor links V8; `lite` flavor links rquickjs. `mobile_lite` scenario builds/launches the lite APK and asserts the demo marker `lite-engine=ok` from a real JS evaluation; if the rquickjs Android target cannot build/run, the provider returns blocked/non-zero and records the blocker (never claims a lite demo).
+  - V8 prebuilt archive absence/unsupported target returns blocked/non-zero with named reason `V8_PREBUILT_UNAVAILABLE` instead of falling back to rquickjs on the standard flavor.
+
+**Steps:**
+- [ ] **Step 1 (RED)**: Add trait tests for rquickjs factory and shared fixture equality; add V8 tests/fixture that fail while the V8 backend is missing; add provider test asserting standard flavor selects V8 and lite selects rquickjs; add a planted missing-engine case returning blocked.
+- [ ] **Step 2 (GREEN)**: Refactor engine trait/rquickjs backend, implement V8 backend and storage bridge, wire Cargo features/flavors, add fixture/expected JSON and lite scenario; if V8 prebuilt cannot be provisioned, stop with named blocked evidence rather than claiming Android standard.
+- [ ] **Step 3**: Run host `pixi run cargo test -p omnilet-jsengine -p omnilet-jsengine-v8`, Android `standard` build/launch smoke on AVD, and `mobile_lite` scenario on AVD; record results and the pinned `v8` version in `docs/plans/mvp-roadmap/evidence/phase4/task-4.3.log`.
+
+## Task 4.4: Dual channels, unified setData, and Worker L1/L2 contract
+
+**Files:**
+- Create: `crates/omnilet-channel/src/{structured.rs,ring.rs,set_data.rs}`; modify `crates/omnilet-channel/src/lib.rs`; modify `crates/omnilet-patch/src/lib.rs` (add `apply_patch` helper) and add `crates/omnilet-patch/src/vtree.rs` (`diff_vtree`).
+- Create: `scripts/testlab/fixtures/engine_matrix/worker_l1.js` and `expected_worker.json` (`{"sum":3}`).
+- Create: `runtime/src/channel.ts`, `runtime/src/channel.test.ts`; modify `runtime/package.json` if needed.
+- Create: `crates/omnilet-worker/Cargo.toml`, `crates/omnilet-worker/src/lib.rs`, `crates/omnilet-worker/tests/worker_contract.rs`.
+- Create: `docs/modules/channels-workers.md`, update `docs/modules/README.md`; evidence `docs/plans/mvp-roadmap/evidence/phase4/task-4.4.log`.
+
+**Interfaces:**
+- Consumes: `omnilet-patch` `Patch/Op`; `omnilet-channel` `DownFrame/UpEvent/Downstream/Upstream`; Task 4.3 `ScriptEngineFactory`.
+- Produces:
+  - `StructuredChannel`: JSON envelope encode/decode for `DownFrame`/`UpEvent` (`{"seq":u64,"patch":{"schemaVersion":1,"ops":[...]}}`, `{"viewSeq":u64,"kind":"tap|touchMove|input","target":"..."}`), named `ChannelError` for bad JSON/version/path; exact methods `encode_down(&DownFrame)->Result<String,ChannelError>`, `decode_down(&str)->Result<DownFrame,ChannelError>`, `encode_up(&UpEvent)->Result<String,ChannelError>`, `decode_up(&str)->Result<UpEvent,ChannelError>`, implementing/adapting `Downstream`/`Upstream`.
+  - `SharedRingBuffer`: fixed 64 KiB instruction-zone layout (header: `magic[4]="OMRB"`, `version u32 LE=1`, `capacity u32 LE`, `head u64 LE`, `tail u64 LE`, `seq u64 LE`, reserved to 64 bytes; frames length-prefixed with `seq u64 LE` + payload), `new(capacity_bytes) -> Result<Self, RingError>`, `push_frame(&mut self, &DownFrame) -> Result<(), RingError>`, `pop_frame(&mut self) -> Result<Option<DownFrame>, RingError>`, single-producer/single-consumer; named errors `RING_FULL`, `RING_CORRUPT`, `RING_VERSION_MISMATCH`; data zone reserved per D5 addendum 3. `diff_vtree(previous:&Value,next:&Value)->Patch` and `apply_patch(doc:&Value,patch:&Patch)->Result<Value,PatchError>` have matching semantics across both envelopes.
+  - Unified `set_data<D: Downstream + ?Sized>(sink: &mut D, path: &str, value: serde_json::Value) -> Result<(), PatchError>` and `flush_frames<D: Downstream + ?Sized>(sink: &mut D) -> Vec<DownFrame>`; `runtime/src/channel.ts` exposes `setData(path,value,seq)` / `applyFrame(state,frame)` (immutable apply, schema version fail-closed, RFC6901 path checks).
+  - `crates/omnilet-worker`: `WorkerCapability { L1Compute, L2VtreeDiff }`, `create_worker(factory: Arc<dyn ScriptEngineFactory>, code: &str, capability: WorkerCapability) -> Result<WorkerHandle, WorkerError>`, `WorkerHandle::{post_message, recv_timeout, shutdown}`; L1 creates an isolated engine without host storage access (`WORKER_CAPABILITY_DENIED` on overreach) and runs `worker_l1.js` to `{"sum":3}`; L2 holds a read-only tree snapshot, calls `diff_vtree`, emits `Patch` through the existing dual channels, main thread remains the sole writer; L3 has no code/API and is documented as architecture-reserved. `omnilet-abi` wires the selected `ScriptEngine` to `om_container_open` (executes bundle `app.js`, injects `omnilet.setData`/`omnilet.createWorker`), sends down-frames via `OM_EVENT_FRAME`, and accepts up-events via `om_container_post_event` (pending C1); test-double view consumers cover HMI non-pixel mode.
+
+**Steps:**
+- [ ] **Step 1 (RED)**: Add tests: JSON encode/decode roundtrip and bad-input errors; ring buffer wrap-around, ordering, corruption/overflow; semantic equality applying identical frames through both envelopes and TS `runtime` test-double consumer; `set_data` through both channel types yields same patch; L2 diff applies to identical final tree in both modes; L1 compute runs fixture with no host access and overreach returns `WORKER_CAPABILITY_DENIED`; L3 absent from exported API/header.
+- [ ] **Step 2 (GREEN)**: Implement channel envelopes, ring buffer, unified setData, TS runtime helper, patch apply/vtree diff, worker host contract; document channel/worker rules in `docs/modules/channels-workers.md`; keep files under 800 lines and no `unwrap()` outside tests.
+- [ ] **Step 3**: Run `pixi run cargo test --workspace`, `pixi run pnpm -r test`, and clippy; record evidence in `docs/plans/mvp-roadmap/evidence/phase4/task-4.4.log`.
+
+## Task 4.5: Android emulator E2E and `test-e2e-mobile` alias
+
+**Files:**
+- Create: `scripts/testlab/scenarios/mobile_android.json`, `scripts/testlab/mobile_e2e.py`, `scripts/test_testlab_mobile.py`.
+- Modify: `scripts/testlab/providers/android_emulator.py`, `scripts/testlab/testlab.py`, `pixi.toml`, `scripts/test_pixi_tasks.py`; create fixture assets flow for signed package.
+- Reuse `scripts/testlab/cdp.py` over `adb forward tcp:<port> localabstract:webview_devtools_remote_<pid>` (debug-only WebView debugging) for DOM text/state/tap/storage assertions; use adb screencap/logcat for screenshots and lifecycle markers; evidence `docs/plans/mvp-roadmap/evidence/phase4/e2e/android/{report.json,logcat.txt,screenshots/}`.
+
+**Interfaces:**
+- Consumes: Task 4.1 provider/AVD; Task 4.2 APK/JNI/View host; Task 4.3 V8 standard flavor; Task 4.4 channels/worker; compiler fixture `compiler/tests/fixtures/counter` compiled/signed with dev-1 test key.
+- Produces:
+  - `pixi run test-e2e-mobile --platform android` -> `python3 scripts/testlab/mobile_e2e.py --platform android` -> `testlab run --provider android-emulator --scenario mobile-android`; `--platform ios` returns blocked JSON exit 3 until Task 4.6 provider/resource exists; unknown/missing platform returns blocked exit 3.
+  - Scenario steps on a real headless AVD: build signed package, build/install APK, launch `dev.omnilet.demo/.MainActivity`, wait for `OM_EVENT_READY` and page text/state (`probe=0`), tap via CDP `#app button`, assert state (`probe=1`), write/read storage through the bridge and assert persistence across background/foreground, assert background/foreground/destroy lifecycle markers in logcat, and assert the Worker L1 demo marker; collect logcat and screenshots under `evidence/phase4/e2e/android/`.
+  - Report JSON records provider `android-emulator`, AVD/system-image identity, APK sha256, package manifest sha256, each step pass/fail, and `status: "passed"|"failed"|"blocked"`; missing emulator/license/AVD returns blocked exit 3 and never passes.
+  - T4 real-device sampling is recorded as pending (not ticked) in evidence.
+
+**Steps:**
+- [ ] **Step 1 (RED)**: Add tests asserting `test-e2e-mobile` exists, android scenario fails before provider/host/alias wiring, ios/none return blocked non-zero, and a missing-adb or missing-license case returns `status: "blocked"` exit 3; add scenario assertion failures for wrong state/tap/storage/lifecycle.
+- [ ] **Step 2 (GREEN)**: Implement `mobile_e2e.py`, provider build/deploy/run/input/logcat/screenshot/reset, scenario and probe markers; wire `pixi.toml` aliases and planted-red existence test; keep the provider split small if it approaches 800 lines.
+- [ ] **Step 3**: Run `pixi run test-e2e-mobile --platform android`, `pixi run test-e2e-mobile --platform ios` (expected blocked on this host), and `pixi run ci-all`; record evidence in `docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log`.
+
+## Task 4.6: iOS embedding, JSC glue, and TL-3 apple provider (macOS-gated)
+
+**Files:**
+- Create: `mobile/ios/OmniLetDemo.xcodeproj/project.pbxproj` and `mobile/ios/OmniLetDemo/{AppDelegate.swift,ViewController.swift,ContainerView.swift,OmniLetContainer.h,OmniLetGlue.mm}`; create `crates/omnilet-jsengine-jsc/Cargo.toml`, `src/lib.rs`, `src/jsc_glue.mm`, `build.rs` implementing the D5 Objective-C++ JSC glue over the C ABI (compiled only on `target_os="macos"`; non-macOS returns `JSC_REQUIRES_MACOS` blocked), with engine-essential execute/inject/callback surface only and no duplicated container logic.
+- Create: `scripts/testlab/providers/apple.py` (`apple-local`/`apple-remote` doctor/build/run/screenshot/log/reset), `scripts/testlab/scenarios/mobile_ios.json`, `scripts/test_testlab_apple.py`.
+- Modify: `scripts/testlab/testlab.py`, `scripts/testlab/mobile_e2e.py`, `crates/omnilet-android-jni`-independent shared ABI wiring as needed; evidence `docs/plans/mvp-roadmap/evidence/phase4/task-4.6.log`.
+
+**Interfaces:**
+- Consumes: Task 4.2 minimal C ABI v1 and shared container core; Task 4.3 engine trait/business fixture; Task 4.4 channels/worker; Task 4.5 mobile scenario contract.
+- Produces:
+  - iOS demo app with `ContainerView` (`UIView` hosting `WKWebView` + JS bridge) hosted by `ViewController` (`UIViewController`), Swift/Objective-C++ glue over C ABI, JavaScriptCore engine backend implementing `ScriptEngineFactory`; same package verification/storage/lifecycle semantics as Android.
+  - `apple-local` provider requires Darwin with Xcode/`simctl`; `apple-remote` requires configured SSH Mac host (`OMNILET_MAC_HOST`) and same scenario contract; on non-Darwin or unconfigured runner doctor returns `not-applicable`/`not-configured`, task returns JSON blocked non-zero, no Linux-VM macOS path.
+  - `mobile-ios` scenario: build host with `xcodebuild`, boot simulator, install/launch app, open signed package, assert page text/state, tap, storage, lifecycle, capture screenshot/log; blocked on this Linux host with explicit reason.
+
+**Steps:**
+- [ ] **Step 1 (RED)**: Add provider tests: Linux doctor reports apple-local not-applicable and apple-remote not-configured; `test-e2e-mobile --platform ios` returns blocked JSON exit 3 without a Mac; when a Mac provider is present, scenario asserts iOS fixture output matches shared business fixture; iOS host unit/smoke test fails before files exist.
+- [ ] **Step 2 (GREEN)**: Add iOS demo host, WKWebView/JSC glue over the same C ABI, apple provider and mobile-ios scenario; keep Objective-C++ glue thin and engine-essential only (D5 exception).
+- [ ] **Step 3**: On a real macOS resource only: run `pixi run test-e2e-mobile --platform ios`, collect evidence, record T4 real-device sampling as pending. On this host without macOS resource: record blocked status and do not tick iOS/B1/B2/R1 boxes; if blocked, continue to Task 4.7 for Android/contract evidence and explicit blocked record.
+
+## Task 4.7: R1 engine consistency, F2 mapping, and Phase 4 closeout
+
+**Files:**
+- Create: `crates/omnilet-engine-runner/Cargo.toml`, `crates/omnilet-engine-runner/src/main.rs`, `scripts/engine_consistency.py`, `scripts/test_engine_consistency.py`; modify `crates/omnilet-jsengine`/`-v8`/`-jsc` feature wiring, `pixi.toml` (add `engine-consistency = "python3 scripts/engine_consistency.py"`), `scripts/test_pixi_tasks.py` (existence test), `docs/modules/README.md` (add mobile.md row).
+- Create/Modify: `docs/modules/mobile.md` (embedding/C ABI/known limits), `crates/omnilet-container/SDD.md` (CEF-20 mobile bridge note if applicable), `docs/plans/README.md`, `.agents/memorys/status.md`, `.agents/memorys/decisions.md` only if a new ruling is required; evidence `docs/plans/mvp-roadmap/evidence/phase4/r1/`, `task-4.7.log`.
+
+**Interfaces:**
+- Consumes: Task 4.3 shared fixture/backends; Task 4.6 JSC backend/provider when available; existing permission matrix integration suite from Phase 2 (`pixi run test-int`).
+- Produces:
+  - `omnilet-engine-runner --engine <rquickjs|v8|jsc> --script <path>` prints the canonical JSON result; unavailable engine returns blocked/non-zero with named reason (`ENGINE_UNAVAILABLE`/`JSC_REQUIRES_MACOS`).
+  - `scripts/engine_consistency.py`: runs `business_api.js` and `worker_l1.js` through every required engine and compares canonical outputs; `--planted-bad` injects a known divergent output and must exit non-zero; R1 evidence requires rquickjs + V8 + JSC all equal (full green only when Task 4.6 is verified; otherwise records JSC blocked and R1 open).
+  - F2 evidence mapping: existing permission three-tier matrix (`pixi run test-int`) + Worker contract tests (`cargo test -p omnilet-worker`) + R1 green; F2 ticks only when all three are evidenced green; mobile bridge tests assert capability calls still route through the shared permission/sandbox lane (no bypass).
+  - Closeout: update checklist B1-B4 and F2 only for criteria fully evidenced; any iOS-dependent/unverified entry remains open with blocked note; update roadmap/status/modules, move plan to `docs/plans/_archive/mvp-phase4/PLAN.md` only after the delivery record is complete (including blocked items), move evidence to `docs/plans/mvp-roadmap/evidence/phase4/`.
+
+**Steps:**
+- [ ] **Step 1 (RED)**: Add engine consistency tests: three-engine diff empty on fixture; planted-bad probe exits non-zero; missing engine returns blocked; F2 test fails while Worker/R1 evidence files are absent.
+- [ ] **Step 2 (GREEN)**: Implement engine runner, consistency script, F2 mapping/check, module docs and checklist updates; keep all files under 800 lines.
+- [ ] **Step 3**: Run `pixi run ci-all`, `pixi run test-int`, engine consistency/planted-bad, and applicable Android/iOS E2E commands; record `task-4.7.log` and closeout record with explicit verified/blocked status.
+
+## Phase 4 Acceptance
+
+```bash
+pixi run ci-all
+pixi run test-int
+pixi run test-e2e-mobile --platform android
+pixi run test-e2e-mobile --platform ios   # blocked non-zero on this host; macOS runner only for pass
+pixi run engine-consistency               # created by Task 4.7; JSC green only on macOS
+```
+
+Exit criteria: D39 cards 1-4 each map to passing tests/evidence; Task 4a Android emulator E2E green with real APK/WebView/signed package and T4 real-device pending; TL-1 provider proven with human license record; C ABI v1 header limited to D39 surface; L1 Worker tested on available engines/platforms, L2 contract green across both envelopes, L3 doc-only; B1-B4/F2 updated only where fully evidenced; iOS explicitly verified on macOS or recorded blocked/unverified with no Linux-VM macOS claim; every new alias has a planted-red proof; docs/roadmap/status synchronized.
+
+## Expert panel review record (2026-12-17)
+
+- **Artifact**: this PLAN.md. **Track**: sequential (host has no `team_create`); **Lineup**: 5 roles (Deep tier) — Correctness officer, Evidence officer, Contract/API officer, Security officer, Consistency-and-freshness officer. **Acceptance criteria**: D39 cards 1-4 mapped to testable tasks; every task has a fail-first test and exact interface; no fake pass/blocked contract violations; docs/gates/evidence paths consistent with the repo.
+- **Independent verdicts (locked before merge)**: Correctness fail (no engine/channel/worker wiring into the ABI container; no host-to-core uplink in the ABI list); Evidence fail (license digest covered only one file; cbindgen route undecided; `engine-consistency` alias not explicitly created; self-review blank); Contract/API fail (D39 card-3 enumeration has no host-to-core event function for B3; string/timer/ownership rules and ring API pins missing); Security pass-with-conditions (debug WebView remote debugging needed a release guard; bridge/permission/sandbox trust path pinning); Consistency pass-with-conditions (create/modify paths, exact JSC crate path, vague `only if needed` steps, duplicate evidence path wording).
+- **Fixes landed in the plan**: Task 4.2 now pins `cbindgen 0.27.0` regeneration/check scripts, explicit pointer/lifetime/thread rules, `OM_EVENT_READY` packageRoot + WebViewAssetLoader + debug-only remote debugging, sandbox/permission path, path-traversal tests; Task 4.1 hashes all SDK license files; Task 4.3 create/modify split corrected; Task 4.4 pins channel/ring/patch/worker APIs, adds `worker_l1.js` fixture and ABI engine/channel/worker wiring; Task 4.5 uses CDP over adb forward and exit 3 blocked contract; Task 4.6 pins `crates/omnilet-jsengine-jsc` with macOS-only guard; Task 4.7 adds explicit `engine-consistency` alias, module README update and F2 permission-lane evidence.
+- **Open conflict (not silently absorbed)**: C1 — D39 card 3 lists no host-to-core event export, while B3 StructuredChannel requires WebView events to reach the core; proposed `om_container_post_event` addition awaits user ruling before Task 4.2 starts. The plan is not executable until C1 is ruled and the execution gate is opened.
+
+## Self-review (writing-plans)
+
+- [x] Every D39 card maps to a task: card 1 -> Tasks 4.3/4.4/4.7, card 2 -> Tasks 4.2/4.6, card 3 -> Task 4.2/4.6, card 4 -> Tasks 4.1/4.5/4.6/4.7; roadmap Phase 4 Tasks 4.0-4b covered.
+- [x] Every task has a fail-first test step; verification commands are existing tasks or new aliases created by the owning task with an existence test (`test-e2e-mobile` by 4.5, `engine-consistency` by 4.7).
+- [x] Produces names are consumed by later tasks (provider -> host/E2E; ABI/core -> JNI/iOS; engine trait -> worker/R1; channel/worker -> E2E/R1).
+- [x] No placeholder steps; Global Constraints carry D39/D5/D15/C2/C4 exact values; Review Focus lines pinned to owning tests. One open contract conflict C1 is explicitly flagged for user ruling, not hidden.
