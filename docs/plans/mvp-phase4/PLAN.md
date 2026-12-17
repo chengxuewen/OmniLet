@@ -1,8 +1,8 @@
 # Phase 4 — Mobile hosts, engine matrix, channels, and workers Implementation Plan
 
 > Status: ⏳ planned | opened 2026-12-17 | execution gate: **NOT opened** — nothing below runs until the user says go.
-> Goal: deliver Android-first mobile container embedding, the three-engine matrix, dual channels with a unified setData API, and Worker L1/L2 boundaries per D39-D43.
-> Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 11, D39-D43).
+> Goal: deliver Android-first mobile container embedding, the three-engine matrix, dual channels with a unified setData API, and Worker L1/L2 boundaries per D39-D44.
+> Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 12, D39-D44).
 > Rulings: D39 cards 1-4 (2026-12-17, all A) + D40 ABI host-to-core event dispatch supplement (2026-12-17, A) + D41 Track T Windows provider/macOS resource policies (2026-12-17, A) + D43 plan detail cards P4-D1/D2/D3 (2026-12-17, all A) + D44 Phase 4 blocked/iOS closeout rule (2026-12-17, A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
 
 ## Global Constraints
@@ -135,9 +135,8 @@
 
 **Files:**
 - Create: `crates/omnilet-channel/src/{ring.rs,set_data.rs}`; modify `crates/omnilet-channel/src/lib.rs` and `crates/omnilet-channel/src/structured.rs` (created Task 4.2); modify `crates/omnilet-patch/src/lib.rs` (add `apply_patch` helper) and add `crates/omnilet-patch/src/vtree.rs` (`diff_vtree`).
-- Modify: `crates/omnilet-abi/src/lib.rs`, `crates/omnilet-android-jni/src/lib.rs`, `mobile/android/app/src/main/java/dev/omnilet/demo/ContainerView.java` (inject built view runtime, route frames/events); create `runtime/tsconfig.json`, `runtime/src/channel.ts`, `runtime/src/channel.test.ts`; modify `runtime/package.json` (`build` script outputs `runtime/dist/omnilet-runtime.js`); modify `mobile/android/app/build.gradle.kts` to copy the built runtime into APK assets.
+- Modify: `crates/omnilet-abi/src/lib.rs`, `crates/omnilet-android-jni/src/lib.rs`, `mobile/android/app/src/main/java/dev/omnilet/demo/ContainerView.java` (inject built view runtime, route frames/events); create `runtime/tsconfig.json`, `runtime/src/channel.ts`, `runtime/src/channel.test.ts`; modify `runtime/package.json` (add `"build": "tsc -p tsconfig.json"`, `"typescript": "5.9.3"` devDependency matching console/compiler pins, build outputs `runtime/dist/omnilet-runtime.js`); modify `mobile/android/app/build.gradle.kts` to copy the built runtime into APK assets.
 - Create: `scripts/testlab/fixtures/engine_matrix/worker_l1.js` and `expected_worker.json` (`{"sum":3}`).
-- Create: `runtime/src/channel.ts`, `runtime/src/channel.test.ts`; modify `runtime/package.json` if needed.
 - Create: `crates/omnilet-worker/Cargo.toml`, `crates/omnilet-worker/src/lib.rs`, `crates/omnilet-worker/tests/worker_contract.rs`.
 - Create: `docs/modules/channels-workers.md`, update `docs/modules/README.md`; evidence `docs/plans/mvp-roadmap/evidence/phase4/task-4.4.log`.
 
@@ -237,6 +236,7 @@ Exit criteria: D39 cards 1-4 each map to passing tests/evidence; Task 4a Android
 - **Independent verdicts (locked before merge)**: Correctness fail (Task 4.2/4.4 dependency cycle: 4.2 needed StructuredChannel/runtime from 4.4 while 4.4 consumes 4.2 ABI; Task 4.4 omitted modify entries for ABI/JNI/Android host; Task 4.3 omitted ABI engine-selection wiring; provider capabilities declared before implementation); Evidence fail (Task 4.7 claimed `pixi run test-int` covers permission matrix and R2, but that task runs compiler integration tests only; closeout said move evidence to a path that is already its home; header authority stale at roadmap rev 7); Contract/API fail (Worker factory thread-creation point not pinned; runtime TS-to-WebView build/copy/injection path missing); Security pass-with-conditions (no new boundary regression; debug/diagnostic and permission/sandbox guards already pinned); Consistency fail (header stale, duplicate evidence-move wording, update vs create mismatch).
 - **Fixes landed**: header updated to roadmap rev 11 / D39-D43; Task 4.1 provider capabilities narrowed to boot smoke (`run, screenshot, device-log, reset`) with build/deploy added in Task 4.2; `StructuredChannel` JSON envelope + minimal Android bridge asset moved to Task 4.2 and full TS runtime/bundle injection (`runtime/dist/omnilet-runtime.js`, Gradle asset copy, `ContainerView` injection) assigned to Task 4.4; Task 4.3 ABI engine selection/open execution pinned; Task 4.4 adds ABI/JNI/Android modification entries and worker-thread factory creation/`WORKER_SPAWN_FAILED`; Task 4.7 uses the real permission commands and keeps evidence at `docs/plans/mvp-roadmap/evidence/phase4/`.
 - **Conflicts**: none. Execution gate remains closed until explicit user go. Cross-plan observation: the Phase 5 plan has the same stale `test-int` R2 assumption; fix it in the Phase 5 plan before Phase 5 execution.
+- **Post-D44 re-check (2026-12-17)**: D44 is incorporated in Rulings, Task 4.7 closeout, exit criteria and roadmap rev 12; header authority updated to rev 12 / D39-D44; duplicate Task 4.4 runtime file line removed and runtime TypeScript pin/build script pinned to workspace `typescript 5.9.3`; `plans/README.md` rows refreshed. Permission commands were executed and passed (container permission tests 6/6; testlab `permissions` scenario status passed). No open conflict; no plan execution started.
 
 ## Self-review (writing-plans)
 
