@@ -48,7 +48,7 @@ has accepted the Android SDK licenses:
    scripts never accept licenses).
 3. A human records acceptance:
    `OMNILET_LICENSE_ACCEPTED_BY="<name>" bash scripts/testlab/provisioning/record_android_license.sh`
-   which writes `docs/plans/mvp-roadmap/evidence/phase4/android-sdk-license.txt`
+   which writes `android-sdk-license.txt` in `docs/plans/mvp-roadmap/evidence/phase4/`
    with `accepted_by`, `accepted_at`, `licenses_sha256` (digest over all files
    under `<sdk>/licenses/`) and `packages`.
 4. Re-run `provision_android.sh` to install the pinned packages/AVD; then
