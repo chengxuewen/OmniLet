@@ -86,10 +86,10 @@
   - `release.ts` exports `selectRelease(...)` and `bucketDevice(...)` deterministic pure functions; `storage.ts` exports immutable package writer and path safety.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Workflow tests: create app/version draft, edit, submit, preflight failures; submitter approve/reject denied 403; reviewer approve locks content and blocks edits; only approved version signs/publishes; rejected cannot publish; rejection reason required; publish writes immutable manifest/signature/files to temp object store and signature verifies with dev public key; signer down/wrong token fail closed; audit records every transition with no secrets.
-- [ ] **Step 2 (RED)**: Canary tests: deterministic bucket repeats; allowlist overrides bucket; missing device only stable; 0% canary none, 100% all; promote/rollback move pointers only to signed versions; disable list signed and verifies; admin-only key/audit access; operator forbidden from settings/reviewer actions.
-- [ ] **Step 3 (GREEN)**: Implement sign-only service/client, migration additions, manifest builder, workflow routes, storage writer, canary/rollback/disable, key settings; keep files <=800 lines; validate all inputs at boundaries.
-- [ ] **Step 4**: Run `pixi run pnpm -r test` and record `docs/plans/mvp-phase3/evidence/task-3.1b.log`.
+- [x] **Step 1 (RED)**: Workflow tests: create app/version draft, edit, submit, preflight failures; submitter approve/reject denied 403; reviewer approve locks content and blocks edits; only approved version signs/publishes; rejected cannot publish; rejection reason required; publish writes immutable manifest/signature/files to temp object store and signature verifies with dev public key; signer down/wrong token fail closed; audit records every transition with no secrets.
+- [x] **Step 2 (RED)**: Canary tests: deterministic bucket repeats; allowlist overrides bucket; missing device only stable; 0% canary none, 100% all; promote/rollback move pointers only to signed versions; disable list signed and verifies; admin-only key/audit access; operator forbidden from settings/reviewer actions.
+- [x] **Step 3 (GREEN)**: Implement sign-only service/client, migration additions, manifest builder, workflow routes, storage writer, canary/rollback/disable, key settings; keep files <=800 lines; validate all inputs at boundaries.
+- [x] **Step 4**: Run `pixi run pnpm -r test` and record `docs/plans/mvp-phase3/evidence/task-3.1b.log`.
 
 ## Task 3.2: React console frontend and Playwright E2E
 

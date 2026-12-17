@@ -22,6 +22,27 @@ DATABASE_URL=... OMNILET_USER_PASSWORD='...' \
   secret-shaped detail keys are stripped before insert; only admin can read `/api/audit`.
 - Health: `GET /healthz` checks the database connection.
 
+## Domain API and signing boundary
+
+- Apps/versions/reviews/releases/key settings/disabled versions live under `/api/*` in
+  `console/src/backend/routes.ts`; shared helpers in `routeHelpers.ts`; auth/audit in
+  `app.ts`/`auth.ts`/`audit.ts`.
+- Manifest issuance rebuilds `manifest.json` from uploaded files (sorted `files[]` with
+  `sha256:` hashes) and locks exact bytes at submit; only approved versions can be signed
+  and published.
+- Sign-only service: `console/src/backend/signer-service.ts` (env
+  `OMNILET_SIGNER_KEY_PATH`, `OMNILET_SIGNER_KEY_ID`, `OMNILET_SIGNER_TOKEN`,
+  `OMNILET_SIGNER_PORT`); console env `OMNILET_SIGNER_URL`,
+  `OMNILET_SIGNER_TOKEN`, `OMNILET_SIGNER_KEY_ID`, `OMNILET_SIGNER_PUBLIC_KEY_B64`.
+  The service is a sign-only endpoint (`POST /sign`) and never returns key material.
+- Object store: console writes immutable packages to `OMNILET_OBJECT_STORE_DIR` and
+  reports URLs under `OMNILET_CDN_BASE_URL`; `scripts/cdn-server.mjs` is the local
+  read-only CDN test double. Published version URLs are
+  `<cdnBaseUrl>/<appId>/<packageVersion>/manifest.json` etc.
+- Release selection: `GET /api/apps/:appId/release?deviceId=...` returns stable or canary
+  using explicit allowlist + deterministic percentage bucket; missing device id returns
+  stable only. Promote/rollback move pointers only; disable signs a version-disable list.
+
 ## Local operations (D38 card 2)
 
 Single-node console + PostgreSQL; no HA, auto-failover, or automatic alerting in MVP.

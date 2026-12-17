@@ -1,0 +1,10 @@
+# Phase 3 Task 3.1b evidence — console domains, signing call-out, release/canary, storage (2026-12-17)
+
+- `pixi run pnpm --dir console test`: rc=0; 8 test files, 22 tests passed.
+- `pixi run pnpm --dir console exec tsc --noEmit`: rc=0.
+- Domains: apps/versions/reviews/release/key/disabled migrations; draft -> submitted -> approved/rejected -> published; approved content locked; reviewer-only approve/reject with submitter != approver server check (403 SELF_APPROVAL).
+- Signing: independent sign-only HTTP service with bearer token/keyId checks; signs exact manifest bytes; console client returns named SIGNER_* failures; private key never stored in DB/API/audit; signer-down publish fails closed (502, version stays approved, no object written).
+- Publish: immutable filesystem object store `<root>/<appId>/<version>/{manifest.json,manifest.sig,files}`; Node ed25519 verification of published manifest succeeded; overwrite refused OBJECT_EXISTS; unsafe path refused.
+- Release: deterministic bucket (`sha256(appId:version:deviceId)` first 8 bytes mod 100); allowlist override; missing device stable only; promote/rollback pointer-only; signed disable list written and ed25519-verified; operator/reviewer/admin role checks.
+- Storage/CDN: `scripts/cdn-server.mjs` serves read-only GET/HEAD from object root; 404 missing, traversal denied, POST 405.
+- Audit: transitions recorded; admin-only read; serialized audit contains no passwords/tokens/keys.

@@ -13,10 +13,14 @@ import {
   verifyPassword,
 } from './auth'
 import { listAuditEvents, recordAudit } from './audit'
+import { loadConfigFromEnv, type ConsoleConfig } from './config'
+import { isAppError } from './errors'
+import { registerDomainRoutes } from './routes'
 import type { AuthUser } from './types'
 
 export interface AppOptions {
   pool: Pool
+  config?: ConsoleConfig
 }
 
 export interface AppEnv {
@@ -41,8 +45,17 @@ async function readJson(c: Context): Promise<Record<string, unknown> | null> {
 
 export function createApp(options: AppOptions): Hono<AppEnv> {
   const { pool } = options
+  const config = options.config ?? loadConfigFromEnv()
   const limiter = new LoginLimiter()
   const app = new Hono<AppEnv>()
+
+  app.onError((error, c) => {
+    if (isAppError(error)) {
+      return fail(c, error.status as ContentfulStatusCode, error.code, error.message)
+    }
+    console.error('request failed:', error instanceof Error ? error.message : 'unknown error')
+    return fail(c, 500, 'INTERNAL_ERROR', 'internal server error')
+  })
 
   app.get('/healthz', async (c) => {
     try {
@@ -147,5 +160,6 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
     return c.json({ events })
   })
 
+  registerDomainRoutes(app, { pool, config })
   return app
 }

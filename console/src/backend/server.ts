@@ -1,6 +1,8 @@
 import { serve } from '@hono/node-server'
 import { createApp } from './app'
+import { loadConfigFromEnv } from './config'
 import { createPool, runMigrations } from './db'
+import { ensureKeyConfig } from './keyconfig'
 
 const databaseUrl = process.env.DATABASE_URL
 if (!databaseUrl) {
@@ -10,7 +12,9 @@ if (!databaseUrl) {
 const port = Number(process.env.CONSOLE_PORT ?? 8787)
 const pool = createPool(databaseUrl)
 await runMigrations(pool)
-const app = createApp({ pool })
+const config = loadConfigFromEnv()
+await ensureKeyConfig(pool, config)
+const app = createApp({ pool, config })
 const server = serve(
   { fetch: app.fetch, hostname: '127.0.0.1', port },
   (info) => {
