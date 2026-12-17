@@ -62,7 +62,7 @@
 - Produces:
   - `scripts/check_goldens.py`: compiles/open fixture artifacts to a temporary directory, compares against golden baseline bytes, computes diff entries `{path, sha256}`; passes only when every diff matches a whitelist entry with exact path + sha256 + non-empty reason/approvedBy/approvedAt; fails on unwhitelisted diff, stale/duplicate entry, malformed whitelist or missing golden; prints named failures and exits non-zero.
   - Whitelist approval rule: edits require explicit user approval (recorded in the change/commit evidence); no environment-variable bypass or automatic update path.
-  - `release-gate` composition (owned by Task 5.3 alias): runs R1 engine consistency (`pixi run engine-consistency`), R2 signature fail-closed tests (`pixi run test-int`/signature proof), R3 `pixi run check-goldens`; each red or blocked returns non-zero with named reason; bidirectional evidence saved for R1/R2/R3 (planted bad fails, good passes).
+  - `release-gate` composition (owned by Task 5.3 alias): runs R1 engine consistency (`pixi run engine-consistency`), R2 signature fail-closed tests (`pixi run cargo test -p omnilet-container`/signature proof), R3 `pixi run check-goldens`; each red or blocked returns non-zero with named reason; bidirectional evidence saved for R1/R2/R3 (planted bad fails, good passes).
 
 **Steps:**
 - [ ] **Step 1 (RED)**: Add tests with temporary compiler diff fixtures: unwhitelisted diff exits non-zero; exact whitelisted diff passes; wrong hash/path/empty reason fails; env bypass attempt fails; planted-bad red and good green recorded for R3; release-gate composition fails when any red-line/blocked suite is missing.
