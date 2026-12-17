@@ -13,6 +13,7 @@ const validateSig = ajv.compile(sigSchema)
 
 const good = {
   schemaVersion: 1,
+  appId: 'dev.omnilet.test',
   minEngineVersion: '0.1.0',
   packageVersion: '1.2.3',
   files: [{ path: 'pages/index.js', hash: 'sha256:' + 'a'.repeat(64), size: 100 }],
@@ -21,6 +22,12 @@ const good = {
 describe('manifest v1 schema (D8-1 machine contract)', () => {
   it('accepts a well-formed manifest', () => {
     expect(validate(good)).toBe(true)
+  })
+  it('rejects missing or invalid appId (D37 card 1)', () => {
+    const { appId: _drop, ...withoutId } = good
+    expect(validate(withoutId)).toBe(false)
+    expect(validate({ ...good, appId: '' })).toBe(false)
+    expect(validate({ ...good, appId: '../evil' })).toBe(false)
   })
   it('rejects wrong schemaVersion (fail-closed)', () => {
     expect(validate({ ...good, schemaVersion: 2 })).toBe(false)

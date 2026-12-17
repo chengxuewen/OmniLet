@@ -1,20 +1,21 @@
 # Plan — mvp-roadmap (MVP delivery roadmap and multi-platform test lab)
 
-> Status: ▶ active | opened 2026-12-17 | rev 3 revised 2026-12-17 (independent review fixes applied; Phase 0 gate opened 2026-12-17)
+> Status: ▶ active | opened 2026-12-17 | rev 4 revised 2026-12-17 (D37 Phase 2 pre-phase rulings integrated; Phase 0/1 delivered baseline; plan re-reviewed)
 > Goal: sequence the remaining MVP work into phase-gated vertical slices, each with automated unit / integration / UI / E2E acceptance and explicit manual gates, plus a staged multi-platform simulation test lab.
 > Attachments: none for the program. Each phase opens its own `docs/plans/<phase-slug>/PLAN.md` with files, interfaces, TDD steps, and the exact verification commands before that phase starts.
-> Rulings: recorded as D36 — user-adjudicated one by one 2026-12-17 (cards 1-4: A / C / A / C) plus accepted provider-based two-tier test lab architecture (2026-12-17); full table below.
+> Rulings: D36 — MVP roadmap cards 1-4 (A / C / A / C) plus accepted provider-based two-tier test lab architecture; D37 — Phase 2 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); full tables below.
 > Scope note: this is a multi-system program roadmap, not a single-round executable plan. Per the writing-plans scope rule, each phase is its own round; the program file records phase boundaries, rulings, acceptance contracts, and cross-phase risks.
-> Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests).
-> Execution gate: **NOT opened** — nothing below runs until the user says go.
+> Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests); rev 4 integrates D37 rulings into Tasks 2.1-2.4, acceptance, risks and exit criteria, updates the delivered baseline, and records the re-review.
+> Execution gate: **Phase 2 OPENED** by user (explicit start instruction, 2026-12-17); Phase 3+ remain closed until the user says go.
 
 ## Baseline (measured 2026-12-17)
 
 - Contract crates and Linux CEF backend (T1-T11) are green; package signing verifies six tamper shapes and rejects them (MVP C3).
 - Compiler slice 1 (WeChat) machine tiers are green; A1 human review in WeChat DevTools is still open.
-- Compiler slice 2 (web + container closed loop) is machine-green: vitest 235/235, Playwright real-Chromium browser tier 6/6, container `LOADED probe=OK`; its plan/index state still needs formal closeout.
+- Compiler slice 2 (web + container closed loop) is machine-green: vitest 235/235, Playwright real-Chromium browser tier 6/6, container `LOADED probe=OK`; archived 2026-12-17 (residual T4 browser matrix remains in `mvp-checklist`).
 - Gate chain: `pixi run ci-all` is 0 red / 22 check tasks. `.github/workflows/ci.yml` has never executed on a real runner; the remote is Gitee (`origin`), not GitHub.
-- Not implemented: real windowed standard host (B0), permission grant/prompt lane (P3), hot-update apply/rollback chain (P2), distribution slice (P1), console (E1/E2), mobile hosts (B1/B2), channels/workers (B3/B4), full HMI renderer, performance measurement (G1/G2), three-engine consistency (R1), console/mobile UI and E2E suites.
+- Delivered: Phase 0 (closeout, acceptance aliases, clean-env gate, testlab doctor) and Phase 1 (CEF native window host B0, testlab `linux-host` UI/E2E harness, T4 human visual check; Phase 1b stays blocked/UNVERIFIED).
+- Not implemented: permission grant/prompt lane (P3), hot-update apply/rollback chain (P2), distribution slice (P1), console (E1/E2), mobile hosts (B1/B2), channels/workers (B3/B4), full HMI renderer, performance measurement (G1/G2), three-engine consistency (R1), console/mobile UI and E2E suites.
 
 ## Global constraints
 
@@ -38,6 +39,7 @@ Five failure modes the roadmap implies but individual tasks could miss. Each is 
 3. **UI/screenshot assertions that flake or hide regressions** - fixed viewport/fonts/scale/clock, bounded waits, and a repeat-run determinism check must precede any screenshot baseline gate. Pinned to Task 1.2 deterministic screenshot test (repeat runs must match baseline).
 4. **A new gate or command that cannot bite or does not exist** - every new `pixi` task must be listed by `pixi task list`, and every new gate must demonstrate one planted-red + one green sample before acceptance. Pinned to Task 0.4 task-existence test and per-gate planted-red evidence in the owning tasks.
 5. **Evidence or plan state drifting out of date** - evidence must live under tracked `docs/plans/<slug>/evidence/`, phase closeout must update the plan index/status in the same commit, and `accept-mvp` must print evidence pointers or an explicit open status, never a fabricated pass. Pinned to Task 0.5 evidence-path check, per-phase closeout tasks, and Phase 5 `accept-mvp` output test.
+6. **A resolved pre-phase ruling silently not implemented or widened** - every D37 card maps to an owning Task 2.1-2.4 acceptance test: manifest `appId` fail-closed and fixture re-sign, sticky grant persistence, host callback only without dialog or trait widening, supervisor 3-strike rollback, dry-run zero mutation, tar/deb package smoke, and measured single-distro floor. Pinned to Tasks 2.1-2.3 tests and Phase 2 exit criteria.
 
 ## User adjudications and design rulings (2026-12-17, one by one)
 
@@ -48,12 +50,19 @@ Five failure modes the roadmap implies but individual tasks could miss. Each is 
 | 3 | Mobile delivery order | **A** | Android first (4a), then iOS (4b); macOS build/test resource must be confirmed before Phase 4b starts. |
 | 4 | Cross-platform and CI verification | **C** | Local containerized Linux gates are the immediate hard gate; platform-specific machines/runners are required before their phase's acceptance; no platform is marked verified without a real run. |
 | 5 | Multi-platform test lab architecture (follow-up analysis, user accepted the optimal solution) | **B** | One scenario layer + target-native provider adapters; two operational tiers (Tier 1 general non-Apple providers: Linux/KVM + Windows lanes; Tier 2 Apple-hardware lane); no Linux-QEMU macOS path. |
+| 6 | App identity in the signed package | **A** | Manifest v1 requires a signed `appId` (no schemaVersion bump); packages without it fail closed; all fixtures/demo re-signed (D37 card 1). |
+| 7 | Grant lifecycle across update, rollback, re-add, semantic expansion | **A** | Sticky grants per (appId, capability word), independent of version; semantic expansion requires a new capability word (D37 card 2). |
+| 8 | Permission prompt scope and host contract | **A** | MVP implements host decision callback only, no built-in dialog; MVP exclusion list unchanged (D37 card 3). |
+| 9 | Startup failure detection for crash-loop rollback | **A** | Launch supervisor records attempts plus ready marker; 3 consecutive pre-ready failures trigger rollback (D37 card 4). |
+| 10 | Update/rollback observation and dry-run | **A** | Per-app state file is truth; JSON status query; local JSONL events; named errors; dry-run mutates no installed state (D37 card 5). |
+| 11 | Linux distribution package form | **A** | Primary relocatable tar.gz install tree + dependency manifest; optional deb from the same tree (D37 card 6). |
+| 12 | Minimum environment floor (G6) | **A** | Measure/freeze single-distro baseline (Ubuntu 20.04 x86_64); all other distros/architectures stay unmeasured; named missing-dependency error (D37 card 7). |
 
 ### Deferred pre-phase adjudications (explicit, not swallowed)
 
 These are deliberately scheduled at the phase that needs them; each must be walked one by one before the listed task starts:
 
-- **Phase 2 kickoff**: P3 grant-state semantics on rollback/downgrade, remove-then-re-add, capability-word semantic expansion, signed appId; permission prompt UI form and host callback ABI. Reconcile D29's first-use capability prompt with the MVP exclusion "High-sensitivity permission runtime dialog details" (if prompt UI details become MVP scope, a new decision and checklist text update are required). P2 update failure semantics implementation details and rollback observation. P1 Linux distribution format and minimum environment floor (G6).
+- **Phase 2 kickoff — RESOLVED 2026-12-17 (D37; 7 cards, all A)**: manifest v1 signed `appId`; sticky grants per (appId, word); host decision callback only, no built-in dialog and exclusion unchanged; launch supervisor attempt counting with ready marker; state file + JSON status + JSONL events + no-side-effect dry-run; relocatable tar.gz install tree + dependency manifest + optional deb; measured single-distro environment floor (Ubuntu 20.04 x86_64), others unmeasured.
 - **Phase 3 kickoff**: console O1 operations/auth model, KMS/signing-key handling, release/canary/review rules, object-storage/CDN test-double boundary.
 - **Phase 4 kickoff**: Worker L1/L2/L3 implementation boundary; mobile host embedding forms and C ABI surface.
 - **Track T kickoff**: Windows base-image sourcing/licensing workflow; macOS hardware or cloud-runner choice.
@@ -167,34 +176,41 @@ Acceptance for Phase 1b: `pixi run test-e2e-container --profile windows` and `--
 
 Goal: make the standard-mode product safely shippable: verified capabilities, fail-closed updates with rollback, and a distributable Linux runtime.
 
+**Phase 2 status (2026-12-17): ACTIVE** — execution gate opened by user (explicit start instruction); implementation plan `docs/plans/mvp-phase2/PLAN.md`; evidence under `docs/plans/mvp-phase2/evidence/`.
+
 ### Task 2.0: Pre-phase adjudications
 
-- [ ] Walk and record the deferred P3/P2/P1 cards listed above before writing code for them; update this plan's adjudication table with the results.
+- [x] Walk and record the deferred P3/P2/P1 cards listed above before writing code for them; update this plan's adjudication table with the results (2026-12-17: cards 1-7 all A, D37; Phase 2 execution gate still closed).
+- [x] Sync rev 4: reflect D37 cards 1-7 in Tasks 2.1-2.4, acceptance, exit criteria, risk register, and open items.
 
 ### Task 2.1: P3 permission lane
 
-- [ ] Implement an out-of-package grant store keyed by app identity per the Phase 2 ruling (signed appId remains open until ruled) + capability word; persist decisions across restarts; implement the adjudicated rollback/remove/re-add semantics.
-- [ ] Add first-use interception at the single native bridge dispatch point (D8-3/D29): low-sensitivity default silence with audit record; higher sensitivity routes through the minimal prompt-channel contract; denied/revoked calls fail closed.
-- [ ] Implement the minimal prompt-channel mechanism for the standard host (adjudicated host callback/overlay contract) plus structured audit logging (local JSONL first, console-compatible schema later). Detailed high-sensitivity runtime dialog UX stays out of MVP per the exclusion list unless the Phase 2 pre-adjudication explicitly changes scope via a new decision.
-- [ ] Tests: grant state-machine unit tests, permission matrix integration tests, minimal prompt-channel allow/deny/revoke contract tests, audit-log regression; no detailed prompt UI E2E unless scope is ruled in.
+- [ ] Implement manifest v1 signed `appId` per D37 card 1: add required non-empty `appId` to the manifest schema and compiler envelope emitter (stable project identity, not derived from path or version), enforce it fail-closed in the container verifier with a named missing/empty error, and re-sign the demo and all test fixtures.
+- [ ] Implement an out-of-package grant store keyed by signed `appId` + capability word per D37 cards 1-2: persist decisions across process restarts; grants are sticky across update, rollback, downgrade, and remove-then-re-add; explicit deny/revoke remains until re-granted; semantic expansion of a capability word requires a new word (vocabulary governance).
+- [ ] Add first-use interception at the single native bridge dispatch point (D8-3/D29): accept declarations only from the signed package declaration, low-sensitivity default silent grant + audit record, higher sensitivity routes through the minimal host callback and defaults to deny until allowed; denied/revoked calls fail closed.
+- [ ] Implement the minimal prompt-channel mechanism per D37 card 3: host decision callback only (no built-in runtime dialog; MVP exclusion list unchanged) without widening the frozen `WebViewBackend` ten-method surface; add structured audit logging (local JSONL first, console-compatible schema later).
+- [ ] Tests: manifest `appId` presence/fail-closed and fixture re-sign tests; grant state-machine unit tests (persistence, rollback/downgrade, remove-then-re-add, deny/revoke); permission matrix integration tests; host-callback allow/deny/revoke contract tests; identity isolation across directories; audit-log regression; no detailed prompt UI E2E.
 
 ### Task 2.2: P2 update slice
 
-- [ ] Implement directory-level diff apply (manifest `files[]` unit) and atomic local update application.
-- [ ] Implement the full local chain: release fixture -> local object-store/CDN stub -> download -> verify signature/hash -> switch -> launch -> crash-loop rollback (dry-run included).
-- [ ] Fault injection E2E: corrupted diff, wrong hash, truncated package, switch interruption, startup crash loop triggers rollback, audit/log evidence.
+- [ ] Implement directory-level diff apply (manifest `files[]` unit) and atomic local update application: staging and verification complete before switch; any failure discards staging and leaves the current version untouched.
+- [ ] Implement the full local chain per D37 cards 4-5: release fixture -> local object-store/CDN stub -> download -> verify signature/hash -> switch -> launch with the lightweight launch supervisor (attempt record + ready marker; 3 consecutive pre-ready failures trigger rollback) -> per-app state file as single truth + JSON status query command + append-only local JSONL events + named error/exit codes.
+- [ ] Implement dry-run per D37 card 5: share the real verification and decision path, skip state writes, pointer switch and counter mutations, report the planned apply/reject/rollback, and clean temporary artifacts.
+- [ ] Implement remaining D8-5 failure semantics in the local chain: server-signed version-disable list refusal (local signed fixture) and storage-full/failed-update diagnosable named error with the current version untouched.
+- [ ] Fault injection E2E: corrupted diff, wrong hash, truncated package, storage-full failure, disabled version refusal, switch interruption, startup crash loop triggers rollback, dry-run zero side effects, audit/log evidence.
 - [ ] Wire update/rollback scenarios into `test-e2e-container`; keep R2 tamper refusal green.
 
 ### Task 2.3: P1 distribution slice
 
 - [ ] Implement release-time CEF runtime resolution (rpath `$ORIGIN` or install-tree layout) and parameterized resource/locale paths; remove dev-only path assumptions.
-- [ ] Generate machine-checkable runtime dependency fields/install manifest from the `ldd` closure; build the adjudicated Linux package form (tar/deb per ruling).
-- [ ] Add a clean-environment smoke: install from the produced artifact, open/verify a signed fixture (headless and window if available), then uninstall/cleanup.
-- [ ] Create the `pixi run test-dist` alias and an existence test covering the clean-environment install/open/uninstall smoke.
+- [ ] Generate machine-checkable runtime dependency fields and install manifest from the `ldd` closure; build the adjudicated Linux package form (relocatable tar.gz install tree primary + optional deb from the same tree, D37 card 6).
+- [ ] Measure and record the single-distro environment floor (Ubuntu 20.04 x86_64; CPU/RAM/GPU for standard headless and windowed modes, software-rendering note; other distros/architectures explicitly unmeasured, D37 card 7); emit floor fields in the install manifest and fail install/startup preflight with a named missing-dependency error.
+- [ ] Add a clean-environment smoke: extract/install from the produced tar.gz into a temporary prefix without root, open/verify a re-signed fixture (headless and window if available), uninstall/cleanup; validate deb metadata/dependency fields and contents from the same tree.
+- [ ] Create the `pixi run test-dist` alias and an existence test covering the clean-environment install/open/uninstall smoke, including one planted-red missing-dependency sample.
 
 ### Task 2.4: D2 sandbox isolation
 
-- [ ] Implement storage isolation: each signed app identity gets an out-of-package storage root; cross-app reads/writes are denied with tests.
+- [ ] Implement storage isolation: each signed `appId` (D37 card 1) gets an out-of-package storage root; cross-app reads/writes are denied with tests.
 - [ ] Implement the fail-closed network allowlist at the cage/filter path and a host-sensitive-data access-path denial; record audit lines for denials.
 - [ ] Tests: cross-package storage isolation, denied network host/audit line, host-sensitive path read denial, and no host filesystem escape; wire into `test-int` and `test-e2e-container` where applicable.
 
@@ -202,13 +218,15 @@ Acceptance:
 
 ```bash
 pixi run ci-all
+pixi run test-unit
 pixi run test-int
 pixi run test-e2e-container --scenario permissions   # created by Task 2.1
 pixi run test-e2e-container --scenario update        # created by Task 2.2
+pixi run test-e2e-container --scenario sandbox       # created by Task 2.4
 pixi run test-dist                                  # created by Task 2.3, clean-env smoke
 ```
 
-Exit criteria: C1 complete and the local C2 chain verified only through the local object-store/CDN stub (C2 ticks in Phase 3 after the full-chain E2E); D1, D2, and P1 complete with evidence; permission, sandbox, and rollback scenarios pass under the Phase 1 container harness; every new gate has a planted-red proof.
+Exit criteria: C1 complete and the local C2 chain verified only through the local object-store/CDN stub (C2 ticks in Phase 3 after the full-chain E2E); D1, D2, and P1 complete with evidence; G6 single-distro floor measured and recorded; manifest v1 `appId` migration and fixture re-sign evidence tracked; permission, sandbox, and rollback scenarios pass under the Phase 1 container harness; every new gate has a planted-red proof.
 
 ## Phase 3 — Console and full-chain E2E (E1/E2 + T3, L, ~4-6 weeks)
 
@@ -424,7 +442,7 @@ These names are a contract, not today's `pixi.toml`: Task 0.4 creates `test-unit
 | `pixi run test-linux-clean` | clean-environment Linux gate recipe: install deps from clean state + `ci-all` + `test` + browser tier + tracked evidence | Phase 0 Task 0.5 |
 | `pixi run testlab doctor` / `testlab run ...` | multi-platform VM/emulator provider lane | Phase 0 Task 0.6 / Track T TL-0+ |
 | `pixi run test-e2e-container` | real container process via testlab `linux-host`: open, assert DOM/state, click, screenshots, failure injection, scenarios (`permissions`, `update`, `full-release-chain`) | Phase 1 Task 1.2 (scenarios grow in Phase 2/3) |
-| `pixi run test-dist` | clean-environment package install/open/uninstall smoke | Phase 2 Task 2.3 |
+| `pixi run test-dist` | clean-environment tar.gz package install/open/uninstall smoke + deb metadata/dependency check + planted-red missing-dependency preflight | Phase 2 Task 2.3 |
 | `pixi run test-e2e-console` | Playwright console UI + API + full release chain | Phase 3 Task 3.2/3.3 |
 | `pixi run test-e2e-mobile --platform android / ios` | emulator/simulator E2E (blocked contract when platform absent) | Phase 4 Task 4a/4b |
 | `pixi run accept-mvp` | checklist verdict with evidence pointers; non-zero unless all 21 pass | Phase 5 |
@@ -440,11 +458,16 @@ These names are a contract, not today's `pixi.toml`: Task 0.4 creates `test-unit
 | Virtualized GPU/WebView differs from real device | False confidence, device-only bugs | Separate T3-sim vs T4 labels; real-device smoke mandatory |
 | New UI/E2E tests flaky | Slow feedback, ignored failures | deterministic fixtures, fixed viewport/clock, bounded waits, repeat-run check, evidence capture |
 | Plan/state drift (seen with slice2) | Stale status misleads decisions | Phase closeout task in every phase; index update and evidence in same commit |
-| P3/P2/console pre-phase rulings delayed | Phase 2/3 blocked | Cards scheduled at each phase kickoff; this plan lists them explicitly as open |
+| Phase 3/4 pre-phase rulings delayed | Phase 3/4 blocked | Cards scheduled at each phase kickoff; Phase 2 resolved by D37; this plan lists remaining cards explicitly as open |
+| Manifest v1 `appId` rollout rejects older packages/fixtures | Fail-closed load errors, broken demos/tests | Re-sign demo and fixtures in Task 2.1; named missing-appId error; record migration evidence |
+| Capability word semantic expansion under an old grant | New privilege without a prompt | Vocabulary governance requires a new word; review and tests on capability-word registry changes |
+| Bare window host has no built-in prompt dialog | High-sensitivity calls denied by default in demos | Host callback defaults to deny; testlab scenario supplies allow/deny callback; document host integration requirement |
+| Single-distro floor blocks untested hosts | Confusion or friction on other distros | Named missing-dependency preflight error; CEF-13 stays explicit about unmeasured rows; add rows only after measurement |
 
 ## Open items
 
-- Phase 2/3/4 pre-phase adjudications listed above.
+- Phase 3/4 pre-phase adjudications listed above (Phase 2 resolved by D37; Phase 2 execution gate awaits explicit user go).
+- G6 numeric CPU/RAM/GPU floor values remain pending measurement in Task 2.3 (D37 card 7 fixes the measured single-distro method, not the numbers).
 - Track T Windows image sourcing/licensing policy and macOS hardware/cloud-runner choice.
 - `.github/workflows/ci.yml` runner availability after the conditional-host ruling (C): local Linux is the immediate gate; platform machines are gates by phase.
 - A1 WeChat DevTools manual acceptance and T4 real-device checklist remain external manual gates until executed.
@@ -463,4 +486,10 @@ A fresh read-only reviewer checked the plan against the user ask, repo conventio
 | Every verification command is a real pixi task | Pass with explicit staging | Existing commands are real today; future commands are marked as created by Task 0.4 or the owning phase task, which must add an existence test (Global Constraints + Proposed task surface). |
 | No step decides nothing; plan does not write code | Pass | Tasks state outcomes, tests, evidence, and decision boundaries; no implementation bodies are written. |
 | Global Constraints carry exact values | Pass | D11 pixi, D33/C4 English-only, C2 glyph ban, T1/T2/T3/T3-sim/T4 labels, PIT-17/PIT-21, C9 are quoted. |
-| Review Focus lines each pinned to an owning test | Pass | Five Review Focus items name Task 0.4, 0.5, 1.2, 2.1, Phase 5, and Track T TL-0 tests. |
+| Review Focus lines each pinned to an owning test | Pass | Six Review Focus items name Task 0.4, 0.5, 1.2, 2.1-2.3, Phase 5, and Track T TL-0 tests. |
+
+## Re-review record (rev 4, 2026-12-17)
+
+- **Scope**: re-reviewed this plan against D37 cards 1-7 after the Phase 2 pre-phase walkthrough and against the delivered Phase 0/1 state.
+- **Fixes landed in rev 4**: header, ruling line, revision history, and baseline updated (Phase 0/1 delivered; slice2 archived); Task 2.1 now owns manifest v1 `appId`, fixture re-sign, identity-scoped sticky grant store, signed-declaration interception and host callback constraints; Task 2.2 now owns launch supervisor + ready marker, state file/JSON status/JSONL events, dry-run zero side effects, version-disable list and storage-full failure; Task 2.3 now owns tar.gz primary + optional deb, single-distro floor measurement, install-manifest floor fields and missing-dependency preflight; Task 2.4 storage keyed by signed `appId`; Phase 2 acceptance adds `test-unit` and `sandbox` scenario; exit criteria add G6 floor evidence and `appId` migration evidence; risk register and open items drop the resolved Phase 2 blocker and add D37-specific risks; Review Focus adds the resolved-ruling implementation check.
+- **Verification**: Phase 2 execution gate remains **NOT opened**; all future commands remain contracts created by their owning tasks with existence tests.

@@ -89,7 +89,7 @@ describe('web vendor bare-vm load (no window/document/process)', () => {
     const { tmpdir } = await import('node:os')
     const out = mkdtempSync(join(tmpdir(), 'omnilet-web-vendor-'))
     try {
-      const r = await compileProject({ root: join(SRC, '..', 'tests', 'fixtures', 'counter'), outDir: out, target: 'web' })
+      const r = await compileProject({ root: join(SRC, '..', 'tests', 'fixtures', 'counter'), outDir: out, target: 'web', appId: 'dev.omnilet.counter' })
       expect(r.ok).toBe(true)
       const code = readFileSync(join(out, RUNTIME_VENDOR), 'utf8')
       const ctx = vm.createContext({ module: { exports: {} } })

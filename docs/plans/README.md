@@ -11,7 +11,8 @@
 
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
-| [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 rulings A/C/A/C + testlab B recorded |
+| [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 rulings + D37 Phase 2 pre-phase rulings recorded; Phase 0/1 delivered |
+| [mvp-phase2](mvp-phase2/PLAN.md) | [PLAN.md](mvp-phase2/PLAN.md) | ▶ active | 2026-12-17 | Phase 2 P3 permission lane, P2 update/rollback, P1 distribution + G6 floor, D2 sandbox; gate opened by user |
 | [_archive/mvp-phase0](_archive/mvp-phase0/PLAN.md) | [PLAN.md](_archive/mvp-phase0/PLAN.md) | ✅ delivered | 2026-12-17 | phase 0 closeout, local acceptance aliases, clean-env gate, testlab doctor scaffold; evidence under `mvp-roadmap/evidence/phase0/` |
 | [_archive/mvp-phase1](_archive/mvp-phase1/PLAN.md) | [PLAN.md](_archive/mvp-phase1/PLAN.md) | ✅ delivered | 2026-12-17 | window-form spike (B: CEF native window), B0 windowed Linux host, testlab linux-host UI/E2E harness; evidence under `mvp-roadmap/evidence/phase1/` |
 | [_archive/package-signature](_archive/package-signature/PLAN.md) | [PLAN.md](_archive/package-signature/PLAN.md) | ✅ delivered | 2026-12-14 | detached signature + file hashes: six tamper shapes refused, C3 ticked, release key gate measured |

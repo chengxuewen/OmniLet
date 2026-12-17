@@ -6,6 +6,7 @@
   "type": "object",
   "required": [
     "schemaVersion",
+    "appId",
     "minEngineVersion",
     "packageVersion",
     "files"
@@ -15,6 +16,13 @@
     "schemaVersion": {
       "const": 1,
       "description": "Manifest FORMAT version (D8-1). SDK rule: higher version = refuse to load (fail-closed); unknown fields within same version = ignore."
+    },
+    "appId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "description": "Stable signed application identity (D37 card 1): authored per project, never derived from install path or package version. Grants, storage roots, and audit lines are keyed by it."
     },
     "minEngineVersion": {
       "type": "string",

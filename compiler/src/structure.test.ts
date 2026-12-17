@@ -159,4 +159,19 @@ describe('CLI thin shell (exit codes + diagnostic text)', () => {
     expect(r.status).toBe(1)
     expect(r.stderr).toContain('usage:')
   })
+
+  it('web build without --app-id exits 1 with 110 and writes nothing', () => {
+    const out = join(mkdtempSync(join(tmpdir(), 'omnilet-cli-noid-')), 'pkg')
+    try {
+      const r = spawnSync(tsx, [cli, '--dir', join(PKG, 'tests', 'fixtures', 'counter'), '--out', out, '--target', 'web'], {
+        encoding: 'utf8',
+        cwd: PKG,
+      })
+      expect(r.status).toBe(1)
+      expect(r.stderr).toContain('110')
+      expect(existsSync(out)).toBe(false)
+    } finally {
+      rmSync(dirname(out), { recursive: true, force: true })
+    }
+  })
 })

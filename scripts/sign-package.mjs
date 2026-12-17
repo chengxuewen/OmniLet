@@ -42,9 +42,14 @@ const files = walk(dir)
   })
 
 const previous = JSON.parse(readFileSync(join(dir, ENVELOPE), 'utf8'))
+if (!previous.appId) {
+  console.error('manifest.json has no appId (D37 card 1 requires a signed appId)')
+  process.exit(2)
+}
 const manifest = `${JSON.stringify(
   {
     schemaVersion: previous.schemaVersion ?? 1,
+    appId: previous.appId,
     minEngineVersion: previous.minEngineVersion,
     packageVersion: previous.packageVersion,
     files,

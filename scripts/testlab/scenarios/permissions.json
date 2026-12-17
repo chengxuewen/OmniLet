@@ -1,0 +1,12 @@
+{
+  "name": "permissions",
+  "provider": "linux-host",
+  "kind": "permissions",
+  "fixture": {
+    "source": "compiler/tests/fixtures/counter",
+    "target": "web",
+    "mode": "dev",
+    "appId": "dev.omnilet.counter"
+  },
+  "evidence_dir": "docs/plans/mvp-phase2/evidence/e2e"
+}

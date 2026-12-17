@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "appId": "dev.omnilet.demo",
   "minEngineVersion": "0.1.0",
   "packageVersion": "0.1.0",
   "files": [

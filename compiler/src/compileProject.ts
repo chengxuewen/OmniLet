@@ -31,7 +31,7 @@ import { checkCapabilities } from './capabilities'
 import { emitAppEntryJs, emitAppJs, emitPageJs, emitPageJsWeb, RUNTIME_VENDOR } from './codegen/js'
 import { emitPageJson, mergeAppJson } from './codegen/appjson'
 import { DTS_FILE, emitDts } from './codegen/dts'
-import { ENVELOPE_FILE, MANIFEST_FILE, SIG_FILE, emitManifest, emitManifestEnvelope, emitManifestSignature } from './codegen/manifest'
+import { APP_ID_RE, ENVELOPE_FILE, MANIFEST_FILE, SIG_FILE, emitManifest, emitManifestEnvelope, emitManifestSignature } from './codegen/manifest'
 import { emitHtml, emitPageTemplate } from './codegen/html'
 import { emitCss } from './codegen/css'
 import { emitWxml } from './codegen/wxml'
@@ -45,6 +45,7 @@ import { webTables } from '../rules/web'
 import { buildVendor } from './vendor'
 import type { PageUnit } from './ingest'
 import type { Diag } from './types'
+import { diag } from './diag'
 
 export type CompileMode = 'dev' | 'prod'
 export type CompileTarget = 'wechat' | 'web'
@@ -58,6 +59,8 @@ export type CompileOptions = {
   target?: CompileTarget
   /** omitted = 'dev'. 'prod' = minified vendor bundle; other artifacts identical. */
   mode?: CompileMode
+  /** Required for target 'web': stable signed application identity (D37 card 1). */
+  appId?: string
 }
 
 export type CompileResult = {
@@ -72,6 +75,10 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
   const mode: CompileMode = options.mode ?? 'dev'
   const diagnostics: Diag[] = []
   const isWeb = options.target === 'web'
+  const appId = options.appId?.trim() ?? ''
+  if (isWeb && !APP_ID_RE.test(appId)) {
+    diagnostics.push(diag(110, 'web 包清单 v1 必须携带签名的 appId（D37 卡片 1）', '通过 --app-id 传入稳定项目标识，格式 ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'))
+  }
 
   // [station 1] rule tables (throws TableGateError 301-303 — compile cannot
   // proceed without legal data; the CLI surfaces it) + ingest (throws IngestError).
@@ -124,7 +131,7 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
     const envelopeFiles = [...files.entries()]
       .filter(([rel]) => rel !== ENVELOPE_FILE)
       .map(([path, bytes]) => ({ path, bytes }))
-    const envelope = emitManifestEnvelope(envelopeFiles, { packageVersion: '0.1.0', minEngineVersion: '0.1.0' })
+    const envelope = emitManifestEnvelope(envelopeFiles, { appId, packageVersion: '0.1.0', minEngineVersion: '0.1.0' })
     files.set(ENVELOPE_FILE, envelope)
     // D30: sign the envelope's exact bytes; the sig is not itself hashed into the envelope.
     files.set(SIG_FILE, emitManifestSignature(envelope))

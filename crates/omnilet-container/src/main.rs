@@ -12,10 +12,14 @@ fn main() {
     std::process::exit(run(std::env::args().collect()));
 }
 
+mod permission;
+mod state;
 mod verify;
 mod watch;
 
 use omnilet_webview::{Bounds, WebViewBackend};
+use permission::{NonInteractiveHost, PermissionDecision, PermissionGate};
+use std::sync::{Arc, Mutex};
 
 const DEFAULT_WINDOWED_DEBUG_PORT: u16 = 9222;
 
@@ -170,30 +174,56 @@ fn dispatch(cli: Cli) -> i32 {
             return 1;
         }
     }
-    if !cli.dev_unpacked {
-        // D30: authenticate before anything loads — detached signature over the
-        // exact manifest bytes, then every listed file's sha256 and size.
-        if let Err(why) = verify::verify_package(&cli.dir) {
-            eprintln!("error: {why}");
-            return 1;
+    // D30 + D37 card 1: authenticate before anything loads — detached signature over the
+    // exact manifest bytes, then appId, per-file sha256/size, and signed capability sidecar.
+    let (app_id, capabilities) = if cli.dev_unpacked {
+        (state::sanitize_dev_app_id(&cli.dir), verify::read_capabilities(&cli.dir))
+    } else {
+        match verify::verify_package(&cli.dir) {
+            Ok(v) => (v.app_id, v.capabilities),
+            Err(why) => {
+                eprintln!("error: {why}");
+                return 1;
+            }
+        }
+    };
+    omnilet_cef::set_app_identity(&app_id);
+    let app_dir = state::app_state_dir(&app_id);
+    let storage_root = app_dir.join("storage");
+    let gate = Arc::new(Mutex::new(PermissionGate::new(
+        &app_id,
+        capabilities,
+        app_dir,
+        Box::new(NonInteractiveHost { forced: test_permission_override() }),
+    )));
+    let guard_gate = gate.clone();
+    omnilet_cef::set_dispatch_guard(Arc::new(move |method| {
+        guard_gate
+            .lock()
+            .map_err(|_| "CAPABILITY_DENIED: permission state poisoned".to_string())?
+            .authorize(method)
+    }));
+    if cli.windowed {
+        load_windowed(&cli, &storage_root)
+    } else {
+        load_headless(&cli.dir, &storage_root)
+    }
+}
+
+fn test_permission_override() -> Option<PermissionDecision> {
+    #[cfg(debug_assertions)]
+    {
+        match std::env::var("OMNILET_TEST_PERMISSION_DECISION").ok().as_deref() {
+            Some("allow") => return Some(PermissionDecision::Allow),
+            Some("deny") => return Some(PermissionDecision::Deny),
+            _ => {}
         }
     }
-    if cli.windowed {
-        load_windowed(&cli)
-    } else {
-        load_headless(&cli.dir)
-    }
+    None
 }
 
-fn data_root_for(dir: &std::path::Path) -> std::path::PathBuf {
-    dir.parent()
-        .unwrap_or(dir)
-        .join(format!("{}-omnilet-data", dir.file_name().and_then(|n| n.to_str()).unwrap_or("pkg")))
-}
-
-fn load_windowed(cli: &Cli) -> i32 {
-    let data_root = data_root_for(&cli.dir);
-    omnilet_cef::register_storage_handlers(&data_root);
+fn load_windowed(cli: &Cli, data_root: &std::path::Path) -> i32 {
+    omnilet_cef::register_storage_handlers(data_root);
     let mut backend = omnilet_cef::CefBackend::default();
     let parent = omnilet_webview::WebviewParent(std::sync::Arc::new(0u8));
     if let Err(e) = backend.create(parent, Bounds { x: 0, y: 0, width: 800, height: 600 }) {
@@ -270,15 +300,9 @@ fn load_windowed(cli: &Cli) -> i32 {
 ///      the live D20 eval lane; the native storage handler (Task 8) writes
 ///      store.json and this loop polls for it. Bridge + DOM + storage close
 ///      the loop without any proof code in the author package.
-fn load_headless(dir: &std::path::Path) -> i32 {
-    // native store root: a SIBLING of the package dir (invariant-6 by
-    // construction — load_offline_dir serves any file under the package root,
-    // so an in-package store would leak via omnilet://app/)
-    let data_root = dir
-        .parent()
-        .unwrap_or(dir)
-        .join(format!("{}-omnilet-data", dir.file_name().and_then(|n| n.to_str()).unwrap_or("pkg")));
-    omnilet_cef::register_storage_handlers(&data_root);
+fn load_headless(dir: &std::path::Path, data_root: &std::path::Path) -> i32 {
+    // native store root is outside the package tree (invariant-6) and keyed by signed appId.
+    omnilet_cef::register_storage_handlers(data_root);
     let store = data_root.join("store.json");
     let mut backend = omnilet_cef::CefBackend::default();
     let parent = omnilet_webview::WebviewParent(std::sync::Arc::new(0u8));

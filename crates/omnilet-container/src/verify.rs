@@ -38,7 +38,29 @@ struct ManifestSig {
 struct Manifest {
     #[serde(rename = "schemaVersion")]
     schema_version: u32,
+    #[serde(rename = "appId", default)]
+    app_id: Option<String>,
     files: Vec<FileEntry>,
+}
+
+#[derive(Deserialize)]
+struct CapabilitySidecar {
+    #[serde(default)]
+    capabilities: Vec<String>,
+}
+
+/// Verified package identity and capability declaration (D37 card 1 + D29).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedPackage {
+    pub app_id: String,
+    pub capabilities: Vec<String>,
+}
+
+pub fn valid_app_id(id: &str) -> bool {
+    let bytes = id.as_bytes();
+    (1..=128).contains(&bytes.len())
+        && bytes[0].is_ascii_alphanumeric()
+        && bytes.iter().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
 }
 
 #[derive(Deserialize)]
@@ -88,6 +110,8 @@ pub fn classify_error(msg: &str) -> &'static str {
         || msg.contains("manifest.sig")
     {
         "PACKAGE_BAD_SIGNATURE"
+    } else if msg.contains("appId") {
+        "PACKAGE_MISSING_APP_ID"
     } else if msg.contains("manifest.json") || msg.contains("schemaVersion") {
         "PACKAGE_INVALID_MANIFEST"
     } else {
@@ -97,8 +121,8 @@ pub fn classify_error(msg: &str) -> &'static str {
 
 /// Verify a package with the pinned key selected by its own `manifest.sig`.
 /// Errors carry the stable named class prefix (`PACKAGE_*`).
-pub fn verify_package(dir: &Path) -> Result<(), String> {
-    let raw = || -> Result<(), String> {
+pub fn verify_package(dir: &Path) -> Result<VerifiedPackage, String> {
+    let raw = || -> Result<VerifiedPackage, String> {
         let sig_bytes = std::fs::read(dir.join("manifest.sig"))
             .map_err(|_| "no manifest.sig (offline package must carry a detached signature; D30)".to_string())?;
         let sig: ManifestSig = serde_json::from_slice(&sig_bytes)
@@ -115,7 +139,7 @@ pub fn verify_package(dir: &Path) -> Result<(), String> {
 
 /// The verification itself, with the key supplied — so tests can sign with a throwaway
 /// keypair and prove both the accept path and the wrong-key refusal.
-pub fn verify_with_key(dir: &Path, public_key: &[u8; 32]) -> Result<(), String> {
+pub fn verify_with_key(dir: &Path, public_key: &[u8; 32]) -> Result<VerifiedPackage, String> {
     let manifest_bytes = std::fs::read(dir.join("manifest.json"))
         .map_err(|_| "no manifest.json (offline package must carry one; fail-closed D8-1)".to_string())?;
     let sig: ManifestSig = serde_json::from_slice(
@@ -138,6 +162,10 @@ pub fn verify_with_key(dir: &Path, public_key: &[u8; 32]) -> Result<(), String> 
     if manifest.schema_version != 1 {
         return Err(format!("unsupported schemaVersion: {} (D8-1)", manifest.schema_version));
     }
+    let app_id = manifest.app_id.as_deref().map(str::trim).unwrap_or("");
+    if app_id.is_empty() || !valid_app_id(app_id) {
+        return Err("appId is missing or invalid (manifest v1 requires a signed appId; D37 card 1)".to_string());
+    }
     for f in &manifest.files {
         let bytes = std::fs::read(dir.join(&f.path))
             .map_err(|_| format!("listed file missing: {}", f.path))?;
@@ -150,7 +178,25 @@ pub fn verify_with_key(dir: &Path, public_key: &[u8; 32]) -> Result<(), String> 
             return Err(format!("hash mismatch for {} (tampered package)", f.path));
         }
     }
-    Ok(())
+    let capabilities = match std::fs::read(dir.join("omnilet.manifest.json")) {
+        Ok(bytes) => {
+            let side: CapabilitySidecar = serde_json::from_slice(&bytes)
+                .map_err(|e| format!("omnilet.manifest.json is not a valid sidecar: {e}"))?;
+            side.capabilities
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(format!("omnilet.manifest.json unreadable: {e}")),
+    };
+    Ok(VerifiedPackage { app_id: app_id.to_string(), capabilities })
+}
+
+/// Read declared capability words from an unpacked dev directory (dev-only path).
+pub fn read_capabilities(dir: &Path) -> Vec<String> {
+    std::fs::read(dir.join("omnilet.manifest.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<CapabilitySidecar>(&bytes).ok())
+        .map(|side| side.capabilities)
+        .unwrap_or_default()
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -170,6 +216,13 @@ mod tests {
     /// A package signed with a throwaway keypair: no key material is read from the repo,
     /// and the same helper proves the wrong-key refusal.
     fn signed_package(files: &[(&str, &[u8])]) -> (tempdir::TempDir, [u8; 32], Vec<u8>) {
+        signed_package_with_identity(files, Some("dev.omnilet.test"))
+    }
+
+    fn signed_package_with_identity(
+        files: &[(&str, &[u8])],
+        app_id: Option<&str>,
+    ) -> (tempdir::TempDir, [u8; 32], Vec<u8>) {
         let dir = tempdir::TempDir::new();
         let rng = SystemRandom::new();
         let pkcs8 = signature::Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
@@ -185,8 +238,11 @@ mod tests {
                 format!("{{\"path\":\"{path}\",\"hash\":\"sha256:{h}\",\"size\":{}}}", bytes.len())
             })
             .collect();
+        let id_field = app_id
+            .map(|id| format!("\"appId\":\"{id}\","))
+            .unwrap_or_default();
         let manifest = format!(
-            "{{\"schemaVersion\":1,\"minEngineVersion\":\"0.1.0\",\"packageVersion\":\"0.1.0\",\"files\":[{}]}}\n",
+            "{{\"schemaVersion\":1,{id_field}\"minEngineVersion\":\"0.1.0\",\"packageVersion\":\"0.1.0\",\"files\":[{}]}}\n",
             entries.join(",")
         );
         std::fs::write(dir.path().join("manifest.json"), &manifest).unwrap();
@@ -275,6 +331,25 @@ mod tests {
         assert_eq!(classify_error("no manifest.sig (offline package must carry a detached signature; D30)"), "PACKAGE_MISSING_SIGNATURE");
         assert_eq!(classify_error("hash mismatch for index.html (tampered package)"), "PACKAGE_TAMPERED");
         assert_eq!(classify_error("signature does not verify against the pinned key (package refused)"), "PACKAGE_BAD_SIGNATURE");
+        assert_eq!(classify_error("appId is missing or invalid (manifest v1 requires a signed appId; D37 card 1)"), "PACKAGE_MISSING_APP_ID");
+    }
+
+    #[test]
+    fn missing_or_invalid_app_id_is_refused() {
+        for bad in [None, Some(""), Some("../evil"), Some("-bad")] {
+            let (dir, key, _) = signed_package_with_identity(&[("index.html", b"<b>hi</b>")], bad);
+            let err = verify_with_key(dir.path(), &key).unwrap_err();
+            assert!(err.contains("appId"), "{err}");
+        }
+    }
+
+    #[test]
+    fn verified_package_carries_app_id_and_signed_declared_capabilities() {
+        let sidecar = br#"{"omniletManifestVersion":1,"capabilities":["storage"],"builtBy":"test"}"#;
+        let (dir, key, _) = signed_package(&[("index.html", b"<b>hi</b>"), ("omnilet.manifest.json", sidecar)]);
+        let pkg = verify_with_key(dir.path(), &key).unwrap();
+        assert_eq!(pkg.app_id, "dev.omnilet.test");
+        assert_eq!(pkg.capabilities, vec!["storage".to_string()]);
     }
 
     #[test]

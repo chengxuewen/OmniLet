@@ -32,7 +32,7 @@ describe('red-line 4: same source compiles clean on BOTH targets, --target is th
         .digest('hex')
     const before = hash()
     const wx = await compileProject({ root: fixture, outDir: dirs[0]!, target: 'wechat' })
-    const web = await compileProject({ root: fixture, outDir: dirs[1]!, target: 'web' })
+    const web = await compileProject({ root: fixture, outDir: dirs[1]!, target: 'web', appId: 'dev.omnilet.counter' })
     expect(wx.ok).toBe(true)
     expect(web.ok).toBe(true)
     expect(hash()).toBe(before)

@@ -327,7 +327,7 @@ describe('compileProject(counter, --target web) -> g-web-g100-counter-out full-c
   it('every artifact byte == golden, normalized, spot-pinned, envelope covers the other 7', async () => {
     const tmp = mkdtempSync(join(tmpdir(), 'omnilet-gweb100-'))
     try {
-      const result = await compileProject({ root: join(SRC, '..', 'tests', 'fixtures', 'counter'), outDir: tmp, target: 'web' })
+      const result = await compileProject({ root: join(SRC, '..', 'tests', 'fixtures', 'counter'), outDir: tmp, target: 'web', appId: 'dev.omnilet.counter' })
       expect(result.diagnostics).toEqual([])
       expect(result.ok).toBe(true)
       expect(result.artifacts).toEqual(WEB_FILES)
@@ -364,9 +364,11 @@ describe('compileProject(counter, --target web) -> g-web-g100-counter-out full-c
       // detached signature is hashed into it — D30 F1), sha256:-prefixed, no app.json
       const envelope = JSON.parse(readFileSync(join(tmp, 'manifest.json'), 'utf8')) as {
         schemaVersion: number
+        appId: string
         files: { path: string; hash: string }[]
       }
       expect(envelope.schemaVersion).toBe(1)
+      expect(envelope.appId).toBe('dev.omnilet.counter')
       expect(envelope.files.map((f) => f.path)).toEqual(
         WEB_FILES.filter((f) => f !== 'manifest.json' && f !== 'manifest.sig').sort(),
       )
@@ -379,6 +381,34 @@ describe('compileProject(counter, --target web) -> g-web-g100-counter-out full-c
 })
 
 // ------------------------------------------------------------ fail-closed e2e
+
+describe('manifest v1 appId gate (D37 card 1)', () => {
+  it('web build without appId returns 110 and writes nothing', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'omnilet-noid-'))
+    const outDir = join(tmp, 'out')
+    try {
+      const r = await compileProject({ root: join(SRC, '..', 'tests', 'fixtures', 'counter'), outDir, target: 'web' })
+      expect(r.ok).toBe(false)
+      expect(r.diagnostics.map((d) => d.code)).toEqual([110])
+      expect(r.artifacts).toEqual([])
+      expect(existsSync(outDir)).toBe(false)
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+  it('web build with invalid appId returns 110 and writes nothing', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'omnilet-badid-'))
+    const outDir = join(tmp, 'out')
+    try {
+      const r = await compileProject({ root: join(SRC, '..', 'tests', 'fixtures', 'counter'), outDir, target: 'web', appId: '../evil' })
+      expect(r.ok).toBe(false)
+      expect(r.diagnostics.map((d) => d.code)).toEqual([110])
+      expect(existsSync(outDir)).toBe(false)
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+    }
+  })
+})
 
 describe('capability refusal blocks the whole emit (4xx before write)', () => {
   it('unregistered requires word -> ok=false, 401, artifacts empty, nothing written', async () => {

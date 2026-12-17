@@ -38,7 +38,7 @@ export const SIG_FILE = 'manifest.sig'
 
 export function emitManifestEnvelope(
   files: readonly { path: string; bytes: string | Uint8Array }[],
-  pkg: { packageVersion: string; minEngineVersion: string },
+  pkg: { appId: string; packageVersion: string; minEngineVersion: string },
 ): string {
   const list = [...files]
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
@@ -46,8 +46,10 @@ export function emitManifestEnvelope(
       const bytes = typeof f.bytes === 'string' ? Buffer.from(f.bytes, 'utf8') : f.bytes
       return { path: f.path, hash: `sha256:${createHash('sha256').update(bytes).digest('hex')}`, size: bytes.length }
     })
-  return `${JSON.stringify({ schemaVersion: 1, minEngineVersion: pkg.minEngineVersion, packageVersion: pkg.packageVersion, files: list }, null, 2)}\n`
+  return `${JSON.stringify({ schemaVersion: 1, appId: pkg.appId, minEngineVersion: pkg.minEngineVersion, packageVersion: pkg.packageVersion, files: list }, null, 2)}\n`
 }
+
+export const APP_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 
 // D30 F1: the signature is DETACHED and covers the exact bytes of manifest.json, so neither
 // side ever re-serializes anything. F3: the default key is the repository's TEST-ONLY dev key;

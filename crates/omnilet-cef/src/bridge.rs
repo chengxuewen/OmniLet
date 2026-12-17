@@ -53,6 +53,13 @@ pub(crate) fn browser_router() -> &'static Arc<BrowserSideRouter> {
                 let Ok(reg) = bridge_registry().read() else {
                     return false;
                 };
+                // D29/D37 card 3: the single dispatch guard runs before any handler lookup.
+                if let Err(reason) = crate::check_dispatch(&call.m) {
+                    if let Ok(cb) = callback.lock() {
+                        cb.failure(-2, &reason);
+                    }
+                    return true;
+                }
                 let Some(handler) = reg.get(&call.m) else {
                     return false; // method not registered -> JS failure path
                 };

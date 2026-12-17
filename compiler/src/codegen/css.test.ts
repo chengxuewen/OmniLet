@@ -59,6 +59,7 @@ describe('web codegen volumes g-web-g020..g025 (recorded by T3, styleRules/manif
         // D8-1 demo-app shape (schemaVersion/minEngineVersion/files[sha256]).
         const words = inp.split(',').map((s) => s.trim()).filter((s) => s !== '')
         code = emitManifestEnvelope([{ path: 'index.html', bytes: 'x' }], {
+          appId: 'dev.omnilet.counter',
           packageVersion: '0.1.0',
           minEngineVersion: '0.1.0',
         })

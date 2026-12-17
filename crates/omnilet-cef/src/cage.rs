@@ -56,9 +56,9 @@ pub fn decide_popup(c: &Cage) -> Result<(), &'static str> {
 /// D13-2's posture is fail-closed: an unreadable policy is not an allowing policy.
 pub const UNAVAILABLE: &str = "cage-unavailable";
 
-/// App identity for the audit line. The container serves one package per process;
-/// until manifest v1 carries a signed appId (open item P3) the package directory
-/// name is the only identity available, and "unknown" is honest when it is not set.
+/// App identity for the audit line. The container sets the verified signed appId
+/// (D37 card 1); the directory name fallback remains only for direct examples, and
+/// "unknown" is honest when neither is set.
 static APP: OnceLock<String> = OnceLock::new();
 
 pub fn set_app_id(id: &str) {

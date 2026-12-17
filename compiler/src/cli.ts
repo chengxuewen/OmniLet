@@ -12,20 +12,22 @@ import { TableGateError } from './tables'
 
 type CompileTarget = 'wechat' | 'web'
 
-type CliArgs = { dir: string; out: string; mode: CompileMode; target: CompileTarget }
+type CliArgs = { dir: string; out: string; mode: CompileMode; target: CompileTarget; appId?: string }
 
 export function parseArgs(argv: readonly string[]): CliArgs | string {
   let dir: string | null = null
   let out: string | null = null
   let mode: CompileMode = 'dev'
   let target: CompileTarget = 'wechat'
+  let appId: string | undefined
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (a === '--dir' || a === '--out') {
+    if (a === '--dir' || a === '--out' || a === '--app-id') {
       const v = argv[i + 1]
       if (!v) return `missing value for ${a}`
       if (a === '--dir') dir = v
-      else out = v
+      else if (a === '--out') out = v
+      else appId = v
       i++
     } else if (a === '--mode') {
       const v = argv[i + 1]
@@ -43,17 +45,17 @@ export function parseArgs(argv: readonly string[]): CliArgs | string {
   }
   if (!dir) return 'missing --dir <project-root>'
   if (!out) return 'missing --out <package-dir>'
-  return { dir, out, mode, target }
+  return { dir, out, mode, target, ...(appId !== undefined ? { appId } : {}) }
 }
 
 export function main(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv)
   if (typeof args === 'string') {
     console.error(`omnilet build: ${args}`)
-    console.error('usage: omnilet build --dir <project-root> --out <package-dir> [--mode dev|prod] [--target wechat|web]')
+    console.error('usage: omnilet build --dir <project-root> --out <package-dir> [--mode dev|prod] [--target wechat|web] [--app-id <id>]')
     return Promise.resolve(1)
   }
-  return compileProject({ root: args.dir, outDir: args.out, target: args.target, mode: args.mode })
+  return compileProject({ root: args.dir, outDir: args.out, target: args.target, mode: args.mode, ...(args.appId !== undefined ? { appId: args.appId } : {}) })
     .then((r) => {
       for (const d of r.diagnostics) {
         const where = d.loc ? ` @ ${d.loc.file}:${d.loc.line}:${d.loc.col}` : ''

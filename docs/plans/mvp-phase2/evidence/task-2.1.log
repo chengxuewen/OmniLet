@@ -1,0 +1,9 @@
+# Phase 2 Task 2.1 evidence — manifest v1 appId + P3 permission lane (2026-12-17)
+
+- `cargo test --workspace`: rc=0 (container 31 tests incl. verify + permission + state; cef 12 tests incl. dispatch guard)
+- `cargo clippy --workspace --all-targets -- -D warnings`: rc=0
+- `pnpm -r test`: rc=0 (compiler 238/238, rule-schema 22/22, runtime 1/1, console 1/1)
+- `pixi run test-e2e-container` (container-smoke): rc=0, baselines changed_pixels=0, failure injections 6/6 ok
+- `linux-host --scenario permissions`: status=passed, failed_cases=[], cases=[('low-sensitivity-silent-grant', True), ('sticky-deny-fails-closed', True), ('high-sensitivity-default-deny', True), ('host-callback-allow', True)]
+- Fixture re-sign: `examples/demo-app/manifest.json` appId=`dev.omnilet.demo` + `manifest.sig` regenerated with dev-1; web goldens recorded with `appId=dev.omnilet.counter`
+- Key tests: verify missing/invalid appId -> PACKAGE_MISSING_APP_ID; permission silent low grant + sticky deny + host callback + audit JSONL; bridge dispatch guard; testlab permissions scenario

@@ -113,8 +113,9 @@
 - **Verification face**: no in-process test is possible (CEF-01 addendum). Proving renderer death requires killing the child process from the example lane; until that exists, the row above stays "not wired".
 - **Code-gap list (2026-12-14 expert panel; registered, NOT fixed by a doc audit)**: these are
   implementation gaps the panel verified in code, kept here so no clause reads as coverage.
-  1. No grant/authorization check in bridge dispatch — the registry is keyed by method name and
-     `_browser`/`_frame` are discarded (open item P3).
+  1. ~~No grant/authorization check in bridge dispatch — the registry is keyed by method name and
+     `_browser`/`_frame` are discarded (open item P3).~~ **FIXED 2026-12-17 (Task 2.1 / CEF-16)**:
+     a dispatch guard consults declared capabilities + sticky grants + host callback before handlers.
   2. The bridge is injected into every V8 context with no origin or app binding, and the cage lets
      `data:` through unconditionally as an "own lane" — latent until the web-view slice or an opened
      navigation policy makes third-party frames reachable.
@@ -195,3 +196,23 @@
   B verdict), `task-1.1.log`, `e2e/report.json` + screenshot baselines; `cargo test -p
   omnilet-container` 21 tests; testlab `linux-host` provider with failure injections; T4 manual
   visual check passed 2026-12-17 (`t4-manual.md`).
+
+## CEF-16: signed appId and P3 permission lane (2026-12-17, D37 cards 1-3)
+
+- **Rule**: `manifest.json` v1 requires a signed `appId` matching
+  `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`; missing/invalid ids refuse with
+  `PACKAGE_MISSING_APP_ID` (D37 card 1). The single bridge dispatch guard (D29/D8-3)
+  reads declared capabilities only from the verified signed sidecar, consults sticky
+  per-(appId, capability word) grants, grants `storage` silently with audit, and routes
+  other/unknown sensitivity through the host callback ABI with default deny (D37 card 3;
+  no built-in dialog, MVP exclusion unchanged).
+- **State**: per-app root `<state>/apps/<appId>/` (`OMNILET_STATE_DIR` override;
+  `XDG_STATE_HOME/omnilet` or `$HOME/.local/state/omnilet` default) holds `grants.json`,
+  `audit.jsonl`, and the out-of-package `storage/` root; package serving still serves only
+  the package dir. Grants survive update/rollback/downgrade/remove-re-add (D37 card 2).
+- **Testing hook**: `OMNILET_TEST_PERMISSION_DECISION=allow|deny` (debug builds only) scripts
+  the non-interactive host decision for E2E; default host denies high-sensitivity words.
+- **Verification**: `crates/omnilet-container/src/verify.rs` appId/capability tests,
+  `permission.rs` grant-state/callback/audit tests, `crates/omnilet-cef/src/lib.rs` dispatch
+  guard test, testlab `permissions` scenario; evidence
+  `docs/plans/mvp-phase2/evidence/task-2.1.log` and `evidence/e2e/report.json`.

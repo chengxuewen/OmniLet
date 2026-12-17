@@ -6,6 +6,7 @@
 // container leg consumes the Task 8 proof ring (`probe=OK` rc=0).
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+// State root is per-run so container storage/grants stay in the temp tree (D37 card 1).
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -19,24 +20,24 @@ const REPO = join(COMPILER, '..')
 const CONTAINER_BIN = join(REPO, 'target', 'debug', 'omnilet-container')
 
 let out: string
-let storeDir: string
+let stateDir: string
 
 test.beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'omnilet-pw-pkg-'))
-  storeDir = `${out}-omnilet-data` // Task 8 sibling-dir convention (out's parent's child)
+  stateDir = mkdtempSync(join(tmpdir(), 'omnilet-pw-state-'))
   // Compile through the real CLI in a child process, not by importing compileProject:
   // a dynamic import() of an ESM module from this CJS spec takes Playwright 1.52's ESM
   // loader path, which deadlocks here (measured 2026-12-14, see evidence/browser-tier-blocker.md).
   // The artifact is still the real compiler's output — test-matrix honesty is unchanged.
   const r = spawnSync('pixi', ['run', 'pnpm', '--dir', 'compiler', 'exec', 'tsx', 'src/cli.ts',
-    '--dir', join(TESTS, 'fixtures', 'counter'), '--out', out, '--target', 'web'],
+    '--dir', join(TESTS, 'fixtures', 'counter'), '--out', out, '--target', 'web', '--app-id', 'dev.omnilet.counter'],
     { cwd: REPO, encoding: 'utf8' })
   if (r.status !== 0) throw new Error(`compile failed: ${r.stdout ?? ''}${r.stderr ?? ''}`)
 })
 
 test.afterAll(async () => {
   rmSync(out, { recursive: true, force: true })
-  rmSync(storeDir, { recursive: true, force: true })
+  rmSync(stateDir, { recursive: true, force: true })
 })
 
 test('initial 0 / a / b rendered from the compiled package', async ({ page }) => {
@@ -86,7 +87,7 @@ test('container closed loop: headless run on the compiled web package proves LOA
   const r = spawnSync(CONTAINER_BIN, ['--dir', out], {
     encoding: 'utf8',
     timeout: 60000,
-    env: { ...process.env, LD_LIBRARY_PATH: `${join(REPO, 'target', 'debug')}:${process.env.LD_LIBRARY_PATH ?? ''}` },
+    env: { ...process.env, OMNILET_STATE_DIR: stateDir, LD_LIBRARY_PATH: `${join(REPO, 'target', 'debug')}:${process.env.LD_LIBRARY_PATH ?? ''}` },
   })
   expect(r.status).toBe(0)
   expect(r.stdout).toContain('LOADED')

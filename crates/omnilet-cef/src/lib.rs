@@ -20,6 +20,38 @@ mod cage;
 
 pub use bridge::{register_storage_handlers, BOOTSTRAP_JS};
 
+/// Bridge dispatch guard: the P3 permission lane (D29/D37 card 3). Returns Ok
+/// to allow or Err(message) to fail the request closed before the handler runs.
+pub type DispatchGuard = Arc<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
+
+static DISPATCH_GUARD: OnceLock<std::sync::RwLock<Option<DispatchGuard>>> = OnceLock::new();
+
+fn dispatch_guard_slot() -> &'static std::sync::RwLock<Option<DispatchGuard>> {
+    DISPATCH_GUARD.get_or_init(|| std::sync::RwLock::new(None))
+}
+
+pub fn set_dispatch_guard(guard: DispatchGuard) {
+    if let Ok(mut slot) = dispatch_guard_slot().write() {
+        *slot = Some(guard);
+    }
+}
+
+/// Consult the dispatch guard; a poisoned lock fails closed.
+pub(crate) fn check_dispatch(method: &str) -> Result<(), String> {
+    let slot = dispatch_guard_slot()
+        .read()
+        .map_err(|_| "CAPABILITY_DENIED: dispatch guard poisoned".to_string())?;
+    match slot.as_ref() {
+        Some(guard) => guard(method),
+        None => Ok(()),
+    }
+}
+
+/// Set the package identity used by audit/cage lines (D37 card 1).
+pub fn set_app_identity(id: &str) {
+    cage::set_app_id(id);
+}
+
 /// Process-level engine boot options (Phase 1 Task 1.1 B branch).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BootOptions {
@@ -598,8 +630,8 @@ impl WebViewBackend for CefBackend {
     }
 
     fn load_offline_dir(&mut self, dir: &std::path::Path) -> Result<(), WebviewError> {
-        // Audit identity: the package directory name until manifest v1 carries a signed
-        // appId (open item P3). Recorded once, at load, so every audit line names an app.
+        // Audit identity comes from the verified signed appId when the container set it
+        // (D37 card 1); the directory name is only the last-resort default for examples.
         if let Some(name) = dir.file_name().and_then(|n| n.to_str()) {
             cage::set_app_id(name);
         }
@@ -673,6 +705,24 @@ impl WebViewBackend for CefBackend {
     fn pump_timeout(&self) -> Option<std::time::Duration> {
         // 60Hz pump pacing (spike-measured 1000/17 pattern from osr example)
         Some(std::time::Duration::from_millis(16))
+    }
+}
+
+#[cfg(test)]
+mod dispatch_guard_tests {
+    use super::*;
+
+    #[test]
+    fn dispatch_guard_denies_before_handler_and_allows_others() {
+        set_dispatch_guard(Arc::new(|method| {
+            if method == "omnilet.camera.open" {
+                Err("CAPABILITY_DENIED: test host deny".into())
+            } else {
+                Ok(())
+            }
+        }));
+        assert!(check_dispatch("omnilet.camera.open").is_err());
+        assert!(check_dispatch("omnilet.storage.set").is_ok());
     }
 }
 
