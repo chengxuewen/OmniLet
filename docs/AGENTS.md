@@ -15,7 +15,7 @@ OmniLet's single source of product/engineering truth; the only project content u
 | Module docs index | `modules/README.md` | implemented modules only (container SDD, compiler README); no placeholder pages |
 | Agent-governance surface map | `governance/governance-surfaces.md` | one page: surface → generator → gate → truth source (D25) |
 | Round plans / status index | `plans/README.md` | one directory per round; authority = the index plus each `PLAN.md` header (D28) |
-| Competitor profiles | `reference/README.md` index → 17 profiles | 4 groups: hosts / benchmark / frameworks / engines; English translations of dated snapshots (D33) |
+| Competitor profiles | `reference/README.md` index → 23 profiles | 6 groups: hosts / benchmark / frameworks / engines / webview / native-runtime; English-only dated snapshots (D33) |
 
 ## CONVENTIONS (this dir only)
 
