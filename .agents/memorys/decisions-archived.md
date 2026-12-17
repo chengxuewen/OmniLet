@@ -6,6 +6,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
 
 - **Background**: the repo's .agents/.opencode/.omo were ported wholesale from the completed project VisiaEngine (Rust/wgpu rendering engine); ~2000 lines of old-project memory (785-line status.md, D1-D25 decisions, wgpu/render pitfalls, conventions C15-C24) would load into every session and mislead the new project. This repeats the exact situation the predecessor itself faced: VisiaEngine's own D1 (2026-09-03) was the identical surgery MediaServo to VisiaEngine.
@@ -275,3 +277,18 @@
 - **Dependencies stay pixi single-source (no apt, no sudo)**: gtk3 3.24.52 (conda gtk3 ships headers+.pc — the "dev" split is a Debian habit, conda doesn't have it), cmake 4.4.4, ninja 1.13.2; verified in-env: pkg-config sees gtk+-3.0, conda cmake shadows system cmake (3.31 leak closed). D11 philosophy extended: system-level build deps belong in pixi.lock too.
 - **Spike first-verify list (CEF runtime realities, recorded as risks)**: (1) runtime .so completeness (X11 composites/GBM/ALSA — CEF distro bundles Chromium libs; missing ones land in pixi as needed, enumerate via ldd at boot); (2) sandbox helper SUID — standard --no-sandbox posture for containerized/dev hosts, recorded as deliberate: our SECURITY sandbox lives in omnilet layer (D8/D5-add5), CEF's process sandbox = its internal knob not our promise; (3) OSR damage→texture path shape for WebViewParent payload convention (D12-add4 card 2 payload ②).
 - **Consequences**: container-core-wry slice REBRANCHED (wry-dependent tasks parked for Win/Mac slice; pure-logic tasks sandbox/demo/protocol stay in play); next planning unit = cef-backend slice (propose→apply); Wry spike question (winit vs tao) re-attaches to whichever backend lands first on a given OS (CEF path needs winit/tao anyway for the window).
+
+## D19: cef-backend slice findings evidence log (2026-10-20, T1-T10 landed; research-artifact entry like D4 — not a decision)
+
+- **glibc / runtime set**: Ubuntu 20.04 (glibc 2.31) + CEF 154 dist coexist — measured, no 2.34 wall for CEF (that wall was WebKitGTK/libsoup-specific, D16). The ldd closure (30+ .so) and desktop-minimal sufficiency live in SDD CEF-04; the conda webkit2gtk-4.1 route is formally dead (CEF-04 boundary).
+- **pump numbers**: external-pump shape (CEF-01) — frame arrival measured within the lifecycle example's 40×2ms `pump_drive` bound; **contract extension slots actually exercised**: WebViewBackend gained `pump_drive`/`pump_timeout` (omnilet-webview lib.rs:119/123) — the ten-method freeze plus two pump slots, decided by D18's hardest-consumer measurement, not paper.
+- **behavior findings**: `ExecuteJavaScript` dead under headless OSR (SDD CEF-07, canary-proved); OSR black-frame signature = whole-frame alpha=0 (SDD CEF-08); `cef_response.mime_type` bare-type contract (PIT-1) + no URL-escaping inside file content (PIT-2).
+- **contract lane authority**: SDD CEF-01..09 is the single source of truth for landed behavior; this entry is an index — numbers/pump shapes are NOT duplicated here to prevent drift.
+
+## D20: T7 injection-leg routing = make the already-wired V8 registration work (2026-10-20, user-adjudicated one by one; 1 card)
+
+- **Ruling A (narrowed definition)**: no new injection route — the official message_router's renderer side already uses **native V8 registration** (`v8_value_create_function` + `window.set_value_bykey`, confirmed by reading message_router.rs:1519+ locally), and `OmniletRph.on_context_created` already forwards callbacks into the router (bridge.rs:117). T7's job = pin down by probe why "cefQuery never appears" (callback not fired / set_value silently failing / the original canary probe was wrong); fix it and the gate goes green.
+- **Rationale (mainstream lineage)**: CEF's official router, Electron preload, Tauri v1 init-script, Android addJavascriptInterface — every mainstream player's first leg of JS goes through platform-hook injection; a pure URL bridge face (B) has no mainstream precedent (Tauri v2's fetch is transport only; the facade still relies on injection).
+- **Downgrade plans (written down)**: if probes prove V8 registration unworkable in this combination → **B**: fetch transport + facade-vocabulary protocol-level remodel (api-interface-design track); **C** (injection via response-supply rewriting) conflicts in principle with D8's whole-package signature integrity — name kept, not recommended.
+- **Impact**: one round of bridge.rs probing; if A works, T7 acceptance (demo storage round-trip) flips green directly, DSL/H5 contracts unchanged.
+- **Outcome (2026-10-20, 6f18578)**: A confirmed end-to-end — probes showed cefQuery was installed all along (the old "not present" reading came from probing through the DEAD frame-execute leg); the real blockers were the wrapper's BOTH-callbacks requirement (PIT-3) and eval's null-output-slot short-circuit (PIT-4). T7 acceptance green: bridge_hits=3, echo_roundtrip=true. Downgrades B/C unused; eval result-channel (JS value back to browser) stays as the T7+ WebviewEvent extension work, not a blocker.

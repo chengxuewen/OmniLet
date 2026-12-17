@@ -1,12 +1,12 @@
 # Plan — mvp-roadmap (MVP delivery roadmap and multi-platform test lab)
 
-> Status: ▶ active | opened 2026-12-17 | rev 4 revised 2026-12-17 (D37 Phase 2 pre-phase rulings integrated; Phase 0/1 delivered baseline; plan re-reviewed)
+> Status: ▶ active | opened 2026-12-17 | rev 5 revised 2026-12-17 (D38 Phase 3 pre-phase rulings integrated; Phase 2 delivered; execution gate still closed)
 > Goal: sequence the remaining MVP work into phase-gated vertical slices, each with automated unit / integration / UI / E2E acceptance and explicit manual gates, plus a staged multi-platform simulation test lab.
 > Attachments: none for the program. Each phase opens its own `docs/plans/<phase-slug>/PLAN.md` with files, interfaces, TDD steps, and the exact verification commands before that phase starts.
-> Rulings: D36 — MVP roadmap cards 1-4 (A / C / A / C) plus accepted provider-based two-tier test lab architecture; D37 — Phase 2 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); full tables below.
+> Rulings: D36 — MVP roadmap cards 1-4 (A / C / A / C) plus accepted provider-based two-tier test lab architecture; D37 — Phase 2 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); D38 — Phase 3 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); full tables below.
 > Scope note: this is a multi-system program roadmap, not a single-round executable plan. Per the writing-plans scope rule, each phase is its own round; the program file records phase boundaries, rulings, acceptance contracts, and cross-phase risks.
-> Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests); rev 4 integrates D37 rulings into Tasks 2.1-2.4, acceptance, risks and exit criteria, updates the delivered baseline, and records the re-review.
-> Execution gate: **Phase 2 delivered** (opened by user explicit start instruction 2026-12-17); Phase 3+ remain closed until the user says go.
+> Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests); rev 4 integrates D37 rulings into Tasks 2.1-2.4, acceptance, risks and exit criteria, updates the delivered baseline, and records the re-review; rev 5 integrates D38 Phase 3 pre-phase rulings into the adjudication table, deferred list and Task 3.0, keeping the Phase 3 execution gate closed.
+> Execution gate: **Phase 2 delivered** (opened by user explicit start instruction 2026-12-17); Phase 3 pre-adjudications resolved (D38), Phase 3+ execution gates remain closed until the user says go.
 
 ## Baseline (measured 2026-12-17)
 
@@ -57,13 +57,20 @@ Five failure modes the roadmap implies but individual tasks could miss. Each is 
 | 10 | Update/rollback observation and dry-run | **A** | Per-app state file is truth; JSON status query; local JSONL events; named errors; dry-run mutates no installed state (D37 card 5). |
 | 11 | Linux distribution package form | **A** | Primary relocatable tar.gz install tree + dependency manifest; optional deb from the same tree (D37 card 6). |
 | 12 | Minimum environment floor (G6) | **A** | Measure/freeze single-distro baseline (Ubuntu 20.04 x86_64); all other distros/architectures stay unmeasured; named missing-dependency error (D37 card 7). |
+| 13 | Console authentication and roles (D38 card 1) | **A** | Local accounts + server-side sessions + fixed roles (admin/operator/reviewer), server-side enforcement; no public signup; one-time admin bootstrap; OIDC/SSO later. |
+| 14 | Console operations envelope (D38 card 2) | **A** | Single-node console + PostgreSQL, `/healthz`, one-command logical backup/restore with round-trip test, structured logs, restore runbook; no HA/auto-failover/automatic alerting in MVP. |
+| 15 | Signing-key custody and KMS boundary (D38 card 3) | **A** | Local sign-only service outside the console process; private key externally supplied, never in console DB/backups/logs/frontend; single active keyId; dual-key rollover and real cloud KMS/HSM deferred/unverified. |
+| 16 | Release review rules (D38 card 4) | **A** | Mandatory human review, submitter != approver server-side (admin not exempt), automated preflight, approved bytes locked, only approved versions signed/published, rejection reason required, all transitions audited. |
+| 17 | Canary, promotion, rollback, disable rules (D38 card 5) | **A** | Manual device-level canary via allowlist + deterministic percentage bucket; missing/unmatched device gets stable only; promote/rollback to approved version with audit; signed disable list kill switch; user/region/A-B/auto deferred. |
+| 18 | Object-store/CDN test double and download path (D38 card 6) | **A** | Filesystem immutable object store + lightweight local HTTP CDN test double (no MinIO/nginx/Docker); container minimal HTTP update download to staging + existing verify/apply/rollback; production CDN/HTTPS/cache unverified. |
+| 19 | Audit event model and retention (D38 card 7) | **A** | PostgreSQL append-only audit table with fixed envelope, no secrets/tokens/private keys, admin-only read API/page, no update/delete, DB-backed; container JSONL stays local; central audit bus and retention deferred. |
 
 ### Deferred pre-phase adjudications (explicit, not swallowed)
 
 These are deliberately scheduled at the phase that needs them; each must be walked one by one before the listed task starts:
 
 - **Phase 2 kickoff — RESOLVED 2026-12-17 (D37; 7 cards, all A)**: manifest v1 signed `appId`; sticky grants per (appId, word); host decision callback only, no built-in dialog and exclusion unchanged; launch supervisor attempt counting with ready marker; state file + JSON status + JSONL events + no-side-effect dry-run; relocatable tar.gz install tree + dependency manifest + optional deb; measured single-distro environment floor (Ubuntu 20.04 x86_64), others unmeasured.
-- **Phase 3 kickoff**: console O1 operations/auth model, KMS/signing-key handling, release/canary/review rules, object-storage/CDN test-double boundary.
+- **Phase 3 kickoff — RESOLVED 2026-12-17 (D38; 7 cards, all A)**: local accounts + server sessions + fixed roles; single-node ops with `/healthz` + tested backup/restore, no HA/alerting; local sign-only service outside console with external private key, single active keyId, dual-key/cloud KMS deferred; mandatory human review with submitter != approver and locked approved bytes; allowlist + deterministic percentage manual canary and signed disable list, user/region/metrics deferred; filesystem object store + lightweight HTTP CDN test double with container HTTP download, production CDN/HTTPS unverified; append-only console audit table admin-read with no secrets, central audit bus deferred.
 - **Phase 4 kickoff**: Worker L1/L2/L3 implementation boundary; mobile host embedding forms and C ABI surface.
 - **Track T kickoff**: Windows base-image sourcing/licensing workflow; macOS hardware or cloud-runner choice.
 
@@ -234,7 +241,7 @@ Goal: replace the console stub with a usable TS full-stack management surface an
 
 ### Task 3.0: Pre-phase adjudications
 
-- [ ] Walk O1 (operations/auth), KMS/signing-key handling, release/canary/review rules, and storage/CDN test-double cards; record results.
+- [x] Walk O1 (operations/auth), KMS/signing-key handling, release/canary/review rules, and storage/CDN test-double cards; record results. (2026-12-17: D38, 7 cards all A; execution gate still closed.)
 
 ### Task 3.1: Console backend
 
@@ -458,7 +465,7 @@ These names are a contract, not today's `pixi.toml`: Task 0.4 creates `test-unit
 | Virtualized GPU/WebView differs from real device | False confidence, device-only bugs | Separate T3-sim vs T4 labels; real-device smoke mandatory |
 | New UI/E2E tests flaky | Slow feedback, ignored failures | deterministic fixtures, fixed viewport/clock, bounded waits, repeat-run check, evidence capture |
 | Plan/state drift (seen with slice2) | Stale status misleads decisions | Phase closeout task in every phase; index update and evidence in same commit |
-| Phase 3/4 pre-phase rulings delayed | Phase 3/4 blocked | Cards scheduled at each phase kickoff; Phase 2 resolved by D37; this plan lists remaining cards explicitly as open |
+| Phase 4/Track T pre-phase rulings delayed | Phase 4/Track T blocked | Cards scheduled at each phase kickoff; Phase 2 resolved by D37; Phase 3 resolved by D38; this plan lists remaining cards explicitly as open |
 | Manifest v1 `appId` rollout rejects older packages/fixtures | Fail-closed load errors, broken demos/tests | Re-sign demo and fixtures in Task 2.1; named missing-appId error; record migration evidence |
 | Capability word semantic expansion under an old grant | New privilege without a prompt | Vocabulary governance requires a new word; review and tests on capability-word registry changes |
 | Bare window host has no built-in prompt dialog | High-sensitivity calls denied by default in demos | Host callback defaults to deny; testlab scenario supplies allow/deny callback; document host integration requirement |
@@ -466,7 +473,7 @@ These names are a contract, not today's `pixi.toml`: Task 0.4 creates `test-unit
 
 ## Open items
 
-- Phase 3/4 pre-phase adjudications listed above (Phase 2 resolved by D37; Phase 2 execution gate awaits explicit user go).
+- Phase 4/Track T pre-phase adjudications listed above (Phase 2 delivered; Phase 3 adjudications resolved by D38; Phase 3 execution gate awaits explicit user go).
 - G6 single-distro floor measured in Task 2.3 (Ubuntu 20.04 x86_64, 1 CPU, 182/201 MiB peak); other distros/architectures/Wayland/HMI GPU remain explicitly unmeasured.
 - Track T Windows image sourcing/licensing policy and macOS hardware/cloud-runner choice.
 - `.github/workflows/ci.yml` runner availability after the conditional-host ruling (C): local Linux is the immediate gate; platform machines are gates by phase.
