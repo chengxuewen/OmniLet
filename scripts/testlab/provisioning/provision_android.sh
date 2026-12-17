@@ -34,17 +34,20 @@ if not ok:
 PY
 }
 
-if ! check_license; then
-  cat >&2 <<'EOF'
+require_license() {
+  if ! check_license; then
+    cat >&2 <<'EOF'
 ANDROID_SDK_LICENSE_NOT_ACCEPTED
 A human must accept the Android SDK licenses interactively with the SDK's sdkmanager,
 then run record_android_license.sh with OMNILET_LICENSE_ACCEPTED_BY set (see README.md).
 This script never accepts licenses automatically.
 EOF
-  exit 1
-fi
+    exit 1
+  fi
+}
 
 if [[ "${CHECK_ONLY}" == "1" ]]; then
+  require_license
   echo "android-provision check-only: license record valid; SDK=${SDK_ROOT}"
   exit 0
 fi
@@ -80,6 +83,8 @@ PY
   unzip -q "${TMP}/commandlinetools.zip" -d "${TMP}/unzip"
   cp -a "${TMP}/unzip/cmdline-tools/." "${SDK_ROOT}/cmdline-tools/latest/"
 fi
+
+require_license
 
 "${SDKMANAGER}" \
   "platform-tools" \
