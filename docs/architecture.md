@@ -124,6 +124,8 @@ iOS:     host VC ──▶ container VC (form A) / container View (form B)
 Android: host Activity ──▶ container Activity (A) / Fragment (B) / View (C)
 Web:     iframe (form A) / WebComponent (form B)
 
+Phase 4 implementation scope (D39, 2026-12-17): native-view embedding on Android (View) and iOS (UIView) is the standard form with host Activity/ViewController forwarding lifecycle; container-owned Activity/VC and Fragment wrappers are deferred thin wrappers. The host C ABI stays minimal/versioned (opaque handle, view attach/detach, open/destroy, foreground/background, event callback).
+
 Thread contract (the Flutter embedder discipline, same shape):
   host main thread = the platform thread (the container builds no event loop of its own, never preempts)
   container work   = its own thread pools (JS execution, rendering, downloads never block the host)
