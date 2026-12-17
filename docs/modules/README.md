@@ -9,6 +9,7 @@ a module earns a page only when there is real behavior to document.
 | compiler (TS compile-side) | [README](../../compiler/README.md) | compile-slice1 landed; A1 human tier open |
 | console (TS management backend/auth/audit/ops) | [console.md](console.md) | Phase 3 delivered (D38) |
 | contract crates (render/webview/patch/channel/protocol/jsengine) | [crates/](../../crates/) | frozen skeleton surfaces; no module docs yet |
+| testlab (Track T provider harness, Android TL-1 provider) | [testlab.md](testlab.md) | Task 4.1 provider/doctor/license gate landed; real emulator smoke blocked pending human SDK license acceptance |
 
 ## Manual package signing
 

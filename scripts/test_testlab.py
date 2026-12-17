@@ -19,6 +19,7 @@ SPEC = importlib.util.spec_from_file_location(
 MOD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MOD)
 
+import providers.android_emulator as AE  # noqa: E402
 import providers.linux_host as LH  # noqa: E402
 
 
@@ -57,9 +58,25 @@ class TestlabDoctorTest(unittest.TestCase):
         self.assertEqual(report["providers"]["android-emulator"]["status"], "blocked")
 
     def test_present_tools_becomes_ready(self):
-        report = MOD.collect_report(which=lambda name: f"/fake/{name}", kvm_ok=True, system="Linux")
-        self.assertEqual(report["status"], "ready")
-        self.assertEqual(report["blockers"], [])
+        with tempfile.TemporaryDirectory() as tmp:
+            licenses = os.path.join(tmp, ".tools", "android-sdk", "licenses")
+            os.makedirs(licenses)
+            with open(os.path.join(licenses, "android-sdk-license"), "w", encoding="utf-8") as handle:
+                handle.write("test license text\n")
+            avd_home = os.path.join(tmp, "avd")
+            os.makedirs(os.path.join(avd_home, "omnilet_api35.avd"))
+            env = {"PATH": os.environ.get("PATH", ""), "HOME": tmp, "ANDROID_AVD_HOME": avd_home}
+            record = os.path.join(
+                tmp, "docs", "plans", "mvp-roadmap", "evidence", "phase4", "android-sdk-license.txt")
+            os.makedirs(os.path.dirname(record))
+            with open(record, "w", encoding="utf-8") as handle:
+                handle.write(
+                    "accepted_by=Test Human\naccepted_at=2026-12-17T00:00:00Z\n"
+                    "licenses_sha256=" + AE.licenses_digest(licenses) + "\n")
+            report = MOD.collect_report(
+                which=lambda name: f"/fake/{name}", kvm_ok=True, system="Linux", root=tmp, env=env)
+            self.assertEqual(report["status"], "ready", report["blockers"])
+            self.assertEqual(report["blockers"], [])
 
     def test_cli_no_tools_env_outputs_json_and_require_ready_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

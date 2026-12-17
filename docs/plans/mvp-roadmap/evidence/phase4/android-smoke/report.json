@@ -1,0 +1,13 @@
+{
+  "blockers": [
+    "adb missing",
+    "emulator missing",
+    "AVD omnilet_api35 missing",
+    "android SDK license record invalid: android SDK license record missing"
+  ],
+  "provider": "android-emulator",
+  "reason": "ANDROID_SDK_LICENSE_NOT_ACCEPTED",
+  "scenario": "android-smoke",
+  "schema_version": 1,
+  "status": "blocked"
+}

@@ -1,0 +1,91 @@
+{
+  "blockers": [
+    "linux-container: container runtime missing (docker or podman)",
+    "qemu-linux: qemu-system-x86_64 missing",
+    "android-emulator: adb missing",
+    "android-emulator: emulator missing",
+    "android-emulator: AVD omnilet_api35 missing",
+    "android-emulator: android SDK license record invalid: android SDK license record missing"
+  ],
+  "checks": {
+    "adb": {
+      "binary": "adb",
+      "present": false
+    },
+    "container_runtime": {
+      "binary": null,
+      "present": false
+    },
+    "emulator": {
+      "binary": "emulator",
+      "present": false
+    },
+    "kvm": {
+      "accessible": true,
+      "path": "/dev/kvm",
+      "present": true
+    },
+    "qemu": {
+      "binary": "qemu-system-x86_64",
+      "present": false
+    }
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "disk_free_bytes": 383398490112,
+    "memory_bytes": 12536258560
+  },
+  "providers": {
+    "android-emulator": {
+      "blockers": [
+        "adb missing",
+        "emulator missing",
+        "AVD omnilet_api35 missing",
+        "android SDK license record invalid: android SDK license record missing"
+      ],
+      "note": "TL-1 android-emulator provider; provisioned system image/license record required",
+      "reason": "ANDROID_SDK_LICENSE_NOT_ACCEPTED",
+      "status": "blocked"
+    },
+    "apple-local": {
+      "blockers": [],
+      "note": "requires Apple hardware/Xcode; no Linux-QEMU macOS path",
+      "status": "not-applicable"
+    },
+    "apple-remote": {
+      "blockers": [],
+      "note": "optional provider; SSH/cloud Mac runner (TL-3)",
+      "status": "not-configured"
+    },
+    "linux-container": {
+      "blockers": [
+        "container runtime missing (docker or podman)"
+      ],
+      "status": "blocked"
+    },
+    "linux-host": {
+      "blockers": [],
+      "status": "available"
+    },
+    "qemu-linux": {
+      "blockers": [
+        "qemu-system-x86_64 missing"
+      ],
+      "note": "image provisioning is TL-1; doctor checks tooling only",
+      "status": "blocked"
+    },
+    "qemu-windows": {
+      "blockers": [],
+      "note": "optional provider; bring-your-own licensed image (TL-2)",
+      "status": "not-configured"
+    },
+    "windows-runner": {
+      "blockers": [],
+      "note": "optional provider; native/cloud Windows runner (TL-2)",
+      "status": "not-configured"
+    }
+  },
+  "schema_version": 1,
+  "status": "provisioning-required"
+}

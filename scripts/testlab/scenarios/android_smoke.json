@@ -1,0 +1,11 @@
+{
+  "name": "android-smoke",
+  "provider": "android-emulator",
+  "kind": "emulator-boot",
+  "avd": "omnilet_api35",
+  "timeouts": {
+    "boot_seconds": 180,
+    "shutdown_seconds": 15
+  },
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase4/android-smoke"
+}

@@ -30,8 +30,9 @@ def _disk_free_bytes(path):
 
 
 def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
-                   system=None, root=ROOT):
+                   system=None, root=ROOT, env=None):
     system = system or platform.system()
+    env = dict(os.environ if env is None else env)
     if kvm_ok is None:
         kvm_ok = os.path.exists(kvm_path) and os.access(kvm_path, os.R_OK | os.W_OK)
     binaries = {name: which(name) for name in ("qemu-system-x86_64", "adb", "emulator", "docker", "podman")}
@@ -71,15 +72,13 @@ def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
     put("qemu-linux", "available" if not qemu_blockers else "blocked", qemu_blockers,
         "image provisioning is TL-1; doctor checks tooling only")
 
-    android_blockers = []
-    if not checks["kvm"]["accessible"]:
-        android_blockers.append("KVM /dev/kvm missing or not accessible")
-    if not checks["adb"]["present"]:
-        android_blockers.append("adb missing")
-    if not checks["emulator"]["present"]:
-        android_blockers.append("emulator missing")
-    put("android-emulator", "available" if not android_blockers else "blocked", android_blockers,
-        "system image/license provisioning is TL-1")
+    from providers import android_emulator as android_provider
+    android_state = android_provider.provider_state(
+        root=root, env=env, which=which, kvm_ok=kvm_ok)
+    put("android-emulator", android_state["status"], android_state["blockers"],
+        "TL-1 android-emulator provider; provisioned system image/license record required")
+    if android_state.get("reason"):
+        providers["android-emulator"]["reason"] = android_state["reason"]
 
     put("qemu-windows", "not-configured", note="optional provider; bring-your-own licensed image (TL-2)")
     put("windows-runner", "not-configured", note="optional provider; native/cloud Windows runner (TL-2)")
@@ -153,23 +152,31 @@ def _run_cli(args):
         print(err, file=sys.stderr)
         return 2
     provider, scenario, out_dir, update = parsed
-    if provider != "linux-host":
+    if provider == "linux-host":
+        from providers import linux_host
+        report, code = linux_host.run_scenario(
+            scenario, root=ROOT, out_dir=out_dir, env=dict(os.environ), update_baselines=update
+        )
+    elif provider == "android-emulator":
+        from providers import android_emulator
+        report, code = android_emulator.run_scenario(
+            scenario, root=ROOT, out_dir=out_dir, env=dict(os.environ), update_baselines=update
+        )
+    else:
         report = {
             "schema_version": SCHEMA_VERSION,
             "status": "blocked",
             "provider": provider,
             "scenario": scenario,
-            "reason": f"unknown provider: {provider} (declared: linux-host)",
+            "reason": f"unknown provider: {provider} (declared: linux-host, android-emulator)",
         }
         _write_blocked_report(out_dir, report)
         print(json.dumps(report, indent=2, sort_keys=True))
         return 3
-    from providers import linux_host
-    report, code = linux_host.run_scenario(
-        scenario, root=ROOT, out_dir=out_dir, env=dict(os.environ), update_baselines=update
-    )
     if report.get("status") == "blocked":
-        _write_blocked_report(out_dir or os.path.join(ROOT, report.get("out_dir", "")), report)
+        target = out_dir or report.get("out_dir")
+        if target:
+            _write_blocked_report(target, report)
     print(json.dumps(report, indent=2, sort_keys=True))
     return code
 

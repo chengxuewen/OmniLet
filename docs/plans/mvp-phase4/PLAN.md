@@ -1,6 +1,6 @@
 # Phase 4 — Mobile hosts, engine matrix, channels, and workers Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-17 | execution gate: **NOT opened** — nothing below runs until the user says go.
+> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-17)
 > Goal: deliver Android-first mobile container embedding, the three-engine matrix, dual channels with a unified setData API, and Worker L1/L2 boundaries per D39-D44.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 12, D39-D44).
 > Rulings: D39 cards 1-4 (2026-12-17, all A) + D40 ABI host-to-core event dispatch supplement (2026-12-17, A) + D41 Track T Windows provider/macOS resource policies (2026-12-17, A) + D43 plan detail cards P4-D1/D2/D3 (2026-12-17, all A) + D44 Phase 4 blocked/iOS closeout rule (2026-12-17, A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
@@ -37,7 +37,7 @@
 - Create: `scripts/testlab/provisioning/android_versions.env`, `scripts/testlab/provisioning/provision_android.sh`, `scripts/testlab/provisioning/record_android_license.sh`, `scripts/testlab/provisioning/README.md`
 - Create: `scripts/testlab/providers/android_emulator.py`, `scripts/testlab/scenarios/android_smoke.json`, `scripts/test_testlab_android.py`
 - Scope: this task implements only the Phase 4 prerequisite `android-emulator` provider; `qemu-linux` and `linux-container` remain Track T TL-1 follow-ups outside this plan.
-- Modify: `scripts/testlab/testlab.py`, `scripts/test_pixi_tasks.py`, `pixi.toml`
+- Modify: `scripts/testlab/testlab.py`, `scripts/test_testlab.py` (doctor fixture updated for AVD/license requirements)
 - Create/Modify: `docs/modules/testlab.md`, `docs/modules/README.md`
 - Evidence: `docs/plans/mvp-roadmap/evidence/phase4/android-sdk-license.txt`, `task-4.1.log`
 
@@ -51,10 +51,10 @@
   - `android-smoke` scenario: boot headless AVD, assert boot property, take screenshot, record provider/AVD identity; no APK required.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add `scripts/test_testlab_android.py` cases: doctor reports `android-emulator` blocked without KVM/adb/emulator/AVD/license; missing or mismatched license record yields `ANDROID_SDK_LICENSE_NOT_ACCEPTED`; `provision_android.sh` refuses an auto-accept path; `testlab run --provider android-emulator --scenario android-smoke` returns blocked JSON exit 3 before provisioning.
-- [ ] **Step 2 (GREEN)**: Implement provisioning scripts, license recorder, provider module, doctor/run wiring, `docs/modules/testlab.md`, and `pixi run testlab doctor` / `pixi run testlab run --provider android-emulator --scenario android-smoke` behavior. Keep the provider file under 800 lines; reuse `testlab.py` report writer.
-- [ ] **Step 3**: Human accepts the Android SDK license (user action) and the record file is committed; run provisioning and `pixi run testlab run --provider android-emulator --scenario android-smoke --out-dir docs/plans/mvp-roadmap/evidence/phase4/android-smoke`; if the human/license/emulator prerequisite is absent, task returns blocked and Task 4a does not proceed.
-- [ ] **Step 4**: Run `pixi run ci-all` and record `docs/plans/mvp-roadmap/evidence/phase4/task-4.1.log`.
+- [x] **Step 1 (RED)**: Add `scripts/test_testlab_android.py` cases: doctor reports `android-emulator` blocked without KVM/adb/emulator/AVD/license; missing or mismatched license record yields `ANDROID_SDK_LICENSE_NOT_ACCEPTED`; `provision_android.sh` refuses an auto-accept path; `testlab run --provider android-emulator --scenario android-smoke` returns blocked JSON exit 3 before provisioning.
+- [x] **Step 2 (GREEN)**: Implement provisioning scripts, license recorder, provider module, doctor/run wiring, `docs/modules/testlab.md`, and `pixi run testlab doctor` / `pixi run testlab run --provider android-emulator --scenario android-smoke` behavior. Keep the provider file under 800 lines; reuse `testlab.py` report writer.
+- [ ] **Step 3 (BLOCKED — awaiting human Android SDK license acceptance)**: Human accepts the Android SDK license (user action) and the record file is committed; run provisioning and `pixi run testlab run --provider android-emulator --scenario android-smoke --out-dir docs/plans/mvp-roadmap/evidence/phase4/android-smoke`; if the human/license/emulator prerequisite is absent, task returns blocked and Task 4a does not proceed.
+- [x] **Step 4**: Run `pixi run ci-all` and record `docs/plans/mvp-roadmap/evidence/phase4/task-4.1.log`.
 
 ## Task 4.2: Shared container core, minimal C ABI v1, and Android View embedding
 

@@ -1,0 +1,190 @@
+"""Phase 4 Task 4.1: TL-1 Android emulator provider and license gate tests."""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import agent_common as ac
+
+TESTLAB_DIR = os.path.join(ac.ROOT, "scripts", "testlab")
+sys.path.insert(0, TESTLAB_DIR)
+
+SPEC = importlib.util.spec_from_file_location(
+    "testlab_mod_android", os.path.join(TESTLAB_DIR, "testlab.py"))
+MOD = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MOD)
+
+import providers.android_emulator as AE  # noqa: E402
+
+PROVISION = os.path.join(ac.ROOT, "scripts", "testlab", "provisioning", "provision_android.sh")
+RECORD = os.path.join(ac.ROOT, "scripts", "testlab", "provisioning", "record_android_license.sh")
+VERSIONS = os.path.join(ac.ROOT, "scripts", "testlab", "provisioning", "android_versions.env")
+SCENARIO = os.path.join(ac.ROOT, "scripts", "testlab", "scenarios", "android_smoke.json")
+
+
+def _versions():
+    out = {}
+    for line in Path(VERSIONS).read_text(encoding="utf-8").splitlines():
+        if "=" in line and not line.lstrip().startswith("#"):
+            key, value = line.split("=", 1)
+            out[key.strip()] = value.strip()
+    return out
+
+
+def _create_sdk_licenses(root):
+    sdk = Path(root) / ".tools" / "android-sdk"
+    licenses = sdk / "licenses"
+    licenses.mkdir(parents=True, exist_ok=True)
+    (licenses / "android-sdk-license").write_text("test android sdk license text\n", encoding="utf-8")
+    (licenses / "android-sdk-preview-license").write_text("test preview license text\n", encoding="utf-8")
+    return sdk
+
+
+def _run_script(script, args, env):
+    return subprocess.run(["bash", script, *args], env=env, capture_output=True, text=True, timeout=30)
+
+
+class AndroidProviderTest(unittest.TestCase):
+    def test_capabilities_declared_without_build_deploy(self):
+        caps = AE.capabilities()
+        self.assertEqual(caps["platform"], "android")
+        for action in ("run", "screenshot", "device-log", "reset"):
+            self.assertIn(action, caps["actions"])
+        self.assertNotIn("build", caps["actions"])
+        self.assertNotIn("deploy", caps["actions"])
+
+    def test_scenario_file_matches_pinned_avd(self):
+        self.assertTrue(os.path.isfile(SCENARIO))
+        cfg = json.loads(Path(SCENARIO).read_text(encoding="utf-8"))
+        self.assertEqual(cfg["provider"], "android-emulator")
+        self.assertEqual(cfg["kind"], "emulator-boot")
+        self.assertEqual(cfg["avd"], _versions()["ANDROID_AVD_NAME"])
+
+    def test_doctor_blocks_without_kvm_tools_avd_license(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = MOD.collect_report(
+                which=lambda _name: None, kvm_ok=False, system="Linux", root=tmp, env={})
+            entry = report["providers"]["android-emulator"]
+            self.assertEqual(entry["status"], "blocked")
+            text = " ".join(entry["blockers"]).lower()
+            for needle in ("kvm", "adb", "emulator", "avd", "license"):
+                self.assertIn(needle, text)
+            self.assertNotEqual(report["status"], "ready")
+
+    def test_doctor_ready_requires_matching_license_and_avd(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = _create_sdk_licenses(tmp)
+            avd_home = Path(tmp) / "avd"
+            (avd_home / f"{_versions()['ANDROID_AVD_NAME']}.avd").mkdir(parents=True)
+            env = {
+                "PATH": os.environ.get("PATH", ""),
+                "HOME": tmp,
+                "ANDROID_SDK_ROOT": str(sdk),
+                "ANDROID_AVD_HOME": str(avd_home),
+                "OMNILET_ROOT": tmp,
+                "OMNILET_LICENSE_ACCEPTED_BY": "Test Human",
+            }
+            rec = _run_script(RECORD, [], env)
+            self.assertEqual(rec.returncode, 0, rec.stderr + rec.stdout)
+            report = MOD.collect_report(
+                which=lambda name: f"/fake/{name}", kvm_ok=True, system="Linux", root=tmp, env=env)
+            entry = report["providers"]["android-emulator"]
+            self.assertEqual(entry["status"], "available", entry)
+            self.assertEqual(report["status"], "ready", report["blockers"])
+
+    def test_missing_or_mismatched_license_gives_named_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = _create_sdk_licenses(tmp)
+            avd_home = Path(tmp) / "avd"
+            (avd_home / f"{_versions()['ANDROID_AVD_NAME']}.avd").mkdir(parents=True)
+            env = {
+                "PATH": os.environ.get("PATH", ""),
+                "HOME": tmp,
+                "ANDROID_SDK_ROOT": str(sdk),
+                "ANDROID_AVD_HOME": str(avd_home),
+                "OMNILET_ROOT": tmp,
+            }
+            report, code = AE.run_scenario(
+                "android-smoke", root=tmp, out_dir=os.path.join(tmp, "out"), env=env)
+            self.assertEqual(code, 3)
+            self.assertEqual(report["status"], "blocked")
+            self.assertEqual(report["reason"], "ANDROID_SDK_LICENSE_NOT_ACCEPTED")
+
+            # Mismatch after a valid record is written.
+            env["OMNILET_LICENSE_ACCEPTED_BY"] = "Test Human"
+            rec = _run_script(RECORD, [], env)
+            self.assertEqual(rec.returncode, 0, rec.stderr + rec.stdout)
+            (sdk / "licenses" / "android-sdk-license").write_text("changed\n", encoding="utf-8")
+            report2, code2 = AE.run_scenario(
+                "android-smoke", root=tmp, out_dir=os.path.join(tmp, "out2"), env=env)
+            self.assertEqual(code2, 3)
+            self.assertEqual(report2["reason"], "ANDROID_SDK_LICENSE_NOT_ACCEPTED")
+
+    def test_cli_blocked_report_exit_3_before_provisioning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "out")
+            env = {"PATH": os.environ.get("PATH", ""), "HOME": tmp, "OMNILET_ROOT": tmp,
+                   "ANDROID_SDK_ROOT": os.path.join(tmp, "missing-sdk")}
+            proc = subprocess.run(
+                [sys.executable, os.path.join(TESTLAB_DIR, "testlab.py"), "run",
+                 "--provider", "android-emulator", "--scenario", "android-smoke",
+                 "--out-dir", out],
+                cwd=ac.ROOT, env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(proc.returncode, 3, proc.stderr + proc.stdout)
+            report = json.loads(proc.stdout)
+            self.assertEqual(report["status"], "blocked")
+            self.assertEqual(report["provider"], "android-emulator")
+            self.assertTrue(os.path.isfile(os.path.join(out, "report.json")))
+
+
+class LicenseProvisioningTest(unittest.TestCase):
+    def test_record_requires_human_name_and_never_auto_accepts(self):
+        text = Path(PROVISION).read_text(encoding="utf-8")
+        self.assertNotIn("--licenses", text)
+        self.assertNotIn("yes |", text)
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = _create_sdk_licenses(tmp)
+            env = {
+                "PATH": os.environ.get("PATH", ""),
+                "HOME": tmp,
+                "ANDROID_SDK_ROOT": str(sdk),
+                "OMNILET_ROOT": tmp,
+                "OMNILET_LICENSE_ACCEPTED_BY": "",
+            }
+            rec = _run_script(RECORD, [], env)
+            self.assertNotEqual(rec.returncode, 0)
+            record_path = Path(tmp) / "docs" / "plans" / "mvp-roadmap" / "evidence" / "phase4" / "android-sdk-license.txt"
+            self.assertFalse(record_path.exists())
+
+    def test_provision_check_only_refuses_missing_and_bad_record(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = _create_sdk_licenses(tmp)
+            base_env = {
+                "PATH": os.environ.get("PATH", ""),
+                "HOME": tmp,
+                "ANDROID_SDK_ROOT": str(sdk),
+                "OMNILET_ROOT": tmp,
+            }
+            missing = _run_script(PROVISION, ["--check-only"], base_env)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn("ANDROID_SDK_LICENSE_NOT_ACCEPTED", missing.stderr + missing.stdout)
+
+            env = dict(base_env, OMNILET_LICENSE_ACCEPTED_BY="Test Human")
+            rec = _run_script(RECORD, [], env)
+            self.assertEqual(rec.returncode, 0, rec.stderr + rec.stdout)
+            ok = _run_script(PROVISION, ["--check-only"], env)
+            self.assertEqual(ok.returncode, 0, ok.stderr + ok.stdout)
+
+            (sdk / "licenses" / "android-sdk-license").write_text("changed\n", encoding="utf-8")
+            bad = _run_script(PROVISION, ["--check-only"], env)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("ANDROID_SDK_LICENSE_NOT_ACCEPTED", bad.stderr + bad.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

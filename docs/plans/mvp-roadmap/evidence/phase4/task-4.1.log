@@ -1,0 +1,10 @@
+# Phase 4 Task 4.1 evidence (2026-12-17)
+
+- Scope: TL-1 android-emulator provider, pinned toolchain manifest, provisioning/license gate, doctor/run wiring, docs; build/deploy capability deferred to Task 4.2.
+- RED: `pixi run python3 -m unittest scripts/test_testlab_android.py` failed with ModuleNotFoundError before implementation.
+- GREEN: `pixi run python3 -m unittest scripts/test_testlab_android.py scripts/test_testlab.py` -> 18 tests OK.
+- Lint/syntax: `bash -n scripts/testlab/provisioning/provision_android.sh scripts/testlab/provisioning/record_android_license.sh` rc=0; `pixi run ruff check ...` All checks passed; `pixi run gate-scripts-lint` rc=0.
+- Doctor: `pixi run testlab doctor` -> status provisioning-required; providers.android-emulator = blocked (blockers: adb missing, emulator missing, AVD omnilet_api35 missing, android SDK license record missing; reason ANDROID_SDK_LICENSE_NOT_ACCEPTED). Raw JSON: task-4.1-doctor.json.
+- Blocked smoke contract: `pixi run testlab run --provider android-emulator --scenario android-smoke --out-dir docs/plans/mvp-roadmap/evidence/phase4/android-smoke` -> exit 3, JSON status blocked, reason ANDROID_SDK_LICENSE_NOT_ACCEPTED; report.json written under android-smoke/.
+- Human prerequisite pending: Android SDK license acceptance has NOT been performed and no android-sdk-license.txt record was created (human-only step). Task 4.1 Step 3 remains blocked; real emulator boot smoke cannot proceed until the human accepts the license with the SDK's sdkmanager and records it via record_android_license.sh.
+- Full gate chain: `pixi run ci-all` -> see final commit verification (0 red / 22 after language fix).
