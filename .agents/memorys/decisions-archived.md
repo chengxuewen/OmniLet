@@ -4,6 +4,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
 
 - **Background**: the repo's .agents/.opencode/.omo were ported wholesale from the completed project VisiaEngine (Rust/wgpu rendering engine); ~2000 lines of old-project memory (785-line status.md, D1-D25 decisions, wgpu/render pitfalls, conventions C15-C24) would load into every session and mislead the new project. This repeats the exact situation the predecessor itself faced: VisiaEngine's own D1 (2026-09-03) was the identical surgery MediaServo to VisiaEngine.
@@ -254,3 +256,22 @@
 - **Size accounting**: Linux standard-mode consumers = industrial all-in-ones / dev machines / large screens (disk-rich); consumer Linux is not the market. Embedded/vehicle platforms run HMI mode (rquickjs lite + self-render, MBs) — untouched by CEF weight. Narrative platform-split: "Win/mac zero-increment; Linux bundles web kernel (~100MB-class)" — the Spotify-class standard answer.
 - **Migration path (anti-deadlock)**: transitional = MVP Linux standard mode ships WryBackend-only (22.04+ free win); CefBackend lands as its own slice (weeks-month, cef-rs foundation ruled in D12-add3); at landing, Linux FLIPS to CefBackend default and the wry-Linux branch RETIRES (transition has a stated end; no permanent dual-path matrix on one platform — E rejected for exactly that tax).
 - **Consequences for earlier decisions**: D12 draft-bundle CLOSED (additions 1-4 stand: Chrome --app removal, cef-rs foundation, WebViewBackend contract, responder model). CefBackend promotion: from "D12-triggered maybe" to "Linux-required committed slice" (project scheduled post-MVP-core). minEngineVersion/manifest contracts unchanged. D14 matrix gains standard-mode column (below). tech-whitepaper §8 "Flatpak 唯一优雅解" annotated v4.0.2 (valid for standalone apps; superseded for SDK embedding by D16).
+
+## D17: Capability naming = permission unit (2026-10-19, user ruling A)
+
+- Ruling: register_bridge names MUST be `omnilet.<capability>.<method>`; the capability segment IS the permission unit — declaration (manifest), grant (3-layer model), audit log, and API prefix share ONE word, zero mapping tables. Non-conforming names rejected at registration.
+- Evidence: five ecosystems converge independently on name-as-permission (Chrome extensions `chrome.<api>` + manifest permissions one-word — most isomorphic: third-party code in host + review + store; Android `android.permission.X`; Web `navigator.geolocation` object=permission; QuickApp `<feature name>` already adopted D5 add5; HarmonyOS `ohos.permission.X`). WeChat's 2-segment `wx.xxx` is the DISCONFIRMING case (name/permission split → dual-table drift is its known audit-rejection pain). Electron free-channels rejected as scenario-incomparable (first-party apps, no third-party governance need).
+- Word shape `omnilet.storage.set()` mirrors `chrome.storage.set()` — zero migration friction for extension-ecosystem developers.
+- Deferred by design (open, own card someday): business-facing wx.* compatibility SURFACE (migration sweetener vs ecosystem binding — Taro/uni-app precedent), product-compat strategy not naming governance.
+
+### D17 tooling incident note (self-recorded, edit-safety #27 family)
+
+- First append attempt died on a mismatched heredoc terminator (open `D17EOF` / close `EOF`): the unclosed heredoc swallowed ALL following commands (file writes included) into decisions.md. Recovery: git checkout of the single file (last commit state verified first), redo via edit/write tools. Standing rule reinforced: multi-file command sequences MUST NOT chain big heredocs; file content goes through write/edit, bash runs commands only.
+
+## D18: CefBackend pulled forward — Linux line goes straight to final form (2026-10-19, user ruling)
+
+- **Move**: with this dev host on Ubuntu 20.04 (wry/GTK4.1 path uncompilable — D16 transitional lane is moot HERE), the Linux container line skips the Wry transitional and implements **CefBackend directly as the first real WebViewBackend consumer**. WryBackend drops to a Win/Mac-platform slice (Linux wry branch retired per D16; no permanent dual path).
+- **Bonus rationale**: contract checked against its hardest consumer first (multi-process/OSR/message-pump) — passing that makes the ten-method freeze real, not theoretical.
+- **Dependencies stay pixi single-source (no apt, no sudo)**: gtk3 3.24.52 (conda gtk3 ships headers+.pc — the "dev" split is a Debian habit, conda doesn't have it), cmake 4.4.4, ninja 1.13.2; verified in-env: pkg-config sees gtk+-3.0, conda cmake shadows system cmake (3.31 leak closed). D11 philosophy extended: system-level build deps belong in pixi.lock too.
+- **Spike first-verify list (CEF runtime realities, recorded as risks)**: (1) runtime .so completeness (X11 composites/GBM/ALSA — CEF distro bundles Chromium libs; missing ones land in pixi as needed, enumerate via ldd at boot); (2) sandbox helper SUID — standard --no-sandbox posture for containerized/dev hosts, recorded as deliberate: our SECURITY sandbox lives in omnilet layer (D8/D5-add5), CEF's process sandbox = its internal knob not our promise; (3) OSR damage→texture path shape for WebViewParent payload convention (D12-add4 card 2 payload ②).
+- **Consequences**: container-core-wry slice REBRANCHED (wry-dependent tasks parked for Win/Mac slice; pure-logic tasks sandbox/demo/protocol stay in play); next planning unit = cef-backend slice (propose→apply); Wry spike question (winit vs tao) re-attaches to whichever backend lands first on a given OS (CEF path needs winit/tao anyway for the window).

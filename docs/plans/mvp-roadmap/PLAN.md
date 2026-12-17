@@ -1,9 +1,12 @@
 # Plan — mvp-roadmap (MVP delivery roadmap and multi-platform test lab)
 
-> Status: ⏳ planned (opened 2026-12-17; no phase executed yet)
+> Status: ⏳ planned | opened 2026-12-17 | rev 3 revised 2026-12-17 (independent review fixes applied)
 > Goal: sequence the remaining MVP work into phase-gated vertical slices, each with automated unit / integration / UI / E2E acceptance and explicit manual gates, plus a staged multi-platform simulation test lab.
-> Adjudications: 4 cards walked 2026-12-17, user-adjudicated one by one (table below).
-> Attachments: each phase gets its own `docs/plans/<phase-slug>/PLAN.md` at open; this file is the program authority, not a substitute for per-task TDD steps.
+> Attachments: none for the program. Each phase opens its own `docs/plans/<phase-slug>/PLAN.md` with files, interfaces, TDD steps, and the exact verification commands before that phase starts.
+> Rulings: recorded as D36 — user-adjudicated one by one 2026-12-17 (cards 1-4: A / C / A / C) plus accepted provider-based two-tier test lab architecture (2026-12-17); full table below.
+> Scope note: this is a multi-system program roadmap, not a single-round executable plan. Per the writing-plans scope rule, each phase is its own round; the program file records phase boundaries, rulings, acceptance contracts, and cross-phase risks.
+> Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests).
+> Execution gate: **NOT opened** — nothing below runs until the user says go.
 
 ## Baseline (measured 2026-12-17)
 
@@ -23,8 +26,20 @@
 - Platform claims carry a tier label: T1 unit, T2 integration, T3 E2E, T3-sim (VM/emulator simulation), T4 real-device/manual. T3-sim never ticks a T4 box.
 - No feature is "done" because it compiles; it is done when its acceptance command and evidence exist.
 - Memory write-back follows C9; no ledger is appended without checking headroom (PIT-21).
+- Command availability: existing acceptance commands (`pixi run ci-all`, `pixi run test`, `pixi run pnpm --dir compiler exec playwright test`) are real today. Commands named in future task surfaces and phase acceptance blocks are contracts introduced by Task 0.4 or by the owning task; the introducing task must add the `pixi` entry and an existence check before its own acceptance is green.
+- Blocked contract: any blocked/skipped/unverified provider, machine, or platform must report `status: "blocked"` in JSON and exit non-zero (or use a dedicated non-pass sentinel); a green exit code with "blocked" text is forbidden. `accept-mvp` consumes the blocked status and never prints pass for it.
 
-## User adjudications (2026-12-17, one by one)
+## Review Focus
+
+Five failure modes the roadmap implies but individual tasks could miss. Each is pinned to an owning task's test:
+
+1. **Silent pass when a platform/provider or machine is missing** - a missing capability or unavailable Windows/macOS runner must return blocked/unverified, never a green result. Pinned to Task 1.2 failure assertions and Track T TL-0 `doctor` capability tests (missing provider = explicit blocker).
+2. **Window or development path bypassing signed-package verification** - opening an unpacked directory must be an explicit dev-only flag and a tampered/unsigned package must still fail closed in window mode. Pinned to Task 1.2 tamper/missing-manifest failure-injection tests and Task 2.1 permission matrix.
+3. **UI/screenshot assertions that flake or hide regressions** - fixed viewport/fonts/scale/clock, bounded waits, and a repeat-run determinism check must precede any screenshot baseline gate. Pinned to Task 1.2 deterministic screenshot test (repeat runs must match baseline).
+4. **A new gate or command that cannot bite or does not exist** - every new `pixi` task must be listed by `pixi task list`, and every new gate must demonstrate one planted-red + one green sample before acceptance. Pinned to Task 0.4 task-existence test and per-gate planted-red evidence in the owning tasks.
+5. **Evidence or plan state drifting out of date** - evidence must live under tracked `docs/plans/<slug>/evidence/`, phase closeout must update the plan index/status in the same commit, and `accept-mvp` must print evidence pointers or an explicit open status, never a fabricated pass. Pinned to Task 0.5 evidence-path check, per-phase closeout tasks, and Phase 5 `accept-mvp` output test.
+
+## User adjudications and design rulings (2026-12-17, one by one)
 
 | # | Decision | Ruling | Key effect |
 |---|---|---|---|
@@ -32,12 +47,13 @@
 | 2 | Linux standard-mode first real window host + UI test surface | **C** | Run a timeboxed (<=1 day) spike with a pre-registered decision rule comparing OSR + Rust window vs CEF native window; implement the winner in Phase 1. |
 | 3 | Mobile delivery order | **A** | Android first (4a), then iOS (4b); macOS build/test resource must be confirmed before Phase 4b starts. |
 | 4 | Cross-platform and CI verification | **C** | Local containerized Linux gates are the immediate hard gate; platform-specific machines/runners are required before their phase's acceptance; no platform is marked verified without a real run. |
+| 5 | Multi-platform test lab architecture (follow-up analysis, user accepted the optimal solution) | **B** | One scenario layer + target-native provider adapters; two operational tiers (Tier 1 general non-Apple providers: Linux/KVM + Windows lanes; Tier 2 Apple-hardware lane); no Linux-QEMU macOS path. |
 
 ### Deferred pre-phase adjudications (explicit, not swallowed)
 
 These are deliberately scheduled at the phase that needs them; each must be walked one by one before the listed task starts:
 
-- **Phase 2 kickoff**: P3 grant-state semantics on rollback/downgrade, remove-then-re-add, capability-word semantic expansion, signed appId; permission prompt UI form and host callback ABI. P2 update failure semantics implementation details and rollback observation. P1 Linux distribution format and minimum environment floor (G6).
+- **Phase 2 kickoff**: P3 grant-state semantics on rollback/downgrade, remove-then-re-add, capability-word semantic expansion, signed appId; permission prompt UI form and host callback ABI. Reconcile D29's first-use capability prompt with the MVP exclusion "High-sensitivity permission runtime dialog details" (if prompt UI details become MVP scope, a new decision and checklist text update are required). P2 update failure semantics implementation details and rollback observation. P1 Linux distribution format and minimum environment floor (G6).
 - **Phase 3 kickoff**: console O1 operations/auth model, KMS/signing-key handling, release/canary/review rules, object-storage/CDN test-double boundary.
 - **Phase 4 kickoff**: Worker L1/L2/L3 implementation boundary; mobile host embedding forms and C ABI surface.
 - **Track T kickoff**: Windows base-image sourcing/licensing workflow; macOS hardware or cloud-runner choice.
@@ -45,36 +61,39 @@ These are deliberately scheduled at the phase that needs them; each must be walk
 ## Phase dependency graph
 
 ```text
-Phase 0 (closeout + local CI + roadmap scaffold)
+Phase 0 (closeout + local CI + testlab TL-0)
    |
    v
-Phase 1 (standard host B0 + UI/E2E base) ----> Phase 2 (P3 permissions + P2 update + P1 distribution)
-   |                                                       |
-   |                                                       v
-   |                                              Phase 3 (console + full-chain E2E)
+Phase 1 (standard host B0 + UI/E2E base) --> Phase 2 (P3 + P2 + P1)
+   |                                               |
+   |                                               v
+   |                                      Phase 3 (console + full-chain E2E)
    |
-   +--> Phase 1b (Windows/macOS wry host, needs platform machines)
+   +--> Phase 1b (Windows/macOS wry; requires TL-2 or documented real runner)
    |
-   +--> Phase 4a (Android host/V8) ----> Phase 4b (iOS/JSC, needs macOS)
-                                             |
-                                             v
-                                        Phase 5 (performance, red-lines, MVP acceptance)
+   +--> Phase 4a (Android; requires TL-1 or documented device lane)
+   |          |
+   |          v
+   |     Phase 4b (iOS; requires TL-3 and macOS resource)
+   |
+   +--> Phase 5 (performance, red-lines, MVP acceptance) <- fed by 1b, 2, 3, 4a, 4b
+Track T (simulation lab providers feed Phase 1b, 4a, 4b, 5; TL-1/2/3 are prerequisites)
 Track H (post-MVP HMI self-draw)
-Track T (multi-platform simulation test lab; feeds Phase 1b, 4a, 4b, 5)
 ```
 
 ## Phase 0 — Closeout and baseline (S, ~0.5-1 week)
 
-Goal: make the recorded state match measured reality and establish one local entry for automated acceptance.
+Goal: make the recorded state match measured reality and establish named local task aliases for automated acceptance.
 
 Tasks:
 
-- [ ] 0.1 Close out `slice2-web-container` and `compile-slice1` bookkeeping: update the plan headers and `docs/plans/README.md` rows from measured evidence; record A1 as open manual/T4; do not tick unverified items.
-- [ ] 0.2 Sync `docs/acceptance/mvp-checklist.md` with evidence already recorded (A2, A3, A4, C1/C3, F1 status only; leave truly unverified entries open with a one-line reason).
-- [ ] 0.3 Confirm the `untitled.gitgraph` working-tree state with the user and leave unrelated files untouched.
-- [ ] 0.4 Create the local acceptance task surface in `pixi.toml` (first aliases only): `test-unit`, `test-int`, `test-ui-web`, plus placeholders documented in this plan for later phases. Keep `test` unchanged for compatibility.
-- [ ] 0.5 Make Linux verification reproducible in a container or clean environment: install dependencies (pixi, Node, pnpm, Rust, Chromium/Playwright cache, CEF runtime libs, Xvfb), run `pixi run ci-all`, `pixi run test`, and the compiler browser tier once; store logs in `docs/plans/mvp-roadmap/evidence/phase0/`.
-- [ ] 0.6 Write the `scripts/testlab` scaffold (Track T, TL-0 only): `doctor` command reporting KVM/qemu/adb/emulator availability, CPU/RAM/disk, and planned profile states as JSON; no image downloads yet.
+- [ ] 0.1 Close out `slice2-web-container` and `compile-slice1` bookkeeping: decide and record whether `slice2-web-container` is archived as delivered (when its acceptance commands and evidence satisfy its plan; list residual T4/manual items in the closeout commit) or remains active with named open items; keep `compile-slice1` active pending A1; update plan headers and `docs/plans/README.md` rows; do not tick unverified items.
+- [ ] 0.2 Sync `docs/acceptance/mvp-checklist.md` per entry without over-ticking: record existing headless A3 closed-loop evidence and A4 evidence only if criteria are met; keep A2 open (Chromium-only evidence; Chrome/Firefox/Safari/Edge matrix pending), C1 open (diff-format half pending), F1 open or explicitly scoped to local T1 commands until `.github/workflows/ci.yml` runs on a real runner; give every open entry a one-line reason.
+- [ ] 0.3 Confirm `untitled.gitgraph` disposition with the user: tracked in `f76c335` and currently deleted in the worktree; restore it or commit the deletion as the user decides; leave unrelated changes untouched.
+- [ ] 0.4 Create the first local acceptance aliases in `pixi.toml`: `test-unit` (`cargo test --workspace` + `cargo clippy --workspace --all-targets -- -D warnings` + `pnpm -r test`), `test-int` (existing integration probes not covered by unit; record its initial non-empty membership in this task and grow it in later phases), and `test-ui-web` (existing Playwright compiler browser tier). Keep `test` unchanged. Add a test that asserts each new alias appears in `pixi task list`; do not add placeholder/stub tasks for future names (future names are documented contracts only, created by their owning tasks).
+- [ ] 0.5 Commit a reproducible clean-environment Linux gate recipe (Containerfile or script) and a `pixi run test-linux-clean` alias created by this task; it installs dependencies (pixi, Node, pnpm, Rust, Chromium/Playwright cache, CEF runtime libs, Xvfb) from a clean state, runs `pixi run ci-all`, `pixi run test`, and the compiler browser tier, and saves logs to tracked `docs/plans/mvp-roadmap/evidence/phase0/`. Add an evidence-path check/test rejecting evidence paths outside tracked `docs/plans/<slug>/evidence/`, and prove the clean-env gate with one planted-red sample.
+- [ ] 0.6 Write the `scripts/testlab` TL-0 scaffold (`doctor` + schema only): JSON capability report covering KVM/qemu/adb/emulator availability, CPU/RAM/disk, provider/profile states and explicit blockers; no image downloads yet. Add doctor JSON unit tests: with no qemu/adb/emulator the output is valid JSON with non-empty blockers and never reports ready/pass (missing provider = explicit blocker).
+- [ ] 0.7 Add the `T3-sim` sub-tier vocabulary to `docs/contracts/test-matrix.md` (definition: VM/emulator simulation evidence, sub-label under T3, never ticks T4) and sync plan/status wording; add a test/lint check if the prose gate covers it.
 
 Acceptance:
 
@@ -82,10 +101,11 @@ Acceptance:
 pixi run ci-all
 pixi run test
 pixi run pnpm --dir compiler exec playwright test
-pixi run testlab doctor
+pixi run test-linux-clean   # created by Task 0.5; clean-env run
+pixi run testlab doctor     # created by Task 0.6; JSON blockers
 ```
 
-Exit criteria: green commands above; plan/index/checklist/status consistent; evidence logs tracked; CI runner status explicitly stated (working or blocked with evidence).
+Exit criteria: green commands above; created aliases exist in `pixi task list`; plan/index/checklist/status consistent; T3-sim documented in the test matrix; evidence logs tracked; CI runner status explicitly stated (working or blocked with evidence).
 
 ## Phase 1 — Standard-mode window host B0 and UI/E2E base (M, ~2-4 weeks)
 
@@ -107,20 +127,14 @@ Acceptance: spike evidence file exists with all five probe results and the expli
 - [ ] Add B0 dev-shell features from `docs/contracts/devtools-spec.md` §1: watch/hot-reload on file change (bounded, debounced) and a local-only debugging port (default loopback, disabled or explicit opt-in otherwise).
 - [ ] Add unit tests for argument parsing, watch debounce/state, error mapping; keep CEF process-launch ordering untouched (CEF-01).
 
-### Task 1.2: Container UI/E2E harness
+### Task 1.2: Container UI/E2E harness (testlab `linux-host` provider + scenarios)
 
-- [ ] Build `scripts/e2e/container` (or equivalent testlab driver): launch the real binary with a compiled+signed fixture, wait for readiness, assert page text/state, perform clicks, capture screenshots and logs, and tear down reliably.
-- [ ] Use the debug port via Playwright `connectOverCDP` if the Task 1.0 probe proves stable; otherwise use the CDP protocol directly plus container eval/screenshot assertions. No hand-written HTML fixtures: consume real compiler output.
-- [ ] Add screenshot baselines (first frame + counter state) with a documented viewport/font/scale setup and a pixel-diff threshold; verify deterministic repeated runs.
-- [ ] Add failure-injection cases: tampered package rejected, missing manifest rejected, engine boot failure exits non-zero with a named error, headless fallback works without `DISPLAY`.
-- [ ] Add tests to `pixi run test-e2e-container` and wire into the Phase 1 acceptance script.
-
-### Task 1.3: Windows/macOS wry host (Phase 1b, blocked on platform machines)
-
-- [ ] Reuse the existing `container-core-wry` design, narrowed to Windows/macOS only per D18 (Linux stays CEF).
-- [ ] Implement the wry-backed `WebViewBackend`/window host on Windows (WebView2) and macOS (WKWebView); verified on the corresponding real machine/runner only.
-- [ ] Add the same scenario set (open signed package, render counter, click, storage, failure cases) behind the platform-agnostic E2E driver.
-- [ ] Prerequisite gate: a Windows and a macOS build/run environment must exist before this task can be marked complete. If unavailable, mark the task and platform boxes *UNVERIFIED* rather than done.
+- [ ] Build the container E2E driver inside `scripts/testlab/` as the single scenario/provider owner: add a `linux-host` provider (launch the real binary with a compiled+signed fixture, wait readiness, read state, click, screenshot, collect logs, tear down) and shared scenario manifests; do not create a duplicate `scripts/e2e/container` harness.
+- [ ] Use the debug port via Playwright `connectOverCDP` if the Task 1.0 probe proves stable; otherwise use the CDP protocol directly for DOM/state evaluation and screenshots. Never assume `backend.eval` returns a value (the current eval result channel returns null); if native eval return is needed, add an explicit task to extend that channel.
+- [ ] Add screenshot baselines (first frame + counter state) with documented viewport/font/scale/clock setup and a pixel-diff threshold; verify deterministic repeated runs (3-5 identical runs) before accepting the baseline.
+- [ ] Add failure-injection cases: tampered package rejected, missing manifest rejected, engine boot failure exits non-zero with a named error, missing provider reports `status: "blocked"` with non-zero exit, headless fallback works without `DISPLAY`.
+- [ ] Add the `pixi run test-e2e-container` alias and an existence test; wire it into the Phase 1 acceptance script.
+- [ ] Add a windowed signed-package scenario proving the real compiler output loads in the container host (windowed A3 evidence).
 
 Acceptance for Phase 1:
 
@@ -132,7 +146,18 @@ pixi run test-ui-web
 pixi run test-e2e-container
 ```
 
-Exit criteria: B0 and A3 are evidenced; Linux host window + reproducible UI/E2E harness are green; Windows/macOS wry status is either verified on real machines or explicitly listed as blocked/unverified. One human visual check of the real window is recorded as T4/manual evidence, not conflated with automated tests.
+Exit criteria: B0 evidenced; windowed signed-package run (A3 window evidence) covered; Linux host window + reproducible UI/E2E harness are green; Windows/macOS wry status is tracked under Phase 1b (verified on real machines or explicitly blocked). One human visual check of the real window is recorded as T4/manual evidence, not conflated with automated tests.
+
+## Phase 1b — Windows/macOS wry host (conditional, blocked on platform machines and TL-2)
+
+### Task 1.3: Windows/macOS wry host
+
+- [ ] Reuse the existing `container-core-wry` design, narrowed to Windows/macOS only per D18 (Linux stays CEF).
+- [ ] Implement the wry-backed `WebViewBackend`/window host on Windows (WebView2) and macOS (WKWebView); verified on the corresponding real machine/runner only.
+- [ ] Add the same scenario set (open signed package, render counter, click, storage, failure cases) behind the platform-agnostic E2E driver.
+- [ ] Prerequisite gate: TL-2 Windows provider (or an explicitly documented real Windows machine/runner provider) and a macOS build/run environment must exist before this task can be marked complete. If unavailable, mark the task and platform boxes *UNVERIFIED* / `status: "blocked"` rather than done.
+
+Acceptance for Phase 1b: `pixi run test-e2e-container --profile windows` and `--profile macos` return pass only on real machines/runners; unavailable platforms return non-zero with `status: "blocked"`. Phase 1b does not gate Phase 1 exit.
 
 ## Phase 2 — Security, update, and distribution closure (L, ~3-6 weeks)
 
@@ -144,10 +169,10 @@ Goal: make the standard-mode product safely shippable: verified capabilities, fa
 
 ### Task 2.1: P3 permission lane
 
-- [ ] Implement an out-of-package grant store keyed by signed app identity + capability word; persist decisions across restarts; implement the adjudicated rollback/remove/re-add semantics.
-- [ ] Add first-use interception at the single native bridge dispatch point (D8-3/D29): low-sensitivity default silence with audit record; higher sensitivity routes through the prompt channel; denied/revoked calls fail closed.
-- [ ] Add the prompt channel/UI surface for the standard host (using the adjudicated host callback or overlay form); include structured audit logging (local JSONL first, console-compatible schema later).
-- [ ] Tests: grant state-machine unit tests, permission matrix integration tests, UI prompt E2E (allow/deny/revoke), storage isolation and audit-log regression.
+- [ ] Implement an out-of-package grant store keyed by app identity per the Phase 2 ruling (signed appId remains open until ruled) + capability word; persist decisions across restarts; implement the adjudicated rollback/remove/re-add semantics.
+- [ ] Add first-use interception at the single native bridge dispatch point (D8-3/D29): low-sensitivity default silence with audit record; higher sensitivity routes through the minimal prompt-channel contract; denied/revoked calls fail closed.
+- [ ] Implement the minimal prompt-channel mechanism for the standard host (adjudicated host callback/overlay contract) plus structured audit logging (local JSONL first, console-compatible schema later). Detailed high-sensitivity runtime dialog UX stays out of MVP per the exclusion list unless the Phase 2 pre-adjudication explicitly changes scope via a new decision.
+- [ ] Tests: grant state-machine unit tests, permission matrix integration tests, minimal prompt-channel allow/deny/revoke contract tests, audit-log regression; no detailed prompt UI E2E unless scope is ruled in.
 
 ### Task 2.2: P2 update slice
 
@@ -161,17 +186,25 @@ Goal: make the standard-mode product safely shippable: verified capabilities, fa
 - [ ] Implement release-time CEF runtime resolution (rpath `$ORIGIN` or install-tree layout) and parameterized resource/locale paths; remove dev-only path assumptions.
 - [ ] Generate machine-checkable runtime dependency fields/install manifest from the `ldd` closure; build the adjudicated Linux package form (tar/deb per ruling).
 - [ ] Add a clean-environment smoke: install from the produced artifact, open/verify a signed fixture (headless and window if available), then uninstall/cleanup.
+- [ ] Create the `pixi run test-dist` alias and an existence test covering the clean-environment install/open/uninstall smoke.
+
+### Task 2.4: D2 sandbox isolation
+
+- [ ] Implement storage isolation: each signed app identity gets an out-of-package storage root; cross-app reads/writes are denied with tests.
+- [ ] Implement the fail-closed network allowlist at the cage/filter path and a host-sensitive-data access-path denial; record audit lines for denials.
+- [ ] Tests: cross-package storage isolation, denied network host/audit line, host-sensitive path read denial, and no host filesystem escape; wire into `test-int` and `test-e2e-container` where applicable.
 
 Acceptance:
 
 ```bash
 pixi run ci-all
 pixi run test-int
-pixi run test-e2e-container
-# plus the Phase 2 distribution smoke script and permission/update matrices
+pixi run test-e2e-container --scenario permissions   # created by Task 2.1
+pixi run test-e2e-container --scenario update        # created by Task 2.2
+pixi run test-dist                                  # created by Task 2.3, clean-env smoke
 ```
 
-Exit criteria: C1/C2, D1/D2, P1 complete with evidence; permission and rollback scenarios pass under the Phase 1 container harness; every new gate has a planted-red proof.
+Exit criteria: C1 complete and the local C2 chain verified only through the local object-store/CDN stub (C2 ticks in Phase 3 after the full-chain E2E); D1, D2, and P1 complete with evidence; permission, sandbox, and rollback scenarios pass under the Phase 1 container harness; every new gate has a planted-red proof.
 
 ## Phase 3 — Console and full-chain E2E (E1/E2 + T3, L, ~4-6 weeks)
 
@@ -204,7 +237,7 @@ pixi run test-e2e-container --scenario full-release-chain
 pixi run ci-all
 ```
 
-Exit criteria: E1/E2 evidenced; console UI and full-chain E2E green in isolated environments; no secrets in fixtures/logs.
+Exit criteria: E1/E2 evidenced; C2 ticked only after the console-to-container full-chain E2E passes (local stub chain in Phase 2 is preliminary evidence only); console UI and full-chain E2E green in isolated environments; no secrets in fixtures/logs.
 
 ## Phase 4 — Mobile hosts, engine matrix, channels, and workers (XL, ~6-10 weeks)
 
@@ -218,13 +251,15 @@ Goal: deliver B1-B4 with automated mobile simulation plus explicit real-device s
 ### Task 4a: Android first
 
 - [ ] Add the Android container SDK embedding and a demo host app (open / background / foreground / destroy lifecycle); C ABI bridge boundary.
-- [ ] Integrate V8 as the Android logic engine; confirm rquickjs lite flavor build and demo on the supported target.
+- [ ] Integrate V8 as the Android logic engine; build and run the rquickjs lite-flavor demo on a supported target recorded explicitly (Android emulator target if supported; otherwise record the blocker and do not claim a demo).
 - [ ] Implement the standard-mode StructuredChannel and the HMI SharedRingBuffer contract/implementation boundary with a unified setData API; worker L1 first (and L2/L3 per ruling).
-- [ ] Emulator E2E on Linux KVM (or testlab Android lane): install APK, launch, open a signed offline package, assert page text/state, tap, storage, lifecycle; collect logcat/screenshots.
+- [ ] Prerequisite gate: TL-1 Android emulator provider (or an explicitly recorded alternative Android device/emulator lane) must be available; the mobile E2E cannot silently skip.
+- [ ] Emulator E2E via `pixi run test-e2e-mobile --platform android` (created by this task): install APK, launch, open a signed offline package, assert page text/state, tap, storage, lifecycle; collect logcat/screenshots.
 - [ ] Mark T4 real-device sampling as pending until actually run.
 
 ### Task 4b: iOS second
 
+- [ ] Prerequisite gate: TL-3 `apple-local`/`apple-remote` provider and a confirmed macOS build/test resource must exist before this task starts; if unavailable, return `status: "blocked"` non-zero rather than silently manual.
 - [ ] Add the iOS container embedding and demo host (WKWebView standard path; Swift/ObjC glue); integrate JSC.
 - [ ] Reuse the same scenario manifest as Android through the macOS testlab adapter (xcodebuild + simctl/XCTest) on real macOS hardware/runner.
 - [ ] R1: run the same business-API test set across JSC/V8/rquickjs and assert the engine-consistency diff is empty; include a planted-bad probe.
@@ -236,10 +271,10 @@ Acceptance:
 pixi run ci-all
 pixi run test-int
 pixi run test-e2e-mobile --platform android
-pixi run test-e2e-mobile --platform ios   # only on macOS runner; otherwise reported blocked
+pixi run test-e2e-mobile --platform ios   # macOS runner only; non-zero status:"blocked" when absent
 ```
 
-Exit criteria: B1-B4 evidenced to the ruled boundary; R1 green with bidirectional proof; Android emulator E2E green; iOS either verified on macOS or explicitly blocked/unverified.
+Exit criteria: B1-B4 evidenced to the ruled boundary; F2 mapped and ticked only when permission matrix + Worker cases + R1 are all running with evidence; R1 green with bidirectional proof; Android emulator E2E green; iOS either verified on macOS or explicitly blocked/unverified.
 
 ## Phase 5 — Performance, red-lines, and MVP acceptance (M, ~3-5 weeks)
 
@@ -251,18 +286,22 @@ Tasks:
 - [ ] G1 lite flavor: measure cold start <50ms, memory <15MB, size delta <5MB; record actual numbers and gaps without moving thresholds.
 - [ ] G2 standard flavor: measure and backfill `docs/tech-whitepaper.md` §9 standard column through the required document/decision path.
 - [ ] F3 red-lines: wire R1 (engine consistency), R2 (signature fail-closed), R3 (compiler golden whitelist) into one release gate; keep bidirectional red/green evidence for each.
+- [ ] R3 whitelist process: document the intentional artifact-change whitelist mechanism and add tests proving an unwhitelisted diff fails the release gate while a whitelisted change passes.
 - [ ] A1 manual WeChat DevTools sign-off; A2 browser matrix (Chrome/Firefox/Safari/Edge; automate what is possible in Playwright, list the rest as T4); Windows/macOS/Linux real-desktop and install smoke; mobile real-device sampling.
 - [ ] Security review (`security-hardening` checklist) and known-risk register (including the yanked transitive lock warning) before release candidate.
-- [ ] `accept-mvp` script prints the 21-entry checklist with status (pass / unverified / blocked) and evidence pointers; it must never fabricate a pass.
+- [ ] `accept-mvp` script prints the 21-entry checklist with status (pass / unverified / blocked) and evidence pointers; it returns 0 and prints pass only when all 21 entries pass with evidence, otherwise non-zero with open/blocked list and one-line reasons; it must never fabricate a pass.
+- [ ] Add an `accept-mvp` output test: fixture with one open/blocked entry returns non-zero and never prints pass; all-pass fixture returns zero.
+- [ ] Create the `pixi run release-gate` alias (exists test) that runs the required automated acceptance surface (`test-unit`, `test-int`, `test-ui-web`, `test-e2e-container`, console/mobile suites when applicable, F3 red-lines) plus `accept-mvp`; missing platform suites return the blocked contract.
 
 Acceptance:
 
 ```bash
 pixi run ci-all
+pixi run release-gate
 pixi run accept-mvp
 ```
 
-Exit criteria: all 21 entries pass with evidence or remain explicitly open; release candidate built, installed/upgraded/rolled back in a clean environment; gates and perf baselines green.
+Exit criteria: all 21 MVP entries pass with evidence (any open/blocked entry blocks release exit, not satisfies it); release candidate built, installed/upgraded/rolled back in a clean environment; gates, perf baselines, and release-gate green.
 
 ## Track H — Post-MVP HMI self-draw renderer (post-MVP per adjudication 1 A)
 
@@ -280,7 +319,7 @@ The goal is a repo-owned scaffold that can fetch/prepare platform environments, 
 
 Measured local capability (2026-12-17): `/dev/kvm` exists, host is x86_64 with 12 CPUs, ~11 GiB RAM and ~373 GiB free disk; `qemu-system-x86_64`, `adb`, and `emulator` are not installed yet.
 
-**Adopted architecture (optimal solution): one scenario layer + target-native provider adapters.** The operational split is two tiers (Tier 1 general Linux/KVM virtualization and emulation; Tier 2 Apple-hardware lane), but the boundary is by provider, not "everything non-Apple is QEMU". Each target uses its native tooling: containers for fast Linux checks, QEMU/KVM for clean Linux VMs, Android's official emulator (not hand-rolled generic QEMU), QEMU-Windows or a native Windows runner as interchangeable providers, and real Mac hardware (or a remote/cloud Mac runner) for macOS/iOS. A scenario manifest never contains provider-specific shell commands; providers translate the same build/deploy/act/assert steps, and evidence records the provider identity and image digest.
+**Adopted architecture (optimal solution, D36 ruling 5): one scenario layer + target-native provider adapters.** The operational split is two tiers (Tier 1 general non-Apple providers: Linux/KVM and Windows lanes; Tier 2 Apple-hardware lane), but the boundary is by provider, not "everything non-Apple is QEMU". Each target uses its native tooling: containers for fast Linux checks, QEMU/KVM for clean Linux VMs, the host process for Phase 1 container E2E, Android's official emulator (not hand-rolled generic QEMU), QEMU-Windows or a native Windows runner as interchangeable providers, and real Mac hardware (or a remote/cloud Mac runner) for macOS/iOS. A scenario manifest never contains provider-specific shell commands; providers translate the same build/deploy/act/assert steps, and evidence records the provider identity and image digest.
 
 ```text
                  +--------------------------------------+
@@ -297,12 +336,13 @@ Measured local capability (2026-12-17): `/dev/kvm` exists, host is x86_64 with 1
         +---------------------------+---------------------------+
         |                                                       |
 +-------v------------------------------------+    +-------------v-------------------+
-| Tier 1: general Linux/KVM virtualization   |    | Tier 2: Apple-hardware lane     |
-|  linux-container   (fast, local/CI)        |    |  apple-local  (real Mac)        |
-|  qemu-linux        (cloud-init, snapshots) |    |  apple-remote (SSH/cloud Mac)   |
-|  android-emulator  (official AVD + adb)    |    |  Xcode/simctl, WKWebView, JSC   |
-|  windows providers (swap without scenario):|    |  no Linux-QEMU macOS path       |
-|    qemu-windows (BYO licensed image)       |    +---------------------------------+
+| Tier 1: general non-Apple providers        |    | Tier 2: Apple-hardware lane     |
+|  linux-host        (Phase 1 container E2E)  |    |  apple-local  (real Mac)        |
+|  linux-container   (fast, local/CI)        |    |  apple-remote (SSH/cloud Mac)   |
+|  qemu-linux        (cloud-init, snapshots) |    |  Xcode/simctl, WKWebView, JSC   |
+|  android-emulator  (official AVD + adb)    |    |  no Linux-QEMU macOS path       |
+|  windows providers (swap without scenario):|    +---------------------------------+
+|    qemu-windows (BYO licensed image)       |
 |    windows-runner (native/cloud Windows)   |
 +--------------------------------------------+
                                     |
@@ -316,9 +356,10 @@ Measured local capability (2026-12-17): `/dev/kvm` exists, host is x86_64 with 1
 
 | Target | Provider(s) | Mechanism | Legal / licensing | Limits |
 |---|---|---|---|---|
+| Linux host process | `linux-host` | Current Linux host binary process for Phase 1 container UI/E2E scenarios | No guest OS license | Not an isolated clean-OS test; host tooling required |
 | Linux (fast) | `linux-container` | Container/current Linux environment for unit, compiler, Vite/vitest, quick CEF checks | No guest OS license | Not a clean-OS install test; no real desktop GPU |
 | Linux (clean/desktop) | `qemu-linux` | QEMU/KVM + Ubuntu cloud image + cloud-init + qcow2 overlay snapshot | Free cloud image; pin URL + sha256 | No real GPU; CEF software GL/OSR; nested virtualization performance |
-| Android | `android-emulator` | Android SDK `sdkmanager`/`avdmanager` x86_64 image, headless emulator, adb + UI Automator/Maestro | SDK license accepted; system images freely downloadable | Emulator WebView/GPU not vendor-device parity; T4 real-device sampling stays mandatory |
+| Android | `android-emulator` | Android SDK `sdkmanager`/`avdmanager` x86_64 image, headless emulator, adb + UI Automator/Maestro | SDK license accepted by a human and recorded in evidence (never automated by an agent); system images freely downloadable | Emulator WebView/GPU not vendor-device parity; T4 real-device sampling stays mandatory |
 | Windows | `qemu-windows` or `windows-runner` | QEMU/KVM with user-supplied licensed image/VHDX (WinRM/OpenSSH, WebView2/MSVC) OR native/cloud Windows runner; swap without changing scenarios | Windows license required; never auto-download/ship Windows images | QEMU provisioning heavy; native/cloud runner preferred when available; GUI automation less stable than Linux |
 | macOS desktop | `apple-local` or `apple-remote` | Real Mac with Xcode/Swift or SSH/cloud Mac runner; optional clean-install macOS guest VM on Apple hardware only if later justified | Apple hardware/EULA; no macOS image download | No Linux-QEMU macOS path; hardware/cloud cost |
 | iOS simulator/device | `apple-local` or `apple-remote` | Real Mac with `xcrun simctl`/XCTest; real device via T4 | Apple tooling/licensing; simulator is not a real device | Cannot run on Linux; real-device smoke stays T4 |
@@ -328,8 +369,9 @@ Measured local capability (2026-12-17): `/dev/kvm` exists, host is x86_64 with 1
 ```text
 scripts/testlab/
   testlab.py                 # stdlib-oriented CLI: doctor, image, up, down, run, evidence, gc
-  providers/                 # adapters: linux-container, qemu-linux, android-emulator,
-                             #           qemu-windows / windows-runner, apple-local / apple-remote
+  providers/                 # adapters: linux-host, linux-container, qemu-linux,
+                             #           android-emulator, qemu-windows / windows-runner,
+                             #           apple-local / apple-remote
   profiles/                  # declarative env profiles bound to a provider + image/digest
   scenarios/                 # shared scenario manifests (JSON); no provider-specific commands
   provisioning/              # cloud-init seeds, Android AVD setup, Windows/macOS bring-up notes
@@ -341,7 +383,7 @@ Provider contract: each provider declares supported capabilities (build, deploy,
 CLI contract for both humans and AI agents (JSON output on stdout, logs/artifacts in files):
 
 - `testlab doctor` -> availability matrix (KVM, qemu, adb, emulator, images, disk/RAM, platform adapters) and blockers.
-- `testlab image fetch <id>` -> only pinned free images (Linux cloud image, Android SDK images); fail closed with a license notice for Windows/macOS entries (bring-your-own image/machine).
+- `testlab image fetch <id>` -> only pinned free images (Linux cloud image, Android SDK images; Android SDK license acceptance is a human-run step recorded in evidence, never accepted by an agent); fail closed with a license notice for Windows/macOS entries (bring-your-own image/machine).
 - `testlab up <profile>` / `down` / `status` -> create/reset a qcow2 overlay snapshot, boot, wait for readiness, isolate network, clean teardown.
 - `testlab run <scenario> --profile <name>` -> execute build/deploy/assert steps; capture logs, screenshots, video where available, and a pass/fail report.
 - `testlab evidence` -> collect durable selected artifacts into the active plan's `evidence/` directory; VM disks and caches stay gitignored.
@@ -356,26 +398,33 @@ AI-agent integration rules:
 
 ### Staged milestones
 
-- **TL-0 (Phase 0)**: `doctor` + profile/scenario schema + JSON report; measure current machine; document image licensing and security boundaries.
-- **TL-1 (Phase 0/1; prerequisite for Phase 4a)**: `linux-container`, `qemu-linux`, and `android-emulator` providers; prove a pinned Linux cloud VM boots, an Android emulator boots headless, both run one shared smoke scenario and reset from snapshot.
-- **TL-2 (before Phase 1b)**: Windows provider lane: `windows-runner` (native/cloud preferred) or `qemu-windows` consuming a user-provided licensed base image; boots, syncs repo, builds wry host, installs WebView2, runs one UI/E2E scenario with screenshot.
-- **TL-3 (before Phase 4b)**: `apple-local` / `apple-remote` providers on a real Mac or cloud Mac runner; builds host, runs simctl/XCTest scenario; explicitly no Linux-QEMU macOS path.
-- **TL-4 (continuous)**: agent-facing wrapper, scenario library shared across lanes, parallel runs, cleanup/garbage collection, evidence bundles.
+Each milestone has an owning phase task and explicit acceptance command; a missing prerequisite blocks the dependent phase rather than silently downgrading to manual:
 
-Acceptance for Track T: `pixi run testlab doctor` returns a valid JSON capability report; TL-1 smoke evidence is tracked; TL-2/TL-3 are either verified on real machines or explicitly reported blocked. Risk: virtualized GPU/WebView behavior differs from real hardware; real-device T4 acceptance remains mandatory.
+- **TL-0 (Phase 0 Task 0.6; S)**: `doctor` + profile/scenario schema + JSON report; measure current machine; document image licensing and security boundaries. Acceptance: `pixi run testlab doctor` JSON tests (missing providers = non-empty blockers).
+- **TL-1 (Track T implementation task opened in Phase 1; M; prerequisite gate for Task 4a; does not gate Phase 1 exit)**: `linux-host`, `linux-container`, `qemu-linux`, and `android-emulator` providers; prove a pinned Linux cloud VM boots, an Android emulator boots headless, both run one shared smoke scenario and reset from snapshot. Acceptance: tracked TL-1 smoke evidence + `pixi run testlab run --profile ...` results.
+- **TL-2 (Track T implementation task opened in Phase 1; M; prerequisite gate for Task 1.3/Phase 1b)**: Windows provider lane: `windows-runner` (native/cloud preferred) or `qemu-windows` consuming a user-provided licensed base image; boots, syncs repo, builds wry host, installs WebView2, runs one UI/E2E scenario with screenshot. Alternative if a documented real Windows machine/runner provider exists, record it and use the same scenario contract.
+- **TL-3 (Track T implementation task opened before Phase 4b; M; prerequisite gate for Task 4b)**: `apple-local` / `apple-remote` providers on a real Mac or cloud Mac runner; builds host, runs simctl/XCTest scenario; explicitly no Linux-QEMU macOS path. Alternative: direct SSH to a real Mac using the same scenario contract, recorded as provider.
+- **TL-4 (continuous across all phases)**: agent-facing wrapper, scenario library shared across lanes, parallel runs, cleanup/garbage collection, evidence bundles.
+
+Acceptance for Track T: `pixi run testlab doctor` returns valid JSON with blockers; missing/unavailable providers return `status: "blocked"` and non-zero exit; TL-1 smoke evidence is tracked; TL-2/TL-3 are either verified on real machines or explicitly reported blocked. Risk: virtualized GPU/WebView behavior differs from real hardware; real-device T4 acceptance remains mandatory.
 
 ## Proposed test/acceptance task surface
 
-| Task | Purpose | Available from |
+These names are a contract, not today's `pixi.toml`: Task 0.4 creates `test-unit`, `test-int`, and `test-ui-web` now; each later owning task creates its own entry with an existence test before accepting it. Existing today: `pixi run ci-all`, `pixi run test`, `pixi run pnpm --dir compiler exec playwright test`.
+
+| Task | Purpose | Created by |
 |---|---|---|
-| `pixi run test-unit` | cargo test + pnpm -r test + clippy | Phase 0 |
-| `pixi run test-int` | compiler golden/structure/behavior + signatures + permission/update integration + R1 when available | Phase 0 (grows) |
-| `pixi run test-ui-web` | Playwright browser tests on compiled web artifacts | Phase 0 |
-| `pixi run test-e2e-container` | real container process: open, assert DOM/state, click, screenshots, failure injection | Phase 1 |
-| `pixi run testlab doctor` / `testlab run ...` | multi-platform VM/emulator lane | Track T TL-0+ |
-| `pixi run test-e2e-console` | Playwright console UI + API + full release chain | Phase 3 |
-| `pixi run test-e2e-mobile --platform android|ios` | emulator/simulator E2E | Phase 4 |
-| `pixi run accept-mvp` | checklist verdict with evidence pointers | Phase 5 |
+| `pixi run test-unit` | `cargo test --workspace` + `cargo clippy --workspace --all-targets -- -D warnings` + `pnpm -r test` (existing vitest unit/golden/behavior suites) | Phase 0 Task 0.4 |
+| `pixi run test-int` | integration suites separate from unit: initial existing integration probes (non-empty), then signature tamper matrix, permission/update/diff matrices, R1 when available | Phase 0 Task 0.4 (grows) |
+| `pixi run test-ui-web` | Playwright browser tests on compiled web artifacts | Phase 0 Task 0.4 |
+| `pixi run test-linux-clean` | clean-environment Linux gate recipe: install deps from clean state + `ci-all` + `test` + browser tier + tracked evidence | Phase 0 Task 0.5 |
+| `pixi run testlab doctor` / `testlab run ...` | multi-platform VM/emulator provider lane | Phase 0 Task 0.6 / Track T TL-0+ |
+| `pixi run test-e2e-container` | real container process via testlab `linux-host`: open, assert DOM/state, click, screenshots, failure injection, scenarios (`permissions`, `update`, `full-release-chain`) | Phase 1 Task 1.2 (scenarios grow in Phase 2/3) |
+| `pixi run test-dist` | clean-environment package install/open/uninstall smoke | Phase 2 Task 2.3 |
+| `pixi run test-e2e-console` | Playwright console UI + API + full release chain | Phase 3 Task 3.2/3.3 |
+| `pixi run test-e2e-mobile --platform android / ios` | emulator/simulator E2E (blocked contract when platform absent) | Phase 4 Task 4a/4b |
+| `pixi run accept-mvp` | checklist verdict with evidence pointers; non-zero unless all 21 pass | Phase 5 |
+| `pixi run release-gate` | aggregate release acceptance surface + red-line gates + `accept-mvp` | Phase 5 |
 
 ## Risk register
 
@@ -395,3 +444,19 @@ Acceptance for Track T: `pixi run testlab doctor` returns a valid JSON capabilit
 - Track T Windows image sourcing/licensing policy and macOS hardware/cloud-runner choice.
 - `.github/workflows/ci.yml` runner availability after the conditional-host ruling (C): local Linux is the immediate gate; platform machines are gates by phase.
 - A1 WeChat DevTools manual acceptance and T4 real-device checklist remain external manual gates until executed.
+
+## Independent review record (2026-12-17)
+
+A fresh read-only reviewer checked the plan against the user ask, repo conventions, and actual repo state: verdict **Approve with fixes**, no blocking findings. Rev 3 closes all 17 should-fix items and the applicable nits: D36 recorded and cited; index/status summaries synced; D2 added as Task 2.4; C2 ticks only in Phase 3 after the full chain; D29 first-use prompt reconciled with the MVP dialog exclusion via a Phase 2 pre-adjudication; Phase 5 exits only when all 21 entries pass via `release-gate`/`accept-mvp` with an output test; Task 0.2 has per-entry dispositions with reasons; F2 mapped in Phase 4 exit; Review Focus pins added to owning tasks; blocked JSON/non-zero contract defined; committed clean-env gate `test-linux-clean`; Track T milestones have owners and phase gates; single `scripts/testlab` harness owner; eval-return caveat recorded; Phase 2 acceptance commands named; Phase 1b separated with corrected dependency graph; R3 whitelist process and tests added; Tier 1 wording, Android license handling, table pipe, and prose nits fixed.
+
+## Self-review record (rev 3, 2026-12-17)
+
+| writing-plans check | Result | Confirmation |
+|---|---|---|
+| Every spec requirement maps to a task or a non-goal | Pass | MVP checklist A-G entries map to Phases 0-5 and Track H/T; D2 is Task 2.4, F2 maps to Phase 4 exit, R3 whitelist to Phase 5, C2 ticks in Phase 3; HMI full renderer is explicitly post-MVP by ruling 1A. |
+| Every task has a test that fails first | Pass with program-level note | This file defines phase acceptance tests and owning tasks; each phase opens its own PLAN.md with concrete RED/GREEN steps and files/interfaces before execution (header Scope note). |
+| Every Produces name appears in a later Consumes | Pass with program-level note | Program-level contracts are named (testlab CLI, provider capabilities, phase acceptance commands); exact signatures belong in each phase PLAN.md. |
+| Every verification command is a real pixi task | Pass with explicit staging | Existing commands are real today; future commands are marked as created by Task 0.4 or the owning phase task, which must add an existence test (Global Constraints + Proposed task surface). |
+| No step decides nothing; plan does not write code | Pass | Tasks state outcomes, tests, evidence, and decision boundaries; no implementation bodies are written. |
+| Global Constraints carry exact values | Pass | D11 pixi, D33/C4 English-only, C2 glyph ban, T1/T2/T3/T3-sim/T4 labels, PIT-17/PIT-21, C9 are quoted. |
+| Review Focus lines each pinned to an owning test | Pass | Five Review Focus items name Task 0.4, 0.5, 1.2, 2.1, Phase 5, and Track T TL-0 tests. |

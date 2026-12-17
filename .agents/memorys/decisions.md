@@ -19,25 +19,7 @@
 
 > Entries D6..D16 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-16 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
-## D17: Capability naming = permission unit (2026-10-19, user ruling A)
-
-- Ruling: register_bridge names MUST be `omnilet.<capability>.<method>`; the capability segment IS the permission unit — declaration (manifest), grant (3-layer model), audit log, and API prefix share ONE word, zero mapping tables. Non-conforming names rejected at registration.
-- Evidence: five ecosystems converge independently on name-as-permission (Chrome extensions `chrome.<api>` + manifest permissions one-word — most isomorphic: third-party code in host + review + store; Android `android.permission.X`; Web `navigator.geolocation` object=permission; QuickApp `<feature name>` already adopted D5 add5; HarmonyOS `ohos.permission.X`). WeChat's 2-segment `wx.xxx` is the DISCONFIRMING case (name/permission split → dual-table drift is its known audit-rejection pain). Electron free-channels rejected as scenario-incomparable (first-party apps, no third-party governance need).
-- Word shape `omnilet.storage.set()` mirrors `chrome.storage.set()` — zero migration friction for extension-ecosystem developers.
-- Deferred by design (open, own card someday): business-facing wx.* compatibility SURFACE (migration sweetener vs ecosystem binding — Taro/uni-app precedent), product-compat strategy not naming governance.
-
-### D17 tooling incident note (self-recorded, edit-safety #27 family)
-
-- First append attempt died on a mismatched heredoc terminator (open `D17EOF` / close `EOF`): the unclosed heredoc swallowed ALL following commands (file writes included) into decisions.md. Recovery: git checkout of the single file (last commit state verified first), redo via edit/write tools. Standing rule reinforced: multi-file command sequences MUST NOT chain big heredocs; file content goes through write/edit, bash runs commands only.
-
-## D18: CefBackend pulled forward — Linux line goes straight to final form (2026-10-19, user ruling)
-
-- **Move**: with this dev host on Ubuntu 20.04 (wry/GTK4.1 path uncompilable — D16 transitional lane is moot HERE), the Linux container line skips the Wry transitional and implements **CefBackend directly as the first real WebViewBackend consumer**. WryBackend drops to a Win/Mac-platform slice (Linux wry branch retired per D16; no permanent dual path).
-- **Bonus rationale**: contract checked against its hardest consumer first (multi-process/OSR/message-pump) — passing that makes the ten-method freeze real, not theoretical.
-- **Dependencies stay pixi single-source (no apt, no sudo)**: gtk3 3.24.52 (conda gtk3 ships headers+.pc — the "dev" split is a Debian habit, conda doesn't have it), cmake 4.4.4, ninja 1.13.2; verified in-env: pkg-config sees gtk+-3.0, conda cmake shadows system cmake (3.31 leak closed). D11 philosophy extended: system-level build deps belong in pixi.lock too.
-- **Spike first-verify list (CEF runtime realities, recorded as risks)**: (1) runtime .so completeness (X11 composites/GBM/ALSA — CEF distro bundles Chromium libs; missing ones land in pixi as needed, enumerate via ldd at boot); (2) sandbox helper SUID — standard --no-sandbox posture for containerized/dev hosts, recorded as deliberate: our SECURITY sandbox lives in omnilet layer (D8/D5-add5), CEF's process sandbox = its internal knob not our promise; (3) OSR damage→texture path shape for WebViewParent payload convention (D12-add4 card 2 payload ②).
-- **Consequences**: container-core-wry slice REBRANCHED (wry-dependent tasks parked for Win/Mac slice; pure-logic tasks sandbox/demo/protocol stay in play); next planning unit = cef-backend slice (propose→apply); Wry spike question (winit vs tao) re-attaches to whichever backend lands first on a given OS (CEF path needs winit/tao anyway for the window).
-
+> Entries D17..D18 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-17 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
 ## D19: cef-backend slice findings evidence log (2026-10-20, T1-T10 landed; research-artifact entry like D4 — not a decision)
 
@@ -472,3 +454,10 @@
 
 - MCP repair mode + binary check, quota member parsing, YAML comment stripping, CI comment; evidence: `scripts/test_mcp_gate.py`, `scripts/test_check_quotas.py`, `scripts/test_skills_surface.py`, `pixi run ci-all`.
 - Re-review card 1/1 (duplicate setup hint): A — error message states problem; callers print hint once; landed.
+
+## D36: MVP roadmap plan — four adjudications and provider-based two-tier test lab (2026-12-17, user-adjudicated one by one; 4 cards + accepted optimal design)
+
+- **Context**: after the rendering reference-library addition, the user asked for current-state analysis and a comprehensive phased plan with automated development/acceptance including UI and E2E tests. Four option cards were walked one by one; a follow-up analysis compared multi-platform simulation approaches and the user accepted the provider-based two-tier design ("optimal solution").
+- **Cards (all ruled 2026-12-17)**: card 1 (HMI scope) A — full HMI self-draw stays post-MVP as Track H; 21-entry MVP checklist unchanged. Card 2 (Linux first window host + UI surface) C — <=1-day spike with pre-registered rule comparing OSR+winit vs CEF native window, implement winner. Card 3 (mobile order) A — Android first (4a), then iOS (4b); confirm macOS build/test resource before 4b. Card 4 (cross-platform/CI) C — local containerized Linux gates are immediate hard gate; platform machines/runners required per phase; no verified claim without a real run.
+- **Follow-up design**: provider-based two-tier test lab — one scenario layer with native per-target providers; Tier 1 general non-Apple providers (linux-container, qemu-linux, android-emulator, qemu-windows/windows-runner); Tier 2 Apple-hardware lane (apple-local/apple-remote); no Linux-QEMU macOS path; T3-sim results never tick T4 real-device boxes.
+- **Evidence**: `docs/plans/mvp-roadmap/PLAN.md` (baseline, adjudications table, Track T analysis/diagram); `docs/plans/README.md` index row; measured host facts 2026-12-17 (`/dev/kvm` present; qemu/adb/emulator absent; 12 CPUs, ~11 GiB RAM, ~373 GiB free).

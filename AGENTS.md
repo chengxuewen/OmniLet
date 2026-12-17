@@ -199,8 +199,6 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- D17: Capability naming = permission unit (2026-10-19, user ruling A)
-- D18: CefBackend pulled forward — Linux line goes straight to final form (2026-10-19, user ruling)
 - D19: cef-backend slice findings evidence log (2026-10-20, T1-T10 landed; research-artifact entry like D4 — not a decision)
 - D20: T7 injection-leg routing = make the already-wired V8 registration work (2026-10-20, user-adjudicated one by one; 1 card)
 - D21: compile-side first-slice adjudication bundle — reactive socket + mixed DSL vocabulary + cross-target delta placeholder + library API entry (2026-10-21, user-adjudicated one by one; 3 cards + 5 form micro-rulings)
@@ -218,6 +216,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D33: Docs tree English-only and reference-repo shaped (2026-12-15, user ruling)
 - D34: Agent-governance hardening — reference-repo parity across config, models, MCP, gates, memory, language, roles, skills, and cleanup (2026-12-16, user-adjudicated one by one; 10 cards + 8 re-review corrections, all A)
 - D35: Code-review findings on agent-governance-hardening — four fixes adjudicated A (2026-12-16, user-adjudicated one by one; 4 cards)
+- D36: MVP roadmap plan — four adjudications and provider-based two-tier test lab (2026-12-17, user-adjudicated one by one; 4 cards + accepted optimal design)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
