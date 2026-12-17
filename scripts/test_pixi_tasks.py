@@ -1,0 +1,33 @@
+"""Pixi task aliases exist and are non-empty (Phase 0 Task 0.4/0.5/0.6)."""
+import os
+import re
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import agent_common as ac
+
+
+def tasks():
+    with open(os.path.join(ac.ROOT, "pixi.toml"), encoding="utf-8") as handle:
+        text = handle.read()
+    block = text.split("[tasks]", 1)[1].split("\n[", 1)[0]
+    out = {}
+    for line in block.splitlines():
+        hit = re.match(r"^([A-Za-z0-9_-]+)\s*=\s*(.+)$", line.strip())
+        if hit:
+            out[hit.group(1)] = hit.group(2)
+    return out
+
+
+class PixiTasksTest(unittest.TestCase):
+    def test_required_phase0_aliases_exist(self):
+        found = tasks()
+        for name in ("test-unit", "test-int", "test-ui-web", "test-linux-clean", "testlab"):
+            self.assertIn(name, found, f"missing pixi task: {name}")
+            self.assertIn("cmd", found[name], f"task has no cmd: {name}")
+
+    def test_test_unit_covers_cargo_and_vitest(self):
+        cmd = tasks()["test-unit"]
+        self.assertIn("cargo test --workspace", cmd)
+        self.assertIn("pnpm -r test", cmd)

@@ -1,0 +1,42 @@
+== Task 0.4 pixi task aliases ==
+RED: test_pixi_tasks.py initially failed missing test-unit/test-int/test-ui-web/test-linux-clean/testlab (TDD run before additions).
+== pixi task list (aliases) ==
+test-int              
+test-linux-clean      
+test-ui-web           
+test-unit             
+testlab               
+== unittest test_pixi_tasks ==
+test_required_phase0_aliases_exist (test_pixi_tasks.PixiTasksTest.test_required_phase0_aliases_exist) ... ok
+test_test_unit_covers_cargo_and_vitest (test_pixi_tasks.PixiTasksTest.test_test_unit_covers_cargo_and_vitest) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK
+== pixi run test-int ==
+ ✓ src/behavior.test.ts (6 tests) 307ms
+ ✓ src/structure.test.ts (9 tests) 2651ms
+   ✓ structural tier over the counter build > TYPE tier: emitted omnilet.d.ts passes tsc --noEmit for a facade consumer  1060ms
+   ✓ CLI thin shell (exit codes + diagnostic text) > --dir/--out happy path exits 0 and lists artifacts  500ms
+   ✓ CLI thin shell (exit codes + diagnostic text) > unregistered capability exits 1 with the 401 line + hint  488ms
+   ✓ CLI thin shell (exit codes + diagnostic text) > arg misuse exits 1 with usage, compiles nothing  448ms
+
+ Test Files  4 passed (4)
+      Tests  23 passed (23)
+   Start at  14:28:25
+   Duration  3.26s (transform 284ms, setup 0ms, collect 1.13s, tests 3.24s, environment 410ms, prepare 310ms)
+
+== pixi run test-ui-web ==
+Running 6 tests using 1 worker
+
+(node:1220807) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+  ✓  1 tests/browser/web-behavior.test.ts:42:5 › initial 0 / a / b rendered from the compiled package (812ms)
+  ✓  2 tests/browser/web-behavior.test.ts:49:5 › tap +1 x3 -> 3; same-tick double-tap merges into one repaint (253ms)
+  ✓  3 tests/browser/web-behavior.test.ts:59:5 › detach freezes rendering (1.1s)
+  ✓  4 tests/browser/web-behavior.test.ts:71:5 › localStorage mode (no cefQuery surface) persists a storage value (54ms)
+  ✓  5 tests/browser/web-behavior.test.ts:81:5 › container closed loop: headless run on the compiled web package proves LOADED probe=OK (717ms)
+  ✓  6 tests/browser/web-behavior.test.ts:98:5 › no store directory leaked into the package (invariant-6) (2ms)
+
+  6 passed (5.1s)

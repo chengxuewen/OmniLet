@@ -1,0 +1,99 @@
+== Task 0.6 testlab doctor scaffold ==
+== unittest test_testlab ==
+test_cli_no_tools_env_outputs_json_and_require_ready_fails (test_testlab.TestlabDoctorTest.test_cli_no_tools_env_outputs_json_and_require_ready_fails) ... ok
+test_missing_tools_reports_blockers_not_ready (test_testlab.TestlabDoctorTest.test_missing_tools_reports_blockers_not_ready) ... ok
+test_present_tools_becomes_ready (test_testlab.TestlabDoctorTest.test_present_tools_becomes_ready) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.041s
+
+OK
+== pixi run testlab doctor (current host) ==
+{
+  "blockers": [
+    "linux-container: container runtime missing (docker or podman)",
+    "qemu-linux: qemu-system-x86_64 missing",
+    "android-emulator: adb missing",
+    "android-emulator: emulator missing"
+  ],
+  "checks": {
+    "adb": {
+      "binary": "adb",
+      "present": false
+    },
+    "container_runtime": {
+      "binary": null,
+      "present": false
+    },
+    "emulator": {
+      "binary": "emulator",
+      "present": false
+    },
+    "kvm": {
+      "accessible": true,
+      "path": "/dev/kvm",
+      "present": true
+    },
+    "qemu": {
+      "binary": "qemu-system-x86_64",
+      "present": false
+    }
+  },
+  "host": {
+    "arch": "x86_64",
+    "cpus": 12,
+    "disk_free_bytes": 399978196992,
+    "memory_bytes": 12536258560
+  },
+  "providers": {
+    "android-emulator": {
+      "blockers": [
+        "adb missing",
+        "emulator missing"
+      ],
+      "note": "system image/license provisioning is TL-1",
+      "status": "blocked"
+    },
+    "apple-local": {
+      "blockers": [],
+      "note": "requires Apple hardware/Xcode; no Linux-QEMU macOS path",
+      "status": "not-applicable"
+    },
+    "apple-remote": {
+      "blockers": [],
+      "note": "optional provider; SSH/cloud Mac runner (TL-3)",
+      "status": "not-configured"
+    },
+    "linux-container": {
+      "blockers": [
+        "container runtime missing (docker or podman)"
+      ],
+      "status": "blocked"
+    },
+    "linux-host": {
+      "blockers": [],
+      "status": "available"
+    },
+    "qemu-linux": {
+      "blockers": [
+        "qemu-system-x86_64 missing"
+      ],
+      "note": "image provisioning is TL-1; doctor checks tooling only",
+      "status": "blocked"
+    },
+    "qemu-windows": {
+      "blockers": [],
+      "note": "optional provider; bring-your-own licensed image (TL-2)",
+      "status": "not-configured"
+    },
+    "windows-runner": {
+      "blockers": [],
+      "note": "optional provider; native/cloud Windows runner (TL-2)",
+      "status": "not-configured"
+    }
+  },
+  "schema_version": 1,
+  "status": "provisioning-required"
+}
+== pixi run testlab doctor --require-ready exit code ==
+exit=1

@@ -1,0 +1,11 @@
+== Task 0.7 T3-sim contract ==
+docs/contracts/test-matrix.md:33:### T3-sim simulation sub-tier (VM / emulator evidence, pre-release)
+docs/contracts/test-matrix.md:34:Simulation evidence produced by Track T providers (QEMU/KVM Linux/Windows VMs, Android official emulator, Apple local/remote simulator lanes) is a **sub-label under T3**. It proves simulation-level behavior only; a missing/unavailable provider reports `status: "blocked"` with a non-zero exit. **T3-sim results never tick a T4 real-device/manual box.**
+docs/plans/mvp-roadmap/PLAN.md:26:- Platform claims carry a tier label: T1 unit, T2 integration, T3 E2E, T3-sim (VM/emulator simulation, defined in `docs/contracts/test-matrix.md`), T4 real-device/manual. T3-sim never ticks a T4 box.
+docs/plans/mvp-roadmap/PLAN.md:96:- [ ] 0.7 Add the `T3-sim` sub-tier vocabulary to `docs/contracts/test-matrix.md` (definition: VM/emulator simulation evidence, sub-label under T3, never ticks T4) and sync plan/status wording; add a test/lint check if the prose gate covers it.
+docs/plans/mvp-roadmap/PLAN.md:108:Exit criteria: green commands above; created aliases exist in `pixi task list`; plan/index/checklist/status consistent; T3-sim documented in the test matrix; evidence logs tracked; CI runner status explicitly stated (working or blocked with evidence).
+docs/plans/mvp-roadmap/PLAN.md:353:                 |  T3-sim never ticks T4 real device   |
+docs/plans/mvp-roadmap/PLAN.md:397:- A run without collected evidence is not a pass; a T3-sim result never ticks a T4 real-device box.
+docs/plans/mvp-roadmap/PLAN.md:436:| Virtualized GPU/WebView differs from real device | False confidence, device-only bugs | Separate T3-sim vs T4 labels; real-device smoke mandatory |
+docs/plans/mvp-roadmap/PLAN.md:461:| Global Constraints carry exact values | Pass | D11 pixi, D33/C4 English-only, C2 glyph ban, T1/T2/T3/T3-sim/T4 labels, PIT-17/PIT-21, C9 are quoted. |
+gate-prose does not assert this phrase; contract wording reviewed; grep recorded as evidence.

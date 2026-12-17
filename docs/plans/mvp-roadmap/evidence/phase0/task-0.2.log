@@ -1,0 +1,35 @@
+diff --git a/docs/acceptance/mvp-checklist.md b/docs/acceptance/mvp-checklist.md
+index 79415bf..e08f1f7 100644
+--- a/docs/acceptance/mvp-checklist.md
++++ b/docs/acceptance/mvp-checklist.md
+@@ -11,9 +11,9 @@
+ 
+ ### A. Multi-end compilation (D5 main body)
+ - [ ] A1 unified DSL/TS sample project → **WeChat mini-program package** runnable in WeChat DevTools — tier-2 first block done (compile-slice1 machine three-tier all green + four gate probes permanentized) / tier-1 pending the human-eye pass (runbook: compiler/README.md)
+-- [ ] A2 same sample → **Web artifact** runnable in Chrome/Firefox/Safari/Edge (component→DOM mapping + omnilet- prefix)
+-- [ ] A3 same sample → **in-house container package** runnable inside the container SDK
+-- [ ] A4 compiler = table-driven architecture (rule tables independent of the kernel); Babel v1 kernel drives the three-target pipeline
++- [ ] A2 same sample → **Web artifact** runnable in Chrome/Firefox/Safari/Edge (component→DOM mapping + omnilet- prefix) — 2026-12-17: Chromium evidence only (Playwright 6/6, 2026-12-14); Chrome/Firefox/Safari/Edge matrix pending (T4/A2 full criterion)
++- [x] A3 same sample → **in-house container package** runnable inside the container SDK — 2026-12-17: compiled counter package loaded in CEF container with `LOADED painted served probe=OK` (Playwright container closed-loop leg; `docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log`); windowed host evidence follows in Phase 1 B0
++- [x] A4 compiler = table-driven architecture (rule tables independent of the kernel); Babel v1 kernel drives the three-target pipeline — 2026-12-17: table-driven rules `compiler/rules/wechat.ts` + `compiler/rules/web.ts`, schema/golden/gate tests green in compiler 235/235
+ 
+ ### B. Container SDK (D5 add1/2 + D3 + D9)
+ - [ ] B0 desktop dev shell: the standard-mode host doubles as it (load unpacked dir + watch hot-reload + CDP debug port) — container-target dev iteration at second scale + T2/T3 container-layer automated test driver (D9 ruling 1)
+@@ -23,7 +23,7 @@
+ - [ ] B4 Worker three-tier capability usable (L1 all platforms; L2 vtree-diff dual-mode; L3 architecture-reserved)
+ 
+ ### C. Hot update (D5 add2-3)
+-- [ ] C1 offline package = manifest signature + directory-level diff format landed — signature half landed 2026-12-14 (D30: detached Ed25519 + per-file sha256, verified at the container entry); the diff-format half is the manifest `files[]` unit (D5 add2-3), tick when that reading is confirmed
++- [ ] C1 offline package = manifest signature + directory-level diff format landed — signature half landed 2026-12-14 (D30: detached Ed25519 + per-file sha256, verified at the container entry); the diff-format half is the manifest `files[]` unit (D5 add2-3), tick when that reading is confirmed — 2026-12-17 review: still open pending the P2 directory-diff slice
+ - [ ] C2 full chain: console release → object storage/CDN → SDK diff download → signature verify → silent switch
+ - [x] C3 tampered samples always rejected (fail-closed, measured) — 2026-12-14, D30: six refusal shapes measured against a freshly compiled package (byte appended, same-size byte flip, sig removed, sig swapped, unknown keyId, manifest edited), each rc=1 with a named error; baseline rc=0 `probe=OK`. Log: `docs/plans/_archive/package-signature/evidence/tamper-matrix.log`
+ 
+@@ -36,7 +36,7 @@
+ - [ ] E2 manifest issuance & key management (KMS config) in place
+ 
+ ### F. Testing & gates (D6-2)
+-- [ ] F1 T1 unit tier CI in place (cargo test + vitest + rule-table golden samples)
++- [ ] F1 T1 unit tier CI in place (cargo test + vitest + rule-table golden samples) — 2026-12-17: local T1 commands exist (`cargo test --workspace`, `pnpm -r test`, wired as `test-unit` in Phase 0 Task 0.4), but `.github/workflows/ci.yml` has never run on a real runner; tick only after a real CI run or a ruling scoping local gates as CI
+ - [ ] F2 T2 integration tier running: three-flavor engine consistency (R1) + permission three-tier matrix + Worker cases
+ - [ ] F3 the three release red-line mechanisms standing: any R1/R2/R3 red = no release (R3 whitelist process documented); each red-line delivered with bidirectional red/green verification records (bad sample must red + good sample should green — testing discipline: the gate must be able to bite)
+ 

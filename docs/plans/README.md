@@ -11,11 +11,13 @@
 
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
-| [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ⏳ planned | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 rulings A/C/A/C + testlab B recorded |
+| [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 rulings A/C/A/C + testlab B recorded |
+| [_archive/mvp-phase0](_archive/mvp-phase0/PLAN.md) | [PLAN.md](_archive/mvp-phase0/PLAN.md) | ✅ delivered | 2026-12-17 | phase 0 closeout, local acceptance aliases, clean-env gate, testlab doctor scaffold; evidence under `mvp-roadmap/evidence/phase0/` |
+| [mvp-phase1](mvp-phase1/PLAN.md) | [PLAN.md](mvp-phase1/PLAN.md) | ⏳ planned | 2026-12-17 | standard-mode window host B0 + testlab linux-host UI/E2E harness (window spike first) |
 | [_archive/package-signature](_archive/package-signature/PLAN.md) | [PLAN.md](_archive/package-signature/PLAN.md) | ✅ delivered | 2026-12-14 | detached signature + file hashes: six tamper shapes refused, C3 ticked, release key gate measured |
 | [_archive/docs-tree-reorg](_archive/docs-tree-reorg/PLAN.md) | [PLAN.md](_archive/docs-tree-reorg/PLAN.md) | ✅ delivered | 2026-12-14 | plans get one home: gate wiring, the move, cleanup — fresh clone green |
 | [compile-slice1](compile-slice1/PLAN.md) | [PLAN.md](compile-slice1/PLAN.md) | ▶ active | 2026-10-21 | WeChat end-to-end thin slice; machine tiers green, A1 human tier open |
-| [slice2-web-container](slice2-web-container/PLAN.md) | [PLAN.md](slice2-web-container/PLAN.md) | ▶ active | 2026-10-26 | web + container targets; browser tier green 2026-12-14 (evidence in `evidence/sdd/`) |
+| [_archive/slice2-web-container](_archive/slice2-web-container/PLAN.md) | [PLAN.md](_archive/slice2-web-container/PLAN.md) | ✅ delivered | 2026-10-26 | web + container targets; browser tier green 2026-12-14; archived 2026-12-17 (residual T4 browser matrix in mvp-checklist) |
 | [container-core-wry](container-core-wry/PLAN.md) | [PLAN.md](container-core-wry/PLAN.md) | ⏳ planned | 2026-10-20 | wry-based standard-mode host, first Renderer consumer |
 | [_archive/agent-governance-hardening](_archive/agent-governance-hardening/PLAN.md) | [PLAN.md](_archive/agent-governance-hardening/PLAN.md) | ✅ delivered | 2026-12-16 | reference-repo parity delivered: host config, models, MCP, repo-audit, 6 new gates (ci 22), memory rotation, language markers, quotas, observability, cleanup; ci-all 0/22 |
 | [_archive/docs-english-restructure](_archive/docs-english-restructure/PLAN.md) | [PLAN.md](_archive/docs-english-restructure/PLAN.md) | ✅ delivered | 2026-12-15 | docs English-only + reference-repo tree; 17 profiles + 9 records translated; exemptions retired empty |

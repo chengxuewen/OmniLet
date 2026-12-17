@@ -1,0 +1,9 @@
+== Phase 0 final acceptance log (2026-12-17) ==
+ci-all: 0 red / 22 check tasks (see clean-linux.log / task logs)
+test-unit: rc=0 (cargo test --workspace + clippy all-targets -D warnings + pnpm -r test; compiler 235/235)
+test-int: rc=0 (4 files, 23 tests)
+test-ui-web: rc=0 (Playwright 6 passed)
+test-linux-clean: rc=0 (sanitized-host mode; container image path NOT verified due no docker/podman; clean-linux.log)
+testlab doctor: rc=0 diagnostic JSON with blockers; --require-ready rc=1
+gate-agent-tests: rc=0 via ci-all (ruff clean, unittest suite green incl. new tests)
+planted-red: evidence-path guard rejects target/clean.log rc=1

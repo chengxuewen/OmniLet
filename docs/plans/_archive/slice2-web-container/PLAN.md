@@ -1,6 +1,7 @@
 # compile-slice-2 (web / owned-container target + container closed loop) Implementation Plan
 
 > Translation note (2026-12-15): English rendering of the Chinese record written 2026-10-26; counts, paths and decisions are as of that date.
+> Status: ✅ delivered 2026-12-17 (archived; machine acceptance red-lines covered by the 2026-12-14 green logs; residual T4/manual browser-matrix items tracked in mvp-checklist).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use parallel-subagent-delivery (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -10,7 +11,7 @@
 
 **Tech Stack:** TypeScript + Node (>=22, pixi environment), @vue/compiler-dom, @vue/reactivity 3.5.44, @babel/core (preset-typescript), postcss, esbuild, ajv, vitest (+jsdom+node:vm), Playwright (first wiring in this repo, devDep); Rust: cef-rs (signatures always read from vendored bindings), serde_json, sha2 (new in omnilet-cef).
 
-**Spec:** `docs/plans/slice2-web-container/design.md` (D22 revised edition; executors and reviewers both read it; this plan's tasks reference its §1 red lines, §3.1 vocabulary, §4 zero new diagnostics, §5 acceptance matrix, §7 deferred minors, §8 reopen triggers).
+**Spec:** `docs/plans/_archive/slice2-web-container/design.md` (D22 revised edition; executors and reviewers both read it; this plan's tasks reference its §1 red lines, §3.1 vocabulary, §4 zero new diagnostics, §5 acceptance matrix, §7 deferred minors, §8 reopen triggers).
 
 ## Global Constraints
 

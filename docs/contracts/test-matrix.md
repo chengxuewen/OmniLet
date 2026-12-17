@@ -30,6 +30,9 @@
 | Hot-update full chain | console release → object storage/CDN → SDK diff download → manifest verify (fail-closed) → silent switch |
 | Management console | Playwright E2E: app/version/canary/review main flows |
 
+### T3-sim simulation sub-tier (VM / emulator evidence, pre-release)
+Simulation evidence produced by Track T providers (QEMU/KVM Linux/Windows VMs, Android official emulator, Apple local/remote simulator lanes) is a **sub-label under T3**. It proves simulation-level behavior only; a missing/unavailable provider reports `status: "blocked"` with a non-zero exit. **T3-sim results never tick a T4 real-device/manual box.**
+
 ### T4 real-device/manual tier (manual, pre-release)
 | platform | content | note |
 |------|------|------|

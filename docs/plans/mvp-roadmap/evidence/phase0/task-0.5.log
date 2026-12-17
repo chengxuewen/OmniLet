@@ -1,0 +1,29 @@
+== Task 0.5 clean-environment Linux gate ==
+evidence-path planted-red (must reject):
+evidence-path rejected: must match docs/plans/<slug>/evidence/<file> (active plans only): target/clean.log
+rc=1
+evidence-path green (must accept):
+evidence-path ok: docs/plans/mvp-roadmap/evidence/phase0/x.log
+rc=0
+unittest test_evidence_paths:
+test_accepts_active_plan_evidence (test_evidence_paths.EvidencePathsTest.test_accepts_active_plan_evidence) ... ok
+test_rejects_outside_or_non_evidence_paths (test_evidence_paths.EvidencePathsTest.test_rejects_outside_or_non_evidence_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.002s
+
+OK
+pixi task list includes test-linux-clean:
+test-int              
+test-linux-clean      
+test-ui-web           
+test-unit             
+testlab               
+clean run: pixi run test-linux-clean -> rc=0 (sanitized-host mode; see clean-linux.log for full output)
+container image build path: NOT verified on this host (no podman/docker installed); recipe committed at scripts/clean-linux.Containerfile
+clean-linux.log first line:
+mode=sanitized-host note=container-runtime-absent; container image build path NOT verified here; browser-cache=/home/ubuntu/.cache/ms-playwright
+clean-linux.log tail:
+  ✓  6 tests/browser/web-behavior.test.ts:98:5 › no store directory leaked into the package (invariant-6) (2ms)
+
+  6 passed (4.1s)
