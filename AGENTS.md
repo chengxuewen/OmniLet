@@ -217,6 +217,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D37: Phase 2 pre-phase adjudications — seven cards, all A (2026-12-17, user-adjudicated one by one)
 - D38: Phase 3 pre-phase adjudications — seven cards, all A (2026-12-17, user-adjudicated one by one)
 - D39: Phase 4 pre-phase adjudications — four cards, all A (2026-12-17, user-adjudicated one by one)
+- D40: Phase 4 C ABI v1 host-to-core event dispatch — supplement to D39 card 3 (2026-12-17, user ruling A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

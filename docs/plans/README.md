@@ -12,7 +12,7 @@
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
 | [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 + D37 + D38 + D39 rulings recorded; Phase 0/1/2/3 delivered; Phase 4 pre-phase rulings resolved, execution gate closed |
-| [mvp-phase4](mvp-phase4/PLAN.md) | [PLAN.md](mvp-phase4/PLAN.md) | ⏳ planned | 2026-12-17 | Phase 4 Android-first mobile host, C ABI v1, engine matrix, dual channels, Worker L1/L2, TL-1/TL-3 gates; execution gate closed |
+| [mvp-phase4](mvp-phase4/PLAN.md) | [PLAN.md](mvp-phase4/PLAN.md) | ⏳ planned | 2026-12-17 | Phase 4 Android-first mobile host, C ABI v1 (+ D40 post_event), engine matrix, dual channels, Worker L1/L2, TL-1/TL-3 gates; execution gate closed |
 | [_archive/mvp-phase3](_archive/mvp-phase3/PLAN.md) | [PLAN.md](_archive/mvp-phase3/PLAN.md) | ✅ delivered | 2026-12-17 | console backend/auth/audit/ops + sign-only service + release/canary + React UI + HTTP update + full-chain E2E; evidence under `mvp-roadmap/evidence/phase3/` |
 | [_archive/mvp-phase2](_archive/mvp-phase2/PLAN.md) | [PLAN.md](_archive/mvp-phase2/PLAN.md) | ✅ delivered | 2026-12-17 | signed appId + P3 permissions, P2 update/rollback, P1 distribution + G6 floor, D2 sandbox; evidence under `mvp-roadmap/evidence/phase2/` |
 | [_archive/mvp-phase0](_archive/mvp-phase0/PLAN.md) | [PLAN.md](_archive/mvp-phase0/PLAN.md) | ✅ delivered | 2026-12-17 | phase 0 closeout, local acceptance aliases, clean-env gate, testlab doctor scaffold; evidence under `mvp-roadmap/evidence/phase0/` |

@@ -26,7 +26,7 @@
 
 ## Next steps
 
-1. **Phase 3 delivered 2026-12-17** (`docs/plans/_archive/mvp-phase3/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): D38 implemented (console auth/ops, sign-only service, review/canary, audit, React UI, HTTP update, full-chain E2E); E1/E2/C2 ticked; evidence `mvp-roadmap/evidence/phase3/`. **Phase 4 pre-phase adjudications recorded 2026-12-17 (D39, 4 cards all A)**: L1+L2 dual-channel contract (L3 reserved); Android View + iOS UIView embedding; minimal C ABI v1; local official Android SDK TL-1 emulator (human-accepted license), macOS unconfirmed so 4b blocked. Execution gate still closed pending user go; Phase 1b blocked.
+1. **Phase 3 delivered 2026-12-17** (`docs/plans/_archive/mvp-phase3/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): D38 implemented (console auth/ops, sign-only service, review/canary, audit, React UI, HTTP update, full-chain E2E); E1/E2/C2 ticked; evidence `mvp-roadmap/evidence/phase3/`. **Phase 4 pre-phase adjudications recorded 2026-12-17 (D39, 4 cards all A; D40 event dispatch)**: L1+L2 dual-channel contract (L3 reserved); Android View + iOS UIView embedding; minimal C ABI v1 + post_event; local official Android SDK TL-1 emulator (human-accepted license), macOS unconfirmed so 4b blocked. Execution gate still closed pending user go; Phase 1b blocked.
 2. T7 bridge lane LIVE (D20-A, 6f18578: facade render-local, hits=3 echo=true); eval result-channel stays T7+ event-surface extension
 3. Renderer interface consumers: winmac-wry slice (D18: wry-Linux retired; win/mac keep wry)
 4. Post-T7 slice candidates: binary-envelope perf measurement (mvp-checklist) / HMI-Renderer consumer contract check / doc-audit quick pass
