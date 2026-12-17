@@ -7,6 +7,7 @@ a module earns a page only when there is real behavior to document.
 |---|---|---|
 | container (entry, package verification, CEF contracts) | [SDD](../../crates/omnilet-container/SDD.md) | landed (CEF-01..14) |
 | compiler (TS compile-side) | [README](../../compiler/README.md) | compile-slice1 landed; A1 human tier open |
+| console (TS management backend/auth/audit/ops) | [console.md](console.md) | Phase 3 in progress (D38) |
 | contract crates (render/webview/patch/channel/protocol/jsengine) | [crates/](../../crates/) | frozen skeleton surfaces; no module docs yet |
 
 ## Manual package signing

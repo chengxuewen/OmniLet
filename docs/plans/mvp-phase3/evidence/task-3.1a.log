@@ -1,0 +1,9 @@
+# Phase 3 Task 3.1a evidence — console foundation, auth, audit, ops (2026-12-17)
+
+- `pixi run pnpm --dir console test`: rc=0; 4 test files, 12 tests passed (auth 6, audit 3, ops 2, smoke 1).
+- `pixi run pnpm --dir console exec tsc --noEmit`: rc=0.
+- `postgresql` added to pixi environment (PostgreSQL 19.0); tests start throwaway `initdb` clusters and stop them after each file.
+- Auth: local accounts, scrypt hashes, hashed session tokens, HttpOnly SameSite=Strict cookie, CSRF required on mutations, login rate limit; no default credentials.
+- Audit: append-only table with DB trigger rejecting UPDATE/DELETE; secret-shaped detail keys stripped; admin-only `/api/audit`.
+- Ops: `/healthz` DB check; `scripts/console_backup.sh backup/restore` round-trip preserves users and audit rows; missing args/file fail non-zero.
+- Docs: `docs/modules/console.md` added and indexed.

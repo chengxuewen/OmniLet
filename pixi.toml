@@ -17,6 +17,7 @@ ninja = "*"
 python = ">=3.10"                 # D23 13-A: agent toolchain runs on the locked env, never on runner system interpreters
 ruff = "*"                        # agent-toolchain lint (T7.1): correctness rules only, see scripts/ruff.toml
 cargo-deny = "*"                   # supply-chain gate (T9.1): licences, duplicates, wildcards, advisories
+postgresql = ">=19.0,<20"
 
 [tasks]
 verify = { cmd = "rustc --version && cargo --version && node --version && pnpm --version" }

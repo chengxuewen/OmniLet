@@ -6,7 +6,7 @@
 > Rulings: D36 — MVP roadmap cards 1-4 (A / C / A / C) plus accepted provider-based two-tier test lab architecture; D37 — Phase 2 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); D38 — Phase 3 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); full tables below.
 > Scope note: this is a multi-system program roadmap, not a single-round executable plan. Per the writing-plans scope rule, each phase is its own round; the program file records phase boundaries, rulings, acceptance contracts, and cross-phase risks.
 > Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests); rev 4 integrates D37 rulings into Tasks 2.1-2.4, acceptance, risks and exit criteria, updates the delivered baseline, and records the re-review; rev 5 integrates D38 Phase 3 pre-phase rulings into the adjudication table, deferred list and Task 3.0, keeping the Phase 3 execution gate closed.
-> Execution gate: **Phase 2 delivered** (opened by user explicit start instruction 2026-12-17); Phase 3 pre-adjudications resolved (D38), Phase 3+ execution gates remain closed until the user says go.
+> Execution gate: **Phase 2 delivered** (opened 2026-12-17); **Phase 3 opened** by explicit user start instruction 2026-12-17 (plan `docs/plans/mvp-phase3/PLAN.md`; D38 resolved); Phase 4+ remain closed until the user says go.
 
 ## Baseline (measured 2026-12-17)
 
