@@ -93,10 +93,10 @@
 - `pixi run test-dist` runs clean-prefix extract/launch headless signed fixture/uninstall cleanup plus one planted-red missing-dependency sample.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add dist script tests/checker: missing artifact fails; missing dependency sample fails; rpath check with cleared `LD_LIBRARY_PATH`; manifest schema validation.
-- [ ] **Step 2 (GREEN)**: Implement release-time CEF path resolution and install manifest generation; build tar.gz primary and optional deb from same tree.
-- [ ] **Step 3 (MEASURE)**: Measure Ubuntu 20.04 x86_64 floor for standard headless and windowed modes (CPU/RAM/GPU/software rendering); record command/output in evidence and update SDD CEF-13 + install-manifest floor fields.
-- [ ] **Step 4**: Add `pixi run test-dist` alias + existence test; run clean smoke and record evidence `docs/plans/mvp-phase2/evidence/task-2.3.log`.
+- [x] **Step 1 (RED)**: Add dist script tests/checker: missing artifact fails; missing dependency sample fails; rpath check with cleared `LD_LIBRARY_PATH`; manifest schema validation.
+- [x] **Step 2 (GREEN)**: Implement release-time CEF path resolution and install manifest generation; build tar.gz primary and optional deb from same tree.
+- [x] **Step 3 (MEASURE)**: Measure Ubuntu 20.04 x86_64 floor for standard headless and windowed modes (CPU/RAM/GPU/software rendering); record command/output in evidence and update SDD CEF-13 + install-manifest floor fields.
+- [x] **Step 4**: Add `pixi run test-dist` alias + existence test; run clean smoke and record evidence `docs/plans/mvp-phase2/evidence/task-2.3.log`.
 
 ## Task 2.4: D2 sandbox isolation
 

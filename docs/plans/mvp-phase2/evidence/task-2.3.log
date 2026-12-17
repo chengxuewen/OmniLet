@@ -1,0 +1,12 @@
+# Phase 2 Task 2.3 evidence — P1 distribution slice and G6 floor (2026-12-17)
+
+- `pixi run test-dist`: rc=0; checks: dist-build=ok, artifacts-exist=ok, manifest-required=ok, manifest-deps=ok, manifest-floor=ok, manifest-files=ok, fixture-compile=ok, clean-run-open=ok, deb-metadata=ok, deb-contents=ok, missing-dep-preflight-red=ok, uninstall-cleanup=ok
+- Distribution artifacts: `omnilet-0.1.0-linux-x86_64.tar.gz` (relocatable tree), optional `omnilet_0.1.0_amd64.deb`; install manifest `runtimeDeps=83`, `debDepends=54`, 233 files
+- rpath: packaged binary RUNPATH patched to `$ORIGIN/../lib` only (dev-only paths removed); CEF resources/locales live in `lib/` next to `libcef.so`; launcher wrapper preflight reports `ENGINE_MISSING_DEP` on planted-red missing `libcef.so`
+- Clean install/open: extracted to temp prefix, ran signed fixture with `PATH=/usr/bin:/bin`, cleared `LD_LIBRARY_PATH`, rc=0 `LOADED ... probe=OK`, then uninstall cleanup verified
+- G6 single-distro floor measured on Ubuntu 20.04 x86_64 (2026-12-17):
+  - `taskset -c 0 /usr/bin/time -v target/debug/omnilet-container --dir /tmp/opencode/floor-pkg`: rc=0, elapsed 0.47s, max RSS 186200 kB (182 MiB)
+  - `DISPLAY=:0 taskset -c 0 /usr/bin/time -o ... -v timeout -s TERM 5 target/debug/omnilet-container --window --dir /tmp/opencode/floor-pkg --debug-port 0`: ready (`WINDOW-READY`), max RSS 205300 kB (201 MiB)
+  - Floor fields in manifest: Ubuntu 20.04 x86_64, cpuCoresMin=1, memoryMiBMin=512 (measured peak + headroom), GPU not required for standard mode (software rendering verified headless); other distros/architectures/Wayland/HMI GPU floor unmeasured
+- Verification docs updated: SDD CEF-03 (rpath/tree), CEF-04 (runtimeDeps/debDepends), CEF-13 (floor table rows)
+- Build profile note: `scripts/dist.sh` packages `target/debug/omnilet-container` here; the cargo release profile was not built (the cef crate fetch failed offline), so rpath/layout were verified on the packaged debug binary. Release packaging must re-run `test-dist` when the release profile is available.

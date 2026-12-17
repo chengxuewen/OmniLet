@@ -33,3 +33,8 @@ class PixiTasksTest(unittest.TestCase):
         cmd = tasks()["test-unit"]
         self.assertIn("cargo test --workspace", cmd)
         self.assertIn("pnpm -r test", cmd)
+
+    def test_phase2_test_dist_alias_exists(self):
+        found = tasks()
+        self.assertIn("test-dist", found)
+        self.assertIn("test_dist.py", found["test-dist"])

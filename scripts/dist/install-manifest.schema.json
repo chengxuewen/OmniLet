@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://omnilet.dev/schemas/install-manifest-v1.json",
+  "title": "OmniLet Linux install manifest v1 (D37 card 6-7)",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "appVersion",
+    "arch",
+    "files",
+    "runtimeDeps",
+    "debDepends",
+    "environmentFloor"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "appVersion": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "arch": { "type": "string" },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "sha256", "size"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "size": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "runtimeDeps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["soname"],
+        "properties": {
+          "soname": { "type": "string" },
+          "package": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "debDepends": { "type": "array", "items": { "type": "string" } },
+    "environmentFloor": {
+      "type": "object",
+      "required": ["distro", "arch", "cpuCoresMin", "memoryMiBMin", "gpu", "measured", "unmeasured"],
+      "properties": {
+        "distro": { "type": "string" },
+        "arch": { "type": "string" },
+        "cpuCoresMin": { "type": "integer", "minimum": 1 },
+        "memoryMiBMin": { "type": "integer", "minimum": 1 },
+        "gpu": { "type": "string" },
+        "measured": { "type": "object" },
+        "unmeasured": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -64,6 +64,40 @@ pub struct BootOptions {
 /// Selected at boot; read by EngineApp and CefBackend::create (one boot per process).
 static WINDOWED_MODE: AtomicBool = AtomicBool::new(false);
 
+/// Resolve CEF resources/locales paths (CEF-03): env override, packaged install
+/// tree (`<prefix>/share/omnilet`), binary-adjacent resources (`target/debug`),
+/// then the compile-time dev path.
+fn resource_dirs() -> (std::path::PathBuf, std::path::PathBuf) {
+    if let Some(v) = std::env::var_os("OMNILET_CEF_RESOURCES_DIR")
+        && !v.is_empty()
+    {
+        let resources = std::path::PathBuf::from(v);
+        let locales = std::env::var_os("OMNILET_CEF_LOCALES_DIR")
+            .filter(|x| !x.is_empty())
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| resources.join("locales"));
+        return (resources, locales);
+    }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(bin) = exe.parent()
+    {
+        if bin.join("resources.pak").is_file() {
+            return (bin.to_path_buf(), bin.join("locales"));
+        }
+        if let Some(prefix) = bin.parent() {
+            // Distribution layout: CEF runtime files live next to libcef.so in lib/.
+            let lib = prefix.join("lib");
+            if lib.join("resources.pak").is_file() {
+                return (lib.clone(), lib.join("locales"));
+            }
+        }
+    }
+    let dbg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/debug");
+    let dbg = dbg.canonicalize().unwrap_or(dbg);
+    let locales = dbg.join("locales");
+    (dbg, locales)
+}
+
 /// Envelope version gate (D22 Card 2): `schemaVersion` must be 1 and
 /// `minEngineVersion` must be <= `engine` (segment-wise compare on dots; a
 /// missing segment reads as 0). Fail-closed: an Err verdict refuses the load
@@ -462,11 +496,10 @@ impl CefBackend {
                 // non-browser child (renderer/gpu): CEF owns its exit
                 std::process::exit(ret.max(0));
             }
-            // dev resource location (target/debug beside the build);
-            // productization = CEF-03 (rpath $ORIGIN at the packaging lane)
-            let dbg = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/debug");
-            let dbg = dbg.canonicalize().unwrap_or(dbg);
-            let locales = dbg.join("locales");
+            // CEF-03: parameterized resource/locale resolution.
+            // precedence: explicit env override -> packaged install tree (prefix/share/omnilet)
+            // -> binary-adjacent resources (cargo target/debug) -> compile-time dev path.
+            let (resources, locales) = resource_dirs();
             let cache_dir = std::env::temp_dir().join(format!("omnilet-cef-cache-{}", std::process::id()));
             let settings = Settings {
                 windowless_rendering_enabled: !options.windowed as _,
@@ -474,7 +507,7 @@ impl CefBackend {
                 no_sandbox: true as _, // CEF-05 security stance (omnilet layer owns promises)
                 remote_debugging_port: options.debug_port as i32,
                 root_cache_path: CefString::from(cache_dir.display().to_string().as_str()),
-                resources_dir_path: CefString::from(dbg.display().to_string().as_str()),
+                resources_dir_path: CefString::from(resources.display().to_string().as_str()),
                 locales_dir_path: CefString::from(locales.display().to_string().as_str()),
                 ..Default::default()
             };
