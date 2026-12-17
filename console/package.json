@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Admin console (D6: Node+React+PostgreSQL).",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "vite build",
+    "e2e": "playwright test --config playwright.config.cts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

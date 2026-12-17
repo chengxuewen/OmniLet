@@ -107,9 +107,9 @@
   - `console/tests/e2e/console.spec.ts`: login failure + success, app/version CRUD main flow, review reject/approve separation, publish stable/canary/promote/rollback, admin key settings + audit view, role-hidden controls, failure states (wrong creds, denied action), accessibility check via `@axe-core/playwright` on login/app/review critical pages, screenshot baselines for login/app/review pages.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add Playwright tests asserting login failure/success, labels/roles for accessibility, app/version/release/review flows, role-hidden buttons, admin key/audit views; run under a temporary console env and watch them fail before UI exists.
-- [ ] **Step 2 (GREEN)**: Implement React UI + Vite config + static serving integration; add axe accessibility assertions and screenshot baselines generated with headless Chromium; keep CSS accessible with visible focus, labels, and error messaging.
-- [ ] **Step 3**: Add `pixi run test-e2e-console` alias; prove existence test bites; run Playwright green against the orchestrator added in Task 3.3; record `docs/plans/mvp-phase3/evidence/task-3.2.log`.
+- [x] **Step 1 (RED)**: Add Playwright tests asserting login failure/success, labels/roles for accessibility, app/version/release/review flows, role-hidden buttons, admin key/audit views; run under a temporary console env and watch them fail before UI exists.
+- [x] **Step 2 (GREEN)**: Implement React UI + Vite config + static serving integration; add axe accessibility assertions and screenshot baselines generated with headless Chromium; keep CSS accessible with visible focus, labels, and error messaging.
+- [x] **Step 3**: Add `pixi run test-e2e-console` alias; prove existence test bites; run Playwright green against the orchestrator added in Task 3.3; record `docs/plans/mvp-phase3/evidence/task-3.2.log`.
 
 ## Task 3.3: Container HTTP update and full release chain E2E
 

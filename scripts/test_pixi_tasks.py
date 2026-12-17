@@ -38,3 +38,8 @@ class PixiTasksTest(unittest.TestCase):
         found = tasks()
         self.assertIn("test-dist", found)
         self.assertIn("test_dist.py", found["test-dist"])
+
+    def test_phase3_test_e2e_console_alias_exists(self):
+        found = tasks()
+        self.assertIn("test-e2e-console", found)
+        self.assertIn("console_e2e.py", found["test-e2e-console"])

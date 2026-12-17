@@ -130,6 +130,8 @@ target/
 # Playwright run artifacts (regenerable; the kept evidence is the saved log in the plan dir)
 compiler/test-results/
 compiler/playwright-report/
+console/test-results/
+console/playwright-report/
 
 # container storage sibling dirs created by a --dir run (regenerable run state)
 *-omnilet-data/

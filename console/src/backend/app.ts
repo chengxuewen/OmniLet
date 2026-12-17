@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import { extname, join, resolve, sep } from 'node:path'
 import { Hono, type Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { Pool } from 'pg'
@@ -161,5 +163,43 @@ export function createApp(options: AppOptions): Hono<AppEnv> {
   })
 
   registerDomainRoutes(app, { pool, config })
+
+  if (config.staticDir) {
+    const staticRoot = resolve(config.staticDir)
+    const types: Record<string, string> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'text/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.json': 'application/json',
+      '.svg': 'image/svg+xml',
+      '.png': 'image/png',
+      '.ico': 'image/x-icon',
+    }
+    app.get('*', (c) => {
+      const urlPath = new URL(c.req.url).pathname
+      if (urlPath.startsWith('/api/')) return fail(c, 404, 'NOT_FOUND', 'not found')
+      let relative: string
+      try {
+        relative = urlPath === '/' ? 'index.html' : decodeURIComponent(urlPath.slice(1))
+      } catch {
+        return fail(c, 400, 'BAD_PATH', 'invalid path')
+      }
+      const target = resolve(staticRoot, relative)
+      if (target !== staticRoot && !target.startsWith(`${staticRoot}${sep}`)) {
+        return fail(c, 400, 'BAD_PATH', 'invalid path')
+      }
+      if (existsSync(target) && statSync(target).isFile()) {
+        c.header('content-type', types[extname(target)] ?? 'application/octet-stream')
+        return c.body(readFileSync(target))
+      }
+      if (!relative.includes('.')) {
+        const indexPath = join(staticRoot, 'index.html')
+        if (existsSync(indexPath)) return c.html(readFileSync(indexPath, 'utf8'))
+      }
+      return fail(c, 404, 'NOT_FOUND', 'not found')
+    })
+  } else {
+    app.get('/api/*', (c) => fail(c, 404, 'NOT_FOUND', 'not found'))
+  }
   return app
 }

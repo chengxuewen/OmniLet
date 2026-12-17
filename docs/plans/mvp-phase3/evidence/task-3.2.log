@@ -1,0 +1,9 @@
+# Phase 3 Task 3.2 evidence — React console UI and Playwright E2E (2026-12-17)
+
+- `pixi run pnpm --dir console build`: rc=0 (Vite production build to `console/dist`).
+- `pixi run pnpm --dir console exec tsc --noEmit`: rc=0.
+- `pixi run python3 scripts/console_e2e.py --playwright-only --out-dir /tmp/opencode/console-e2e-run`: rc=0; Playwright 5/5 passed against isolated PostgreSQL + signer + CDN + console backend.
+- Flows covered: login failure/success, app create/open, version upload/create/submit, review approve/reject (reason required + SELF/role checks server-side), stable publish, canary publish/promote/rollback/disable, admin key settings save, audit viewer, role-gated controls hidden.
+- Accessibility: `@axe-core/playwright` WCAG 2A/AA serious/critical violation checks passed on login, app detail, apps page, key settings.
+- Screenshot baselines committed: `console/tests/e2e/console.spec.ts-snapshots/login-linux.png`, `app-published-linux.png`.
+- `pixi.toml` adds `test-e2e-console` alias; `scripts/test_pixi_tasks.py` existence test added (Task 3.3 completes the full-chain path and runs the full alias).
