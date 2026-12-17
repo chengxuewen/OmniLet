@@ -26,7 +26,7 @@
 
 ## Next steps
 
-1. cef-backend plan COMPLETE (T1-T11; T7 landed same day after D20 ruling A — 6f18578). Next slices open: binary-envelope perf / winmac-wry / HMI-Renderer consumer contract
+1. **MVP roadmap plan opened 2026-12-17** (`docs/plans/mvp-roadmap/PLAN.md`; user adjudications A/C/A/C recorded): next is Phase 0 closeout then Phase 1 standard-host B0 + Linux/UI-E2E harness (window spike first); full HMI self-draw is post-MVP per ruling 1A.
 2. T7 bridge lane LIVE (D20-A, 6f18578: facade render-local, hits=3 echo=true); eval result-channel stays T7+ event-surface extension
 3. Renderer interface consumers: winmac-wry slice (D18: wry-Linux retired; win/mac keep wry)
 4. Post-T7 slice candidates: binary-envelope perf measurement (mvp-checklist) / HMI-Renderer consumer contract check / doc-audit quick pass

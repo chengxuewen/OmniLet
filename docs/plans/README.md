@@ -11,6 +11,7 @@
 
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
+| [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ⏳ planned | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + multi-platform test lab track; adjudications A/C/A/C recorded |
 | [_archive/package-signature](_archive/package-signature/PLAN.md) | [PLAN.md](_archive/package-signature/PLAN.md) | ✅ delivered | 2026-12-14 | detached signature + file hashes: six tamper shapes refused, C3 ticked, release key gate measured |
 | [_archive/docs-tree-reorg](_archive/docs-tree-reorg/PLAN.md) | [PLAN.md](_archive/docs-tree-reorg/PLAN.md) | ✅ delivered | 2026-12-14 | plans get one home: gate wiring, the move, cleanup — fresh clone green |
 | [compile-slice1](compile-slice1/PLAN.md) | [PLAN.md](compile-slice1/PLAN.md) | ▶ active | 2026-10-21 | WeChat end-to-end thin slice; machine tiers green, A1 human tier open |
