@@ -31,6 +31,7 @@ CAPABILITIES = {
     "headless_fallback": True,
     "screenshot_baseline": True,
     "permission_contract": True,
+    "update_contract": True,
     "failure_injection": [
         "tampered",
         "missing-manifest",
@@ -139,6 +140,7 @@ def _compile_fixture(root, fixture, env):
         pnpm, "--dir", "compiler", "exec", "tsx", "src/cli.ts",
         "--dir", source_abs, "--out", pkg, "--target", target, "--mode", mode,
         "--app-id", fixture.get("appId", "dev.omnilet.counter"),
+        "--package-version", fixture.get("packageVersion", "0.1.0"),
     ]
     proc = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, timeout=90)
     log = {"cmd": cmd, "rc": proc.returncode, "stdout": proc.stdout[-2000:], "stderr": proc.stderr[-2000:]}
@@ -383,6 +385,11 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
             return report, 1
         if cfg.get("kind") == "permissions":
             report.update(_run_permissions_scenario(cfg, binary, pkg_dir, tmp_root, env, root))
+            report["duration_seconds"] = round(time.time() - started, 3)
+            _write_report(out_dir, report)
+            return report, 0 if report["status"] == "passed" else 1
+        if cfg.get("kind") == "update":
+            report.update(_run_update_scenario(cfg, binary, tmp_root, env, root))
             report["duration_seconds"] = round(time.time() - started, 3)
             _write_report(out_dir, report)
             return report, 0 if report["status"] == "passed" else 1
@@ -682,6 +689,172 @@ def _run_permissions_scenario(cfg, binary, pkg_dir, tmp_root, env, root):
     return {
         "status": "failed" if bad else "passed",
         "permission_cases": cases,
+        "failed_cases": bad,
+    }
+
+
+def _run_update_scenario(cfg, binary, tmp_root, env, root):
+    """D37 cards 4-5: update apply/switch, dry-run, fault injection, 3-strike rollback."""
+    state_dir = os.path.join(tmp_root, "update-state")
+    slot = os.path.join(tmp_root, "slot")
+    env_case = _child_env(env, None, os.path.join(root, "target", "debug"))
+    env_case.pop("DISPLAY", None)
+    env_case.pop("WAYLAND_DISPLAY", None)
+    env_case["OMNILET_STATE_DIR"] = state_dir
+    app_id = cfg.get("fixture", {}).get("appId", "dev.omnilet.update")
+    source = cfg.get("fixture", {}).get("source", "compiler/tests/fixtures/counter")
+    source_abs = source if os.path.isabs(source) else os.path.join(root, source)
+    cleanup = []
+
+    def compile_pkg(version, src):
+        fixture = {"source": src, "target": "web", "mode": "dev", "appId": app_id, "packageVersion": version}
+        pkg, tmp, log = _compile_fixture(root, fixture, env)
+        if tmp:
+            cleanup.append(tmp)
+        if pkg is None:
+            raise RuntimeError(f"compile {version} failed: {log}")
+        return pkg
+
+    v1_src = source_abs
+    v2_src = os.path.join(tmp_root, "counter-v2-src")
+    shutil.copytree(source_abs, v2_src)
+    app_ts = os.path.join(v2_src, "app.ts")
+    with open(app_ts, "a", encoding="utf-8") as handle:
+        handle.write("\n// v2 update content change\n")
+    v2 = compile_pkg("0.1.1", v2_src)
+    v1 = compile_pkg("0.1.0", v1_src)
+
+    cases = []
+
+    def add(case, ok, **extra):
+        cases.append({"case": case, "ok": bool(ok), **extra})
+
+    def run_bin(args, extra_env=None, timeout=90):
+        e = dict(env_case)
+        if extra_env:
+            e.update(extra_env)
+        return subprocess.run([binary, *args], cwd=root, env=e, capture_output=True, text=True, timeout=timeout)
+
+    def status():
+        proc = run_bin(["--dir", slot, "--status"])
+        try:
+            return proc.returncode, json.loads(proc.stdout)
+        except Exception:
+            return proc.returncode, {"raw": proc.stdout, "stderr": proc.stderr}
+
+    def launch_ok():
+        proc = run_bin(["--dir", slot], timeout=90)
+        return proc.returncode == 0 and "probe=OK" in proc.stdout, proc.returncode
+
+    # 0. initial install
+    p0 = run_bin(["--dir", slot, "--update", v1])
+    rc, st = status()
+    ok0 = p0.returncode == 0 and rc == 0 and st.get("current") == "0.1.0"
+    add("initial-install", ok0, rc=p0.returncode, state=st)
+
+    # 1. dry-run v2: plans change, mutates nothing
+    dry = run_bin(["--dir", slot, "--update", v2, "--dry-run"])
+    rc, st = status()
+    try:
+        dry_json = json.loads(dry.stdout)
+    except Exception:
+        dry_json = {}
+    ok_dry = (
+        dry.returncode == 0
+        and dry_json.get("code") == "DRY_RUN_PLANNED"
+        and dry_json.get("from") == "0.1.0"
+        and dry_json.get("to") == "0.1.1"
+        and "main.js" in dry_json.get("changed", [])
+        and st.get("current") == "0.1.0"
+    )
+    add("dry-run-no-mutation", ok_dry, code=dry_json.get("code"), state=st)
+
+    # 2. fault injections: all fail with named errors, current untouched and launchable
+    def fault_copy(tag):
+        dst = os.path.join(tmp_root, f"cand-{tag}")
+        shutil.copytree(v2, dst)
+        return dst
+
+    faults = []
+    bad_hash = fault_copy("wronghash")
+    with open(os.path.join(bad_hash, "index.html"), "ab") as handle:
+        handle.write(b"<!-- corrupt -->")
+    faults.append(("wrong-hash", ["--dir", slot, "--update", bad_hash], None, "UPDATE_BAD_HASH"))
+
+    truncated = fault_copy("truncated")
+    os.remove(os.path.join(truncated, "pages/index/index.js"))
+    faults.append(("truncated-package", ["--dir", slot, "--update", truncated], None, "UPDATE_TRUNCATED"))
+
+    bad_sig = fault_copy("badsig")
+    sig_path = os.path.join(bad_sig, "manifest.sig")
+    with open(sig_path, encoding="utf-8") as handle:
+        sig = json.load(handle)
+    sig["value"] = "A" * 86 + "=="
+    with open(sig_path, "w", encoding="utf-8") as handle:
+        json.dump(sig, handle)
+    faults.append(("bad-signature", ["--dir", slot, "--update", bad_sig], None, "UPDATE_BAD_SIGNATURE"))
+
+    faults.append(("storage-full", ["--dir", slot, "--update", v2], {"OMNILET_TEST_UPDATE_FAIL": "storage-full"}, "UPDATE_STORAGE_FULL"))
+    faults.append(("switch-interruption", ["--dir", slot, "--update", v2], {"OMNILET_TEST_UPDATE_FAIL": "switch"}, "UPDATE_SWITCH_FAILED"))
+
+    disable_path = os.path.join(tmp_root, "disable-list.json")
+    disable_body = json.dumps({"schemaVersion": 1, "disabled": [{"appId": app_id, "version": "0.1.1"}]})
+    with open(disable_path, "w", encoding="utf-8") as handle:
+        handle.write(disable_body)
+    node = shutil.which("node", path=env.get("PATH"))
+    if not node:
+        raise RuntimeError("node missing from PATH (needed to sign disable list)")
+    sign_script = (
+        "const c=require('crypto'),f=require('fs');"
+        "const b=f.readFileSync(process.env.DL_PATH);"
+        "const k=c.createPrivateKey(f.readFileSync(process.env.DL_KEY));"
+        "const v=c.sign(null,b,k).toString('base64');"
+        "f.writeFileSync(process.env.DL_PATH+'.sig',JSON.stringify({algorithm:'ed25519',keyId:'dev-1',value:v})+'\\n');"
+    )
+    sign_env = dict(env)
+    sign_env["DL_PATH"] = disable_path
+    sign_env["DL_KEY"] = os.path.join(root, "packages", "keys", "dev-1.private.pem")
+    signed = subprocess.run([node, "-e", sign_script], cwd=root, env=sign_env, capture_output=True, text=True, timeout=30)
+    if signed.returncode != 0:
+        raise RuntimeError(f"disable-list signing failed: {signed.stderr}")
+    faults.append(("disabled-version", ["--dir", slot, "--update", v2, "--disable-list", disable_path], None, "VERSION_DISABLED"))
+
+    for name, args, extra_env, code in faults:
+        proc = run_bin(args, extra_env=extra_env)
+        combined = (proc.stdout or "") + (proc.stderr or "")
+        rc, st = status()
+        live_ok, _ = launch_ok()
+        add(name, proc.returncode != 0 and code in combined and st.get("current") == "0.1.0" and live_ok,
+            rc=proc.returncode, expected=code, matched=code in combined, state=st, live_ok=live_ok)
+
+    # 3. successful update v1 -> v2, atomic switch + previous retained
+    up = run_bin(["--dir", slot, "--update", v2])
+    rc, st = status()
+    live_ok, _ = launch_ok()
+    events_path = os.path.join(state_dir, "apps", app_id, "events.jsonl")
+    events = open(events_path, encoding="utf-8").read() if os.path.isfile(events_path) else ""
+    add("apply-switch", up.returncode == 0 and st.get("current") == "0.1.1" and st.get("previous") == "0.1.0"
+        and live_ok and '"event":"applied"' in events,
+        rc=up.returncode, state=st, live_ok=live_ok)
+
+    # 4. supervisor 3-strike rollback on pre-ready crash, then a healthy launch resets attempts
+    for i in range(3):
+        crash = run_bin(["--supervise", "--dir", slot], {"OMNILET_TEST_CRASH_BEFORE_READY": "1"})
+        add(f"crash-loop-attempt-{i + 1}", crash.returncode != 0, rc=crash.returncode)
+    rc, st = status()
+    events = open(events_path, encoding="utf-8").read() if os.path.isfile(events_path) else ""
+    add("rollback-after-3", rc == 0 and st.get("current") == "0.1.0" and '"event":"rolled-back"' in events, state=st)
+    healthy = run_bin(["--supervise", "--dir", slot], timeout=90)
+    rc, st = status()
+    add("healthy-launch-resets-attempts", healthy.returncode == 0 and st.get("current") == "0.1.0"
+        and st.get("attempts") == 0 and "probe=OK" in healthy.stdout, rc=healthy.returncode, state=st)
+
+    for path in cleanup:
+        shutil.rmtree(path, ignore_errors=True)
+    bad = [c["case"] for c in cases if not c["ok"]]
+    return {
+        "status": "failed" if bad else "passed",
+        "update_cases": cases,
         "failed_cases": bad,
     }
 

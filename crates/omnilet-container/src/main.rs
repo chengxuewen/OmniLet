@@ -14,6 +14,8 @@ fn main() {
 
 mod permission;
 mod state;
+mod supervisor;
+mod update;
 mod verify;
 mod watch;
 
@@ -30,6 +32,11 @@ struct Cli {
     dev_unpacked: bool,
     watch: bool,
     debug_port: u16,
+    update: Option<std::path::PathBuf>,
+    dry_run: bool,
+    status: bool,
+    supervise: bool,
+    disable_list: Option<std::path::PathBuf>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +79,11 @@ fn parse_args(args: &[String]) -> Result<Cli, CliError> {
     let mut watch = false;
     let mut dir: Option<std::path::PathBuf> = None;
     let mut debug_port: Option<u16> = None;
+    let mut update = None;
+    let mut dry_run = false;
+    let mut status = false;
+    let mut supervise = false;
+    let mut disable_list = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -85,6 +97,23 @@ fn parse_args(args: &[String]) -> Result<Cli, CliError> {
                 dir = Some(std::path::PathBuf::from(v));
                 i += 1;
             }
+            "--update" => {
+                let Some(v) = args.get(i + 1) else {
+                    return Err(CliError { name: "INVALID_ARGS", detail: "--update expects a candidate directory".into() });
+                };
+                update = Some(std::path::PathBuf::from(v));
+                i += 1;
+            }
+            "--disable-list" => {
+                let Some(v) = args.get(i + 1) else {
+                    return Err(CliError { name: "INVALID_ARGS", detail: "--disable-list expects a signed JSON path".into() });
+                };
+                disable_list = Some(std::path::PathBuf::from(v));
+                i += 1;
+            }
+            "--dry-run" => dry_run = true,
+            "--status" => status = true,
+            "--supervise" => supervise = true,
             "--window" => windowed = true,
             "--dev-unpacked" => dev_unpacked = true,
             "--watch" => watch = true,
@@ -113,11 +142,18 @@ fn parse_args(args: &[String]) -> Result<Cli, CliError> {
     if watch && !windowed {
         return Err(CliError { name: "WATCH_REQUIRES_WINDOW", detail: "--watch requires --window".into() });
     }
+    if dry_run && update.is_none() {
+        return Err(CliError { name: "INVALID_ARGS", detail: "--dry-run requires --update".into() });
+    }
+    let modes = [update.is_some(), status, supervise];
+    if modes.iter().filter(|m| **m).count() > 1 {
+        return Err(CliError { name: "INVALID_ARGS", detail: "--update, --status and --supervise are mutually exclusive".into() });
+    }
     let Some(dir) = dir else {
         return Err(CliError { name: "INVALID_ARGS", detail: "no mode given (try --help; --dir <path> is required)".into() });
     };
     let debug_port = debug_port.unwrap_or(if windowed { DEFAULT_WINDOWED_DEBUG_PORT } else { 0 });
-    Ok(Cli { windowed, dir, dev_unpacked, watch, debug_port })
+    Ok(Cli { windowed, dir, dev_unpacked, watch, debug_port, update, dry_run, status, supervise, disable_list })
 }
 
 fn help_text() -> &'static str {
@@ -127,6 +163,11 @@ fn help_text() -> &'static str {
      \x20 --dev-unpacked     dev-only: load an unpacked directory without signature verification\n\
      \x20 --watch            windowed dev shell: bounded (<=512 files) 300ms debounced hot reload\n\
      \x20 --debug-port <p>   loopback CDP port for --window (default 9222; 0 disables)\n\
+     \x20 --update <path>    update the --dir slot from a signed candidate package\n\
+     \x20 --dry-run          with --update: report planned changes, mutate nothing\n\
+     \x20 --status           print per-app state JSON for the --dir slot\n\
+     \x20 --supervise        launch through the supervisor (3-strike crash rollback)\n\
+     \x20 --disable-list <p> signed version-disable list to refuse disabled versions\n\
      \x20 --help             this message"
 }
 
@@ -140,8 +181,11 @@ fn run(args: Vec<String>) -> i32 {
     let injected_boot_failure = std::env::var_os("OMNILET_TEST_ENGINE_BOOT_FAIL").is_some();
     #[cfg(not(debug_assertions))]
     let injected_boot_failure = false;
+    let management = args.iter().skip(1).any(|a| matches!(a.as_str(), "--update" | "--status" | "--supervise"));
     let boot_result = if injected_boot_failure {
         Err(omnilet_webview::WebviewError::Lifecycle("injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)".into()))
+    } else if management {
+        Ok(())
     } else {
         omnilet_cef::CefBackend::boot_with(omnilet_cef::BootOptions {
             windowed: pre.windowed,
@@ -163,10 +207,44 @@ fn run(args: Vec<String>) -> i32 {
             return 1;
         }
     };
-    dispatch(cli)
+    dispatch(cli, &args)
 }
 
-fn dispatch(cli: Cli) -> i32 {
+fn dispatch(cli: Cli, raw_args: &[String]) -> i32 {
+    if let Some(candidate) = &cli.update {
+        let injection = update_fail_injection();
+        return match update::run_update(
+            &cli.dir,
+            candidate,
+            cli.dry_run,
+            cli.disable_list.as_deref(),
+            injection.as_deref(),
+        ) {
+            Ok(json) => {
+                println!("{json}");
+                0
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                1
+            }
+        };
+    }
+    if cli.status {
+        return match update::status_json(&cli.dir) {
+            Ok(json) => {
+                println!("{json}");
+                0
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                1
+            }
+        };
+    }
+    if cli.supervise {
+        return supervisor::run_supervised(&cli.dir, raw_args);
+    }
     match std::fs::metadata(&cli.dir) {
         Ok(m) if m.is_dir() => {}
         _ => {
@@ -176,17 +254,23 @@ fn dispatch(cli: Cli) -> i32 {
     }
     // D30 + D37 card 1: authenticate before anything loads — detached signature over the
     // exact manifest bytes, then appId, per-file sha256/size, and signed capability sidecar.
-    let (app_id, capabilities) = if cli.dev_unpacked {
-        (state::sanitize_dev_app_id(&cli.dir), verify::read_capabilities(&cli.dir))
+    let (app_id, capabilities, version) = if cli.dev_unpacked {
+        (state::sanitize_dev_app_id(&cli.dir), verify::read_capabilities(&cli.dir), None)
     } else {
         match verify::verify_package(&cli.dir) {
-            Ok(v) => (v.app_id, v.capabilities),
+            Ok(v) => (v.app_id, v.capabilities, Some(v.version)),
             Err(why) => {
                 eprintln!("error: {why}");
                 return 1;
             }
         }
     };
+    if let (Some(list), Some(ver)) = (&cli.disable_list, &version)
+        && let Err(e) = update::check_disabled(&app_id, ver, list)
+    {
+        eprintln!("error: {e}");
+        return 1;
+    }
     omnilet_cef::set_app_identity(&app_id);
     let app_dir = state::app_state_dir(&app_id);
     let storage_root = app_dir.join("storage");
@@ -203,10 +287,46 @@ fn dispatch(cli: Cli) -> i32 {
             .map_err(|_| "CAPABILITY_DENIED: permission state poisoned".to_string())?
             .authorize(method)
     }));
+    if crash_before_ready_injected() {
+        eprintln!("error: TEST_CRASH_BEFORE_READY: injected pre-ready crash");
+        return 1;
+    }
     if cli.windowed {
         load_windowed(&cli, &storage_root)
     } else {
         load_headless(&cli.dir, &storage_root)
+    }
+}
+
+fn update_fail_injection() -> Option<String> {
+    #[cfg(debug_assertions)]
+    {
+        std::env::var("OMNILET_TEST_UPDATE_FAIL").ok().filter(|s| !s.is_empty())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        None
+    }
+}
+
+fn crash_before_ready_injected() -> bool {
+    #[cfg(debug_assertions)]
+    {
+        std::env::var_os("OMNILET_TEST_CRASH_BEFORE_READY").is_some()
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        false
+    }
+}
+
+fn write_ready_marker() {
+    if let Some(path) = std::env::var_os("OMNILET_READY_MARKER") {
+        let p = std::path::PathBuf::from(path);
+        if let Some(parent) = p.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(p, b"ready\n");
     }
 }
 
@@ -246,6 +366,7 @@ fn load_windowed(cli: &Cli, data_root: &std::path::Path) -> i32 {
     } else {
         None
     };
+    write_ready_marker();
     println!("WINDOW-READY dir={:?} debug_port={}", cli.dir, cli.debug_port);
     let mut last_scan = std::time::Instant::now();
     loop {
@@ -358,6 +479,7 @@ fn load_headless(dir: &std::path::Path, data_root: &std::path::Path) -> i32 {
     };
     backend.destroy().ok();
     if ok {
+        write_ready_marker();
         println!("LOADED {dir:?} painted served={} probe=OK", backend.offline_served());
         0
     } else {
@@ -446,6 +568,23 @@ mod tests {
         assert_eq!(parse_args(&flags(&["--dir", "pkg", "--watch"])).unwrap_err().name, "WATCH_REQUIRES_WINDOW");
         assert_eq!(parse_args(&flags(&["--window", "--wat"])).unwrap_err().name, "INVALID_ARGS");
         assert_eq!(parse_args(&flags(&["--window"])).unwrap_err().name, "INVALID_ARGS");
+    }
+
+    #[test]
+    fn parse_update_status_supervise_flags_and_mode_conflicts() {
+        let cli = parse_args(&flags(&["--dir", "slot", "--update", "cand", "--dry-run", "--disable-list", "list.json"])).unwrap();
+        assert_eq!(cli.update, Some(std::path::PathBuf::from("cand")));
+        assert!(cli.dry_run);
+        assert_eq!(cli.disable_list, Some(std::path::PathBuf::from("list.json")));
+        let st = parse_args(&flags(&["--dir", "slot", "--status"])).unwrap();
+        assert!(st.status);
+        let sup = parse_args(&flags(&["--window", "--dir", "slot", "--supervise"])).unwrap();
+        assert!(sup.supervise && sup.windowed);
+        assert_eq!(parse_args(&flags(&["--dir", "slot", "--dry-run"])).unwrap_err().name, "INVALID_ARGS");
+        assert_eq!(
+            parse_args(&flags(&["--dir", "slot", "--status", "--supervise"])).unwrap_err().name,
+            "INVALID_ARGS"
+        );
     }
 
     #[test]

@@ -73,10 +73,10 @@
 - Failure codes: `UPDATE_APP_ID_MISMATCH`, `UPDATE_BAD_SIGNATURE`, `UPDATE_BAD_HASH`, `UPDATE_TRUNCATED`, `UPDATE_STORAGE_FULL`, `UPDATE_SWITCH_FAILED`, `UPDATE_ROLLED_BACK`, `VERSION_DISABLED`, `DRY_RUN_PLANNED`.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Unit tests for state read/write atomicity, diff apply, appId mismatch refusal, dry-run zero mutation, switch interruption leaving current intact, storage-full named error, version-disable refusal, supervisor 3-strike rollback and counter reset.
-- [ ] **Step 2 (GREEN)**: Implement `update.rs`/`supervisor.rs` and CLI flags; keep existing `--dir` launch behavior unchanged when not updating/supervising.
-- [ ] **Step 3 (GREEN)**: Add `update` scenario with fault injections: corrupted diff, wrong hash, truncated package, storage-full, disabled version, switch interruption, startup crash loop rollback, dry-run zero side effects; assert JSON state/status and JSONL events.
-- [ ] **Step 4**: Wire scenario into `test-e2e-container --scenario update`; save evidence `docs/plans/mvp-phase2/evidence/task-2.2.log`; keep R2 tamper refusal green.
+- [x] **Step 1 (RED)**: Unit tests for state read/write atomicity, diff apply, appId mismatch refusal, dry-run zero mutation, switch interruption leaving current intact, storage-full named error, version-disable refusal, supervisor 3-strike rollback and counter reset.
+- [x] **Step 2 (GREEN)**: Implement `update.rs`/`supervisor.rs` and CLI flags; keep existing `--dir` launch behavior unchanged when not updating/supervising.
+- [x] **Step 3 (GREEN)**: Add `update` scenario with fault injections: corrupted diff, wrong hash, truncated package, storage-full, disabled version, switch interruption, startup crash loop rollback, dry-run zero side effects; assert JSON state/status and JSONL events.
+- [x] **Step 4**: Wire scenario into `test-e2e-container --scenario update`; save evidence `docs/plans/mvp-phase2/evidence/task-2.2.log`; keep R2 tamper refusal green.
 
 ## Task 2.3: P1 distribution slice and G6 floor
 

@@ -4,6 +4,10 @@
 
 use std::path::{Path, PathBuf};
 
+/// Serializes env-mutating tests in this binary (tests otherwise run in parallel).
+#[cfg(test)]
+pub static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Base state directory. Override with OMNILET_STATE_DIR (tests/testlab use a
 /// temp dir); otherwise XDG_STATE_HOME/omnilet or $HOME/.local/state/omnilet.
 pub fn state_root() -> PathBuf {
@@ -61,7 +65,7 @@ mod tests {
 
     #[test]
     fn env_override_selects_state_root() {
-        // Serialize env mutation locally; no other test reads this env concurrently.
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let old = std::env::var_os("OMNILET_STATE_DIR");
         let tmp = std::env::temp_dir().join(format!("omnilet-state-test-{}", std::process::id()));
         unsafe { std::env::set_var("OMNILET_STATE_DIR", &tmp) };

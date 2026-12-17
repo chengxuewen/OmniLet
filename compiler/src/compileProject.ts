@@ -61,6 +61,8 @@ export type CompileOptions = {
   mode?: CompileMode
   /** Required for target 'web': stable signed application identity (D37 card 1). */
   appId?: string
+  /** Optional semver package version for update ordering (default 0.1.0, D37 card 4). */
+  packageVersion?: string
 }
 
 export type CompileResult = {
@@ -76,8 +78,12 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
   const diagnostics: Diag[] = []
   const isWeb = options.target === 'web'
   const appId = options.appId?.trim() ?? ''
+  const packageVersion = options.packageVersion?.trim() ?? '0.1.0'
   if (isWeb && !APP_ID_RE.test(appId)) {
     diagnostics.push(diag(110, 'web 包清单 v1 必须携带签名的 appId（D37 卡片 1）', '通过 --app-id 传入稳定项目标识，格式 ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$'))
+  }
+  if (isWeb && !/^\d+\.\d+\.\d+$/.test(packageVersion)) {
+    diagnostics.push(diag(111, 'web 包 packageVersion 必须是 x.y.z 语义化版本', '通过 --package-version 传入如 1.0.1 的版本号'))
   }
 
   // [station 1] rule tables (throws TableGateError 301-303 — compile cannot
@@ -131,7 +137,7 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
     const envelopeFiles = [...files.entries()]
       .filter(([rel]) => rel !== ENVELOPE_FILE)
       .map(([path, bytes]) => ({ path, bytes }))
-    const envelope = emitManifestEnvelope(envelopeFiles, { appId, packageVersion: '0.1.0', minEngineVersion: '0.1.0' })
+    const envelope = emitManifestEnvelope(envelopeFiles, { appId, packageVersion, minEngineVersion: '0.1.0' })
     files.set(ENVELOPE_FILE, envelope)
     // D30: sign the envelope's exact bytes; the sig is not itself hashed into the envelope.
     files.set(SIG_FILE, emitManifestSignature(envelope))

@@ -216,3 +216,24 @@
   `permission.rs` grant-state/callback/audit tests, `crates/omnilet-cef/src/lib.rs` dispatch
   guard test, testlab `permissions` scenario; evidence
   `docs/plans/mvp-phase2/evidence/task-2.1.log` and `evidence/e2e/report.json`.
+
+## CEF-17: P2 update slice — atomic switch, dry-run, supervisor rollback, disable list (2026-12-17, D37 cards 4-5)
+
+- **State**: per-app root `<state>/apps/<appId>/` holds `state.json` (`schemaVersion`, `current`,
+  `previous`, `attempts`, `lastFailure`), `versions/<packageVersion>/`, `events.jsonl`, and the
+  launch `ready.marker`. The launched `--dir` slot is a symlink switched atomically to the new
+  version directory; N=1 retention keeps current + previous.
+- **CLI**: `--dir <slot> --update <candidate> [--dry-run] [--disable-list <signed-json>]` verifies
+  candidate/slot, enforces matching signed `appId`, applies manifest `files[]` diff into staging,
+  verifies staging, switches atomically, and prints JSON; `--status --dir <slot>` prints state JSON;
+  `--supervise --dir <slot>` counts attempts + ready marker and rolls back after 3 consecutive
+  pre-ready failures; `--disable-list` verifies the detached signature (`<file>.sig`) and refuses
+  listed app versions with `VERSION_DISABLED`. Dry-run shares verification/decision and mutates
+  nothing. Named failures: `UPDATE_APP_ID_MISMATCH`, `UPDATE_BAD_SIGNATURE`, `UPDATE_BAD_HASH`,
+  `UPDATE_TRUNCATED`, `UPDATE_STORAGE_FULL`, `UPDATE_SWITCH_FAILED`, `UPDATE_SAME_VERSION`,
+  `UPDATE_INVALID_MANIFEST`, `UPDATE_INVALID_VERSION`, `VERSION_DISABLED`, `UPDATE_ROLLED_BACK`.
+- **Verification**: `crates/omnilet-container/src/update.rs` unit tests (dry-run zero mutation,
+  appId mismatch, storage-full/switch interruption leave current intact, atomic switch + rollback,
+  disable-list signature/refusal); testlab `update` scenario 14/14 cases (install, dry-run, six
+  fault injections, apply/switch, 3-strike crash rollback, healthy reset); evidence
+  `docs/plans/mvp-phase2/evidence/task-2.2.log` and `evidence/e2e/update/report.json`.

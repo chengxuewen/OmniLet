@@ -26,7 +26,7 @@
 
 ## Next steps
 
-1. **Phase 2 ACTIVE 2026-12-17** (`docs/plans/mvp-phase2/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): D37 (7 cards all A) ruled; gate opened; Task 2.1 landed (manifest `appId` + P3 permission lane); Phase 1 delivered, Phase 1b blocked.
+1. **Phase 2 ACTIVE 2026-12-17** (`docs/plans/mvp-phase2/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): D37 (7 cards all A) ruled; gate opened; Tasks 2.1 (appId + permissions) and 2.2 (update/rollback) landed; Phase 1 delivered, Phase 1b blocked.
 2. T7 bridge lane LIVE (D20-A, 6f18578: facade render-local, hits=3 echo=true); eval result-channel stays T7+ event-surface extension
 3. Renderer interface consumers: winmac-wry slice (D18: wry-Linux retired; win/mac keep wry)
 4. Post-T7 slice candidates: binary-envelope perf measurement (mvp-checklist) / HMI-Renderer consumer contract check / doc-audit quick pass

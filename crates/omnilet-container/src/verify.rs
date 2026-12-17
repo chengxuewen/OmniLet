@@ -40,6 +40,8 @@ struct Manifest {
     schema_version: u32,
     #[serde(rename = "appId", default)]
     app_id: Option<String>,
+    #[serde(rename = "packageVersion")]
+    package_version: String,
     files: Vec<FileEntry>,
 }
 
@@ -53,6 +55,7 @@ struct CapabilitySidecar {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VerifiedPackage {
     pub app_id: String,
+    pub version: String,
     pub capabilities: Vec<String>,
 }
 
@@ -187,7 +190,33 @@ pub fn verify_with_key(dir: &Path, public_key: &[u8; 32]) -> Result<VerifiedPack
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(format!("omnilet.manifest.json unreadable: {e}")),
     };
-    Ok(VerifiedPackage { app_id: app_id.to_string(), capabilities })
+    Ok(VerifiedPackage { app_id: app_id.to_string(), version: manifest.package_version, capabilities })
+}
+
+/// Verify a detached signature file (<path>.sig) over exact bytes (D30 F1 shape).
+pub fn verify_detached(bytes: &[u8], sig_path: &Path) -> Result<(), String> {
+    let sig_bytes = std::fs::read(sig_path)
+        .map_err(|_| format!("missing signature file: {}", sig_path.display()))?;
+    let sig: ManifestSig = serde_json::from_slice(&sig_bytes)
+        .map_err(|e| format!("signature file is not valid JSON: {e}"))?;
+    if sig.algorithm != "ed25519" {
+        return Err(format!("unsupported signature algorithm: {}", sig.algorithm));
+    }
+    let key = pinned_key(&sig.key_id)
+        .ok_or_else(|| format!("unknown keyId: {} (no pinned public key)", sig.key_id))?;
+    verify_detached_with_key(bytes, &sig, key)
+}
+
+fn verify_detached_with_key(bytes: &[u8], sig: &ManifestSig, public_key: &[u8; 32]) -> Result<(), String> {
+    let value = base64::engine::general_purpose::STANDARD
+        .decode(sig.value.as_bytes())
+        .map_err(|_| "signature value is not base64".to_string())?;
+    if value.len() != 64 {
+        return Err(format!("signature must be 64 bytes, got {}", value.len()));
+    }
+    signature::UnparsedPublicKey::new(&signature::ED25519, public_key)
+        .verify(bytes, &value)
+        .map_err(|_| "signature does not verify against the pinned key (package refused)".to_string())
 }
 
 /// Read declared capability words from an unpacked dev directory (dev-only path).
@@ -349,6 +378,7 @@ mod tests {
         let (dir, key, _) = signed_package(&[("index.html", b"<b>hi</b>"), ("omnilet.manifest.json", sidecar)]);
         let pkg = verify_with_key(dir.path(), &key).unwrap();
         assert_eq!(pkg.app_id, "dev.omnilet.test");
+        assert_eq!(pkg.version, "0.1.0");
         assert_eq!(pkg.capabilities, vec!["storage".to_string()]);
     }
 

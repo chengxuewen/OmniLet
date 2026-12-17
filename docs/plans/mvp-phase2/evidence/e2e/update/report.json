@@ -1,0 +1,246 @@
+{
+  "binary": "/home/ubuntu/Documents/OmniLet/target/debug/omnilet-container",
+  "capabilities": {
+    "actions": [
+      "readiness",
+      "evaluate-state",
+      "click",
+      "screenshot",
+      "expected-error",
+      "teardown"
+    ],
+    "cdp": "direct-websocket",
+    "debug_port_loopback": true,
+    "failure_injection": [
+      "tampered",
+      "missing-manifest",
+      "missing-signature",
+      "bad-signature",
+      "engine-boot-failure",
+      "headless-fallback"
+    ],
+    "headless_fallback": true,
+    "modes": [
+      "windowed",
+      "headless-fallback"
+    ],
+    "permission_contract": true,
+    "platform": "linux",
+    "screenshot_baseline": true,
+    "update_contract": true
+  },
+  "duration_seconds": 5.581,
+  "failed_cases": [],
+  "fixture": {
+    "cmd": [
+      "/home/ubuntu/Documents/OmniLet/.pixi/envs/default/bin/pnpm",
+      "--dir",
+      "compiler",
+      "exec",
+      "tsx",
+      "src/cli.ts",
+      "--dir",
+      "/home/ubuntu/Documents/OmniLet/compiler/tests/fixtures/counter",
+      "--out",
+      "/tmp/omnilet-testlab-lf8l7hc5/pkg",
+      "--target",
+      "web",
+      "--mode",
+      "dev",
+      "--app-id",
+      "dev.omnilet.update",
+      "--package-version",
+      "0.1.0"
+    ],
+    "manifest_sha256": "6c252232df64fa0ccc09f82dd0d00d6e5a3d4b713a4c3e0561f06cdf50ba22c4",
+    "rc": 0,
+    "sig_sha256": "e236e7170abe423291ad2e2682ecbfc2212ab4d98e8a549631d1ebea0f0c8d2d",
+    "source": "compiler/tests/fixtures/counter",
+    "stderr": "",
+    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-lf8l7hc5/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
+  },
+  "provider": "linux-host",
+  "scenario": "update",
+  "schema_version": 1,
+  "started_at_unix": 1797493837.852,
+  "status": "passed",
+  "update_cases": [
+    {
+      "case": "initial-install",
+      "ok": true,
+      "rc": 0,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "dry-run-no-mutation",
+      "code": "DRY_RUN_PLANNED",
+      "ok": true,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "wrong-hash",
+      "expected": "UPDATE_BAD_HASH",
+      "live_ok": true,
+      "matched": true,
+      "ok": true,
+      "rc": 1,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "truncated-package",
+      "expected": "UPDATE_TRUNCATED",
+      "live_ok": true,
+      "matched": true,
+      "ok": true,
+      "rc": 1,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "bad-signature",
+      "expected": "UPDATE_BAD_SIGNATURE",
+      "live_ok": true,
+      "matched": true,
+      "ok": true,
+      "rc": 1,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "storage-full",
+      "expected": "UPDATE_STORAGE_FULL",
+      "live_ok": true,
+      "matched": true,
+      "ok": true,
+      "rc": 1,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "switch-interruption",
+      "expected": "UPDATE_SWITCH_FAILED",
+      "live_ok": true,
+      "matched": true,
+      "ok": true,
+      "rc": 1,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "disabled-version",
+      "expected": "VERSION_DISABLED",
+      "live_ok": true,
+      "matched": true,
+      "ok": true,
+      "rc": 1,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "apply-switch",
+      "live_ok": true,
+      "ok": true,
+      "rc": 0,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.1",
+        "lastFailure": null,
+        "previous": "0.1.0",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "crash-loop-attempt-1",
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "case": "crash-loop-attempt-2",
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "case": "crash-loop-attempt-3",
+      "ok": true,
+      "rc": 1
+    },
+    {
+      "case": "rollback-after-3",
+      "ok": true,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": "rolled back from 0.1.1 after 3 pre-ready failures",
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "healthy-launch-resets-attempts",
+      "ok": true,
+      "rc": 0,
+      "state": {
+        "appId": "dev.omnilet.update",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    }
+  ],
+  "viewport": null
+}

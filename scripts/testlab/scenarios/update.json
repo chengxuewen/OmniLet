@@ -1,0 +1,10 @@
+{
+  "name": "update",
+  "provider": "linux-host",
+  "kind": "update",
+  "fixture": {
+    "source": "compiler/tests/fixtures/counter",
+    "appId": "dev.omnilet.update"
+  },
+  "evidence_dir": "docs/plans/mvp-phase2/evidence/e2e/update"
+}

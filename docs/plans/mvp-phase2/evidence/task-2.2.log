@@ -1,0 +1,8 @@
+# Phase 2 Task 2.2 evidence — P2 update slice (2026-12-17)
+
+- `cargo test -p omnilet-container`: rc=0 (38 tests incl. update state/dry-run/mismatch/faults/switch/rollback/disable-list)
+- `cargo clippy -p omnilet-container -p omnilet-cef --all-targets -- -D warnings`: rc=0
+- `pnpm -r test`: rc=0 (compiler 238/238, rule-schema 22/22)
+- `linux-host --scenario update`: status=passed, failed_cases=[], cases=14 all_ok=True
+- Cases: initial-install=ok, dry-run-no-mutation=ok, wrong-hash=ok, truncated-package=ok, bad-signature=ok, storage-full=ok, switch-interruption=ok, disabled-version=ok, apply-switch=ok, crash-loop-attempt-1=ok, crash-loop-attempt-2=ok, crash-loop-attempt-3=ok, rollback-after-3=ok, healthy-launch-resets-attempts=ok
+- State layout: state.json current/previous/attempts/lastFailure; versions/<ver>; events.jsonl; slot symlink; dry-run no mutation; 3 pre-ready failures -> rolled back to previous; healthy supervised launch resets attempts
