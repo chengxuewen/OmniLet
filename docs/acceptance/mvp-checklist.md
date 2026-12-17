@@ -24,7 +24,7 @@
 
 ### C. Hot update (D5 add2-3)
 - [x] C1 offline package = manifest signature + directory-level diff format landed — signature half landed 2026-12-14 (D30: detached Ed25519 + per-file sha256, verified at the container entry); diff-format half = manifest `files[]` unit (D5 add2-3) applied by Task 2.2 directory diff/atomic switch (evidence: `docs/plans/mvp-roadmap/evidence/phase2/task-2.2.log`, testlab `update` 14/14)
-- [ ] C2 full chain: console release → object storage/CDN → SDK diff download → signature verify → silent switch
+- [x] C2 full chain: console release → object storage/CDN → SDK diff download → signature verify → silent switch — 2026-12-17 Task 3.3: console publish -> local filesystem object store + HTTP CDN test double -> container `--update-url` download -> verify/apply/atomic switch -> headless DOM probe `probe=OK` -> console rollback -> update back to v1/probe OK (evidence: `docs/plans/mvp-roadmap/evidence/phase3/e2e/console/report.json`, `full_chain.json`; testlab `full-release-chain` 25/25)
 - [x] C3 tampered samples always rejected (fail-closed, measured) — 2026-12-14, D30: six refusal shapes measured against a freshly compiled package (byte appended, same-size byte flip, sig removed, sig swapped, unknown keyId, manifest edited), each rc=1 with a named error; baseline rc=0 `probe=OK`. Log: `docs/plans/_archive/package-signature/evidence/tamper-matrix.log`
 
 ### D. Security sandbox (invariant ⑤ + D5 add5)
@@ -32,8 +32,8 @@
 - [x] D2 sandbox isolation: storage isolation / network allowlist / no host-sensitive-data access path — Task 2.4 landed (per-app storage roots, shipped fail-closed omnilet-only filter with audit, traversal/path denial audit; evidence: `docs/plans/mvp-roadmap/evidence/phase2/task-2.4.log`, testlab `sandbox` 5/5)
 
 ### E. Management console (D6-1)
-- [ ] E1 app management / version management / release flow usable (TS full-stack console/)
-- [ ] E2 manifest issuance & key management (KMS config) in place
+- [x] E1 app management / version management / release flow usable (TS full-stack console/) — 2026-12-17 Phase 3 Tasks 3.1/3.2: Node+PostgreSQL backend, React UI, auth/roles/review/canary/audit/ops; Playwright 5/5 + axe + screenshot baselines (evidence: `docs/plans/mvp-roadmap/evidence/phase3/task-3.2.log`, `e2e/console/playwright.log`)
+- [x] E2 manifest issuance & key management (KMS config) in place — 2026-12-17 Task 3.1b: independent sign-only service, key metadata settings UI, manifest issuance + detached Ed25519 signatures; cloud KMS/HSM and dual-key rollover deferred/unverified (evidence: `docs/plans/mvp-roadmap/evidence/phase3/task-3.1b.log`)
 
 ### F. Testing & gates (D6-2)
 - [ ] F1 T1 unit tier CI in place (cargo test + vitest + rule-table golden samples) — 2026-12-17: local T1 commands exist (`cargo test --workspace`, `pnpm -r test`, wired as `test-unit` in Phase 0 Task 0.4), but `.github/workflows/ci.yml` has never run on a real runner; tick only after a real CI run or a ruling scoping local gates as CI

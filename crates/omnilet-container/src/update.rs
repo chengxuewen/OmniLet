@@ -51,7 +51,7 @@ fn valid_version(v: &str) -> bool {
     parts.len() == 3 && parts.iter().all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
 }
 
-fn safe_rel_path(path: &str) -> bool {
+pub(crate) fn safe_rel_path(path: &str) -> bool {
     !path.is_empty() && !path.starts_with('/') && !path.split('/').any(|s| s == ".." || s.is_empty())
 }
 
@@ -316,8 +316,43 @@ pub fn run_update(
 
     let dest = versions_dir(&app_id).join(&cand_meta.version);
     if dest.exists() {
+        // Server rollback / re-release to a retained version (D38 card 5): reuse the
+        // verified directory only when its manifest bytes match the verified candidate.
+        let existing_meta = match verify::verify_package(&dest).map_err(map_verify_err) {
+            Ok(meta) => meta,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&staging);
+                return Err(e);
+            }
+        };
+        let same_manifest = existing_meta.app_id == app_id
+            && existing_meta.version == cand_meta.version
+            && std::fs::read(dest.join("manifest.json")).ok()
+                == std::fs::read(candidate.join("manifest.json")).ok();
         let _ = std::fs::remove_dir_all(&staging);
-        return Err(fail("UPDATE_VERSION_EXISTS", dest.display()));
+        if !same_manifest {
+            return Err(fail("UPDATE_VERSION_EXISTS", dest.display()));
+        }
+        let st = AppState::fresh(cand_meta.version.clone(), from_version.clone());
+        atomic_symlink(slot, &dest)?;
+        save_state(&app_id, &st)?;
+        append_event(
+            &app_id,
+            "applied",
+            serde_json::json!({"from": from_version, "to": cand_meta.version, "added": added, "changed": changed, "removed": removed, "reused": true}),
+        );
+        let report = serde_json::json!({
+            "status": "applied",
+            "appId": app_id,
+            "from": from_version,
+            "to": cand_meta.version,
+            "added": added,
+            "changed": changed,
+            "removed": removed,
+            "slot": slot.display().to_string(),
+            "reused": true,
+        });
+        return Ok(serde_json::to_string_pretty(&report).unwrap_or_default());
     }
     std::fs::rename(&staging, &dest).map_err(|e| fail("UPDATE_SWITCH_FAILED", e))?;
 
@@ -542,6 +577,29 @@ mod tests {
             let after_state = std::fs::read_to_string(state_path("dev.app")).unwrap();
             assert_eq!(before_state, after_state, "dry-run must not mutate state");
             assert!(!versions_dir("dev.app").join("0.1.1").exists());
+        });
+    }
+
+    #[test]
+    fn rollback_to_retained_version_reuses_verified_dir() {
+        let tmp = TempDir::new("reuse");
+        let state_root = tmp.0.join("state");
+        let v1 = tmp.0.join("v1");
+        let v2 = tmp.0.join("v2");
+        std::fs::create_dir_all(&v1).unwrap();
+        std::fs::create_dir_all(&v2).unwrap();
+        sign_package(&v1, &[("index.html", b"<b>v1</b>")], "dev.reuse.app", "0.1.0");
+        sign_package(&v2, &[("index.html", b"<b>v2</b>")], "dev.reuse.app", "0.1.1");
+        with_state_dir(&state_root, || {
+            let slot = tmp.0.join("slot");
+            run_update(&slot, &v1, false, None, None).unwrap();
+            run_update(&slot, &v2, false, None, None).unwrap();
+            let back = run_update(&slot, &v1, false, None, None).unwrap();
+            assert!(back.contains("\"reused\": true"), "{back}");
+            let st = load_state("dev.reuse.app").unwrap();
+            assert_eq!(st.current, "0.1.0");
+            assert_eq!(st.previous.as_deref(), Some("0.1.1"));
+            assert_eq!(std::fs::read_to_string(slot.join("index.html")).unwrap(), "<b>v1</b>");
         });
     }
 

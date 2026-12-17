@@ -1,6 +1,6 @@
 # Phase 3 — Console and full-chain E2E Implementation Plan
 
-> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-17)
+> Status: ✅ delivered 2026-12-17 | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-17)
 > Goal: replace the console stub with a usable TS full-stack management surface and prove release-to-container publication, download, verification, switch, launch, and rollback end to end.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 5, D38).
 > Rulings: D38 cards 1-7 (2026-12-17, all A); prior anchors D6, D8-2/D8-5, D30, D37 cards 4-5, D33/C4.
@@ -10,7 +10,7 @@
 - All commands go through `pixi run` (D11); new task aliases are created by their owning task with an existence test.
 - Tracked docs are English-only (D33/C4); no circled-number glyphs (C2).
 - Every task follows RED -> GREEN; a test that passes before the change is not a test of the change.
-- Evidence lives under `docs/plans/mvp-phase3/evidence/` until closeout moves it to `docs/plans/mvp-roadmap/evidence/phase3/` (tracked, never gitignored, PIT-17).
+- Evidence lives under `docs/plans/mvp-roadmap/evidence/phase3/` until closeout moves it to `docs/plans/mvp-roadmap/evidence/phase3/` (tracked, never gitignored, PIT-17).
 - Console stack stays TS full-stack Node + React + PostgreSQL (D6); `postgresql` joins the pixi environment so tests use a temporary real PostgreSQL cluster and `pg` as the driver.
 - Console auth: local accounts + server-side sessions + fixed roles admin/operator/reviewer; server-side checks; no public signup; no default or hardcoded credentials; one-time admin bootstrap via CLI/env.
 - Console auth: no public signup; one-time bootstrap only; CSRF token required on mutating requests; session cookie HttpOnly + SameSite=Strict.
@@ -54,7 +54,7 @@
 **Steps:**
 - [x] **Step 1 (RED)**: Add auth/audit/ops tests: unauthenticated 401; login sets session; wrong password rejected; missing CSRF rejected; role 403; audit insert succeeds and raw `UPDATE/DELETE` on `audit_events` is rejected by the DB trigger; `/healthz` reports db ok; backup -> new DB restore preserves users/apps/audit rows.
 - [x] **Step 2 (GREEN)**: Add `postgresql` to pixi deps and console workspace deps; implement migration runner, scrypt password hashing, sessions/CSRF, role middleware, append-only audit, health endpoint, CLI bootstrap, backup/restore script, ops runbook section in `docs/modules/console.md` (or console README) covering single-node restore; keep modules under 800 lines.
-- [x] **Step 3**: Run `pixi run pnpm -r test` and record `docs/plans/mvp-phase3/evidence/task-3.1a.log`.
+- [x] **Step 3**: Run `pixi run pnpm -r test` and record `docs/plans/mvp-roadmap/evidence/phase3/task-3.1a.log`.
 
 ## Task 3.1b: Console domains, sign-only service, release/canary, and storage
 
@@ -89,7 +89,7 @@
 - [x] **Step 1 (RED)**: Workflow tests: create app/version draft, edit, submit, preflight failures; submitter approve/reject denied 403; reviewer approve locks content and blocks edits; only approved version signs/publishes; rejected cannot publish; rejection reason required; publish writes immutable manifest/signature/files to temp object store and signature verifies with dev public key; signer down/wrong token fail closed; audit records every transition with no secrets.
 - [x] **Step 2 (RED)**: Canary tests: deterministic bucket repeats; allowlist overrides bucket; missing device only stable; 0% canary none, 100% all; promote/rollback move pointers only to signed versions; disable list signed and verifies; admin-only key/audit access; operator forbidden from settings/reviewer actions.
 - [x] **Step 3 (GREEN)**: Implement sign-only service/client, migration additions, manifest builder, workflow routes, storage writer, canary/rollback/disable, key settings; keep files <=800 lines; validate all inputs at boundaries.
-- [x] **Step 4**: Run `pixi run pnpm -r test` and record `docs/plans/mvp-phase3/evidence/task-3.1b.log`.
+- [x] **Step 4**: Run `pixi run pnpm -r test` and record `docs/plans/mvp-roadmap/evidence/phase3/task-3.1b.log`.
 
 ## Task 3.2: React console frontend and Playwright E2E
 
@@ -109,14 +109,14 @@
 **Steps:**
 - [x] **Step 1 (RED)**: Add Playwright tests asserting login failure/success, labels/roles for accessibility, app/version/release/review flows, role-hidden buttons, admin key/audit views; run under a temporary console env and watch them fail before UI exists.
 - [x] **Step 2 (GREEN)**: Implement React UI + Vite config + static serving integration; add axe accessibility assertions and screenshot baselines generated with headless Chromium; keep CSS accessible with visible focus, labels, and error messaging.
-- [x] **Step 3**: Add `pixi run test-e2e-console` alias; prove existence test bites; run Playwright green against the orchestrator added in Task 3.3; record `docs/plans/mvp-phase3/evidence/task-3.2.log`.
+- [x] **Step 3**: Add `pixi run test-e2e-console` alias; prove existence test bites; run Playwright green against the orchestrator added in Task 3.3; record `docs/plans/mvp-roadmap/evidence/phase3/task-3.2.log`.
 
 ## Task 3.3: Container HTTP update and full release chain E2E
 
 **Files:**
 - Modify: `crates/omnilet-container/Cargo.toml` (direct `ureq` edge only if feature-compatible with lock), `crates/omnilet-container/src/main.rs`, `crates/omnilet-container/src/update.rs` (or new `update_http.rs`)
 - Create: `console/src/e2e/orchestrator.ts` or `scripts/console_e2e.py` (single command boots temp Postgres, signer, CDN, console server, runs Playwright + full chain, emits report JSON), `scripts/test_pixi_tasks.py` existence check, `scripts/testlab/scenarios/full-release-chain.json`, provider handler update; modify `scripts/testlab/providers/linux_host.py`, `scripts/test_console_ops.py` if needed
-- Evidence: `docs/plans/mvp-phase3/evidence/task-3.3.log`, full-chain report JSON.
+- Evidence: `docs/plans/mvp-roadmap/evidence/phase3/task-3.3.log`, full-chain report JSON.
 
 **Interfaces:**
 - Consumes: Task 3.1a/b backend + object store/CDN layout + release selection API; Task 3.2 built UI/Playwright suite; Phase 1 testlab container driver and Phase 2 update fixtures/container CLI.
@@ -128,9 +128,9 @@
   - `scripts/test_pixi_tasks.py` checks `test-e2e-console` exists and `test-e2e-container` default still passes.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add Rust unit/integration tests with an in-process tiny HTTP server: successful download+update; 404 named status error; truncated body/hash mismatch leaves current intact; path traversal rejected; unsupported scheme/too-large refused; CLI parse conflict `--update` vs `--update-url`. Add testlab/console E2E tests asserting `test-e2e-console` fails before implementation.
-- [ ] **Step 2 (GREEN)**: Implement `--update-url` download staging + named errors, CDN test-double server, chain orchestrator and testlab scenario; wire `test-e2e-console` alias + planted-red existence test.
-- [ ] **Step 3**: Run `pixi run test-e2e-console`, `pixi run test-e2e-container --scenario full-release-chain`, `pixi run ci-all`; record evidence + scenario report under `docs/plans/mvp-phase3/evidence/`.
+- [x] **Step 1 (RED)**: Add Rust unit/integration tests with an in-process tiny HTTP server: successful download+update; 404 named status error; truncated body/hash mismatch leaves current intact; path traversal rejected; unsupported scheme/too-large refused; CLI parse conflict `--update` vs `--update-url`. Add testlab/console E2E tests asserting `test-e2e-console` fails before implementation.
+- [x] **Step 2 (GREEN)**: Implement `--update-url` download staging + named errors, CDN test-double server, chain orchestrator and testlab scenario; wire `test-e2e-console` alias + planted-red existence test.
+- [x] **Step 3**: Run `pixi run test-e2e-console`, `pixi run test-e2e-container --scenario full-release-chain`, `pixi run ci-all`; record evidence + scenario report under `docs/plans/mvp-roadmap/evidence/phase3/`.
 
 ## Phase 3 Acceptance
 
@@ -149,3 +149,10 @@ Exit criteria: E1/E2 evidenced; C2 ticked only after `test-e2e-console` and `ful
 - [x] Every task has a fail-first test step; verification commands are existing tasks or new aliases created by the owning task with existence tests.
 - [x] Produces names are consumed by later tasks (db/auth/audit -> routes; routes/signer/storage -> UI/chain; CDN layout -> container/download chain).
 - [x] No placeholder steps; Global Constraints carry D38/D6/C2/C4 values; Review Focus lines pinned to owning tests.
+
+## Delivery record (2026-12-17)
+
+- **Acceptance run**: `pixi run ci-all` 0 red / 22 checks; `pixi run pnpm -r test` rc=0 (compiler 238/238, rule-schema 22/22, console 22/22); `pixi run cargo test --workspace` + clippy rc=0; `pixi run test-e2e-console` rc=0 (Playwright 5/5 + full chain 25/25); `pixi run test-e2e-container --scenario full-release-chain` rc=0 (25/25).
+- **Evidence**: `docs/plans/mvp-roadmap/evidence/phase3/` (`task-3.1a.log`, `task-3.1b.log`, `task-3.2.log`, `task-3.3.log`, `e2e/console/`, `e2e/full-release-chain/`).
+- **Rulings landed**: D38 cards 1-7 — local accounts/sessions/fixed roles/CSRF/rate limit; single-node ops with `/healthz` + tested backup/restore; independent sign-only service with external key and single keyId; mandatory reviewer approval with submitter != approver and locked bytes; deterministic device canary + promote/rollback + signed disable list; filesystem object store + lightweight HTTP CDN test double + container `--update-url` download; append-only audit table admin-only read. Checklist E1, E2, C2 ticked; SDD CEF-19 added.
+- **Known limits**: cloud KMS/HSM + dual-key rollover unimplemented/unverified; production object storage/CDN/HTTPS/proxy/cache unverified; HA/auto-alerting and central audit bus deferred; user/region canary, A/B metrics, automatic promote/rollback deferred; E2E test env uses dev test key and debug container profile; Playwright screenshots are Linux headless Chromium only.

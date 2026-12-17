@@ -1,0 +1,154 @@
+{
+  "status": "passed",
+  "chain_cases": [
+    {
+      "case": "container-build",
+      "ok": true,
+      "detail": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.08s\n"
+    },
+    {
+      "case": "compile-v1",
+      "ok": true
+    },
+    {
+      "case": "compile-v2",
+      "ok": true
+    },
+    {
+      "case": "console-app-create",
+      "ok": true
+    },
+    {
+      "case": "console-upload-0.1.0",
+      "ok": true
+    },
+    {
+      "case": "console-submit-0.1.0",
+      "ok": true
+    },
+    {
+      "case": "console-approve-0.1.0",
+      "ok": true
+    },
+    {
+      "case": "console-publish-0.1.0",
+      "ok": true
+    },
+    {
+      "case": "release-select-0.1.0",
+      "ok": true,
+      "detail": {
+        "appId": "dev.omnilet.fullchain",
+        "version": "0.1.0",
+        "channel": "stable",
+        "packageBaseUrl": "http://127.0.0.1:52489/dev.omnilet.fullchain/0.1.0"
+      }
+    },
+    {
+      "case": "container-update-v1",
+      "ok": true,
+      "detail": "{\n  \"added\": [\n    \"index.html\",\n    \"main.js\",\n    \"omnilet-runtime.js\",\n    \"omnilet.d.ts\",\n    \"omnilet.manifest.json\",\n    \"pages/index/index.css\",\n    \"pages/index/index.js\"\n  ],\n  \"appId\": \"dev.omnilet.fullchain\",\n  \"changed\": [],\n  \"from\": null,\n  \"removed\": [],\n  \"slot\": \"/tmp/opencode/omnilet-console-e2e-znlkgree/chain-slot\",\n  \"status\": \"applied\",\n  \"to\": \"0.1.0\"\n}\n"
+    },
+    {
+      "case": "container-state-v1",
+      "ok": true,
+      "detail": {
+        "appId": "dev.omnilet.fullchain",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": null,
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "container-launch-probe-v1",
+      "ok": true,
+      "detail": "r EGL_NOT_INITIALIZED\n[1382871:1382871:1217/175451.306621:ERROR:ui/gl/gl_display.cc:665] Initialization of all (2) EGL display types failed.\n[1382871:1382871:1217/175451.306638:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.\n[1382871:1382871:1217/175451.307161:ERROR:components/viz/service/main/viz_main_impl.cc:190] Exiting GPU process due to errors during initialization\n"
+    },
+    {
+      "case": "console-upload-0.1.1",
+      "ok": true
+    },
+    {
+      "case": "console-submit-0.1.1",
+      "ok": true
+    },
+    {
+      "case": "console-approve-0.1.1",
+      "ok": true
+    },
+    {
+      "case": "console-publish-0.1.1",
+      "ok": true
+    },
+    {
+      "case": "release-select-0.1.1",
+      "ok": true,
+      "detail": {
+        "appId": "dev.omnilet.fullchain",
+        "version": "0.1.1",
+        "channel": "stable",
+        "packageBaseUrl": "http://127.0.0.1:52489/dev.omnilet.fullchain/0.1.1"
+      }
+    },
+    {
+      "case": "container-update-v2",
+      "ok": true,
+      "detail": "{\n  \"added\": [],\n  \"appId\": \"dev.omnilet.fullchain\",\n  \"changed\": [\n    \"main.js\"\n  ],\n  \"from\": \"0.1.0\",\n  \"removed\": [],\n  \"slot\": \"/tmp/opencode/omnilet-console-e2e-znlkgree/chain-slot\",\n  \"status\": \"applied\",\n  \"to\": \"0.1.1\"\n}\n"
+    },
+    {
+      "case": "container-state-v2",
+      "ok": true,
+      "detail": {
+        "appId": "dev.omnilet.fullchain",
+        "attempts": 0,
+        "current": "0.1.1",
+        "lastFailure": null,
+        "previous": "0.1.0",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "container-launch-probe-v2",
+      "ok": true,
+      "detail": "r EGL_NOT_INITIALIZED\n[1383035:1383035:1217/175451.806578:ERROR:ui/gl/gl_display.cc:665] Initialization of all (2) EGL display types failed.\n[1383035:1383035:1217/175451.806595:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.\n[1383035:1383035:1217/175451.807144:ERROR:components/viz/service/main/viz_main_impl.cc:190] Exiting GPU process due to errors during initialization\n"
+    },
+    {
+      "case": "console-rollback",
+      "ok": true
+    },
+    {
+      "case": "release-select-after-rollback",
+      "ok": true,
+      "detail": {
+        "appId": "dev.omnilet.fullchain",
+        "version": "0.1.0",
+        "channel": "stable",
+        "packageBaseUrl": "http://127.0.0.1:52489/dev.omnilet.fullchain/0.1.0"
+      }
+    },
+    {
+      "case": "container-update-after-rollback",
+      "ok": true,
+      "detail": "{\n  \"added\": [],\n  \"appId\": \"dev.omnilet.fullchain\",\n  \"changed\": [\n    \"main.js\"\n  ],\n  \"from\": \"0.1.1\",\n  \"removed\": [],\n  \"reused\": true,\n  \"slot\": \"/tmp/opencode/omnilet-console-e2e-znlkgree/chain-slot\",\n  \"status\": \"applied\",\n  \"to\": \"0.1.0\"\n}\n"
+    },
+    {
+      "case": "container-state-after-rollback",
+      "ok": true,
+      "detail": {
+        "appId": "dev.omnilet.fullchain",
+        "attempts": 0,
+        "current": "0.1.0",
+        "lastFailure": null,
+        "previous": "0.1.1",
+        "schemaVersion": 1
+      }
+    },
+    {
+      "case": "container-launch-probe-after-rollback",
+      "ok": true,
+      "detail": " EGL display types failed.\n[1383132:1383132:1217/175452.077939:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.\n[1383132:1383132:1217/175452.078830:ERROR:components/viz/service/main/viz_main_impl.cc:190] Exiting GPU process due to errors during initialization\n[1383064:1383064:1217/175452.111986:ERROR:components/dbus/xdg/request.cc:173] Request ended (non-user cancelled).\n"
+    }
+  ]
+}

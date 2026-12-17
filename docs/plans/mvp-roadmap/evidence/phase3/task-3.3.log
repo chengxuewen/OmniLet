@@ -1,0 +1,11 @@
+# Phase 3 Task 3.3 evidence — HTTP update and full release chain (2026-12-17)
+
+- `pixi run cargo build -p omnilet-container`: rc=0.
+- `pixi run cargo test -p omnilet-container update_http`: rc=0 (3 tests: success/dry-run, fail-closed 404/truncated/tampered/traversal/oversize/scheme, local update unchanged); `rollback_to_retained_version_reuses_verified_dir` rc=0.
+- `pixi run cargo test --workspace`: rc=0; `pixi run cargo clippy --workspace --all-targets -- -D warnings`: rc=0.
+- `pixi run pnpm -r test`: rc=0 (compiler 238/238, rule-schema 22/22, console 22/22).
+- `pixi run test-e2e-console --out-dir docs/plans/mvp-roadmap/evidence/phase3/e2e/console`: rc=0; Playwright 5/5 passed; full chain 25/25 cases passed.
+- `pixi run test-e2e-container --scenario full-release-chain`: rc=0; report status=passed, chain_cases 25/25 all ok.
+- Chain: compile counter v1/v2 → console app/version upload → submit (operator) → approve (reviewer) → publish stable → release select by device → container `--update-url` from local CDN test double → verify/apply/switch → headless DOM probe `probe=OK` → publish v2 → update/probe → console rollback → release select returns v1 → container update back to v1 (retained-version reuse verified) → probe `probe=OK`.
+- New named container errors covered: `UPDATE_DOWNLOAD_FAILED`, `UPDATE_DOWNLOAD_STATUS`, `UPDATE_DOWNLOAD_TOO_LARGE`, `UPDATE_TRUNCATED`, `UPDATE_INVALID_MANIFEST`; staging removed on success/failure; current version untouched on failure.
+- Evidence: `docs/plans/mvp-roadmap/evidence/phase3/e2e/console/{report.json,full_chain.json,playwright.log}`, `docs/plans/mvp-roadmap/evidence/phase3/e2e/full-release-chain/report.json` (moved to `docs/plans/mvp-roadmap/evidence/phase3/` at closeout).

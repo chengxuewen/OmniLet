@@ -26,6 +26,7 @@ CAPABILITIES = {
     "platform": "linux",
     "modes": ["windowed", "headless-fallback"],
     "actions": ["readiness", "evaluate-state", "click", "screenshot", "expected-error", "teardown"],
+    "full_release_chain": True,
     "cdp": "direct-websocket",
     "debug_port_loopback": True,
     "headless_fallback": True,
@@ -374,6 +375,11 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
     tmp_root = None
     display_info = {}
     started = time.time()
+    if cfg.get("kind") == "full-release-chain":
+        report.update(_run_full_release_chain(cfg, root, out_dir, env))
+        report["duration_seconds"] = round(time.time() - started, 3)
+        _write_report(out_dir, report)
+        return report, 0 if report["status"] == "passed" else 1
     try:
         pkg_dir, tmp_root, fixture_log = _compile_fixture(root, cfg.get("fixture", {}), env)
         report["fixture"] = {
@@ -932,6 +938,32 @@ def _run_sandbox_scenario(cfg, binary, tmp_root, env, root):
         "status": "failed" if bad else "passed",
         "sandbox_cases": case_dicts,
         "failed_cases": bad,
+    }
+
+
+def _run_full_release_chain(cfg, root, out_dir, env):
+    """Phase 3 Task 3.3: delegate to the console full-chain orchestrator subprocess."""
+    chain_out = os.path.join(out_dir, "full-chain")
+    os.makedirs(chain_out, exist_ok=True)
+    proc = subprocess.run(
+        [sys.executable, os.path.join(root, "scripts", "console_e2e.py"), "--chain-only", "--out-dir", chain_out],
+        cwd=root, env=dict(env), capture_output=True, text=True, timeout=600,
+    )
+    report_path = os.path.join(chain_out, "report.json")
+    chain_report = {}
+    if os.path.isfile(report_path):
+        with open(report_path, encoding="utf-8") as handle:
+            chain_report = json.load(handle)
+    steps = chain_report.get("steps", {}).get("full_chain", {})
+    cases = steps.get("chain_cases", [])
+    ok = proc.returncode == 0 and chain_report.get("status") == "passed" and steps.get("status") == "passed"
+    return {
+        "status": "passed" if ok else "failed",
+        "fixture": dict(cfg.get("fixture", {})),
+        "chain_cases": cases,
+        "full_chain": steps,
+        "full_chain_report": os.path.join(chain_out, "report.json"),
+        "error": None if ok else (chain_report.get("error") or proc.stderr[-1000:] or proc.stdout[-1000:]),
     }
 
 

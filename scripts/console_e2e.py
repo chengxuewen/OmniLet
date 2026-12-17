@@ -249,7 +249,8 @@ def main():
         parser.error("choose one mode")
     out_dir = args.out_dir or tempfile.mkdtemp(prefix="omnilet-console-e2e-out-")
     os.makedirs(out_dir, exist_ok=True)
-    work_dir = tempfile.mkdtemp(prefix="omnilet-console-e2e-", dir="/tmp/opencode")
+    work_parent = "/tmp/opencode" if os.path.isdir("/tmp/opencode") else None
+    work_dir = tempfile.mkdtemp(prefix="omnilet-console-e2e-", dir=work_parent)
     report = {"status": "failed", "steps": {}}
     stack = Stack(work_dir, build_ui=not args.chain_only)
     try:
@@ -260,7 +261,10 @@ def main():
             report["steps"]["playwright"] = stack.run_playwright(out_dir, update_snapshots=args.update_snapshots)
         if not args.playwright_only:
             import console_chain
-            report["steps"]["full_chain"] = console_chain.run_chain(stack, out_dir)
+            chain_result = console_chain.run_chain(stack, out_dir)
+            report["steps"]["full_chain"] = chain_result
+            if chain_result.get("status") != "passed":
+                raise RuntimeError(f"full release chain failed: {chain_result.get('error')}")
         report["status"] = "passed"
         return_code = 0
     except Exception as exc:  # noqa: BLE001

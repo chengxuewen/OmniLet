@@ -17,6 +17,7 @@ mod sandbox;
 mod state;
 mod supervisor;
 mod update;
+mod update_http;
 mod verify;
 mod watch;
 
@@ -34,6 +35,7 @@ struct Cli {
     watch: bool,
     debug_port: u16,
     update: Option<std::path::PathBuf>,
+    update_url: Option<String>,
     dry_run: bool,
     status: bool,
     supervise: bool,
@@ -81,6 +83,7 @@ fn parse_args(args: &[String]) -> Result<Cli, CliError> {
     let mut dir: Option<std::path::PathBuf> = None;
     let mut debug_port: Option<u16> = None;
     let mut update = None;
+    let mut update_url = None;
     let mut dry_run = false;
     let mut status = false;
     let mut supervise = false;
@@ -103,6 +106,16 @@ fn parse_args(args: &[String]) -> Result<Cli, CliError> {
                     return Err(CliError { name: "INVALID_ARGS", detail: "--update expects a candidate directory".into() });
                 };
                 update = Some(std::path::PathBuf::from(v));
+                i += 1;
+            }
+            "--update-url" => {
+                let Some(v) = args.get(i + 1) else {
+                    return Err(CliError { name: "INVALID_ARGS", detail: "--update-url expects a base URL".into() });
+                };
+                if update_url.is_some() {
+                    return Err(CliError { name: "INVALID_ARGS", detail: "--update-url given twice".into() });
+                }
+                update_url = Some(v.clone());
                 i += 1;
             }
             "--disable-list" => {
@@ -143,18 +156,24 @@ fn parse_args(args: &[String]) -> Result<Cli, CliError> {
     if watch && !windowed {
         return Err(CliError { name: "WATCH_REQUIRES_WINDOW", detail: "--watch requires --window".into() });
     }
-    if dry_run && update.is_none() {
-        return Err(CliError { name: "INVALID_ARGS", detail: "--dry-run requires --update".into() });
+    if update.is_some() && update_url.is_some() {
+        return Err(CliError { name: "INVALID_ARGS", detail: "--update and --update-url are mutually exclusive".into() });
     }
-    let modes = [update.is_some(), status, supervise];
+    if dry_run && update.is_none() && update_url.is_none() {
+        return Err(CliError { name: "INVALID_ARGS", detail: "--dry-run requires --update or --update-url".into() });
+    }
+    let modes = [update.is_some(), update_url.is_some(), status, supervise];
     if modes.iter().filter(|m| **m).count() > 1 {
-        return Err(CliError { name: "INVALID_ARGS", detail: "--update, --status and --supervise are mutually exclusive".into() });
+        return Err(CliError {
+            name: "INVALID_ARGS",
+            detail: "--update, --update-url, --status and --supervise are mutually exclusive".into(),
+        });
     }
     let Some(dir) = dir else {
         return Err(CliError { name: "INVALID_ARGS", detail: "no mode given (try --help; --dir <path> is required)".into() });
     };
     let debug_port = debug_port.unwrap_or(if windowed { DEFAULT_WINDOWED_DEBUG_PORT } else { 0 });
-    Ok(Cli { windowed, dir, dev_unpacked, watch, debug_port, update, dry_run, status, supervise, disable_list })
+    Ok(Cli { windowed, dir, dev_unpacked, watch, debug_port, update, update_url, dry_run, status, supervise, disable_list })
 }
 
 fn help_text() -> &'static str {
@@ -165,7 +184,8 @@ fn help_text() -> &'static str {
      \x20 --watch            windowed dev shell: bounded (<=512 files) 300ms debounced hot reload\n\
      \x20 --debug-port <p>   loopback CDP port for --window (default 9222; 0 disables)\n\
      \x20 --update <path>    update the --dir slot from a signed candidate package\n\
-     \x20 --dry-run          with --update: report planned changes, mutate nothing\n\
+     \x20 --update-url <u>   update the --dir slot by downloading a signed package over HTTP\n\
+     \x20 --dry-run          with --update/--update-url: report planned changes, mutate nothing\n\
      \x20 --status           print per-app state JSON for the --dir slot\n\
      \x20 --supervise        launch through the supervisor (3-strike crash rollback)\n\
      \x20 --disable-list <p> signed version-disable list to refuse disabled versions\n\
@@ -182,7 +202,10 @@ fn run(args: Vec<String>) -> i32 {
     let injected_boot_failure = std::env::var_os("OMNILET_TEST_ENGINE_BOOT_FAIL").is_some();
     #[cfg(not(debug_assertions))]
     let injected_boot_failure = false;
-    let management = args.iter().skip(1).any(|a| matches!(a.as_str(), "--update" | "--status" | "--supervise"));
+    let management = args
+        .iter()
+        .skip(1)
+        .any(|a| matches!(a.as_str(), "--update" | "--update-url" | "--status" | "--supervise"));
     let boot_result = if injected_boot_failure {
         Err(omnilet_webview::WebviewError::Lifecycle("injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)".into()))
     } else if management {
@@ -217,6 +240,25 @@ fn dispatch(cli: Cli, raw_args: &[String]) -> i32 {
         return match update::run_update(
             &cli.dir,
             candidate,
+            cli.dry_run,
+            cli.disable_list.as_deref(),
+            injection.as_deref(),
+        ) {
+            Ok(json) => {
+                println!("{json}");
+                0
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                1
+            }
+        };
+    }
+    if let Some(url) = &cli.update_url {
+        let injection = update_fail_injection();
+        return match update_http::run_update_url(
+            &cli.dir,
+            url,
             cli.dry_run,
             cli.disable_list.as_deref(),
             injection.as_deref(),
@@ -594,6 +636,17 @@ mod tests {
         assert_eq!(parse_args(&flags(&["--dir", "slot", "--dry-run"])).unwrap_err().name, "INVALID_ARGS");
         assert_eq!(
             parse_args(&flags(&["--dir", "slot", "--status", "--supervise"])).unwrap_err().name,
+            "INVALID_ARGS"
+        );
+        let net = parse_args(&flags(&["--dir", "slot", "--update-url", "http://127.0.0.1:1/pkg", "--dry-run"])).unwrap();
+        assert_eq!(net.update_url.as_deref(), Some("http://127.0.0.1:1/pkg"));
+        assert!(net.dry_run);
+        assert_eq!(
+            parse_args(&flags(&["--dir", "slot", "--update", "cand", "--update-url", "http://x"])).unwrap_err().name,
+            "INVALID_ARGS"
+        );
+        assert_eq!(
+            parse_args(&flags(&["--dir", "slot", "--update-url"])).unwrap_err().name,
             "INVALID_ARGS"
         );
     }

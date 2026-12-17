@@ -256,3 +256,28 @@
   `crates/omnilet-cef/src/lib.rs` path audit path, testlab `sandbox` scenario 5/5 (network blocked
   audit, path denial audit, per-app storage root, A/B isolation, no cross-app leak); evidence
   `docs/plans/mvp-roadmap/evidence/phase2/task-2.4.log` and `evidence/e2e/sandbox/report.json`.
+
+## CEF-19: HTTP update download and retained-version rollback reuse (2026-12-17, Phase 3 Task 3.3 / D38 card 6)
+
+- **Rule**: `--dir <slot> --update-url <base> [--dry-run] [--disable-list <signed-json>]`
+  (mutually exclusive with `--update`) fetches `<base>/manifest.json`, `<base>/manifest.sig`,
+  and every file listed in `manifest.files[]` over HTTP (`ureq`, 15s global timeout, redirects
+  disabled) into a private temporary staging directory with per-body and total size caps,
+  safe-relative-path validation, and manifest schema checks; then reuses `verify_package`,
+  directory diff, atomic switch, state/events, and disable-list behavior. Named fail-closed
+  errors: `UPDATE_DOWNLOAD_FAILED`, `UPDATE_DOWNLOAD_STATUS`, `UPDATE_DOWNLOAD_TOO_LARGE`,
+  `UPDATE_TRUNCATED`, `UPDATE_INVALID_MANIFEST`; staging is removed on both success and failure
+  and the current installed version stays untouched on error.
+- **Retained-version reuse**: updating to a version already retained in `versions/<version>`
+  (server rollback pointer) reuses the existing directory only when its detached signature
+  verifies and its exact `manifest.json` bytes match the verified candidate; otherwise
+  `UPDATE_VERSION_EXISTS` fails closed.
+- **Test double boundary**: `scripts/cdn-server.mjs` is a read-only HTTP server over the
+  filesystem object store (GET/HEAD only, no listings, traversal blocked). Production object
+  storage/CDN, HTTPS, proxy, and cache behavior remain explicitly unverified (D38 card 6).
+- **Verification**: `crates/omnilet-container/src/update_http.rs` tests (success/dry-run,
+  404/truncated/tampered/traversal/oversize/scheme refusals, state untouched), `update.rs`
+  retained-version reuse test; console full chain 25/25 cases (publish v1 -> HTTP update ->
+  probe OK -> publish v2 -> update/probe -> console rollback -> update back to v1/probe OK) and
+  testlab `full-release-chain` scenario; evidence under
+  `docs/plans/mvp-roadmap/evidence/phase3/`.

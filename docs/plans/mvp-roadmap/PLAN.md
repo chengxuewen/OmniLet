@@ -1,12 +1,12 @@
 # Plan — mvp-roadmap (MVP delivery roadmap and multi-platform test lab)
 
-> Status: ▶ active | opened 2026-12-17 | rev 5 revised 2026-12-17 (D38 Phase 3 pre-phase rulings integrated; Phase 2 delivered; execution gate still closed)
+> Status: ▶ active | opened 2026-12-17 | rev 6 revised 2026-12-17 (D38 Phase 3 delivered; Phase 4+ gates closed)
 > Goal: sequence the remaining MVP work into phase-gated vertical slices, each with automated unit / integration / UI / E2E acceptance and explicit manual gates, plus a staged multi-platform simulation test lab.
 > Attachments: none for the program. Each phase opens its own `docs/plans/<phase-slug>/PLAN.md` with files, interfaces, TDD steps, and the exact verification commands before that phase starts.
 > Rulings: D36 — MVP roadmap cards 1-4 (A / C / A / C) plus accepted provider-based two-tier test lab architecture; D37 — Phase 2 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); D38 — Phase 3 pre-phase adjudications, seven cards all A (2026-12-17, user-adjudicated one by one); full tables below.
 > Scope note: this is a multi-system program roadmap, not a single-round executable plan. Per the writing-plans scope rule, each phase is its own round; the program file records phase boundaries, rulings, acceptance contracts, and cross-phase risks.
-> Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests); rev 4 integrates D37 rulings into Tasks 2.1-2.4, acceptance, risks and exit criteria, updates the delivered baseline, and records the re-review; rev 5 integrates D38 Phase 3 pre-phase rulings into the adjudication table, deferred list and Task 3.0, keeping the Phase 3 execution gate closed.
-> Execution gate: **Phase 2 delivered** (opened 2026-12-17); **Phase 3 opened** by explicit user start instruction 2026-12-17 (plan `docs/plans/mvp-phase3/PLAN.md`; D38 resolved); Phase 4+ remain closed until the user says go.
+> Revision history: rev 2 added the writing-plans header, Review Focus and ruling table; rev 3 applies independent review fixes (D36 ledger cite, D2/F2/R3 coverage, C2 timing, blocked contract, Track T ownership, single harness owner, pinned tests); rev 4 integrates D37 rulings into Tasks 2.1-2.4, acceptance, risks and exit criteria, updates the delivered baseline, and records the re-review; rev 5 integrates D38 Phase 3 pre-phase rulings into the adjudication table, deferred list and Task 3.0, keeping the Phase 3 execution gate closed; rev 6 records Phase 3 delivery (console + full-chain E2E) and updates the baseline/gates.
+> Execution gate: **Phase 2 delivered** (opened 2026-12-17); **Phase 3 delivered** (opened 2026-12-17; plan archived at `docs/plans/_archive/mvp-phase3/PLAN.md`); Phase 4+ remain closed until the user says go.
 
 ## Baseline (measured 2026-12-17)
 
@@ -14,8 +14,8 @@
 - Compiler slice 1 (WeChat) machine tiers are green; A1 human review in WeChat DevTools is still open.
 - Compiler slice 2 (web + container closed loop) is machine-green: vitest 235/235, Playwright real-Chromium browser tier 6/6, container `LOADED probe=OK`; archived 2026-12-17 (residual T4 browser matrix remains in `mvp-checklist`).
 - Gate chain: `pixi run ci-all` is 0 red / 22 check tasks. `.github/workflows/ci.yml` has never executed on a real runner; the remote is Gitee (`origin`), not GitHub.
-- Delivered: Phase 0 (closeout, acceptance aliases, clean-env gate, testlab doctor), Phase 1 (CEF native window host B0, testlab `linux-host` UI/E2E harness, T4 human visual check), and Phase 2 (signed appId + P3 permission lane, P2 update/rollback, P1 distribution + G6 floor, D2 sandbox; Phase 1b stays blocked/UNVERIFIED).
-- Not implemented: console (E1/E2), mobile hosts (B1/B2), channels/workers (B3/B4), full HMI renderer, performance measurement (G1/G2), three-engine consistency (R1), console/mobile UI and E2E suites.
+- Delivered: Phase 0 (closeout, acceptance aliases, clean-env gate, testlab doctor), Phase 1 (CEF native window host B0, testlab `linux-host` UI/E2E harness, T4 human visual check), Phase 2 (signed appId + P3 permission lane, P2 update/rollback, P1 distribution + G6 floor, D2 sandbox), and Phase 3 (D38 console auth/ops, sign-only service, review/canary, audit, React UI, container HTTP update, full-chain E2E; Phase 1b stays blocked/UNVERIFIED).
+- Not implemented: mobile hosts (B1/B2), channels/workers (B3/B4), full HMI renderer, performance measurement (G1/G2), three-engine consistency (R1), mobile UI and E2E suites.
 
 ## Global constraints
 
@@ -239,24 +239,26 @@ Exit criteria: C1 complete and the local C2 chain verified only through the loca
 
 Goal: replace the console stub with a usable TS full-stack management surface and prove the release-to-container flow end to end.
 
+**Phase 3 status (2026-12-17): delivered** — Tasks 3.0-3.3 complete; acceptance green (`test-e2e-console` Playwright 5/5 + chain 25/25; `test-e2e-container --scenario full-release-chain` 25/25; console 22/22); E1/E2/C2 ticked; plan archived at `docs/plans/_archive/mvp-phase3/PLAN.md`; evidence under `docs/plans/mvp-roadmap/evidence/phase3/`.
+
 ### Task 3.0: Pre-phase adjudications
 
-- [x] Walk O1 (operations/auth), KMS/signing-key handling, release/canary/review rules, and storage/CDN test-double cards; record results. (2026-12-17: D38, 7 cards all A; execution gate still closed.)
+- [x] Walk O1 (operations/auth), KMS/signing-key handling, release/canary/review rules, and storage/CDN test-double cards; record results. (2026-12-17: D38, 7 cards all A; Phase 3 delivered 2026-12-17.)
 
 ### Task 3.1: Console backend
 
-- [ ] Implement TS backend (Node + PostgreSQL per D6): schema/migrations, app/version/manifest/release/canary/review/audit domains, authenticated API, signing call-out reusing the existing signing implementation, audit event stream.
-- [ ] Integration tests with an isolated test database and deterministic fixtures; no mock API in E2E.
+- [x] Implement TS backend (Node + PostgreSQL per D6): schema/migrations, app/version/manifest/release/canary/review/audit domains, authenticated API, signing call-out reusing the existing signing implementation, audit event stream.
+- [x] Integration tests with an isolated test database and deterministic fixtures; no mock API in E2E.
 
 ### Task 3.2: Console frontend
 
-- [ ] Build the management UI flows: app/version management, release/canary/review, key/KMS settings, error/empty/loading states, permission-gated actions.
-- [ ] Add Playwright E2E covering login, CRUD, release/canary/review main flows, failure states; include accessibility checks for critical flows and screenshot baselines.
+- [x] Build the management UI flows: app/version management, release/canary/review, key/KMS settings, error/empty/loading states, permission-gated actions.
+- [x] Add Playwright E2E covering login, CRUD, release/canary/review main flows, failure states; include accessibility checks for critical flows and screenshot baselines.
 
 ### Task 3.3: Full-chain E2E
 
-- [ ] Chain: console publish -> local storage/CDN -> container update -> signature verify -> apply -> launch -> DOM/screenshot probe -> rollback.
-- [ ] Reuse the Phase 1 container driver and Phase 2 update fixtures; one command runs the chain.
+- [x] Chain: console publish -> local storage/CDN -> container update -> signature verify -> apply -> launch -> DOM/screenshot probe -> rollback.
+- [x] Reuse the Phase 1 container driver and Phase 2 update fixtures; one command runs the chain.
 
 Acceptance:
 
@@ -473,7 +475,7 @@ These names are a contract, not today's `pixi.toml`: Task 0.4 creates `test-unit
 
 ## Open items
 
-- Phase 4/Track T pre-phase adjudications listed above (Phase 2 delivered; Phase 3 adjudications resolved by D38; Phase 3 execution gate awaits explicit user go).
+- Phase 4/Track T pre-phase adjudications listed above (Phase 2 and Phase 3 delivered 2026-12-17; Phase 4 execution gate awaits explicit user go).
 - G6 single-distro floor measured in Task 2.3 (Ubuntu 20.04 x86_64, 1 CPU, 182/201 MiB peak); other distros/architectures/Wayland/HMI GPU remain explicitly unmeasured.
 - Track T Windows image sourcing/licensing policy and macOS hardware/cloud-runner choice.
 - `.github/workflows/ci.yml` runner availability after the conditional-host ruling (C): local Linux is the immediate gate; platform machines are gates by phase.

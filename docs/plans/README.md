@@ -11,8 +11,8 @@
 
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
-| [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 + D37 + D38 rulings recorded; Phase 0/1/2 delivered; Phase 3 gate opened 2026-12-17 |
-| [mvp-phase3](mvp-phase3/PLAN.md) | [PLAN.md](mvp-phase3/PLAN.md) | ▶ active | 2026-12-17 | console backend/auth/audit/ops + sign-only service + release/canary workflow + React UI + full-chain E2E (D38 cards 1-7) |
+| [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 + D37 + D38 rulings recorded; Phase 0/1/2/3 delivered |
+| [_archive/mvp-phase3](_archive/mvp-phase3/PLAN.md) | [PLAN.md](_archive/mvp-phase3/PLAN.md) | ✅ delivered | 2026-12-17 | console backend/auth/audit/ops + sign-only service + release/canary + React UI + HTTP update + full-chain E2E; evidence under `mvp-roadmap/evidence/phase3/` |
 | [_archive/mvp-phase2](_archive/mvp-phase2/PLAN.md) | [PLAN.md](_archive/mvp-phase2/PLAN.md) | ✅ delivered | 2026-12-17 | signed appId + P3 permissions, P2 update/rollback, P1 distribution + G6 floor, D2 sandbox; evidence under `mvp-roadmap/evidence/phase2/` |
 | [_archive/mvp-phase0](_archive/mvp-phase0/PLAN.md) | [PLAN.md](_archive/mvp-phase0/PLAN.md) | ✅ delivered | 2026-12-17 | phase 0 closeout, local acceptance aliases, clean-env gate, testlab doctor scaffold; evidence under `mvp-roadmap/evidence/phase0/` |
 | [_archive/mvp-phase1](_archive/mvp-phase1/PLAN.md) | [PLAN.md](_archive/mvp-phase1/PLAN.md) | ✅ delivered | 2026-12-17 | window-form spike (B: CEF native window), B0 windowed Linux host, testlab linux-host UI/E2E harness; evidence under `mvp-roadmap/evidence/phase1/` |

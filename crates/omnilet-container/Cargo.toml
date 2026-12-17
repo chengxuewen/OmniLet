@@ -26,6 +26,8 @@ thiserror = "2"
 # D30 F2: both were already in Cargo.lock as transitive deps — a direct edge adds no crates.
 ring = "0.17"
 base64 = "0.23"
+# D38 card 6: minimal HTTP update download; reuse the ureq package already in the lock.
+ureq = "3"
 
 [lints]
 workspace = true

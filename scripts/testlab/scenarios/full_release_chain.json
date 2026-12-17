@@ -1,0 +1,10 @@
+{
+  "name": "full-release-chain",
+  "provider": "linux-host",
+  "kind": "full-release-chain",
+  "fixture": {
+    "source": "compiler/tests/fixtures/counter",
+    "appId": "dev.omnilet.fullchain"
+  },
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase3/e2e/full-release-chain"
+}

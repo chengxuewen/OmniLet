@@ -57,6 +57,19 @@ Restore runbook: stop the console process, restore into an empty database, verif
 `/healthz` and the audit event count, then start the console again. The backup/restore
 round-trip is covered by `console/tests/backend/ops.test.ts`.
 
+## Task aliases
+
+```bash
+pixi run test-e2e-console
+pixi run test-e2e-container --scenario full-release-chain
+```
+
+`test-e2e-console` boots a temporary PostgreSQL cluster, signer, CDN test double,
+and console server; runs Playwright UI/accessibility/screenshot checks and the
+console -> CDN -> container update -> probe -> rollback chain. `full-release-chain`
+runs the same chain through the testlab scenario. Evidence:
+`docs/plans/mvp-roadmap/evidence/phase3/`.
+
 ## Threat-model boundaries
 
 - Private signing key material is never stored in the console database, backups, logs, or
