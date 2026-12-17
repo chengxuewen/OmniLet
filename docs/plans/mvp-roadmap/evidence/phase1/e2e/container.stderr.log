@@ -1,0 +1,4 @@
+
+DevTools listening on ws://127.0.0.1:44581/devtools/browser/34c823f5-12b0-470c-ab66-c08885f83645
+[1283168:1283168:1217/151549.094132:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget
+[1283168:1283168:1217/151549.119153:ERROR:components/dbus/xdg/request.cc:173] Request ended (non-user cancelled).

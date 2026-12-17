@@ -51,14 +51,14 @@
       "ready": "complete"
     }
   },
-  "probe5_screenshot": "docs/plans/mvp-phase1/evidence/window-spike-a-initial.png",
+  "probe5_screenshot": "docs/plans/mvp-roadmap/evidence/phase1/window-spike-a-initial.png",
   "x11_window_id": "0x400001",
   "window_count_matching_title": 1,
   "probe1_open_geometry": [
     800,
     600
   ],
-  "probe5_x11_snapshot": "docs/plans/mvp-phase1/evidence/window-spike-a-x11.png",
+  "probe5_x11_snapshot": "docs/plans/mvp-roadmap/evidence/phase1/window-spike-a-x11.png",
   "x11_nonwhite_bbox": [
     13,
     16,

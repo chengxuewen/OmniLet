@@ -1,6 +1,6 @@
 # Phase 1 — Standard-mode window host B0 and UI/E2E base Implementation Plan
 
-> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit go, 2026-12-17)
+> Status: ✅ delivered 2026-12-17 | opened 2026-12-17 | execution gate opened by user (explicit go, 2026-12-17)
 > Goal: deliver a real Linux desktop window host that opens a signed package visibly, plus a testlab-owned UI/E2E harness with DOM/state, click, screenshot, and failure-injection evidence.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (D36, rev 3).
 > Rulings: D36 card 2 C (timeboxed window-form spike with pre-registered decision rule, then implement the winner); D36 card 4 C (local Linux gates are the immediate hard gate; no platform claim without a real run).
@@ -11,7 +11,7 @@
 - Tracked docs are English-only (D33/C4); no circled-number glyphs (C2).
 - Every task follows TDD (RED -> GREEN -> refactor) and ends with its layer tests green.
 - Every new gate/command proves it can bite: one planted-red + one green sample recorded as evidence.
-- Evidence lives under `docs/plans/mvp-phase1/evidence/` (never gitignored, PIT-17); ephemeral caches stay gitignored.
+- Evidence lives under `docs/plans/mvp-roadmap/evidence/phase1/` (never gitignored, PIT-17); ephemeral caches stay gitignored.
 - Tier labels: T1/T2/T3/T3-sim/T4; T3-sim never ticks T4. Blocked providers/machines return `status: "blocked"` JSON and non-zero exit.
 - Existing CEF behavior contracts stay intact (SDD CEF-01/02/06/07/08/09/10); never assume `backend.eval` returns a value (current result channel is null).
 - Memory write-back follows C9; no ledger is appended without checking headroom (PIT-21).
@@ -29,7 +29,7 @@
 ### Task 1.0: Window-form spike (timebox <= 1 day)
 
 **Files:**
-- Create (throwaway or evidence): `docs/plans/mvp-phase1/evidence/window-spike.md`
+- Create (throwaway or evidence): `docs/plans/mvp-roadmap/evidence/phase1/window-spike.md`
 - Any spike code stays outside production crates or in a clearly marked throwaway example removed/not depended on after verdict.
 
 **Interfaces:**
@@ -41,7 +41,7 @@
 - [x] **Step 3**: Write the explicit verdict and losing-option reason; if A wins, register the production GPU-compositing performance review item for Phase 5/G2.
 - [x] **Step 4**: Review the evidence file before Task 1.1 starts; no production code depends on the losing branch.
 
-**Acceptance:** `docs/plans/mvp-phase1/evidence/window-spike.md` contains pre-registered rule, both result sets, and verdict. This task must finish before Task 1.1 implementation details are finalized.
+**Acceptance:** `docs/plans/mvp-roadmap/evidence/phase1/window-spike.md` contains pre-registered rule, both result sets, and verdict. This task must finish before Task 1.1 implementation details are finalized.
 
 ---
 
@@ -50,7 +50,7 @@
 Conditional on Task 1.0 verdict; exact code steps (files/signatures/tests) are appended to this plan immediately after the verdict, then executed.
 
 **Task 1.0 verdict (2026-12-17)**: B wins (CEF native window mode); evidence
-`docs/plans/mvp-phase1/evidence/window-spike.md`. A's throwaway probe and temporary
+`docs/plans/mvp-roadmap/evidence/phase1/window-spike.md`. A's throwaway probe and temporary
 production edits were removed. Implementation below is the B branch only.
 
 **Exact files for B branch:**
@@ -108,7 +108,7 @@ production edits were removed. Implementation below is the B branch only.
 - [x] **Step 1**: After Task 1.0 verdict, append exact files/interfaces/RED tests for the winning path (A or B) before writing production code; keep CEF process-launch ordering untouched (CEF-01).
 - [x] **Step 2**: Implement window presentation + resize/input forwarding + clean shutdown + headless `--dir` proof lane preserved; add unit tests for arg parsing, debounce/watch state, error mapping.
 - [x] **Step 3**: Add signed-package open scenario proving real compiled fixture loads in the windowed host; failure cases must fail closed with named errors.
-- [ ] **Step 4**: Record one human visual check as T4/manual evidence; do not conflate with automated tests. **PENDING**: automated screenshots/evidence recorded (`docs/plans/mvp-phase1/evidence/task-1.1-windowed.png`, `e2e/counter-state.png`); T4 record at `docs/plans/mvp-phase1/evidence/t4-manual.md`; human visual pass not yet claimed.
+- [x] **Step 4**: Record one human visual check as T4/manual evidence; do not conflate with automated tests. **PASS (2026-12-17)**: human operator confirmed visual acceptance passed; record at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; screenshots at `task-1.1-windowed.png` / `e2e/counter-state.png`.
 
 **Acceptance:** Task 1.2 harness scenarios pass against the real windowed binary; B0 evidence recorded; headless lane still green.
 
@@ -120,7 +120,7 @@ production edits were removed. Implementation below is the B branch only.
 - Create/modify: `scripts/testlab/testlab.py` (extend doctor CLI with `run`/`scenario` support or delegate to provider module), `scripts/testlab/providers/linux_host.py` (or single-file provider interface as chosen by implementation), `scripts/testlab/scenarios/container_smoke.json`
 - Create/modify: `scripts/test_testlab.py` (provider/scenario tests and failure-injection)
 - Modify: `pixi.toml` (add `test-e2e-container = { cmd = "python3 scripts/testlab/testlab.py run --provider linux-host --scenario container-smoke" }`)
-- Evidence: `docs/plans/mvp-phase1/evidence/` logs, screenshots, JSON reports
+- Evidence: `docs/plans/mvp-roadmap/evidence/phase1/` logs, screenshots, JSON reports
 
 **Interfaces:**
 - `pixi run test-e2e-container` launches the real container binary with a compiled+signed fixture, waits readiness, asserts page text/state, clicks, captures screenshots/logs, tears down.

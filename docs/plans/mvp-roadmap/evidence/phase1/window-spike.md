@@ -4,7 +4,7 @@
 
 ## Pre-registered decision rule (written BEFORE any probe run)
 
-Source: `docs/plans/mvp-phase1/PLAN.md` Task 1.0 Step 1.
+Source: `docs/plans/_archive/mvp-phase1/PLAN.md` Task 1.0 Step 1.
 
 Compare (A) existing OSR frame path + Rust window present/blit versus (B) CEF
 native window mode. Choose **B only if** all five probes pass with no blocking

@@ -26,7 +26,7 @@
 
 ## Next steps
 
-1. **Phase 1 machine work complete 2026-12-17; T4 human visual check pending** (`docs/plans/mvp-phase1/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): Task 1.0 B verdict, Task 1.1 B0 window host, Task 1.2 testlab `linux-host` harness green; Phase 1b blocked; next is Phase 2 kickoff pre-adjudications.
+1. **Phase 1 delivered 2026-12-17** (`docs/plans/_archive/mvp-phase1/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): B0 window host + testlab `linux-host` harness green; T4 human visual check passed; evidence `docs/plans/mvp-roadmap/evidence/phase1/`; Phase 1b blocked; next is Phase 2 kickoff pre-adjudications.
 2. T7 bridge lane LIVE (D20-A, 6f18578: facade render-local, hits=3 echo=true); eval result-channel stays T7+ event-surface extension
 3. Renderer interface consumers: winmac-wry slice (D18: wry-Linux retired; win/mac keep wry)
 4. Post-T7 slice candidates: binary-envelope perf measurement (mvp-checklist) / HMI-Renderer consumer contract check / doc-audit quick pass

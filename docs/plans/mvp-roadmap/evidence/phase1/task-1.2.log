@@ -130,12 +130,12 @@ baseline environment: viewport 800x600, device_scale_factor 1 (asserted), --disa
 screenshots: {
   "counter-state": {
     "changed_pixels": 0,
-    "path": "docs/plans/mvp-phase1/evidence/e2e/counter-state.png",
+    "path": "docs/plans/mvp-roadmap/evidence/phase1/e2e/counter-state.png",
     "sha256": "ab917d85bd9a7e2dd15a24a5a8e64e9588465d359cdca85cb1b9a1c42c721128"
   },
   "first-frame": {
     "changed_pixels": 0,
-    "path": "docs/plans/mvp-phase1/evidence/e2e/first-frame.png",
+    "path": "docs/plans/mvp-roadmap/evidence/phase1/e2e/first-frame.png",
     "sha256": "aeb640b02f6c666dd1334ef763e9b53be5935b10821d977825a7da871b9185e7"
   }
 }

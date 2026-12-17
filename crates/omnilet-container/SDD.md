@@ -191,6 +191,7 @@
   spike-measured: invalidate alone left innerWidth stale).
 - **Debug-only test hook**: `OMNILET_TEST_ENGINE_BOOT_FAIL=1` returns `ENGINE_BOOT_FAILED` rc=1
   (compiled out of release builds) for Task 1.2 engine-boot failure injection.
-- **Verification**: `docs/plans/mvp-phase1/evidence/window-spike.md` (both A/B five-probe matrix,
+- **Verification**: `docs/plans/mvp-roadmap/evidence/phase1/window-spike.md` (both A/B five-probe matrix,
   B verdict), `task-1.1.log`, `e2e/report.json` + screenshot baselines; `cargo test -p
-  omnilet-container` 21 tests; testlab `linux-host` provider with failure injections.
+  omnilet-container` 21 tests; testlab `linux-host` provider with failure injections; T4 manual
+  visual check passed 2026-12-17 (`t4-manual.md`).

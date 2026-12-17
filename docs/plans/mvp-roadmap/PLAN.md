@@ -115,7 +115,7 @@ Goal: a real desktop host that opens a signed package visibly, with an automated
 
 - [x] Implement a throwaway spike comparing (A) existing OSR frame path + Rust window blit, and (B) CEF native window mode.
 - [x] Run the same five probes for both: open + resize + clean close; render a compiled counter package; read page state via debug channel; simulate click + assert state; save a screenshot under a virtual display (Xvfb).
-- [x] Pre-registered decision rule: choose B only if all five probes pass with no blocking platform unknowns and no more custom host glue than A; otherwise choose A. Record measurements, lines/glue notes, and the verdict in `docs/plans/mvp-phase1/evidence/window-spike.md`.
+- [x] Pre-registered decision rule: choose B only if all five probes pass with no blocking platform unknowns and no more custom host glue than A; otherwise choose A. Record measurements, lines/glue notes, and the verdict in `docs/plans/mvp-roadmap/evidence/phase1/window-spike.md`.
 - [x] Record the losing option's failure/measurement reason; if A wins, register a follow-up item for production-grade GPU compositing performance review (Phase 5 / MVP G2).
 
 Acceptance: spike evidence file exists with all five probe results and the explicit verdict; no production code depends on the losing branch.
@@ -148,7 +148,7 @@ pixi run test-e2e-container
 
 Exit criteria: B0 evidenced; windowed signed-package run (A3 window evidence) covered; Linux host window + reproducible UI/E2E harness are green; Windows/macOS wry status is tracked under Phase 1b (verified on real machines or explicitly blocked). One human visual check of the real window is recorded as T4/manual evidence, not conflated with automated tests.
 
-**Phase 1 status (2026-12-17): machine work complete and green** (`docs/plans/mvp-phase1/evidence/task-1.1.log`, `task-1.2.log`, `e2e/report.json`); **one T4 human visual check remains pending**, so the phase is not marked delivered.
+**Phase 1 status (2026-12-17): delivered** — all machine gates green (`docs/plans/mvp-roadmap/evidence/phase1/task-1.1.log`, `task-1.2.log`, `e2e/report.json`) and the T4 human visual check passed (`t4-manual.md`); Phase 1b stays blocked/UNVERIFIED.
 
 ## Phase 1b — Windows/macOS wry host (conditional, blocked on platform machines and TL-2)
 

@@ -48,5 +48,5 @@
     "ready_seconds": 20,
     "process_close_seconds": 10
   },
-  "evidence_dir": "docs/plans/mvp-phase1/evidence/e2e"
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase1/e2e"
 }

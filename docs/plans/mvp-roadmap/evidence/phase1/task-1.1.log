@@ -53,7 +53,7 @@ headless_rc=0
     "url": "omnilet://app/index.html",
     "ready": "complete"
   },
-  "screenshot": "docs/plans/mvp-phase1/evidence/task-1.1-windowed.png",
+  "screenshot": "docs/plans/mvp-roadmap/evidence/phase1/task-1.1-windowed.png",
   "exit_code": 0,
   "closed_marker": true,
   "stderr_tail": "\nDevTools listening on ws://127.0.0.1:9560/devtools/browser/dff957e7-b94f-4330-a9e9-0eb4bb997d92\n[1271010:1271010:1217/150546.008493:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget\n"
@@ -89,4 +89,4 @@ rc 0 stdout_tail WINDOW-CLOSED
 
 stderr relevant: WINDOW-RELOADED
 == Task 1.1 T4/manual visual check ==
-PENDING: automated screenshot docs/plans/mvp-phase1/evidence/task-1.1-windowed.png inspected by AI only; human visual pass not yet recorded.
+PENDING: automated screenshot docs/plans/mvp-roadmap/evidence/phase1/task-1.1-windowed.png inspected by AI only; human visual pass not yet recorded.

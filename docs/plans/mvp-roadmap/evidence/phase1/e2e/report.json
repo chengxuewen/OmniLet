@@ -61,12 +61,12 @@
     "platform": "linux",
     "screenshot_baseline": true
   },
-  "debug_port": 59951,
+  "debug_port": 44581,
   "display": {
     "name": ":0",
     "source": "existing"
   },
-  "duration_seconds": 2.653,
+  "duration_seconds": 2.569,
   "failure_injections": [
     {
       "expected": "PACKAGE_TAMPERED",
@@ -111,7 +111,7 @@
     {
       "expected": "LOADED",
       "kind": "headless-fallback",
-      "line": "[1280885:1280885:1217/150747.725237:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1187 (initialize): ANGLE Display::initialize error 12289: Could not open the default X display.",
+      "line": "[1283658:1283658:1217/151550.226610:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1187 (initialize): ANGLE Display::initialize error 12289: Could not open the default X display.",
       "matched": true,
       "ok": true,
       "rc": 0
@@ -128,7 +128,7 @@
       "--dir",
       "/home/ubuntu/Documents/OmniLet/compiler/tests/fixtures/counter",
       "--out",
-      "/tmp/omnilet-testlab-e2v6lblz/pkg",
+      "/tmp/omnilet-testlab-hwlwf0c2/pkg",
       "--target",
       "web",
       "--mode",
@@ -139,15 +139,15 @@
     "sig_sha256": "1b36c43057aa448020f1c2d07761dccb2230151a4fc95e6b18246333d1ee02e8",
     "source": "compiler/tests/fixtures/counter",
     "stderr": "",
-    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-e2v6lblz/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
+    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-hwlwf0c2/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
   },
   "logs": {
-    "stderr": "docs/plans/mvp-phase1/evidence/e2e/container.stderr.log",
-    "stderr_tail": "\nDevTools listening on ws://127.0.0.1:59951/devtools/browser/80027b34-4b41-4fc8-a287-073dc7e69fea\n",
-    "stdout": "docs/plans/mvp-phase1/evidence/e2e/container.stdout.log"
+    "stderr": "docs/plans/mvp-roadmap/evidence/phase1/e2e/container.stderr.log",
+    "stderr_tail": "\nDevTools listening on ws://127.0.0.1:44581/devtools/browser/34c823f5-12b0-470c-ab66-c08885f83645\n[1283168:1283168:1217/151549.094132:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget\n[1283168:1283168:1217/151549.119153:ERROR:components/dbus/xdg/request.cc:173] Request ended (non-user cancelled).\n",
+    "stdout": "docs/plans/mvp-roadmap/evidence/phase1/e2e/container.stdout.log"
   },
   "provider": "linux-host",
-  "readiness_seconds": 1.037,
+  "readiness_seconds": 1.044,
   "scenario": "container-smoke",
   "schema_version": 1,
   "screenshots": {
@@ -164,7 +164,7 @@
         "threshold_changed_pixels": 0,
         "width": 800
       },
-      "path": "docs/plans/mvp-phase1/evidence/e2e/counter-state.png"
+      "path": "docs/plans/mvp-roadmap/evidence/phase1/e2e/counter-state.png"
     },
     "first-frame": {
       "compare": {
@@ -179,10 +179,10 @@
         "threshold_changed_pixels": 0,
         "width": 800
       },
-      "path": "docs/plans/mvp-phase1/evidence/e2e/first-frame.png"
+      "path": "docs/plans/mvp-roadmap/evidence/phase1/e2e/first-frame.png"
     }
   },
-  "started_at_unix": 1797491265.453,
+  "started_at_unix": 1797491748.05,
   "status": "passed",
   "teardown": {
     "closed_marker": true,

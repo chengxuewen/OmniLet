@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36 rulings A/C/A/C + testlab B recorded |
 | [_archive/mvp-phase0](_archive/mvp-phase0/PLAN.md) | [PLAN.md](_archive/mvp-phase0/PLAN.md) | ✅ delivered | 2026-12-17 | phase 0 closeout, local acceptance aliases, clean-env gate, testlab doctor scaffold; evidence under `mvp-roadmap/evidence/phase0/` |
-| [mvp-phase1](mvp-phase1/PLAN.md) | [PLAN.md](mvp-phase1/PLAN.md) | ▶ active | 2026-12-17 | standard-mode window host B0 + testlab linux-host UI/E2E harness (window spike first) |
+| [_archive/mvp-phase1](_archive/mvp-phase1/PLAN.md) | [PLAN.md](_archive/mvp-phase1/PLAN.md) | ✅ delivered | 2026-12-17 | window-form spike (B: CEF native window), B0 windowed Linux host, testlab linux-host UI/E2E harness; evidence under `mvp-roadmap/evidence/phase1/` |
 | [_archive/package-signature](_archive/package-signature/PLAN.md) | [PLAN.md](_archive/package-signature/PLAN.md) | ✅ delivered | 2026-12-14 | detached signature + file hashes: six tamper shapes refused, C3 ticked, release key gate measured |
 | [_archive/docs-tree-reorg](_archive/docs-tree-reorg/PLAN.md) | [PLAN.md](_archive/docs-tree-reorg/PLAN.md) | ✅ delivered | 2026-12-14 | plans get one home: gate wiring, the move, cleanup — fresh clone green |
 | [compile-slice1](compile-slice1/PLAN.md) | [PLAN.md](compile-slice1/PLAN.md) | ▶ active | 2026-10-21 | WeChat end-to-end thin slice; machine tiers green, A1 human tier open |

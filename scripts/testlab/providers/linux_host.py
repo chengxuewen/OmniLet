@@ -343,7 +343,7 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
         cfg = json.load(handle)
     scenario_name = cfg.get("name", os.path.basename(scenario_path))
     if out_dir is None:
-        out_dir = _resolve_path(root, cfg.get("evidence_dir", "docs/plans/mvp-phase1/evidence/e2e"))
+        out_dir = _resolve_path(root, cfg.get("evidence_dir", "docs/plans/mvp-roadmap/evidence/phase1/e2e"))
     out_dir = _resolve_path(root, out_dir)
     os.makedirs(out_dir, exist_ok=True)
     report = {
