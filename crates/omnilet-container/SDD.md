@@ -123,7 +123,9 @@
      on a poisoned lock or a missing request, the setters record an audit error instead of no-oping,
      and two unit tests pin the reason and the audit shape (CEF-09).
   4. ~~No runtime signature verification anywhere~~ — **FIXED 2026-12-14 (D30)**: see CEF-14.
-  5. The network filter is armed only in the lifecycle example, never in the shipped container.
+  5. ~~The network filter is armed only in the lifecycle example, never in the shipped container.~~
+     **FIXED 2026-12-17 (Task 2.4 / CEF-18)**: the shipped container arms the fail-closed
+     omnilet-only request filter before create/load; non-omnilet URLs are blocked and audited.
   6. ~~The audit line carries no app/timestamp and goes to stdout~~ — **FIXED 2026-12-14**: the line
      is `kind/app/url/rule/ts` on stderr, and the formatter is a pure function with a unit test.
 - **Registered gap**: the implementation is tracked as open item G5 in `.agents/memorys/status.md`; its trigger is the first host consumer that must react to a failure (at the latest the MVP monitoring acceptance, whitepaper §3.3 "crashes, white screens").
@@ -238,3 +240,19 @@
   disable-list signature/refusal); testlab `update` scenario 14/14 cases (install, dry-run, six
   fault injections, apply/switch, 3-strike crash rollback, healthy reset); evidence
   `docs/plans/mvp-phase2/evidence/task-2.2.log` and `evidence/e2e/update/report.json`.
+
+## CEF-18: D2 sandbox isolation — per-app storage, fail-closed network filter, path denial audit (2026-12-17, Task 2.4)
+
+- **Rule**: each signed `appId` gets its own out-of-package storage root
+  `<state>/apps/<appId>/storage` (`sandbox::storage_root_for`); invalid/traversal appIds fail
+  closed with `SANDBOX_STORAGE_DENIED` (storage roots never shared, cross-app writes land in
+  separate trees). The shipped container arms `sandbox::request_filter` before create/load:
+  `omnilet://` is allowed, every other URL (http/https/ws/file/data) is blocked by the cage with
+  `[AUDIT] blocked kind=resource app=<appId> url=<url> rule=request-filter`. Navigation policy
+  stays default-closed. `OfflineProvider::resolve_omnilet` rejects traversal/absolute/encoded-dot
+  paths before protocol resolution and audits `[AUDIT] blocked kind=path app=<appId> url=<url>
+  rule=host-sensitive-path`; `omnilet-protocol::resolve` remains the traversal-proof serving gate.
+- **Verification**: `crates/omnilet-container/src/sandbox.rs` filter/storage/path unit tests,
+  `crates/omnilet-cef/src/lib.rs` path audit path, testlab `sandbox` scenario 5/5 (network blocked
+  audit, path denial audit, per-app storage root, A/B isolation, no cross-app leak); evidence
+  `docs/plans/mvp-phase2/evidence/task-2.4.log` and `evidence/e2e/sandbox/report.json`.

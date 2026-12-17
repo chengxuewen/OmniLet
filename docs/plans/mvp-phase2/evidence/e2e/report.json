@@ -26,9 +26,11 @@
     ],
     "permission_contract": true,
     "platform": "linux",
-    "screenshot_baseline": true
+    "sandbox_contract": true,
+    "screenshot_baseline": true,
+    "update_contract": true
   },
-  "duration_seconds": 17.369,
+  "duration_seconds": 17.478,
   "failed_cases": [],
   "fixture": {
     "cmd": [
@@ -41,20 +43,22 @@
       "--dir",
       "/home/ubuntu/Documents/OmniLet/compiler/tests/fixtures/counter",
       "--out",
-      "/tmp/omnilet-testlab-svv50z36/pkg",
+      "/tmp/omnilet-testlab-2uf32dop/pkg",
       "--target",
       "web",
       "--mode",
       "dev",
       "--app-id",
-      "dev.omnilet.counter"
+      "dev.omnilet.counter",
+      "--package-version",
+      "0.1.0"
     ],
     "manifest_sha256": "03a240c70644916e010319f350bb6f0713ff1c828d8d6512a7f4bc2012f360ef",
     "rc": 0,
     "sig_sha256": "30ad44630d104ea88985b2bf76509530a671242bee1f6b22dfb1d1fe1b7d492f",
     "source": "compiler/tests/fixtures/counter",
     "stderr": "",
-    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-svv50z36/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
+    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-2uf32dop/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
   },
   "permission_cases": [
     {
@@ -90,7 +94,7 @@
   "provider": "linux-host",
   "scenario": "permissions",
   "schema_version": 1,
-  "started_at_unix": 1797493314.406,
+  "started_at_unix": 1797498980.137,
   "status": "passed",
   "viewport": null
 }

@@ -26,10 +26,11 @@
     ],
     "permission_contract": true,
     "platform": "linux",
+    "sandbox_contract": true,
     "screenshot_baseline": true,
     "update_contract": true
   },
-  "duration_seconds": 5.581,
+  "duration_seconds": 5.836,
   "failed_cases": [],
   "fixture": {
     "cmd": [
@@ -42,7 +43,7 @@
       "--dir",
       "/home/ubuntu/Documents/OmniLet/compiler/tests/fixtures/counter",
       "--out",
-      "/tmp/omnilet-testlab-lf8l7hc5/pkg",
+      "/tmp/omnilet-testlab-trt20vi5/pkg",
       "--target",
       "web",
       "--mode",
@@ -57,12 +58,12 @@
     "sig_sha256": "e236e7170abe423291ad2e2682ecbfc2212ab4d98e8a549631d1ebea0f0c8d2d",
     "source": "compiler/tests/fixtures/counter",
     "stderr": "",
-    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-lf8l7hc5/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
+    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-trt20vi5/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
   },
   "provider": "linux-host",
   "scenario": "update",
   "schema_version": 1,
-  "started_at_unix": 1797493837.852,
+  "started_at_unix": 1797498997.693,
   "status": "passed",
   "update_cases": [
     {

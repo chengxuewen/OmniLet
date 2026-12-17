@@ -1,0 +1,91 @@
+{
+  "binary": "/home/ubuntu/Documents/OmniLet/target/debug/omnilet-container",
+  "capabilities": {
+    "actions": [
+      "readiness",
+      "evaluate-state",
+      "click",
+      "screenshot",
+      "expected-error",
+      "teardown"
+    ],
+    "cdp": "direct-websocket",
+    "debug_port_loopback": true,
+    "failure_injection": [
+      "tampered",
+      "missing-manifest",
+      "missing-signature",
+      "bad-signature",
+      "engine-boot-failure",
+      "headless-fallback"
+    ],
+    "headless_fallback": true,
+    "modes": [
+      "windowed",
+      "headless-fallback"
+    ],
+    "permission_contract": true,
+    "platform": "linux",
+    "sandbox_contract": true,
+    "screenshot_baseline": true,
+    "update_contract": true
+  },
+  "duration_seconds": 1.902,
+  "failed_cases": [],
+  "fixture": {
+    "cmd": [
+      "/home/ubuntu/Documents/OmniLet/.pixi/envs/default/bin/pnpm",
+      "--dir",
+      "compiler",
+      "exec",
+      "tsx",
+      "src/cli.ts",
+      "--dir",
+      "/home/ubuntu/Documents/OmniLet/compiler/tests/fixtures/counter",
+      "--out",
+      "/tmp/omnilet-testlab-cpx4lcxq/pkg",
+      "--target",
+      "web",
+      "--mode",
+      "dev",
+      "--app-id",
+      "dev.omnilet.sandbox",
+      "--package-version",
+      "0.1.0"
+    ],
+    "manifest_sha256": "ddebd9b41e531c708625b29cadea2b38750952e9477210ca182a8d3080504f31",
+    "rc": 0,
+    "sig_sha256": "0d52cebe3d782d734a8b29d88f74153c6ec8daaf7abaab05f62fa1e303c26c85",
+    "source": "compiler/tests/fixtures/counter",
+    "stderr": "",
+    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-cpx4lcxq/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
+  },
+  "provider": "linux-host",
+  "sandbox_cases": [
+    {
+      "case": "network-blocked-audit",
+      "ok": true
+    },
+    {
+      "case": "host-sensitive-path-audit",
+      "ok": true
+    },
+    {
+      "case": "storage-root-a",
+      "ok": true
+    },
+    {
+      "case": "storage-isolation-a-b",
+      "ok": true
+    },
+    {
+      "case": "no-cross-app-storage-leak",
+      "ok": true
+    }
+  ],
+  "scenario": "sandbox",
+  "schema_version": 1,
+  "started_at_unix": 1797499003.605,
+  "status": "passed",
+  "viewport": null
+}

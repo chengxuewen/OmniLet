@@ -13,6 +13,7 @@ fn main() {
 }
 
 mod permission;
+mod sandbox;
 mod state;
 mod supervisor;
 mod update;
@@ -273,7 +274,13 @@ fn dispatch(cli: Cli, raw_args: &[String]) -> i32 {
     }
     omnilet_cef::set_app_identity(&app_id);
     let app_dir = state::app_state_dir(&app_id);
-    let storage_root = app_dir.join("storage");
+    let storage_root = match sandbox::storage_root_for(&app_id) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return 1;
+        }
+    };
     let gate = Arc::new(Mutex::new(PermissionGate::new(
         &app_id,
         capabilities,
@@ -345,6 +352,8 @@ fn test_permission_override() -> Option<PermissionDecision> {
 fn load_windowed(cli: &Cli, data_root: &std::path::Path) -> i32 {
     omnilet_cef::register_storage_handlers(data_root);
     let mut backend = omnilet_cef::CefBackend::default();
+    backend.set_request_filter(Arc::new(|url: &str| sandbox::request_filter(url)));
+    backend.set_navigation_policy(omnilet_webview::NavigationPolicy::default());
     let parent = omnilet_webview::WebviewParent(std::sync::Arc::new(0u8));
     if let Err(e) = backend.create(parent, Bounds { x: 0, y: 0, width: 800, height: 600 }) {
         eprintln!("error: WINDOW_CREATE_FAILED: {e}");
@@ -426,6 +435,8 @@ fn load_headless(dir: &std::path::Path, data_root: &std::path::Path) -> i32 {
     omnilet_cef::register_storage_handlers(data_root);
     let store = data_root.join("store.json");
     let mut backend = omnilet_cef::CefBackend::default();
+    backend.set_request_filter(Arc::new(|url: &str| sandbox::request_filter(url)));
+    backend.set_navigation_policy(omnilet_webview::NavigationPolicy::default());
     let parent = omnilet_webview::WebviewParent(std::sync::Arc::new(0u8));
     if backend
         .create(parent, Bounds { x: 0, y: 0, width: 1024, height: 768 })

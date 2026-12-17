@@ -256,6 +256,17 @@ impl OfflineProvider {
         let rel = rel.split('#').next().unwrap_or(rel);
         let rel = rel.split('?').next().unwrap_or(rel);
         let rel = if rel.is_empty() { "index.html" } else { rel };
+        let lower = rel.to_ascii_lowercase();
+        if rel.starts_with('/')
+            || rel.contains('\\')
+            || rel.contains('\0')
+            || rel.split('/').any(|s| s == "..")
+            || lower.contains("%2e%2e")
+            || lower.contains("%2f")
+        {
+            crate::cage::audit_blocked("path", url, "host-sensitive-path");
+            return None;
+        }
         let resolved = omnilet_protocol::resolve(&root, rel);
         match resolved {
             omnilet_protocol::Resolved::File(path) => {

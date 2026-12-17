@@ -1,0 +1,11 @@
+# Phase 2 Task 2.4 evidence — D2 sandbox isolation (2026-12-17)
+
+- `cargo test --workspace`: rc=0 (container sandbox unit tests: omnilet-only filter, per-app storage roots, host-sensitive path flags)
+- `cargo clippy --workspace --all-targets -- -D warnings`: rc=0
+- `pnpm -r test`: rc=0 (compiler 238/238, rule-schema 22/22)
+- `pixi run test-int`: rc=0
+- `linux-host --scenario sandbox`: status=passed, failed_cases=[], cases=[('network-blocked-audit', True), ('host-sensitive-path-audit', True), ('storage-root-a', True), ('storage-isolation-a-b', True), ('no-cross-app-storage-leak', True)]
+- Shipped container arms fail-closed omnilet-only request filter; network attempt audited `[AUDIT] blocked kind=resource ... rule=request-filter`
+- Traversal/encoded path attempt (`omnilet://app/..%2f..%2fetc/passwd`) denied before protocol resolution and audited `kind=path ... rule=host-sensitive-path`
+- Per-app storage roots `<state>/apps/<appId>/storage`: A/B isolated, no cross-app leak, invalid appId fails closed
+- Regression acceptance: `pixi run test-dist` rc=0 (checks: dist-build=ok, artifacts-exist=ok, manifest-required=ok, manifest-deps=ok, manifest-floor=ok, manifest-files=ok, fixture-compile=ok, clean-run-open=ok, deb-metadata=ok, deb-contents=ok, missing-dep-preflight-red=ok, uninstall-cleanup=ok)

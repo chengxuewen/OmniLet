@@ -32,6 +32,7 @@ CAPABILITIES = {
     "screenshot_baseline": True,
     "permission_contract": True,
     "update_contract": True,
+    "sandbox_contract": True,
     "failure_injection": [
         "tampered",
         "missing-manifest",
@@ -390,6 +391,11 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
             return report, 0 if report["status"] == "passed" else 1
         if cfg.get("kind") == "update":
             report.update(_run_update_scenario(cfg, binary, tmp_root, env, root))
+            report["duration_seconds"] = round(time.time() - started, 3)
+            _write_report(out_dir, report)
+            return report, 0 if report["status"] == "passed" else 1
+        if cfg.get("kind") == "sandbox":
+            report.update(_run_sandbox_scenario(cfg, binary, tmp_root, env, root))
             report["duration_seconds"] = round(time.time() - started, 3)
             _write_report(out_dir, report)
             return report, 0 if report["status"] == "passed" else 1
@@ -855,6 +861,76 @@ def _run_update_scenario(cfg, binary, tmp_root, env, root):
     return {
         "status": "failed" if bad else "passed",
         "update_cases": cases,
+        "failed_cases": bad,
+    }
+
+
+def _run_sandbox_scenario(cfg, binary, tmp_root, env, root):
+    """D2 sandbox: fail-closed network filter + path denial audit + per-appId storage."""
+    state_dir = os.path.join(tmp_root, "sandbox-state")
+    env_case = _child_env(env, None, os.path.join(root, "target", "debug"))
+    env_case.pop("DISPLAY", None)
+    env_case.pop("WAYLAND_DISPLAY", None)
+    env_case["OMNILET_STATE_DIR"] = state_dir
+    node = shutil.which("node", path=env.get("PATH"))
+    if not node:
+        raise RuntimeError("node missing from PATH (needed to sign sandbox fixture)")
+    cases = []
+
+    def make_pkg(name, app_id, secret):
+        pkg = os.path.join(tmp_root, name)
+        os.makedirs(pkg, exist_ok=True)
+        with open(os.path.join(pkg, "omnilet.manifest.json"), "w", encoding="utf-8") as handle:
+            json.dump({"omniletManifestVersion": 1, "capabilities": ["storage"], "builtBy": "testlab-sandbox"}, handle)
+        html = (
+            "<!doctype html><html><head><style>html,body{margin:0;height:100%;background:#0a0;}"
+            "#app{color:#fff;height:100%}#app span{display:block;padding:8px}</style></head>"
+            "<body><div id=\"app\"><span>0</span></div><script>"
+            f"if(window.omnilet&&window.omnilet.storage){{window.omnilet.storage.set('secret',{json.dumps(secret)});}}"
+            "fetch('https://evil.test/blocked').catch(function(){});"
+            "var im=new Image();im.src='omnilet://app/..%2f..%2fetc/passwd';document.body.appendChild(im);"
+            "</script></body></html>\n"
+        )
+        with open(os.path.join(pkg, "index.html"), "w", encoding="utf-8") as handle:
+            handle.write(html)
+        with open(os.path.join(pkg, "manifest.json"), "w", encoding="utf-8") as handle:
+            json.dump({"schemaVersion": 1, "appId": app_id, "minEngineVersion": "0.1.0",
+                       "packageVersion": "0.1.0", "files": []}, handle)
+        signed = subprocess.run([node, os.path.join(root, "scripts", "sign-package.mjs"), pkg],
+                                cwd=root, env=env, capture_output=True, text=True, timeout=30)
+        if signed.returncode != 0:
+            raise RuntimeError(f"sandbox fixture signing failed: {signed.stderr}")
+        return pkg
+
+    app_a, app_b = "dev.omnilet.sandbox.a", "dev.omnilet.sandbox.b"
+    pkg_a = make_pkg("sandbox-a", app_a, "from-a")
+    pkg_b = make_pkg("sandbox-b", app_b, "from-b")
+
+    proc_a = subprocess.run([binary, "--dir", pkg_a], cwd=root, env=env_case,
+                            capture_output=True, text=True, timeout=90)
+    combined = (proc_a.stdout or "") + (proc_a.stderr or "")
+    store_a = os.path.join(state_dir, "apps", app_a, "storage", "store.json")
+    store_b = os.path.join(state_dir, "apps", app_b, "storage", "store.json")
+    cases.append(("network-blocked-audit", proc_a.returncode == 0 and "probe=OK" in proc_a.stdout
+                  and "kind=resource" in combined and f"app={app_a}" in combined
+                  and "evil.test" in combined and "rule=request-filter" in combined))
+    cases.append(("host-sensitive-path-audit", "kind=path" in combined
+                  and "rule=host-sensitive-path" in combined and "..%2f" in combined))
+    cases.append(("storage-root-a", os.path.isfile(store_a) and "from-a" in open(store_a, encoding="utf-8").read()
+                  and not os.path.exists(store_b)))
+    proc_b = subprocess.run([binary, "--dir", pkg_b], cwd=root, env=env_case,
+                            capture_output=True, text=True, timeout=90)
+    store_a_text = open(store_a, encoding="utf-8").read() if os.path.isfile(store_a) else ""
+    store_b_text = open(store_b, encoding="utf-8").read() if os.path.isfile(store_b) else ""
+    cases.append(("storage-isolation-a-b", proc_b.returncode == 0 and "from-b" in store_b_text
+                  and "from-b" not in store_a_text and "from-a" in store_a_text))
+    cases.append(("no-cross-app-storage-leak", os.path.dirname(store_a) != os.path.dirname(store_b)
+                  and "secret" in store_a_text and "secret" in store_b_text))
+    case_dicts = [{"case": name, "ok": bool(ok)} for name, ok in cases]
+    bad = [c["case"] for c in case_dicts if not c["ok"]]
+    return {
+        "status": "failed" if bad else "passed",
+        "sandbox_cases": case_dicts,
         "failed_cases": bad,
     }
 

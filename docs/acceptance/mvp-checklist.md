@@ -23,13 +23,13 @@
 - [ ] B4 Worker three-tier capability usable (L1 all platforms; L2 vtree-diff dual-mode; L3 architecture-reserved)
 
 ### C. Hot update (D5 add2-3)
-- [ ] C1 offline package = manifest signature + directory-level diff format landed — signature half landed 2026-12-14 (D30: detached Ed25519 + per-file sha256, verified at the container entry); the diff-format half is the manifest `files[]` unit (D5 add2-3), tick when that reading is confirmed — 2026-12-17 review: still open pending the P2 directory-diff slice
+- [x] C1 offline package = manifest signature + directory-level diff format landed — signature half landed 2026-12-14 (D30: detached Ed25519 + per-file sha256, verified at the container entry); diff-format half = manifest `files[]` unit (D5 add2-3) applied by Task 2.2 directory diff/atomic switch (evidence: `docs/plans/mvp-phase2/evidence/task-2.2.log`, testlab `update` 14/14)
 - [ ] C2 full chain: console release → object storage/CDN → SDK diff download → signature verify → silent switch
 - [x] C3 tampered samples always rejected (fail-closed, measured) — 2026-12-14, D30: six refusal shapes measured against a freshly compiled package (byte appended, same-size byte flip, sig removed, sig swapped, unknown keyId, manifest edited), each rc=1 with a named error; baseline rc=0 `probe=OK`. Log: `docs/plans/_archive/package-signature/evidence/tamper-matrix.log`
 
 ### D. Security sandbox (invariant ⑤ + D5 add5)
-- [ ] D1 permission three-tier model in effect: manifest declaration → low-sensitivity silent grant → audit-log record
-- [ ] D2 sandbox isolation: storage isolation / network allowlist / no host-sensitive-data access path
+- [x] D1 permission three-tier model in effect: manifest declaration → low-sensitivity silent grant → audit-log record — Task 2.1 landed (signed `appId` + sidecar declaration, sticky grants, host callback default deny, JSONL audit; evidence: `docs/plans/mvp-phase2/evidence/task-2.1.log`, testlab `permissions` 4/4)
+- [x] D2 sandbox isolation: storage isolation / network allowlist / no host-sensitive-data access path — Task 2.4 landed (per-app storage roots, shipped fail-closed omnilet-only filter with audit, traversal/path denial audit; evidence: `docs/plans/mvp-phase2/evidence/task-2.4.log`, testlab `sandbox` 5/5)
 
 ### E. Management console (D6-1)
 - [ ] E1 app management / version management / release flow usable (TS full-stack console/)

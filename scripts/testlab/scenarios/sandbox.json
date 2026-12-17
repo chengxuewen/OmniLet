@@ -1,0 +1,10 @@
+{
+  "name": "sandbox",
+  "provider": "linux-host",
+  "kind": "sandbox",
+  "fixture": {
+    "source": "compiler/tests/fixtures/counter",
+    "appId": "dev.omnilet.sandbox"
+  },
+  "evidence_dir": "docs/plans/mvp-phase2/evidence/e2e/sandbox"
+}

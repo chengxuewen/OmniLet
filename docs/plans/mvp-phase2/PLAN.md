@@ -110,9 +110,9 @@
 - `sandbox` scenario: cross-app storage isolation, denied network host/audit line, host-sensitive path read denied, no host filesystem escape; wired into `test-e2e-container --scenario sandbox` and `test-int` where applicable.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Unit/integration tests for per-app storage root, cross-app denial, network filter default deny/audit, host-sensitive path denial.
-- [ ] **Step 2 (GREEN)**: Implement isolation wiring and arm filter in shipped container; add `sandbox` scenario.
-- [ ] **Step 3**: Run `pixi run test-int`, `pixi run test-e2e-container --scenario sandbox`, `pixi run ci-all`; record `docs/plans/mvp-phase2/evidence/task-2.4.log`.
+- [x] **Step 1 (RED)**: Unit/integration tests for per-app storage root, cross-app denial, network filter default deny/audit, host-sensitive path denial.
+- [x] **Step 2 (GREEN)**: Implement isolation wiring and arm filter in shipped container; add `sandbox` scenario.
+- [x] **Step 3**: Run `pixi run test-int`, `pixi run test-e2e-container --scenario sandbox`, `pixi run ci-all`; record `docs/plans/mvp-phase2/evidence/task-2.4.log`.
 
 ## Phase 2 Acceptance
 
