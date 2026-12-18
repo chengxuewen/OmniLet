@@ -38,6 +38,11 @@ mark any checklist entry pass; open evidence stays in
   sign-only service are accepted for the MVP. Mitigation: role/session tests,
   signer isolation, no secrets in audit; trigger: production deployment,
   cloud KMS/HSM, HTTPS CDN and HA requirements.
+- **Hosted CI workflow unverified on a real runner (D48)**: F1 was scoped to
+  local T1 gates (`pixi run test-unit`) by user ruling A because no CI runner
+  credentials exist here; `.github/workflows/ci.yml` YAML, setup-pixi action,
+  submodule checkout and cache behavior remain unproven until a real runner
+  executes it. Local evidence: `docs/plans/mvp-roadmap/evidence/phase5/f1/local-t1-ci.log`.
 - **Testlab evidence refresh side effect (PIT-27)**: running release-gate suites
   writes fresh reports into historical tracked evidence paths. Mitigation:
   restore incidental edits after local gate runs and keep gate report under the

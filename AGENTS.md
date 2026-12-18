@@ -221,6 +221,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D45: Unified testlab environment/cache CLI - extend testlab instead of a new VM platform (2026-12-18, user ruling A)
 - D46: Phase 5 plan detail adjudications — B0 expert panel, eight cards all A (2026-12-18, user-adjudicated one by one)
 - D47: G2 standard performance measurements — V8 C-ABI probe (2026-12-18, user ruling A)
+- D48: F1 local T1 gates scoped as CI (2026-12-18, user ruling A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

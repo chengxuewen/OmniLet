@@ -429,3 +429,11 @@
 - **Measured baseline (fixed Linux x86_64 host, rustc 1.97.1, commit ef9bdbee, 2026-12-18)**: `coldStartMs` 6.319ms, `memoryPeakMb` 17.223MB, `firstFrameMs` 6.315ms (logic-to-host setData only), `sizeDeltaBytes` 50312032 bytes (48.0 MiB; stripped probe 50,650,184 minus minimal stub 338,152). Evidence: `docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json`, `task-5.1.log`.
 - **Consequences**: `perf_harness.py` `--profile standard` now builds the v8 probe when the target is available and still returns blocked non-zero with `PLATFORM_RESOURCE_UNAVAILABLE` when resources are missing; `validate_output` applies G1 thresholds to lite only; G2 is measured/locked/pass with gaps recorded, while JSC/iOS remains blocked under D44. Open checklist entries reduce from 9 to 8.
 - **Plan of record**: `docs/plans/mvp-phase5/PLAN.md`, `docs/plans/mvp-roadmap/PLAN.md`, `docs/modules/performance.md`.
+
+## D48: F1 local T1 gates scoped as CI (2026-12-18, user ruling A)
+
+- **Context**: F1 stayed open because `.github/workflows/ci.yml` never ran on a real runner; the checklist explicitly allows a ruling scoping local gates as CI, and no runner credentials exist on this host.
+- **Ruling**: option A after web-searched decision lenses — `pixi run test-unit` (cargo test --workspace + clippy workspace all-targets -D warnings + pnpm -r test/golden suites) counts as CI for F1; hosted workflow verification is not claimed.
+- **Evidence**: `docs/plans/mvp-roadmap/evidence/phase5/f1/local-t1-ci.log` (rc=0; 240 compiler, 22 console, 22 rule-schema, 5 runtime vitest tests plus cargo workspace tests; clippy clean).
+- **Consequences**: F1 moves to pass; open checklist entries reduce to 7 (A1/A2 unverified; B1/B2/B4/F2/F3 blocked). `.github/workflows/ci.yml` runner behavior stays an accepted unverified risk until a real runner exists.
+- **Plan of record**: `docs/plans/mvp-phase5/PLAN.md`, `docs/plans/mvp-roadmap/PLAN.md`, `docs/governance/known-risk-register.md`.

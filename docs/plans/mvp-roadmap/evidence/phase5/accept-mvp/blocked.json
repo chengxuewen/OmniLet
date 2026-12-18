@@ -145,9 +145,11 @@
       "status": "pass"
     },
     "F1": {
-      "evidence": [],
-      "note": "Local T1 commands exist (cargo test, vitest, rule-table goldens) but .github/workflows/ci.yml has never run on a real runner; tick only after a real CI run or ruling",
-      "status": "unverified"
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/f1/local-t1-ci.log"
+      ],
+      "note": "Local T1 gates scoped as CI by D48 ruling A: fresh pixi run test-unit rc=0 (240 compiler + 22 console + 22 rule-schema + 5 runtime vitest tests; cargo workspace tests; clippy clean); .github/workflows/ci.yml remains unverified on a real runner",
+      "status": "pass"
     },
     "F2": {
       "evidence": [
@@ -211,11 +213,6 @@
       "id": "B4",
       "note": "L1/L2 Worker contract evidence is green on available engines; full Android V8 and iOS JSC platform matrix is blocked under D44",
       "status": "blocked"
-    },
-    {
-      "id": "F1",
-      "note": "Local T1 commands exist (cargo test, vitest, rule-table goldens) but .github/workflows/ci.yml has never run on a real runner; tick only after a real CI run or ruling",
-      "status": "unverified"
     },
     {
       "id": "F2",

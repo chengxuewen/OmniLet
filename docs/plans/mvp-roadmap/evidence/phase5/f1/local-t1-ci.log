@@ -1,0 +1,393 @@
+# F1 local T1 gate evidence (D48 ruling A, 2026-12-18)
+# Command: pixi run test-unit
+# Host: Linux x86_64, rustc 1.97.1, node/pnpm via pixi
+# Result: rc=0 (cargo test --workspace + cargo clippy --workspace --all-targets -- -D warnings + pnpm -r test)
+# Scope: local T1 gates scoped as CI by user ruling D48; .github/workflows/ci.yml remains unverified on a real runner.
+
+✨ Pixi task (test-unit in default): cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings && pnpm -r test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.18s
+     Running unittests src/lib.rs (target/debug/deps/omnilet_abi-f1d69d3bd8b08243)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/abi_v1.rs (target/debug/deps/abi_v1-ba80dbbb6524f289)
+
+running 5 tests
+test abi_version_and_invalid_args_fail_closed ... ok
+test path_traversal_and_symlink_package_data_are_rejected ... ok
+test open_executes_verified_app_js_in_compile_time_engine ... ok
+test open_invalid_package_reports_error_and_valid_package_ready_lifecycle ... ok
+test open_ignores_unlisted_app_js_and_reports_script_failure ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+<unknown>:0: Uncaught Error: boom
+     Running tests/channel_bridge.rs (target/debug/deps/channel_bridge-aa7d15fc0a422c03)
+
+running 2 tests
+test down_and_up_envelopes_roundtrip ... ok
+test malformed_or_unsupported_envelopes_are_rejected ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/channels_workers.rs (target/debug/deps/channels_workers-688e21d99b391d09)
+
+running 2 tests
+test storage_bridge_uses_permission_lane_and_persists_per_app ... ok
+test setdata_worker_and_post_event_route_through_abi ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_android-a788914d54826cf4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_cef-bc51de3bb0c313aa)
+
+running 12 tests
+test cage::tests::own_schemes_always_pass_navigation ... ok
+test cage::tests::filter_blocks_before_policy_allows ... ok
+test cage::tests::external_navigation_closed_by_default ... ok
+test cage::tests::an_unreadable_cage_is_a_block_reason_not_an_allow ... ok
+test cage::tests::audit_line_carries_kind_app_url_rule_and_timestamp ... ok
+test dispatch_guard_tests::dispatch_guard_denies_before_handler_and_allows_others ... ok
+test cage::tests::popups_denied_unless_policy_opens ... ok
+test bridge::storage_handler_tests::get_of_missing_key_answers_null_exactly_once ... ok
+test offline_tests::mime_table ... ok
+test manifest_gate_tests::min_engine_gate_bites_and_passes ... ok
+test bridge::storage_handler_tests::set_then_get_roundtrips_through_store_json ... ok
+test offline_tests::omnilet_url_resolution_reuses_protocol_traversal_proofs ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_channel-598df5f982d9c3b8)
+
+running 11 tests
+test ring::tests::corrupt_magic_and_version_are_named ... ok
+test ring::tests::overflow_returns_ring_full ... ok
+test ring::tests::corrupt_length_or_sequence_is_detected ... ok
+test ring::tests::set_data_channel_frame_roundtrips_through_ring ... ok
+test set_data::tests::invalid_path_fails_before_push ... ok
+test ring::tests::header_layout_is_omrb_v1_64_bytes ... ok
+test tests::seqs_are_monotonic_across_frames ... ok
+test tests::uplink_drain_sorted_by_view_seq ... ok
+test tests::downlink_latest_wins_coalesces_at_flush ... ok
+test set_data::tests::same_patch_survives_json_and_ring_envelopes ... ok
+test ring::tests::fifo_order_and_wraparound_preserved ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_container-f1a53f38aa445739)
+
+running 21 tests
+test sandbox::tests::request_filter_allows_only_offline_scheme ... ok
+test sandbox::tests::host_sensitive_paths_are_flagged ... ok
+test sandbox::tests::storage_roots_are_distinct_per_app_id_and_reject_traversal ... ok
+test state::tests::env_override_selects_state_root ... ok
+test state::tests::sanitize_dev_app_id_is_path_safe ... ok
+test permission::tests::undeclared_capability_is_denied_fail_closed ... ok
+test permission::tests::declared_low_sensitivity_grants_silently_and_audits ... ok
+test permission::tests::high_sensitivity_calls_host_callback_and_persists_decision ... ok
+test verify::tests::named_error_classes_map_expected_reasons ... ok
+test permission::tests::different_app_ids_do_not_share_grants ... ok
+test permission::tests::default_non_interactive_host_denies_high_and_allows_low ... ok
+test permission::tests::grants_are_sticky_across_versions_and_revocation_persists ... ok
+test verify::tests::a_missing_signature_is_refused ... ok
+test verify::tests::a_tampered_file_is_refused ... ok
+test verify::tests::an_unknown_key_id_is_refused_not_downgraded_to_the_dev_key ... ok
+test verify::tests::a_well_signed_package_verifies ... ok
+test verify::tests::the_wrong_key_is_refused ... ok
+test verify::tests::the_four_byte_demo_placeholder_is_refused ... ok
+test verify::tests::a_tampered_manifest_is_refused ... ok
+test verify::tests::verified_package_carries_app_id_and_signed_declared_capabilities ... ok
+test verify::tests::missing_or_invalid_app_id_is_refused ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/omnilet_container-d19f7a5d75c66928)
+
+running 24 tests
+test tests::parse_default_headless_dir_has_no_debug_port ... ok
+test tests::parse_debug_port_zero_disables_and_bad_port_is_named_error ... ok
+test tests::parse_update_status_supervise_flags_and_mode_conflicts ... ok
+test tests::parse_windowed_dev_watch_and_explicit_port ... ok
+test tests::prescan_picks_windowed_mode_and_port_before_cli_parsing ... ok
+test tests::parse_windowed_defaults_debug_port_loopback_value ... ok
+test tests::parse_watch_requires_window_and_unknown_or_missing_dir_is_invalid_args ... ok
+test update::tests::state_roundtrip_and_events_are_stable ... ok
+test update::tests::signed_disable_list_refuses_only_listed_versions ... ok
+test watch::tests::debounce_resets_when_signature_changes_before_quiet ... ok
+test watch::tests::debounce_waits_for_quiet_period_and_fires_once ... ok
+test update_http::tests::local_directory_update_still_works_unchanged ... ok
+test watch::tests::snapshot_changes_when_a_file_changes ... ok
+test watch::tests::snapshot_is_bounded_by_entry_and_depth_limits ... ok
+test update::tests::dry_run_reports_plan_and_mutates_nothing ... ok
+test update::tests::atomic_update_switches_current_and_keeps_previous_for_rollback ... ok
+test update::tests::rollback_to_retained_version_reuses_verified_dir ... ok
+error: error: Unrecognized option: 'type'Unrecognized option: 'type'
+
+test update::tests::app_id_mismatch_is_refused ... ok
+test update_http::tests::downloads_and_applies_package_over_http ... ok
+test update::tests::storage_full_and_switch_failures_leave_current_version_untouched ... ok
+error: Unrecognized option: 'type'
+test tests::help_exits_zero ... ok
+test tests::missing_dir_and_unknown_args_fail ... ok
+test tests::existing_dir_without_manifest_fails_closed ... ok
+test update_http::tests::missing_or_truncated_or_tampered_download_fails_closed ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running unittests src/main.rs (target/debug/deps/omnilet_engine_runner-58616192c65e817c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/runner_cli.rs (target/debug/deps/runner_cli-9ee0f4393d7d354c)
+
+running 4 tests
+test unknown_engine_reports_unavailable ... ok
+test jsc_reports_named_blocked_reason ... ok
+test rquickjs_runs_both_shared_fixtures ... ok
+test v8_runs_both_shared_fixtures ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_jsengine-40cdf17091265150)
+
+running 3 tests
+test rquickjs_backend::tests::boot_and_eval_roundtrip ... ok
+test rquickjs_backend::tests::bridge_set_sends_request ... ok
+test rquickjs_backend::tests::no_dom_in_logic_layer ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/engine_contract.rs (target/debug/deps/engine_contract-1ee71c0765d91143)
+
+running 2 tests
+test rquickjs_factory_reports_eval_error ... ok
+test rquickjs_factory_runs_shared_business_fixture ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_jsengine_v8-c2e96906c7c6818e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/v8_basic.rs (target/debug/deps/v8_basic-ddbc097261dd9e1f)
+
+running 2 tests
+test v8_engine_has_no_browser_globals_and_reports_errors ... ok
+test v8_factory_runs_shared_business_fixture ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+<unknown>:0: Uncaught Error: boom
+     Running unittests src/lib.rs (target/debug/deps/omnilet_patch-30fe52092ec68faf)
+
+running 7 tests
+test tests::bad_paths_and_versions_rejected_fail_closed ... ok
+test tests::latest_wins_merge_collapses_per_path_in_order ... ok
+test tests::round_trip_json_envelope ... ok
+test vtree::tests::identical_trees_produce_empty_patch ... ok
+test vtree::tests::escaped_keys_roundtrip ... ok
+test vtree::tests::apply_rejects_bad_paths_and_missing_parents ... ok
+test vtree::tests::object_diff_roundtrips_through_apply ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/omnilet_perf_probe-cd1efefe5bbcc7ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_protocol-12fbfda5fc2feab5)
+
+running 4 tests
+test tests::never_escapes_even_with_encoded_or_dot_segments ... ok
+test tests::maps_normal_paths ... ok
+test tests::rejects_traversal_attacks ... ok
+test tests::misses_on_absent_files ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_render-e4fea92c7574dcaf)
+
+running 1 test
+test tests::trait_is_object_safe_and_ops_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_webview-5e8152968f3090d5)
+
+running 2 tests
+test tests::trait_is_object_safe_ten_method_surface ... ok
+test tests::responder_consumes_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/omnilet_worker-feeda9016bed4803)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/worker_contract.rs (target/debug/deps/worker_contract-1e1c4c120c80a857)
+
+running 7 tests
+test l3_has_no_api_and_absent_from_abi_header ... ok
+test l1_spawn_failure_is_named ... ok
+test l2_diff_applies_to_identical_tree_through_json_and_ring ... ok
+test l1_bounded_queue_returns_queue_full ... ok
+test l1_runs_fixture_to_expected_json ... ok
+test l1_post_message_handles_onmessage_and_shutdown_rejects ... ok
+test l1_overreach_returns_named_capability_denied ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_abi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_cef
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_channel
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_container
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_jsengine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_jsengine_v8
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_patch
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_protocol
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_render
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_webview
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_worker
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
+Scope: 4 of 5 workspace projects
+compiler test$ vitest run
+console test$ vitest run
+packages/rule-schema test$ vitest run
+runtime test$ vitest run
+packages/rule-schema test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/packages/rule-schema
+compiler test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/compiler
+console test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/console
+runtime test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/runtime
+runtime test:  ✓ src/channel.test.ts (4 tests) 19ms
+runtime test:  ✓ src/smoke.test.ts (1 test) 4ms
+runtime test:  Test Files  2 passed (2)
+runtime test:       Tests  5 passed (5)
+runtime test:    Start at  16:28:25
+runtime test:    Duration  1.58s (transform 237ms, setup 0ms, collect 225ms, tests 23ms, environment 1ms, prepare 504ms)
+packages/rule-schema test:  ✓ src/schema.test.ts (22 tests) 13ms
+packages/rule-schema test:  Test Files  1 passed (1)
+packages/rule-schema test:       Tests  22 passed (22)
+packages/rule-schema test:    Start at  16:28:25
+packages/rule-schema test:    Duration  1.87s (transform 282ms, setup 0ms, collect 400ms, tests 13ms, environment 0ms, prepare 695ms)
+runtime test: Done
+packages/rule-schema test: Done
+compiler test:  ✓ src/rewrite.test.ts (44 tests) 263ms
+compiler test:  ✓ src/primitives.test.ts (28 tests) 184ms
+compiler test:  ✓ src/tables.test.ts (15 tests) 565ms
+compiler test:  ✓ src/storage.test.ts (4 tests) 1012ms
+compiler test:    ✓ web vendor bare-vm: storage export + fail-loud probe > exports.storage exists; get with no faces rejects with a readable error  863ms
+compiler test:  ✓ src/same-source.test.ts (2 tests) 383ms
+compiler test:    ✓ red-line 4: same source compiles clean on BOTH targets, --target is the only delta > fixture hash unchanged between compiles; both ok  380ms
+compiler test:  ✓ src/golden-whitelist.test.ts (2 tests) 421ms
+compiler test:    ✓ R3 output baseline and whitelist > fixed counter web/dev compile is byte-deterministic and equals the baseline  416ms
+compiler test:  ✓ src/device-detach.test.ts (3 tests) 439ms
+compiler test:  ✓ src/dom-adapter.test.ts (3 tests) 968ms
+compiler test:    ✓ web vendor bare-vm load (no window/document/process) > web omnilet-runtime.js loads bare; exports createPage/createApp/reactive  832ms
+compiler test:  ✓ tests/gates.test.ts (6 tests) 643ms
+compiler test:  ✓ src/ingest.test.ts (16 tests) 26ms
+compiler test:  ✓ src/diag.test.ts (7 tests) 11ms
+compiler test:  ✓ src/codegen/css.test.ts (9 tests) 23ms
+compiler test:  ✓ src/codegen.test.ts (44 tests) 827ms
+compiler test:  ✓ src/rewrite.negative.test.ts (20 tests) 149ms
+compiler test:  ✓ src/serialize.test.ts (5 tests) 22ms
+compiler test:  ✓ src/web-expr.test.ts (4 tests) 18ms
+compiler test:  ✓ src/ir.test.ts (5 tests) 17ms
+compiler test:  ✓ src/types.test.ts (4 tests) 5ms
+compiler test:  ✓ src/codegen/html.test.ts (2 tests) 9ms
+compiler test:  ✓ src/smoke.test.ts (1 test) 5ms
+console test:  ✓ tests/backend/ops.test.ts (2 tests) 3224ms
+console test:    ✓ console backup/restore script > round-trips users and audit rows into a fresh database  355ms
+compiler test:  ✓ src/behavior.test.ts (6 tests) 434ms
+console test:  ✓ tests/backend/workflow.test.ts (4 tests) 1597ms
+compiler test:  ✓ src/structure.test.ts (10 tests) 5687ms
+compiler test:    ✓ structural tier over the counter build > TYPE tier: emitted omnilet.d.ts passes tsc --noEmit for a facade consumer  2375ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > --dir/--out happy path exits 0 and lists artifacts  799ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > unregistered capability exits 1 with the 401 line + hint  684ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > arg misuse exits 1 with usage, compiles nothing  604ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > web build without --app-id exits 1 with 110 and writes nothing  716ms
+compiler test:  Test Files  22 passed (22)
+compiler test:       Tests  240 passed (240)
+compiler test:    Start at  16:28:25
+compiler test:    Duration  8.03s (transform 1.75s, setup 0ms, collect 8.54s, tests 12.11s, environment 795ms, prepare 4.50s)
+compiler test: Done
+console test:  ✓ tests/backend/audit.test.ts (3 tests) 1098ms
+console test:  ✓ tests/backend/canary.test.ts (2 tests) 1247ms
+console test:  ✓ tests/backend/auth.test.ts (6 tests) 1198ms
+console test:  ✓ tests/backend/storage.test.ts (2 tests) 175ms
+console test:  ✓ tests/backend/signer.test.ts (2 tests) 40ms
+console test:  ✓ src/smoke.test.ts (1 test) 2ms
+console test:  Test Files  8 passed (8)
+console test:       Tests  22 passed (22)
+console test:    Start at  16:28:25
+console test:    Duration  12.46s (transform 269ms, setup 0ms, collect 576ms, tests 8.58s, environment 1ms, prepare 613ms)
+console test: Done

@@ -123,9 +123,11 @@
       ]
     },
     "F1": {
-      "status": "unverified",
-      "evidence": [],
-      "note": "Local T1 commands exist (cargo test, vitest, rule-table goldens) but .github/workflows/ci.yml has never run on a real runner; tick only after a real CI run or ruling"
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/f1/local-t1-ci.log"
+      ],
+      "note": "Local T1 gates scoped as CI by D48 ruling A: fresh pixi run test-unit rc=0 (240 compiler + 22 console + 22 rule-schema + 5 runtime vitest tests; cargo workspace tests; clippy clean); .github/workflows/ci.yml remains unverified on a real runner"
     },
     "F2": {
       "status": "blocked",
