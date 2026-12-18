@@ -9,7 +9,7 @@ a module earns a page only when there is real behavior to document.
 | compiler (TS compile-side) | [README](../../compiler/README.md) | compile-slice1 landed; A1 human tier open |
 | console (TS management backend/auth/audit/ops) | [console.md](console.md) | Phase 3 delivered (D38) |
 | contract crates (render/webview/patch/channel/protocol/jsengine) | [crates/](../../crates/) | frozen skeleton surfaces; no module docs yet |
-| testlab (Track T provider harness, Android TL-1 provider) | [testlab.md](testlab.md) | Task 4.1 provider/license gate + boot smoke green; Task 4.2 demo APK build/install smoke green |
+| testlab (Track T unified env/cache/provider CLI and manual) | [testlab.md](testlab.md) | Unified CLI delivered (D45): registry/help/env/cache/provider + acceptance suite (`testlab-accept`/`gate-testlab`); manual and help contracts green |
 
 ## Manual package signing
 

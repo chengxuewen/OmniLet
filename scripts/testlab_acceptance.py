@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -183,12 +184,77 @@ def check_unit_suites(root=ROOT, env=None, cli_argv=None):
     return True, "unittest test_testlab/test_testlab_android/test_testlab_cli passed"
 
 
+REQUIRED_MANUAL_HEADINGS = (
+    "## Overview",
+    "## Architecture",
+    "## Command reference",
+    "## Examples",
+    "## JSON contracts",
+    "## Exit codes and reasons",
+    "## Environment lifecycle",
+    "## License gate",
+    "## Local cache",
+    "## Adding a provider",
+    "## Future providers (blocked)",
+    "## Troubleshooting",
+    "## Non-goals",
+)
+
+LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+
+
+def _command_pattern(path):
+    tokens = path.split()
+    body = r"\s+".join(re.escape(token) for token in tokens)
+    if " " not in path:
+        suffix = r"(?=$|\s+-|[.,;:)\]\x60])"
+    else:
+        suffix = r"(?![A-Za-z0-9_-])(?=$|\s|[.,;:)\]\x60])"
+    return re.compile(r"(?<![A-Za-z0-9_-])testlab\s+" + body + suffix, re.MULTILINE)
+
+
+def check_manual_consistency(root=ROOT, env=None, cli_argv=None):
+    doc_path = os.path.join(root, "docs", "modules", "testlab.md")
+    try:
+        with open(doc_path, encoding="utf-8") as handle:
+            text = handle.read()
+    except OSError as exc:
+        return False, f"manual missing: {exc}"
+    try:
+        paths = _load_help_commands(root)
+    except Exception as exc:
+        return False, f"help_text load failed: {exc}"
+    lines = {line.strip() for line in text.splitlines()}
+    for heading in REQUIRED_MANUAL_HEADINGS:
+        if heading not in lines:
+            return False, f"missing required heading: {heading}"
+    for path in paths:
+        if not _command_pattern(path).search(text):
+            return False, f"missing command path: testlab {path}"
+    doc_dir = os.path.dirname(doc_path)
+    links = LINK_RE.findall(text)
+    for target in links:
+        target = target.strip()
+        if not target or target.startswith(("http://", "https://", "mailto:", "#")):
+            continue
+        clean = target.split("#", 1)[0].split("?", 1)[0].strip()
+        if not clean:
+            continue
+        if clean.startswith("<") and clean.endswith(">"):
+            clean = clean[1:-1]
+        resolved = os.path.normpath(os.path.join(doc_dir, clean))
+        if not os.path.exists(resolved):
+            return False, f"broken relative link: {target}"
+    return True, f"{len(paths)} command paths, {len(REQUIRED_MANUAL_HEADINGS)} headings, {len(links)} links checked"
+
+
 CHECKS = {
     "help_all_paths": check_help_all_paths,
     "help_unknown": check_help_unknown,
     "json_contracts": check_json_contracts,
     "error_contracts": check_error_contracts,
     "unit_suites": check_unit_suites,
+    "manual_consistency": check_manual_consistency,
 }
 
 
@@ -349,6 +415,18 @@ def self_test():
         ok, detail = check_unit_suites(tmp, env)
         if ok:
             failures.append(f"unit_suites did not catch failing test ({detail})")
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, "scripts", "testlab"), exist_ok=True)
+        os.makedirs(os.path.join(tmp, "docs", "modules"), exist_ok=True)
+        with open(os.path.join(tmp, "scripts", "testlab", "help_text.py"),
+                  "w", encoding="utf-8") as handle:
+            handle.write("COMMAND_HELP = {'doctor': 'Usage: testlab doctor'}\n")
+        with open(os.path.join(tmp, "docs", "modules", "testlab.md"),
+                  "w", encoding="utf-8") as handle:
+            handle.write("## Overview\n\n`testlab doctor`\n\n[broken](missing.md)\n")
+        ok, detail = check_manual_consistency(tmp, {})
+        if ok:
+            failures.append(f"manual_consistency did not catch planted defect ({detail})")
     if failures:
         return False, "; ".join(failures)
     return True, "all planted defects caught"

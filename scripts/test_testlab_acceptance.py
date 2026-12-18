@@ -217,6 +217,68 @@ class AcceptanceCheckerTest(unittest.TestCase):
         ok, detail = TA.self_test()
         self.assertTrue(ok, detail)
 
+    def _manual_fixture(self, tmp, content):
+        os.makedirs(os.path.join(tmp, "scripts", "testlab"), exist_ok=True)
+        os.makedirs(os.path.join(tmp, "docs", "modules"), exist_ok=True)
+        help_paths = ["doctor", "env", "env list"]
+        with open(os.path.join(tmp, "scripts", "testlab", "help_text.py"),
+                  "w", encoding="utf-8") as handle:
+            handle.write("COMMAND_HELP = {\n")
+            for path in help_paths:
+                handle.write(f"    {path!r}: 'Usage: testlab {path}\\nExit codes: ...',\n")
+            handle.write("}\n")
+        with open(os.path.join(tmp, "docs", "modules", "other.md"), "w", encoding="utf-8") as handle:
+            handle.write("# other\n")
+        with open(os.path.join(tmp, "docs", "modules", "testlab.md"), "w", encoding="utf-8") as handle:
+            handle.write(content)
+
+    def _valid_manual(self):
+        headings = [
+            "## Overview", "## Architecture", "## Command reference", "## Examples",
+            "## JSON contracts", "## Exit codes and reasons", "## Environment lifecycle",
+            "## License gate", "## Local cache", "## Adding a provider",
+            "## Future providers (blocked)", "## Troubleshooting", "## Non-goals",
+        ]
+        lines = ["# testlab manual", ""]
+        for heading in headings:
+            lines.append(heading)
+            lines.append("")
+        lines.append("`testlab doctor -h`")
+        lines.append("`testlab env -h`")
+        lines.append("`testlab env list`")
+        lines.append("[other](other.md)")
+        return "\n".join(lines) + "\n"
+
+    def test_manual_consistency_accepts_valid_fixture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self._manual_fixture(tmp, self._valid_manual())
+            ok, detail = TA.check_manual_consistency(tmp, {})
+            self.assertTrue(ok, detail)
+
+    def test_manual_consistency_rejects_missing_heading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            content = self._valid_manual().replace("## Architecture\n\n", "")
+            self._manual_fixture(tmp, content)
+            ok, detail = TA.check_manual_consistency(tmp, {})
+            self.assertFalse(ok)
+            self.assertIn("Architecture", detail)
+
+    def test_manual_consistency_parent_group_not_satisfied_by_subcommand(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            content = self._valid_manual().replace("`testlab env -h`\n", "")
+            self._manual_fixture(tmp, content)
+            ok, detail = TA.check_manual_consistency(tmp, {})
+            self.assertFalse(ok)
+            self.assertIn("env", detail)
+
+    def test_manual_consistency_rejects_broken_relative_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            content = self._valid_manual() + "\n[broken](missing.md)\n"
+            self._manual_fixture(tmp, content)
+            ok, detail = TA.check_manual_consistency(tmp, {})
+            self.assertFalse(ok)
+            self.assertIn("link", detail)
+
 
 if __name__ == "__main__":
     unittest.main()

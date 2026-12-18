@@ -1,0 +1,8 @@
+# Task 6 evidence (2026-12-18)
+
+- RED (unit): `pixi run python3 -m unittest scripts/test_testlab_acceptance.py` -> errors for missing `check_manual_consistency`; GREEN after implementation + fixture fix -> Ran 11 tests, OK.
+- RED (manual): `pixi run testlab-accept` after registering manual_consistency, before manual rewrite -> exit 1, 5/6 passed, `manual_consistency` false: "missing required heading: ## Overview".
+- GREEN: rewrote `docs/modules/testlab.md` as the user manual with all 13 required headings, all 16 command paths (token-boundary matcher; parent groups need `testlab env -h` etc.), architecture diagram, examples, JSON contracts, exit reasons, cache/license/future-provider guidance; updated `docs/modules/README.md`.
+- `pixi run testlab-accept` -> exit 0, 6/6 checks passed (`manual_consistency`: 16 command paths, 13 headings, 0 links checked); `--self-test` planted defects caught.
+- Closeout: compressed delivered verbose history in `.agents/memorys/status.md` to conclusions + pointers preserving phase, rulings, blockers, open items; ran `pixi run agent-sync`; `pixi run gate-memory-budget` -> 16,701 <= 18,000 tokens; archived plan via `git mv` to `docs/plans/_archive/testlab-unified-cli/`, updated `docs/plans/README.md` to delivered.
+- Gate: `pixi run gate-agent-tests` -> TOOLS-CHECK ✓; `pixi run ci-all` -> 0 red / 23 check tasks (gate-testlab included).
