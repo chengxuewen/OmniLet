@@ -4,6 +4,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## PIT-1: CEF Response mime_type carrying a "; charset=..." parameter → text/plain fallback (2026-10-20)
 - **Symptom**: omnilet:// page load_end=200, all bytes delivered (read n=82), but rendered as a single-line 649px blob of tiny black text (HTML source shown as text), no background or styles
 - **Root cause**: the `cef_response.mime_type` field accepts a bare type only (`text/html`); stuffing in `text/html; charset=utf-8` breaks MIME parsing and Chromium falls back to text/plain
@@ -31,3 +33,10 @@
 - **Solution**: always provide Some(&mut Option<T>) containers for both output slots; discard the result when unused
 - **Verification**: the ONLY change that flipped bootstrap eval from ok=0 to ok=1 was adding the retval container
 - **Forbidden**: passing null to a C API's out-parameters to "ignore the return value"
+
+## PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
+- **Symptom**: the behavior tier was all green under miniprogram-simulate (jsdom), but the artifact crashes on a real WeChat device — two jsdom masks: (1) an adapter zombie line `stop?.()` (jsdom has window.stop and swallows it; a real device throws ReferenceError before onUnload); (2) bare `process.env.NODE_ENV` in vendor (node has process; a real device explodes at load)
+- **Root cause**: the test host's global set (jsdom/node) is a superset of the target runtime (WeChat JSC/V8 page environment); any assertion green under jsdom answers only for "what jsdom has", never for "what the real device has"
+- **Solution**: environment-independent critical paths (vendor load, lifecycle hooks) get a **bare node:vm leg**: load in a global environment with no window/document/process and run created→detached once; assert missing globals via `typeof === 'undefined'` FIRST, then test behavior (see `compiler/tests/device-detach.test.ts`, dual legs dev+prod)
+- **Verification**: `pixi run pnpm --dir compiler test device-detach` green + bite-probe: replaying the old bundle (the git object containing the zombie line) must go red (`ReferenceError: stop is not defined`)
+- **Forbidden**: claiming an artifact "runs on real devices" with only jsdom/browser-host legs; before the human-review tier, every environment assertion must name its host environment

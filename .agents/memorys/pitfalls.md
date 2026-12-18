@@ -19,12 +19,7 @@
 
 > Entries PIT-3..PIT-4 were moved to [pitfalls-archived.md](pitfalls-archived.md) on 2026-12-18 (threshold 40000 chars). Ids are unchanged and citations still resolve.
 
-## PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
-- **Symptom**: the behavior tier was all green under miniprogram-simulate (jsdom), but the artifact crashes on a real WeChat device — two jsdom masks: (1) an adapter zombie line `stop?.()` (jsdom has window.stop and swallows it; a real device throws ReferenceError before onUnload); (2) bare `process.env.NODE_ENV` in vendor (node has process; a real device explodes at load)
-- **Root cause**: the test host's global set (jsdom/node) is a superset of the target runtime (WeChat JSC/V8 page environment); any assertion green under jsdom answers only for "what jsdom has", never for "what the real device has"
-- **Solution**: environment-independent critical paths (vendor load, lifecycle hooks) get a **bare node:vm leg**: load in a global environment with no window/document/process and run created→detached once; assert missing globals via `typeof === 'undefined'` FIRST, then test behavior (see `compiler/tests/device-detach.test.ts`, dual legs dev+prod)
-- **Verification**: `pixi run pnpm --dir compiler test device-detach` green + bite-probe: replaying the old bundle (the git object containing the zombie line) must go red (`ReferenceError: stop is not defined`)
-- **Forbidden**: claiming an artifact "runs on real devices" with only jsdom/browser-host legs; before the human-review tier, every environment assertion must name its host environment
+> Entries PIT-5..PIT-5 were moved to [pitfalls-archived.md](pitfalls-archived.md) on 2026-12-18 (threshold 40000 chars). Ids are unchanged and citations still resolve.
 
 ## PIT-6: Editor save-failure ghost errors — reported failure is unreliable (landed OR truly failed); verify on disk before any retry (2026-11-06, agent-governance session, three faces)
 - **Symptom**: Write/SearchReplace returns failure while the write state is UNRELIABLE — two error faces ("save file failed, reason: unknown" and "the model made no changed to the file"), and "failed" may mean landed OR truly failed. Three faces in one session: proposal.md Write (reported failed, landed), decisions.md D23 + status.md batch (reported failed, landed), design.md Write (first call truly failed; retry landed but reported "no changed"). BATCH-2 ESCALATION (2026-11-06, tasks.md card checkoff): a "failed" multi-line replace landed ASYNCHRONOUSLY — the immediate follow-up grep saw the PRE-write state (both cards still unchecked), the write then materialized in full PLUS a leftover duplicate of one replaced line; so even on-disk grep right after a failure is not conclusive (delayed-write window), and a landed-but-partial replace can leave residual lines.
@@ -255,3 +250,11 @@
 - **Solution**: wrap the probe with GNU `/usr/bin/time -f %M -o <file>` (a tiny time parent reports the probe child's wait4 peak RSS), parse that value, and keep a regression test that allocates 48MB in the Python parent and asserts the fake probe reports <15MB.
 - **Verification**: `python3 -m unittest scripts.test_perf_harness` (8 tests OK); `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` rc=0 with memoryPeakMb 4.488MB.
 - **Forbidden**: trusting Python `os.wait4`/`resource` child RSS in a memory-budget harness without a parent-inflation control test.
+
+## PIT-29: V8 158.1.0 Android source build fails on excluded crate inputs and Cargo job override (2026-12-18, Android standard V8 unblock)
+
+- **Symptom**: `V8_FROM_SOURCE=1` for `x86_64-linux-android` failed on GN undefined `android_ndk_version`, missing `build/android` pydeps, missing `android_toolchain/ndk`, missing `icudtl.dat`, missing `v8/tools/metagen` and tools files, missing `third_party/rust` vendor, and missing `libclang_rt.builtins-x86_64-android.a`; 12-way ninja was OOM-killed (`pipeline.o` code 137); bindgen then failed finding libc++ `<stddef.h>` because `BINDGEN_EXTRA_CLANG_ARGS` used `-I` before libc++.
+- **Root cause**: the published v8 crate trims Android-only GN/ICU/tools/Rust-vendor inputs; build.rs downloads to `third_party/android_ndk` while V8 158 build config points at `third_party/android_toolchain/ndk`; Cargo overrides `NUM_JOBS` for build scripts with its own job count; the lite bindgen env var leaked into standard V8 bindgen.
+- **Solution**: apply and document the local workarounds in `docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md`; set `CARGO_BUILD_JOBS=6` (not only `NUM_JOBS`); in `scripts/build_android_jni.sh` pass standard bindgen NDK resource headers with `-isystem` after V8 libc++ includes.
+- **Verification**: `./scripts/build_android_jni.sh --flavor standard` rc=0; `mobile-android-standard` AVD E2E 21/21 with engine `v8` (`docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json`).
+- **Forbidden**: relying on `NUM_JOBS` alone when invoking Cargo/make wrappers, or placing NDK clang resource headers ahead of V8 libc++ include paths.

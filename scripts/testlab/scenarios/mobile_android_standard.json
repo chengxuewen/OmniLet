@@ -1,0 +1,29 @@
+{
+  "name": "mobile-android-standard",
+  "provider": "android-emulator",
+  "kind": "mobile-e2e",
+  "avd": "omnilet_api35",
+  "flavor": "standard",
+  "activity": "dev.omnilet.demo/.MainActivity",
+  "fixture": {
+    "source": "compiler/tests/fixtures/counter",
+    "target": "web",
+    "mode": "dev",
+    "appId": "dev.omnilet.counter",
+    "packageVersion": "0.1.0",
+    "workerFixture": "scripts/testlab/fixtures/engine_matrix/worker_l1.js"
+  },
+  "expect": {
+    "initial_texts": ["0", "a", "b"],
+    "tapped_texts": ["1", "a", "b"],
+    "storage_key": "probe",
+    "storage_value": "persist"
+  },
+  "timeouts": {
+    "boot_seconds": 180,
+    "ui_seconds": 30,
+    "cdp_seconds": 30,
+    "shutdown_seconds": 15
+  },
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard"
+}

@@ -107,6 +107,18 @@ class MobileScenarioWiringTest(unittest.TestCase):
         self.assertEqual(cfg["expect"]["storage_key"], "probe")
         self.assertEqual(cfg["expect"]["storage_value"], "persist")
 
+    def test_mobile_android_standard_scenario_uses_v8_flavor(self):
+        scenario = os.path.join(TESTLAB_DIR, "scenarios", "mobile_android_standard.json")
+        cfg = json.loads(Path(scenario).read_text(encoding="utf-8"))
+        self.assertEqual(cfg["provider"], "android-emulator")
+        self.assertEqual(cfg["kind"], "mobile-e2e")
+        self.assertEqual(cfg["flavor"], "standard")
+        self.assertEqual(cfg["fixture"]["source"], "compiler/tests/fixtures/counter")
+        self.assertEqual(cfg["expect"]["initial_texts"], ["0", "a", "b"])
+        self.assertEqual(cfg["expect"]["tapped_texts"], ["1", "a", "b"])
+        self.assertEqual(cfg["expect"]["storage_key"], "probe")
+        self.assertEqual(cfg["expect"]["storage_value"], "persist")
+
     def test_provider_has_mobile_e2e_and_input_action(self):
         caps = AE.capabilities()
         self.assertIn("input", caps["actions"])

@@ -1,0 +1,16 @@
+--------- beginning of main
+12-18 19:30:37.384  6675  6675 I OmniLetDemo: abiVersion=1
+12-18 19:30:37.701  6675  6675 I OmniLetDemo: event kind=6 msg={"seq":1,"patch":{"schemaVersion":1,"ops":[{"set":{"path":"/engineStorage","value":{"after":"bridge-ok","before":null}}}]}}
+12-18 19:30:37.871  6675  6675 I OmniLetDemo: event kind=6 msg={"seq":2,"patch":{"schemaVersion":1,"ops":[{"set":{"path":"/worker","value":{"sum":3}}}]}}
+12-18 19:30:37.871  6675  6675 I OmniLetDemo: event kind=1 msg={"appId":"dev.omnilet.counter","engine":"v8","engineResult":"{\"mobile\":\"android\",\"worker\":\"L1\",\"engineStorage\":\"bridge-ok\"}","entry":"index.html","packageRoot":"/data/data/dev.omnilet.demo/files/package","version":"0.1.0"}
+12-18 19:30:37.942  6675  6675 I OmniLetDemo: attach=0 callback=0 open=0 pkg=/data/user/0/dev.omnilet.demo/files/package
+12-18 19:30:37.950  6675  6675 I OmniLetDemo: event kind=2 msg=foreground
+12-18 19:30:38.380  6675  6675 I OmniLetDemo: page started https://appassets.androidplatform.net/index.html
+12-18 19:30:38.628  6675  6675 I OmniLetDemo: page finished https://appassets.androidplatform.net/index.html
+12-18 19:30:38.630  6675  6718 W OmniLetDemo: servePackage missing path=/favicon.ico target=/data/data/dev.omnilet.demo/files/package/favicon.ico
+12-18 19:30:38.631  6675  6675 W OmniLetDemo: http error url=https://appassets.androidplatform.net/favicon.ico status=404
+12-18 19:30:40.002  6675  6779 I OmniLetDemo: storageSet key=probe rc=0
+12-18 19:30:40.119  6675  6675 I OmniLetDemo: event kind=3 msg=background
+12-18 19:30:40.940  6675  6675 I OmniLetDemo: event kind=2 msg=foreground
+12-18 19:30:41.803  6675  6675 I OmniLetDemo: event kind=3 msg=background
+12-18 19:30:42.658  6675  6675 I OmniLetDemo: event kind=4 msg=destroyed

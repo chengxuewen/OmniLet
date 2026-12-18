@@ -11,8 +11,8 @@ mark any checklist entry pass; open evidence stays in
 
 - **iOS/mobile platform evidence blocked**: `test-e2e-mobile --platform ios`
   returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
-  B2, B4 stay unchecked. Android standard V8 remains blocked
-  `V8_PREBUILT_UNAVAILABLE`; only Android lite/rquickjs verified.
+  B2, B4 stay unchecked. Android standard V8 E2E is green on the AVD via
+  local V8 source build (21/21, engine v8); Android lite/rquickjs remains green.
 - **Manual gates unverified**: A1 WeChat DevTools sign-off and T4 real-device
   sampling are not executed; steps and record formats are in
   `docs/contracts/manual-acceptance.md`. A2 was closed for MVP by D50 ruling A
@@ -27,6 +27,13 @@ mark any checklist entry pass; open evidence stays in
   runs plus Linux desktop evidence; branded macOS Safari, Windows/macOS desktop
   window/install smoke and distribution install-tree testing remain unverified.
   Trigger: available macOS/Windows host or distribution slice.
+- **Android standard V8 source build uses local workarounds**: the AVD E2E is
+  green (mobile-android-standard 21/21, engine v8) using a local V8 158.1.0
+  source build whose crate/GN/ICU/Rust-vendor workarounds are recorded in
+  `docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md` and not
+  yet automated in a checked-in provisioning script; it is AVD-only (T4
+  pending) and remains a heavy build. Trigger: a fresh host or CI needs the
+  standard flavor, then automate the workarounds or upgrade v8.
 - **Linux JSC is engine-semantics evidence only (D49)**: R1/F2/F3 run JSC through
   the host WebKitGTK JavaScriptCore 2.38.6 C API (T2 semantics); iOS
   Objective-C++ glue, iOS device/simulator behavior and platform parity remain
@@ -90,13 +97,21 @@ mark any checklist entry pass; open evidence stays in
 | macOS desktop (WKWebView/JSC) | blocked | no Apple provider/macOS resource (D41) |
 | iOS device/simulator | blocked | `APPLE_PROVIDER_UNAVAILABLE`, Task 4.6/TL-3 pending |
 | Android real device | unverified | only official AVD lite/rquickjs E2E run; vendor fragmentation sampling pending T4 |
-| Android standard V8 | blocked | `V8_PREBUILT_UNAVAILABLE` |
+| Android standard V8 | verified on AVD, T4 pending | `mobile-android-standard` E2E green 21/21 with engine v8 via local source build (`phase5/android-v8/`); real-device sampling pending T4 |
 | Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full T4 matrix pending |
 | Web browser matrix | closed for MVP via D50 | Automated Linux matrix green (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each); branded macOS Safari and Windows/macOS desktop/install smoke documented as unavailable limits |
 | WeChat DevTools | unverified | A1 human-eye sign-off pending; runbook in `docs/contracts/manual-acceptance.md` |
 
 ## Resolved during closeout
 
+- **Android standard V8 source build + AVD E2E (2026-12-18 user-authorized
+  local build)**: built V8 158.1.0 for `x86_64-linux-android` with local
+  workarounds (documented in
+  `docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md`); the
+  `mobile-android-standard` E2E is green on `omnilet_api35` (21/21, engine
+  `v8`, APK sha256 `9e50e4d0...f892`). Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json`.
+  iOS JSC/Objective-C glue remains blocked under D44; B1/B2/B4 stay unchecked.
 - **R1/F2/F3 Linux JSC engine semantics (D49)**: host JavaScriptCore backend
   (`omnilet-jsengine-jsc`, system libjavascriptcoregtk-4.0.so.18) runs the shared
   fixtures across rquickjs/V8/JSC with empty diff and planted-bad exit 1;

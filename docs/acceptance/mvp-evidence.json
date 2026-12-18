@@ -52,17 +52,21 @@
       "status": "blocked",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log",
-        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json"
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md",
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json"
       ],
-      "note": "Android embedding/lifecycle is verified on AVD lite; iOS is blocked by unavailable macOS resource under D44"
+      "note": "Android embedding/lifecycle is verified on AVD lite and standard V8 (mobile-android-standard 21/21, engine v8, local V8 source build); iOS is blocked by unavailable macOS resource under D44"
     },
     "B2": {
       "status": "blocked",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json",
-        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json"
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md",
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json"
       ],
-      "note": "Host rquickjs/V8 parity and Android lite/rquickjs E2E are green; Android standard V8 is blocked V8_PREBUILT_UNAVAILABLE and iOS JSC is blocked under D44"
+      "note": "Host rquickjs/V8 parity, Android lite/rquickjs E2E, and Android standard V8 E2E (mobile-android-standard 21/21, engine v8 via local V8 source build) are green; iOS JSC is blocked under D44"
     },
     "B3": {
       "status": "pass",
@@ -75,9 +79,11 @@
       "status": "blocked",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log",
-        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json"
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md",
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json"
       ],
-      "note": "L1/L2 Worker contract evidence is green on available engines; full Android V8 and iOS JSC platform matrix is blocked under D44"
+      "note": "L1/L2 Worker contract evidence and Android standard V8 E2E (mobile-android-standard 21/21 including Worker L1) are green on available engines; iOS JSC platform matrix is blocked under D44"
     },
     "C1": {
       "status": "pass",

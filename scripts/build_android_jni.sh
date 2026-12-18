@@ -87,7 +87,14 @@ fi
 if [[ -d "${REPO_ROOT}/.tools/libclang/lib" ]]; then
   export LD_LIBRARY_PATH="${REPO_ROOT}/.tools/libclang/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 fi
-export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${NDK}/toolchains/llvm/prebuilt/linux-x86_64/sysroot --target=x86_64-linux-android26 -I${NDK}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/include"
+if [[ "${FLAVOR}" == "lite" ]]; then
+  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${NDK}/toolchains/llvm/prebuilt/linux-x86_64/sysroot --target=x86_64-linux-android26 -I${NDK}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/include"
+else
+  # V8 bindgen already puts libc++ first; a plain -I for NDK clang resource
+  # headers would shadow libc++'s stddef.h. -isystem keeps libc++ first while
+  # still resolving Android sysroot headers via --sysroot.
+  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${NDK}/toolchains/llvm/prebuilt/linux-x86_64/sysroot --target=x86_64-linux-android26 -isystem ${NDK}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/include"
+fi
 
 cd "${REPO_ROOT}"
 LOG="$(mktemp)"
@@ -96,7 +103,7 @@ if ! cargo build --target "${TARGET}" -p omnilet-android-jni \
     --no-default-features --features "${FLAVOR}" >"${LOG}" 2>&1; then
   cat "${LOG}" >&2
   if [[ "${FLAVOR}" == "standard" ]]; then
-    if grep -qiE "rusty_v8|v8.*(download|prebuilt|archive)|download.*v8|404|not found" "${LOG}"; then
+    if grep -qiE "Failed to fetch the V8 prebuilt artifact|no usable v8 prebuilt archive" "${LOG}"; then
       echo "V8_PREBUILT_UNAVAILABLE: no usable v8 prebuilt archive for ${TARGET} (pinned v8 158.1.0)" >&2
     else
       echo "ANDROID_JNI_BUILD_FAILED: standard flavor build failed for ${TARGET}" >&2

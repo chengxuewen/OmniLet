@@ -288,6 +288,8 @@ class AndroidEngineFlavorTest(unittest.TestCase):
         script = (Path(ac.ROOT) / "scripts" / "build_android_jni.sh").read_text(encoding="utf-8")
         self.assertIn("V8_PREBUILT_UNAVAILABLE", script)
         self.assertIn("RQUICKJS_ANDROID_BUILD_FAILED", script)
+        self.assertIn("-isystem ${NDK}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/include", script)
+        self.assertIn("Failed to fetch the V8 prebuilt artifact", script)
         gradle = (Path(ac.ROOT) / "mobile" / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('create("standard")', gradle)
         self.assertIn('create("lite")', gradle)
