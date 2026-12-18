@@ -22,6 +22,22 @@
       "provider": "linux-host",
       "kind": "host",
       "actions": ["run"]
+    },
+    {
+      "id": "qemu-kvm",
+      "provider": "qemu-kvm",
+      "kind": "vm",
+      "image_policy": "user-provided-only",
+      "provision": null,
+      "actions": ["up", "down", "status"]
+    },
+    {
+      "id": "ova",
+      "provider": "ova",
+      "kind": "appliance-import",
+      "image_policy": "user-provided-only",
+      "provision": null,
+      "actions": ["up", "down", "status"]
     }
   ]
 }

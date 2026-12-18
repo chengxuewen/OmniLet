@@ -6,7 +6,8 @@ from providers import IMPLEMENTED_PROVIDERS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCHEMA_VERSION = 1
-KNOWN_PROVIDERS = IMPLEMENTED_PROVIDERS
+DECLARED_ONLY_PROVIDERS = ("qemu-kvm", "ova")
+KNOWN_PROVIDERS = IMPLEMENTED_PROVIDERS + DECLARED_ONLY_PROVIDERS
 
 
 class RegistryError(ValueError):

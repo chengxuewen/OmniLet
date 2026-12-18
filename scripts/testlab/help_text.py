@@ -75,11 +75,13 @@ Show provider status for one environment.
 """ + EXIT_NOTE + "\n",
     "provider up": """Usage: testlab provider up <id>
 
-Start a provider environment when supported. Future VM providers stay blocked.
+Start a provider environment when supported. Future VM/appliance providers require
+OMNILET_VM_IMAGE or OMNILET_OVA_PATH and stay blocked (PROVIDER_NOT_IMPLEMENTED).
 """ + EXIT_NOTE + "\n",
     "provider down": """Usage: testlab provider down <id>
 
-Stop a provider environment when supported. Future VM providers stay blocked.
+Stop a provider environment when supported. Future VM/appliance providers require
+OMNILET_VM_IMAGE or OMNILET_OVA_PATH and stay blocked (PROVIDER_NOT_IMPLEMENTED).
 """ + EXIT_NOTE + "\n",
 }
 

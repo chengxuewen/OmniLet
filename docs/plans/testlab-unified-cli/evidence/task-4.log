@@ -1,0 +1,7 @@
+# Task 4 evidence (2026-12-18)
+
+- RED: `pixi run python3 -m unittest scripts/test_testlab_cli.py` -> FAILED (failures=8): missing qemu-kvm/ova registry entries, provider_cmd absent, declared-only run path.
+- GREEN: focused suite -> Ran 35 tests, OK.
+- Added DECLARED_ONLY_PROVIDERS (qemu-kvm, ova) + KNOWN_PROVIDERS in registry; environments.json entries user-provided-only; provider_cmd list/status/up/down; provider list moved out of testlab.py; run on declared-only exits 3 PROVIDER_NOT_IMPLEMENTED.
+- Commands: `pixi run testlab provider list` includes qemu-kvm/ova with user-provided-only; `pixi run testlab provider up qemu-kvm` (no image) -> exit 3 QEMU_IMAGE_NOT_PROVIDED; `pixi run testlab provider status android-emulator` -> exit 0 available; static no-network token scan green.
+- Gate: `pixi run gate-agent-tests` -> TOOLS-CHECK ✓; `pixi run ci-all` -> 0 red / 22 check tasks.

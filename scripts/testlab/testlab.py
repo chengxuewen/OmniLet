@@ -178,6 +178,15 @@ def _run_cli(args):
         declared = list(providers.IMPLEMENTED_PROVIDERS)
         entry = None
     module = providers.get_provider(provider) if entry is not None else None
+    if entry is not None and module is None:
+        report = {
+            "schema_version": SCHEMA_VERSION,
+            "status": "blocked",
+            "provider": provider,
+            "scenario": scenario,
+            "reason": "PROVIDER_NOT_IMPLEMENTED",
+        }
+        return _blocked_run(report, out_dir)
     if entry is None or module is None:
         report = {
             "schema_version": SCHEMA_VERSION,
@@ -198,28 +207,12 @@ def _run_cli(args):
     return code
 
 
-def _provider_list_payload():
-    reg = registry.load_registry(ROOT)
-    by_name = {}
-    for entry in reg.get("environments", []):
-        name = entry.get("provider")
-        if not name:
-            continue
-        item = by_name.setdefault(name, {"name": name, "environments": [], "actions": []})
-        item["environments"].append(entry["id"])
-        for action in entry.get("actions", []):
-            if action not in item["actions"]:
-                item["actions"].append(action)
-    return {
-        "schema_version": SCHEMA_VERSION,
-        "providers": [by_name[name] for name in sorted(by_name)],
-    }
-
-
 def _dispatch_leaf(group, sub, args):
-    if group == "provider" and sub == "list":
-        print(json.dumps(_provider_list_payload(), indent=2, sort_keys=True))
-        return 0
+    if group == "provider":
+        import provider_cmd
+        code, payload = provider_cmd.run(sub, args, root=ROOT, env=dict(os.environ))
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return code
     if group == "env":
         import env_cmd
         code, payload = env_cmd.run(sub, args, root=ROOT, env=dict(os.environ))

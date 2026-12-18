@@ -453,5 +453,100 @@ class CacheCommandTest(unittest.TestCase):
             self.assertEqual(payload["reason"], "CACHE_MANIFEST_INVALID")
 
 
+class ProviderCommandTest(unittest.TestCase):
+    def test_registry_accepts_declared_only_and_rejects_unknown(self):
+        reg = registry.load_registry(root=ac.ROOT)
+        ids = registry.list_environment_ids(reg)
+        self.assertIn("qemu-kvm", ids)
+        self.assertIn("ova", ids)
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "scripts", "testlab"), exist_ok=True)
+            with open(os.path.join(tmp, "scripts", "testlab", "environments.json"),
+                      "w", encoding="utf-8") as handle:
+                json.dump({"schema_version": 1, "environments": [
+                    {"id": "x", "provider": "still-unknown"}]}, handle)
+            with self.assertRaises(registry.RegistryError):
+                registry.load_registry(root=tmp)
+
+    def test_provider_list_includes_future_providers_with_image_policy(self):
+        proc = _cli(["provider", "list"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        by_name = {p["name"]: p for p in payload["providers"]}
+        for name in ("qemu-kvm", "ova"):
+            self.assertIn(name, by_name)
+            self.assertEqual(by_name[name]["image_policy"], "user-provided-only")
+            for action in ("up", "down", "status"):
+                self.assertIn(action, by_name[name]["actions"])
+        self.assertIn("android-emulator", by_name)
+
+    def test_env_list_includes_future_providers_blocked(self):
+        proc = _cli(["env", "list"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        by_id = {e["id"]: e for e in payload["environments"]}
+        for name in ("qemu-kvm", "ova"):
+            self.assertIn(name, by_id)
+            self.assertEqual(by_id[name]["status"], "blocked")
+
+    def test_env_provision_qemu_is_unsupported(self):
+        proc = _cli(["env", "provision", "qemu-kvm"])
+        self.assertEqual(proc.returncode, 3)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["reason"], "PROVISION_UNSUPPORTED")
+
+    def test_provider_up_future_providers_block_with_image_reasons(self):
+        for env_id, var, missing_reason in (
+            ("qemu-kvm", "OMNILET_VM_IMAGE", "QEMU_IMAGE_NOT_PROVIDED"),
+            ("ova", "OMNILET_OVA_PATH", "OVA_IMAGE_NOT_PROVIDED"),
+        ):
+            proc = _cli(["provider", "up", env_id])
+            self.assertEqual(proc.returncode, 3, f"{env_id}: {proc.stderr}")
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["status"], "blocked")
+            self.assertEqual(payload["reason"], missing_reason)
+            with tempfile.TemporaryDirectory() as tmp:
+                image = os.path.join(tmp, "image.bin")
+                with open(image, "wb") as handle:
+                    handle.write(b"user-provided")
+                proc = _cli(["provider", "up", env_id], extra_env={var: image})
+                self.assertEqual(proc.returncode, 3)
+                payload = json.loads(proc.stdout)
+                self.assertEqual(payload["reason"], "PROVIDER_NOT_IMPLEMENTED")
+
+    def test_provider_lifecycle_and_status_contracts(self):
+        proc = _cli(["provider", "up", "android-emulator"])
+        self.assertEqual(proc.returncode, 3)
+        self.assertEqual(json.loads(proc.stdout)["reason"], "LIFECYCLE_NOT_APPLICABLE")
+        proc = _cli(["provider", "status", "android-emulator"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["schema_version"], 1)
+        self.assertIn(payload["status"], ("available", "blocked"))
+        for leaf in ("status", "up", "down"):
+            proc = _cli(["provider", leaf, "missing-env"])
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("UNKNOWN_ENVIRONMENT", json.loads(proc.stdout)["reason"])
+
+    def test_run_declared_only_provider_returns_provider_not_implemented(self):
+        for env_id in ("qemu-kvm", "ova"):
+            proc = _cli(["run", "--provider", env_id, "--scenario", "android-smoke"])
+            self.assertEqual(proc.returncode, 3, f"{env_id}: {proc.stderr}")
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["status"], "blocked")
+            self.assertEqual(payload["reason"], "PROVIDER_NOT_IMPLEMENTED")
+
+    def test_no_network_tokens_in_testlab_core_modules(self):
+        tokens = ("urllib.request", "requests", "curl ", "wget ")
+        for name in ("env_cmd.py", "cache_cmd.py", "provider_cmd.py",
+                     "registry.py", "testlab.py"):
+            path = os.path.join(TESTLAB_DIR, name)
+            self.assertTrue(os.path.isfile(path), path)
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+            for token in tokens:
+                self.assertNotIn(token, text, f"{name} contains {token!r}")
+
+
 if __name__ == "__main__":
     unittest.main()
