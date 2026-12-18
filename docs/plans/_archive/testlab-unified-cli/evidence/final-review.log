@@ -1,0 +1,11 @@
+# Final review and follow-up fixes (2026-12-18)
+
+- Independent reviewer subagent verdict: approve-with-notes; no blocking findings.
+- Optional notes addressed in follow-up commit:
+  1. cache_cmd now propagates RegistryError from _referenced_map so gc fails closed (exit 2) when environments.json is invalid; regression test added.
+  2. Manual clarifies full `env provision` delegates to provision_android.sh (which downloads pinned command-line tools before the human license gate and installs packages after it); Python CLI modules make no network calls and `--check-only` is offline.
+  3. cache_cmd rejects `.tools/cache` itself being a symlink (CACHE_GC_PATH_REJECTED); regression test added.
+  4. Manual reason formats aligned with implementation (`UNKNOWN_ENVIRONMENT: <id>`, `UNKNOWN_CACHE_ENTRY:<id>`) and `CACHE_GC_FAILED` added.
+  5. Manual now carries a real relative link ([testlab.py]) so manual_consistency checks 1 link instead of 0.
+  6. gc removal OSError maps to JSON exit 1 `CACHE_GC_FAILED`; regression test added.
+- Verification: focused unittest 49 tests OK; `pixi run testlab-accept` 6/6 passed (16 command paths, 13 headings, 1 link); `pixi run gate-agent-tests` TOOLS-CHECK ✓; `pixi run ci-all` 0 red / 23 check tasks.

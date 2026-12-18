@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import agent_common as ac
@@ -451,6 +452,63 @@ class CacheCommandTest(unittest.TestCase):
             code, payload = cache_cmd.run("gc", ["--yes"], root=tmp, env={})
             self.assertEqual(code, 1)
             self.assertEqual(payload["reason"], "CACHE_MANIFEST_INVALID")
+
+
+    def test_gc_rejects_cache_root_symlink_escape(self):
+        import cache_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            content = "victim"
+            victim = self._write_file(tmp, "outside/victim/marker.txt", content)
+            os.makedirs(os.path.join(tmp, ".tools"), exist_ok=True)
+            os.symlink(os.path.join(tmp, "outside"),
+                       os.path.join(tmp, ".tools", "cache"))
+            entries = [{
+                "id": "victim", "path": ".tools/cache/victim", "disposable": True,
+                "markers": [{"path": "marker.txt", "sha256": self._sha(content)}],
+            }]
+            self._fixture(tmp, entries)
+            code, payload = cache_cmd.run("gc", ["--yes"], root=tmp, env={})
+            self.assertEqual(code, 1)
+            self.assertEqual(payload["reason"], "CACHE_GC_PATH_REJECTED")
+            self.assertTrue(os.path.exists(victim))
+
+    def test_gc_fails_closed_when_registry_is_invalid(self):
+        import cache_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            content = "gc"
+            path = self._write_file(tmp, ".tools/cache/gc-me/marker.txt", content)
+            entries = [{
+                "id": "gc-me", "path": ".tools/cache/gc-me", "disposable": True,
+                "markers": [{"path": "marker.txt", "sha256": self._sha(content)}],
+            }]
+            self._fixture(tmp, entries)
+            with open(os.path.join(tmp, "scripts", "testlab", "environments.json"),
+                      "w", encoding="utf-8") as handle:
+                handle.write("{not valid json")
+            code, payload = cache_cmd.run("gc", ["--yes"], root=tmp, env={})
+            self.assertEqual(code, 2)
+            self.assertEqual(payload["status"], "error")
+            self.assertIn("registry", payload["reason"].lower())
+            self.assertTrue(os.path.exists(path))
+
+    def test_gc_removal_oserror_returns_json_failure(self):
+        import cache_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            content = "gc"
+            self._write_file(tmp, ".tools/cache/gc-me/marker.txt", content)
+            entries = [{
+                "id": "gc-me", "path": ".tools/cache/gc-me", "disposable": True,
+                "markers": [{"path": "marker.txt", "sha256": self._sha(content)}],
+            }]
+            self._fixture(tmp, entries)
+            with mock.patch("cache_cmd.shutil.rmtree", side_effect=OSError("denied")):
+                code, payload = cache_cmd.run("gc", ["--yes"], root=tmp, env={})
+            self.assertEqual(code, 1)
+            self.assertEqual(payload["status"], "failed")
+            self.assertEqual(payload["reason"], "CACHE_GC_FAILED")
 
 
 class ProviderCommandTest(unittest.TestCase):

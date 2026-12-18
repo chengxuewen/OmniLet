@@ -59,7 +59,7 @@ Scenario path: testlab run --provider <name> --scenario <scenario>
   -> registry provider lookup -> provider adapter -> evidence out-dir/report.json
 ```
 
-Key files: `scripts/testlab/testlab.py`, `scripts/testlab/registry.py`,
+Core entry: [testlab.py](../../scripts/testlab/testlab.py). Key files: `scripts/testlab/testlab.py`, `scripts/testlab/registry.py`,
 `scripts/testlab/help_text.py`, `scripts/testlab/env_cmd.py`,
 `scripts/testlab/cache_cmd.py`, `scripts/testlab/provider_cmd.py`,
 `scripts/testlab/environments.json`, and `scripts/testlab/cache_manifest.json`.
@@ -113,7 +113,8 @@ pixi run testlab env config android-emulator
 Provisioning and license workflow:
 
 ```bash
-# Missing toolchains are fetched by the provisioning script only after license acceptance.
+# The script downloads pinned command-line tools before the human license gate,
+# then installs SDK/NDK/Gradle packages only after license acceptance.
 pixi run testlab env provision android-emulator
 
 # A human accepts the Android SDK licenses interactively (never done by testlab).
@@ -184,8 +185,8 @@ corrupt cache manifest returns `CACHE_MANIFEST_INVALID` with exit 1.
 | Exit | Meaning | Examples |
 |---|---|---|
 | 0 | Success | help, `env list`, `cache verify` ok, scenario passed |
-| 1 | Failed or verification mismatch | `PROVISION_FAILED`, `CACHE_ENTRY_MISSING`, `CACHE_CHECKSUM_MISMATCH`, `CACHE_MANIFEST_INVALID`, `CACHE_GC_PATH_REJECTED` |
-| 2 | Usage error or unknown command/id | unknown subcommand, `UNKNOWN_ENVIRONMENT:<id>`, `UNKNOWN_CACHE_ENTRY:<id>` |
+| 1 | Failed or verification mismatch | `PROVISION_FAILED`, `CACHE_ENTRY_MISSING`, `CACHE_CHECKSUM_MISMATCH`, `CACHE_MANIFEST_INVALID`, `CACHE_GC_PATH_REJECTED`, `CACHE_GC_FAILED` |
+| 2 | Usage error or unknown command/id | unknown subcommand, `UNKNOWN_ENVIRONMENT: <id>`, `UNKNOWN_CACHE_ENTRY:<id>` |
 | 3 | Blocked | `ANDROID_SDK_LICENSE_NOT_ACCEPTED`, `PROVISION_UNSUPPORTED`, `PROVIDER_NOT_IMPLEMENTED`, `QEMU_IMAGE_NOT_PROVIDED`, `OVA_IMAGE_NOT_PROVIDED`, `LIFECYCLE_NOT_APPLICABLE` |
 
 `run --provider <declared-only>` returns exit 3 with `PROVIDER_NOT_IMPLEMENTED`;
@@ -256,8 +257,10 @@ D41. `provider up`/`provider down` return exit 3 blocked:
   deferred).
 
 Cloud cache remains deferred; re-open when a second host or CI runner needs shared
-artifacts or Track T supplies a licensed Windows image. No network calls exist in
-`env`, `cache`, or `provider` commands.
+artifacts or Track T supplies a licensed Windows image. The Python CLI modules
+(`env_cmd.py`, `cache_cmd.py`, `provider_cmd.py`) make no network calls; full
+`env provision` delegates to `provision_android.sh`, which downloads pinned
+toolchains and assets, while `--check-only` is offline.
 
 ## Troubleshooting
 

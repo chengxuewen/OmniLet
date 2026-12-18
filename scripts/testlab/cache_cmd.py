@@ -62,10 +62,7 @@ def load_manifest(root=ROOT):
 
 
 def _referenced_map(root):
-    try:
-        reg = registry_mod.load_registry(root=root)
-    except registry_mod.RegistryError:
-        return {}
+    reg = registry_mod.load_registry(root=root)
     refs = {}
     for env in reg.get("environments", []):
         for ref in env.get("cache_refs", []) or []:
@@ -235,7 +232,11 @@ def _gc(args, root):
     if dry_run == apply:
         return 2, _error("USAGE: testlab cache gc [--dry-run] [--yes]")
     entries = manifest_entries(root)
-    cache_root = os.path.realpath(os.path.join(root, ".tools", "cache"))
+    cache_dir = os.path.join(root, ".tools", "cache")
+    if os.path.islink(cache_dir):
+        return 1, {"schema_version": SCHEMA_VERSION,
+                   "status": "failed", "reason": "CACHE_GC_PATH_REJECTED"}
+    cache_root = os.path.realpath(cache_dir)
     candidates = []
     for entry in entries:
         norm = os.path.normpath(entry["path"]).replace(os.sep, "/")
@@ -272,10 +273,14 @@ def _gc(args, root):
         if not os.path.exists(full):
             continue
         size = _entry_size(full)
-        if os.path.isdir(full):
-            shutil.rmtree(full)
-        else:
-            os.remove(full)
+        try:
+            if os.path.isdir(full):
+                shutil.rmtree(full)
+            else:
+                os.remove(full)
+        except OSError:
+            return 1, {"schema_version": SCHEMA_VERSION,
+                       "status": "failed", "reason": "CACHE_GC_FAILED"}
         removed.append(entry["id"])
         reclaimed += size
     return 0, {
