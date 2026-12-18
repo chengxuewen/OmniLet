@@ -137,6 +137,13 @@ class PerfHarnessTest(unittest.TestCase):
             self.assertEqual(payload["status"], "blocked")
             self.assertEqual(payload["reason"], "PLATFORM_RESOURCE_UNAVAILABLE")
 
+    def test_lite_probe_build_uses_feature_gate(self):
+        with open(os.path.join(SCRIPTS, "perf_harness.py"), encoding="utf-8") as handle:
+            source = handle.read()
+        self.assertIn(
+            '"--release", "-p", "omnilet-perf-probe", "--features", "lite"',
+            source)
+
 
 if __name__ == "__main__":
     unittest.main()

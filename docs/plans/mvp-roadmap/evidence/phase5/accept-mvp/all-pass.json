@@ -1,0 +1,158 @@
+{
+  "checklist_ids": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "B0",
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "C1",
+    "C2",
+    "C3",
+    "D1",
+    "D2",
+    "E1",
+    "E2",
+    "F1",
+    "F2",
+    "F3",
+    "G1",
+    "G2"
+  ],
+  "entries": {
+    "A1": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "A2": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "A3": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "A4": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "B0": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "B1": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "B2": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "B3": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "B4": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "C1": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "C2": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "C3": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "D1": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "D2": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "E1": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "E2": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "F1": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "F2": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "F3": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "G1": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    },
+    "G2": {
+      "evidence": [
+        "evidence/ok.txt"
+      ],
+      "status": "pass"
+    }
+  },
+  "errors": [],
+  "exit_code": 0,
+  "open_entries": [],
+  "schema_version": 1,
+  "status": "pass"
+}

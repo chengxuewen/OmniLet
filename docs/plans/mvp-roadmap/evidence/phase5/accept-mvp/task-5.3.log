@@ -1,0 +1,30 @@
+# Phase 5 Task 5.3 evidence (2026-12-18)
+
+## Scope delivered
+
+- `docs/acceptance/mvp-evidence.json`: schemaVersion 1 manifest with exactly the 21 stable ids (A1-A4, B0-B4, C1-C3, D1-D2, E1-E2, F1-F3, G1-G2). Current honest split: 10 pass (A3, A4, B3, C1, C2, C3, D1, D2, E1, E2), 5 unverified (A1, A2, B0, F1, G1), 6 blocked (B1, B2, B4, F2, F3, G2). Every pass has existing evidence paths under the repo root; every unverified/blocked entry has a non-empty note.
+- `scripts/accept_mvp.py`: validates schemaVersion, exact 21-id coverage, duplicate JSON keys, status enum, pass evidence presence/existence/inside-root, unverified/blocked notes, and checklist/manifest bijection. Checklist sync extracts only leading `- [ ] <ID> ` / `- [x] <ID> ` tokens (never prose), rejecting malformed tokens, duplicate/missing/extra ids. Prints one row per 21 ids; exits 0 and prints `pass` only when all 21 are pass; otherwise exits non-zero and prints open entries with reasons (blocked status -> exit 3, unverified/validation -> exit 1). `--out` writes structured JSON.
+- `scripts/release_gate.py`: fixed ordered suite list `test-unit`, `test-int`, `test-ui-web`, `test-e2e-container`, `test-e2e-console`, `test-e2e-mobile --platform android`, `test-e2e-mobile --platform ios`, `engine-consistency`, `check-signature`, `check-goldens`, `accept-mvp`. Parses `pixi.toml` tasks, appends platform args, reports every member as `{name, command, exit_code, status, reason}`, extracts named blocked/fail reasons from JSON where available, treats missing suite/missing command/exit 127 as blocked (never pass). Exit 0 all pass, 1 any fail, 3 any blocked when no fail exists.
+- `pixi.toml`: added `accept-mvp` and `release-gate` aliases; existence tests added in `scripts/test_pixi_tasks.py`.
+- `docs/acceptance/mvp-checklist.md`: added machine-readable evidence manifest pointer and sync/exit contract; human checklist wording and checkboxes unchanged.
+- Task 5.1 integration fix found by Task 5.3 test-unit: `crates/omnilet-perf-probe` now gates its `omnilet-abi` lite dependency behind optional feature `lite` (`crates/omnilet-perf-probe/src/main.rs` stub without feature, `src/lite.rs` probe implementation with feature); `scripts/perf_harness.py` builds with `--features lite`. This prevents workspace feature unification from enabling both `v8` and `lite` on `omnilet-abi`; `docs/modules/performance.md` and `scripts/test_perf_harness.py` updated.
+- Tests: `scripts/test_accept_mvp.py` (7 tests: all-pass fixture; blocked/unverified nonzero without pass; missing/escaping evidence and empty notes; unknown/missing/duplicate manifest ids and duplicate JSON; checklist mismatch/duplicate/extra/malformed token; repo manifest honest non-pass) and `scripts/test_release_gate.py` (6 tests: fixed list/all-pass; failed suite exit 1; blocked suites exit 3 with APPLE_PROVIDER_UNAVAILABLE/JSC_REQUIRES_MACOS; missing suite/missing command blocked never pass; accept-mvp failure blocks exit 0).
+
+## Commands and results
+
+- `python3 -m unittest scripts.test_accept_mvp scripts.test_release_gate scripts.test_pixi_tasks scripts.test_perf_harness -v` -> 28 tests OK (accept-mvp, release-gate, pixi aliases, perf harness regression).
+- `pixi run accept-mvp -- --out docs/plans/mvp-roadmap/evidence/phase5/accept-mvp/blocked.json` -> rc=3; JSON status `blocked`, exit_code 3, 21 entries, 11 open entries, errors []; open ids: A1(unverified), A2(unverified), B0(unverified), B1(blocked), B2(blocked), B4(blocked), F1(unverified), F2(blocked), F3(blocked), G1(unverified), G2(blocked).
+- All-pass fixture (`scripts/accept_mvp.py --root <temp fixture with 21 pass entries and checklist> --out docs/plans/mvp-roadmap/evidence/phase5/accept-mvp/all-pass.json`) -> rc=0, stdout last line `pass`, JSON status `pass`, exit_code 0, 21 entries, 0 open. This is a synthetic `--root` fixture proving the all-pass output contract, not the repo status.
+- First `pixi run test-unit` failed rc=101 with `features v8 and lite are mutually exclusive` on omnilet-abi after Task 5.1 added the probe crate; fixed by the feature-gated probe build above. Re-run `pixi run cargo check --workspace`, `pixi run cargo clippy --workspace --all-targets -- -D warnings`, `pixi run cargo test -p omnilet-perf-probe --features lite`, and `pixi run test-unit` -> all rc=0. test-unit final output: compiler 22 test files / 240 tests passed, console 8 test files / 22 tests passed, workspace cargo tests/clippy green.
+- `pixi run release-gate` -> rc=3; overall status `blocked`, exit_code 3; results in order:
+  - pass: test-unit, test-int, test-ui-web, test-e2e-container, test-e2e-console, test-e2e-mobile --platform android, check-signature, check-goldens
+  - blocked: test-e2e-mobile --platform ios (`APPLE_PROVIDER_UNAVAILABLE`, exit 3), engine-consistency (`JSC_REQUIRES_MACOS`, exit 3), accept-mvp (blocked, exit 3)
+  - raw report: `docs/plans/mvp-roadmap/evidence/phase5/accept-mvp/release-gate-live.log`
+  - side effect: live testlab suites refreshed tracked phase1/phase4 evidence files; those incidental edits were restored to HEAD after capturing the report (PIT-27).
+- `pixi run ci-all` -> rc=0, 0 red / 23 check tasks (final run after docs/evidence updates; see log). PIT-26 (workspace feature unification) and PIT-27 (testlab evidence side effect) recorded in `.agents/memorys/pitfalls.md`.
+
+## Honest status and gaps
+
+- `accept-mvp` exits 3 blocked and `release-gate` exits 3 blocked on this host: A1/A2/B0/F1/G1 unverified, B1/B2/B4/F2/F3/G2 blocked, iOS provider unavailable, R1/JSC requires macOS. None is treated as pass.
+- Phase 5 cannot archive while any checklist entry is open/blocked; real macOS/Task 4.6 JSC, iOS, Android standard V8, human gates, CI runner verification, and the G1 memory threshold remain open.
+- The all-pass JSON is fixture evidence; the repo manifest stays intentionally non-pass.

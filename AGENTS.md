@@ -224,9 +224,8 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
+- archive (rotated out): `.agents/memorys/pitfalls-archived.md`
 - ... 10 older entries omitted (read the full file)
-- PIT-11: A PATH-dependent MCP launcher passes every local probe and dies in the host (2026-12-14, GOV-PARITY T6.1)
-- PIT-12: A path predicate that reaches into a submodule reds every fresh clone (2026-12-14, GOV-PARITY T10.2)
 - PIT-13: A lockfile left unstaged passes every dev-tree gate and reds the fresh clone (2026-12-14, GOV-PARITY T10.2)
 - PIT-14: A shared registry field read by three tools with three vocabularies — and an entry point nobody registered (2026-12-14, user-reported `./omnilet.sh mcp setup`)
 - PIT-15: Generator backups swept into commits — twice, because the ignore rule was narrower than the generator (2026-12-14, session review)
@@ -240,6 +239,8 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-23: Updating a yanked transitive crate to the next patch can break a pinned downstream dependency (2026-12-16, Task 16 lockfile cleanup)
 - PIT-24: CEF native window mode must drop headless/windowless settings; OSR resize needs was_resized() (2026-12-17, Phase 1 spike)
 - PIT-25: WebResourceResponse stream closed by try-with-resources yields net::ERR_FAILED (2026-12-18, Phase 4 Task 4.5)
+- PIT-26: A new workspace member with a conflicting feature graph breaks `cargo test --workspace` (2026-12-18, Phase 5 Task 5.3)
+- PIT-27: Testlab suites write into tracked evidence paths, so `release-gate` dirties the worktree (2026-12-18, Phase 5 Task 5.3)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

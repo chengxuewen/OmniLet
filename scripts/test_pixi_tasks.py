@@ -66,6 +66,13 @@ class PixiTasksTest(unittest.TestCase):
         self.assertIn("check-signature", found)
         self.assertIn("check_signature_fail_closed.py", found["check-signature"])
 
+    def test_phase5_acceptance_aliases_exist(self):
+        found = tasks()
+        self.assertIn("accept-mvp", found)
+        self.assertIn("accept_mvp.py", found["accept-mvp"])
+        self.assertIn("release-gate", found)
+        self.assertIn("release_gate.py", found["release-gate"])
+
     def test_testlab_acceptance_aliases_and_ci_membership(self):
         found = tasks()
         for name in ("testlab-accept", "gate-testlab"):

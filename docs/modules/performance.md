@@ -6,8 +6,10 @@ cold start `<50ms`, memory `<15MB`, size delta `<5MB`.
 
 ## G1 lite protocol (fixed Linux x86_64 host)
 
-- Probe: `crates/omnilet-perf-probe` builds with `omnilet-abi` `lite` feature
-  only (rquickjs) and `--release`; it loads a fixed signed package through the
+- Probe: `crates/omnilet-perf-probe` builds with `--features lite` against
+  `omnilet-abi` `lite` only (rquickjs) and `--release`; the lite dependency is
+  optional so workspace `test-unit` builds do not unify both `v8` and `lite`
+  features into `omnilet-abi`. It loads a fixed signed package through the
   C ABI v1 (`create`, `attach_view`, `open`, `READY`, fixture `setData` frame,
   `destroy`).
 - Fixture: `compiler/tests/fixtures/counter` compiled with pinned args

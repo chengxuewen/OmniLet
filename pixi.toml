@@ -36,6 +36,8 @@ engine-consistency = "python3 scripts/engine_consistency.py"
 measure-perf = "python3 scripts/perf_harness.py"
 check-goldens = "python3 scripts/check_goldens.py"
 check-signature = "python3 scripts/check_signature_fail_closed.py"
+accept-mvp = "python3 scripts/accept_mvp.py"
+release-gate = "python3 scripts/release_gate.py"
 test-dist = { cmd = "python3 scripts/test_dist.py" }
 lint = { cmd = "cargo clippy --workspace -- -D warnings" }
 # --- agent-governance gates (D23): batch-4 full task surface; pixi.toml is the

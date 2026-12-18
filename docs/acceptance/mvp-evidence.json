@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "entries": {
+    "A1": {
+      "status": "unverified",
+      "evidence": [],
+      "note": "WeChat DevTools human-eye tier-1 sign-off is pending (runbook compiler/README.md); machine tiers are green but do not tick A1"
+    },
+    "A2": {
+      "status": "unverified",
+      "evidence": [
+        "docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log"
+      ],
+      "note": "Chromium/Playwright evidence exists; Chrome/Firefox/Safari/Edge matrix pending T4/A2 full criterion"
+    },
+    "A3": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log",
+        "docs/plans/mvp-roadmap/evidence/phase1/e2e/report.json"
+      ]
+    },
+    "A4": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/_archive/slice2-web-container/evidence/vitest-235-green.log"
+      ]
+    },
+    "B0": {
+      "status": "unverified",
+      "evidence": [],
+      "note": "Desktop dev shell (load unpacked dir, watch hot-reload, CDP debug port) and second-scale container/T2-T3 driver evidence not recorded"
+    },
+    "B1": {
+      "status": "blocked",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log",
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json"
+      ],
+      "note": "Android embedding/lifecycle is verified on AVD lite; iOS is blocked by unavailable macOS resource under D44"
+    },
+    "B2": {
+      "status": "blocked",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json",
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json"
+      ],
+      "note": "Host rquickjs/V8 parity and Android lite/rquickjs E2E are green; Android standard V8 is blocked V8_PREBUILT_UNAVAILABLE and iOS JSC is blocked under D44"
+    },
+    "B3": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase4/task-4.4.log",
+        "docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log"
+      ]
+    },
+    "B4": {
+      "status": "blocked",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log",
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json"
+      ],
+      "note": "L1/L2 Worker contract evidence is green on available engines; full Android V8 and iOS JSC platform matrix is blocked under D44"
+    },
+    "C1": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase2/task-2.2.log"
+      ]
+    },
+    "C2": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase3/e2e/console/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase3/e2e/console/full_chain.json"
+      ]
+    },
+    "C3": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/_archive/package-signature/evidence/tamper-matrix.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/r2.json"
+      ]
+    },
+    "D1": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase2/task-2.1.log"
+      ]
+    },
+    "D2": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase2/task-2.4.log",
+        "docs/plans/mvp-roadmap/evidence/phase2/e2e/sandbox/report.json"
+      ]
+    },
+    "E1": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase3/task-3.2.log",
+        "docs/plans/mvp-roadmap/evidence/phase3/e2e/console/report.json"
+      ]
+    },
+    "E2": {
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase3/task-3.1b.log"
+      ]
+    },
+    "F1": {
+      "status": "unverified",
+      "evidence": [],
+      "note": "Local T1 commands exist (cargo test, vitest, rule-table goldens) but .github/workflows/ci.yml has never run on a real runner; tick only after a real CI run or ruling"
+    },
+    "F2": {
+      "status": "blocked",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase4/f2/mapping.json",
+        "docs/plans/mvp-roadmap/evidence/phase4/task-4.7.log"
+      ],
+      "note": "Permission unit 6/6, scenario 4/4, and Worker 7/7 are green; R1 is open because JSC is blocked JSC_REQUIRES_MACOS (D44)"
+    },
+    "F3": {
+      "status": "blocked",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/r2.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/r3.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/task-5.2.log"
+      ],
+      "note": "R2/R3 checks are green with bidirectional tests; R1 is blocked/open on this Linux host with JSC_REQUIRES_MACOS and release stays forbidden until R1 is green"
+    },
+    "G1": {
+      "status": "unverified",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log"
+      ],
+      "note": "Measured lite baseline: cold start 1.085ms and size delta 1797128B are within thresholds, but peak memory 21.875MB exceeds the 15MB threshold; thresholds unchanged and G1 stays unchecked"
+    },
+    "G2": {
+      "status": "blocked",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log"
+      ],
+      "note": "Standard profile probe returns PLATFORM_RESOURCE_UNAVAILABLE on this host; no standard numbers are copied into the G2 column or backfilled into tech-whitepaper §9"
+    }
+  }
+}

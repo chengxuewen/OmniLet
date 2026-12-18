@@ -1,0 +1,85 @@
+✨ Pixi task (release-gate in default): python3 scripts/release_gate.py
+{
+  "exit_code": 3,
+  "results": [
+    {
+      "command": "cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings && pnpm -r test",
+      "exit_code": 0,
+      "name": "test-unit",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "pnpm --dir compiler exec vitest run tests/gates.test.ts src/structure.test.ts src/same-source.test.ts src/behavior.test.ts",
+      "exit_code": 0,
+      "name": "test-int",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "pnpm --dir compiler exec playwright test",
+      "exit_code": 0,
+      "name": "test-ui-web",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "python3 scripts/testlab/testlab.py run --provider linux-host --scenario container-smoke",
+      "exit_code": 0,
+      "name": "test-e2e-container",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "python3 scripts/console_e2e.py",
+      "exit_code": 0,
+      "name": "test-e2e-console",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "python3 scripts/testlab/mobile_e2e.py --platform android",
+      "exit_code": 0,
+      "name": "test-e2e-mobile --platform android",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "python3 scripts/testlab/mobile_e2e.py --platform ios",
+      "exit_code": 3,
+      "name": "test-e2e-mobile --platform ios",
+      "reason": "APPLE_PROVIDER_UNAVAILABLE",
+      "status": "blocked"
+    },
+    {
+      "command": "python3 scripts/engine_consistency.py",
+      "exit_code": 3,
+      "name": "engine-consistency",
+      "reason": "JSC_REQUIRES_MACOS",
+      "status": "blocked"
+    },
+    {
+      "command": "python3 scripts/check_signature_fail_closed.py",
+      "exit_code": 0,
+      "name": "check-signature",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "python3 scripts/check_goldens.py",
+      "exit_code": 0,
+      "name": "check-goldens",
+      "reason": "ok",
+      "status": "pass"
+    },
+    {
+      "command": "python3 scripts/accept_mvp.py",
+      "exit_code": 3,
+      "name": "accept-mvp",
+      "reason": "BLOCKED_EXIT_3",
+      "status": "blocked"
+    }
+  ],
+  "schema_version": 1,
+  "status": "blocked"
+}

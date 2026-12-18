@@ -324,7 +324,7 @@ def build_lite_artifacts(root=ROOT, env=None, key=None):
         child["OMNILET_RELEASE_KEY_ID"] = key["keyId"]
         child["OMNILET_RELEASE_PUBLIC_KEY_FILE"] = key["publicKeyRawPath"]
     build = subprocess.run(
-        [cargo, "build", "--release", "-p", "omnilet-perf-probe"],
+        [cargo, "build", "--release", "-p", "omnilet-perf-probe", "--features", "lite"],
         cwd=root, env=child, capture_output=True, text=True,
     )
     if build.returncode != 0:

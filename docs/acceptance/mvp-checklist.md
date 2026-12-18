@@ -7,6 +7,18 @@
 **Source**: aggregation of all rulings D2/D3/D5-series/D6 in decisions.md — this file creates no new decisions.
 **Tier-2 expansion**: the scaffold phase expands tier-1 entries into executable task sequences (plans); checkbox state rolls forward with implementation.
 
+## Machine-readable evidence manifest (Phase 5 Task 5.3)
+
+The machine-readable companion is `docs/acceptance/mvp-evidence.json`
+(`{schemaVersion: 1, entries: {<ID>: {status, evidence, note?}}}`). Status is
+`pass`, `unverified`, or `blocked`; every `pass` needs at least one existing
+evidence path inside the repo root, and every `unverified`/`blocked` entry needs
+a non-empty note. `pixi run accept-mvp` validates the 21-id coverage and prints
+one row per id, exiting 0 with `pass` only when all 21 are `pass`;
+`pixi run release-gate` composes the fixed release suite list including R1/R2/R3
+and `accept-mvp`. Checklist/manifest sync extracts only leading
+`- [ ] <ID> ` / `- [x] <ID> ` id tokens; checklist wording is never parsed.
+
 ## Tier-1 acceptance entries (all ✅ = MVP done)
 
 ### A. Multi-end compilation (D5 main body)

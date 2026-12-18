@@ -15,19 +15,7 @@
 
 <!-- Real entries append below. -->
 
-## PIT-1: CEF Response mime_type carrying a "; charset=..." parameter → text/plain fallback (2026-10-20)
-- **Symptom**: omnilet:// page load_end=200, all bytes delivered (read n=82), but rendered as a single-line 649px blob of tiny black text (HTML source shown as text), no background or styles
-- **Root cause**: the `cef_response.mime_type` field accepts a bare type only (`text/html`); stuffing in `text/html; charset=utf-8` breaks MIME parsing and Chromium falls back to text/plain
-- **Solution**: pass the bare type for mime; charset goes through the separate `Response::set_charset("utf-8")` (the method exists at bindings line 24386)
-- **Verification**: `cef_lifecycle` OFFLINE-CONTENT proof green=true; frame bbox went from a single-line source dump to full-bleed green
-- **Forbidden**: passing any parameterized (`;`-carrying) string to set_mime_type
-
-## PIT-2: example wrote data:-URL-style %23 into a real HTML file → illegal CSS color, transparent background (2026-10-20, the true black-frame root cause)
-- **Symptom**: after the supply chain was fixed (mime), the center pixel stayed (0,0,0) with whole-frame alpha=0 — the page "rendered empty"
-- **Root cause**: `cef_lifecycle.rs` generated the demo page via `std::fs::write` with CSS `background:%2300aa44` — `%23` is percent-encoding for data: URLs; file content is never URL-decoded, so CSS received an illegal color → transparent body (under OSR, a frame with no background layer is alpha=0 black)
-- **Solution**: use the real `#00aa44` inside file content; escape only URL strings (data: / navigate parameters)
-- **Verification**: green=true pixel=(0,170,68), rc=0
-- **Forbidden**: carrying URL-context escaping/encoding into file/string content; when debugging an empty frame, dump the whole frame first (ppm/PIL) and read what actually rendered before guessing at the pipeline
+> Entries PIT-1..PIT-2 were moved to [pitfalls-archived.md](pitfalls-archived.md) on 2026-12-18 (threshold 40000 chars). Ids are unchanged and citations still resolve.
 
 ## PIT-3: cef-rs message_router cefQuery silently sends nothing if either callback is missing (2026-10-20)
 - **Symptom**: window.cefQuery exists (typeof=function), calls throw nothing, eval ok — yet the browser side receives zero messages (bridge_hits=0)
@@ -255,3 +243,19 @@
 - **Solution**: read the file bytes into a `ByteArrayInputStream` inside the try block, close the file stream, and hand the in-memory stream to WebResourceResponse; recursive package asset extraction also precedes serving.
 - **Verification**: `pixi run test-e2e-mobile --platform android` -> status passed, probe=0/probe=1 texts, screenshots and logcat under `docs/plans/mvp-roadmap/evidence/phase4/e2e/android/`.
 - **Forbidden**: returning a WebResourceResponse whose InputStream is closed at return time; assuming a "page finished" logcat line proves the page loaded (assert DOM via CDP).
+
+## PIT-26: A new workspace member with a conflicting feature graph breaks `cargo test --workspace` (2026-12-18, Phase 5 Task 5.3)
+
+- **Symptom**: `pixi run test-unit` failed rc=101 with `features v8 and lite are mutually exclusive; enable exactly one engine` in `omnilet-abi`, although `cargo test -p omnilet-perf-probe` had passed.
+- **Root cause**: Task 5.1 added `omnilet-perf-probe` with an unconditional `omnilet-abi` dependency enabling `lite`; in the same workspace build graph `omnilet-abi` itself (and default-feature members) enabled `v8`, so Cargo unified both mutually exclusive features.
+- **Solution**: make the lite dependency optional in `omnilet-perf-probe` (`default = []`, `lite = ["dep:omnilet-abi"]`), keep a no-feature stub main, and build the measurement probe with `--features lite`; update `scripts/perf_harness.py` and the harness regression test.
+- **Verification**: `pixi run cargo check --workspace`, `pixi run cargo clippy --workspace --all-targets -- -D warnings`, `pixi run cargo test -p omnilet-perf-probe --features lite`, and `pixi run test-unit` all rc=0.
+- **Forbidden**: treating a single-package test as proof of the workspace feature graph, or removing the mutual-exclusion guard from `omnilet-abi`.
+
+## PIT-27: Testlab suites write into tracked evidence paths, so `release-gate` dirties the worktree (2026-12-18, Phase 5 Task 5.3)
+
+- **Symptom**: running `pixi run release-gate` modified tracked files under `docs/plans/mvp-roadmap/evidence/phase1/e2e/` and `docs/plans/mvp-roadmap/evidence/phase4/e2e/android/` (reports, logs, screenshots).
+- **Root cause**: the existing testlab container and mobile suites write fresh output to their historical tracked evidence locations by design; `release-gate` composes those suites.
+- **Solution**: after a local release-gate run, check `git status --short` and restore incidental evidence refreshes not meant for the commit (`git checkout HEAD -- <paths>`); keep the release-gate report in the current task evidence.
+- **Verification**: `git status --short` after restoring the phase1/phase4 evidence paths lists only the intended Task 5.3 files.
+- **Forbidden**: committing unrelated refreshed testlab evidence without review, or assuming gate commands leave the worktree untouched.
