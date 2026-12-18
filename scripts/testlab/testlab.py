@@ -10,6 +10,16 @@ SCHEMA_VERSION = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import help_text  # noqa: E402
+import providers  # noqa: E402
+import registry  # noqa: E402
+
+GROUPS = {
+    "env": ("list", "show", "config", "provision"),
+    "cache": ("list", "verify", "gc"),
+    "provider": ("list", "status", "up", "down"),
+}
+
 
 def _mem_bytes():
     try:
@@ -46,13 +56,13 @@ def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
             "binary": binaries["docker"] or binaries["podman"] or None,
         },
     }
-    providers = {}
+    providers_report = {}
 
     def put(name, status, blockers=None, note=None):
         entry = {"status": status, "blockers": blockers or []}
         if note:
             entry["note"] = note
-        providers[name] = entry
+        providers_report[name] = entry
 
     if system != "Linux":
         put("linux-host", "blocked", [f"linux-host requires Linux (host is {system})"])
@@ -78,7 +88,7 @@ def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
     put("android-emulator", android_state["status"], android_state["blockers"],
         "TL-1 android-emulator provider; provisioned system image/license record required")
     if android_state.get("reason"):
-        providers["android-emulator"]["reason"] = android_state["reason"]
+        providers_report["android-emulator"]["reason"] = android_state["reason"]
 
     put("qemu-windows", "not-configured", note="optional provider; bring-your-own licensed image (TL-2)")
     put("windows-runner", "not-configured", note="optional provider; native/cloud Windows runner (TL-2)")
@@ -88,7 +98,7 @@ def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
 
     blockers = []
     for name in ("linux-host", "linux-container", "qemu-linux", "android-emulator"):
-        for item in providers[name]["blockers"]:
+        for item in providers_report[name]["blockers"]:
             blockers.append(f"{name}: {item}")
     status = "ready" if not blockers else "provisioning-required"
     return {
@@ -101,7 +111,7 @@ def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
             "disk_free_bytes": _disk_free_bytes(root),
         },
         "checks": checks,
-        "providers": providers,
+        "providers": providers_report,
         "blockers": blockers,
     }
 
@@ -146,33 +156,40 @@ def _write_blocked_report(out_dir, report):
         handle.write("\n")
 
 
+def _blocked_run(report, out_dir):
+    _write_blocked_report(out_dir, report)
+    print(json.dumps(report, indent=2, sort_keys=True))
+    return 3
+
+
 def _run_cli(args):
     parsed, err = _parse_run_args(args)
     if err:
         print(err, file=sys.stderr)
         return 2
     provider, scenario, out_dir, update = parsed
-    if provider == "linux-host":
-        from providers import linux_host
-        report, code = linux_host.run_scenario(
-            scenario, root=ROOT, out_dir=out_dir, env=dict(os.environ), update_baselines=update
-        )
-    elif provider == "android-emulator":
-        from providers import android_emulator
-        report, code = android_emulator.run_scenario(
-            scenario, root=ROOT, out_dir=out_dir, env=dict(os.environ), update_baselines=update
-        )
-    else:
+    try:
+        reg = registry.load_registry(ROOT)
+        declared = sorted({entry.get("provider") for entry in reg["environments"]
+                           if entry.get("provider")})
+        entry = next((e for e in reg["environments"]
+                      if e.get("provider") == provider), None)
+    except registry.RegistryError:
+        declared = list(providers.IMPLEMENTED_PROVIDERS)
+        entry = None
+    module = providers.get_provider(provider) if entry is not None else None
+    if entry is None or module is None:
         report = {
             "schema_version": SCHEMA_VERSION,
             "status": "blocked",
             "provider": provider,
             "scenario": scenario,
-            "reason": f"unknown provider: {provider} (declared: linux-host, android-emulator)",
+            "reason": f"unknown provider: {provider} (declared: {', '.join(declared)})",
         }
-        _write_blocked_report(out_dir, report)
-        print(json.dumps(report, indent=2, sort_keys=True))
-        return 3
+        return _blocked_run(report, out_dir)
+    report, code = module.run_scenario(
+        scenario, root=ROOT, out_dir=out_dir, env=dict(os.environ), update_baselines=update
+    )
     if report.get("status") == "blocked":
         target = out_dir or report.get("out_dir")
         if target:
@@ -181,17 +198,79 @@ def _run_cli(args):
     return code
 
 
+def _provider_list_payload():
+    reg = registry.load_registry(ROOT)
+    by_name = {}
+    for entry in reg.get("environments", []):
+        name = entry.get("provider")
+        if not name:
+            continue
+        item = by_name.setdefault(name, {"name": name, "environments": [], "actions": []})
+        item["environments"].append(entry["id"])
+        for action in entry.get("actions", []):
+            if action not in item["actions"]:
+                item["actions"].append(action)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "providers": [by_name[name] for name in sorted(by_name)],
+    }
+
+
+def _dispatch_leaf(group, sub, args):
+    if group == "provider" and sub == "list":
+        print(json.dumps(_provider_list_payload(), indent=2, sort_keys=True))
+        return 0
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "status": "blocked",
+        "reason": "NOT_IMPLEMENTED",
+        "command": f"{group} {sub}",
+    }
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 3
+
+
 def main(argv):
-    if len(argv) >= 2 and argv[1] == "doctor":
-        require_ready = "--require-ready" in argv[2:]
+    args = argv[1:]
+    if not args:
+        print(help_text.TOP_HELP, file=sys.stderr)
+        return 2
+    first = args[0]
+    if first in ("-h", "--help"):
+        print(help_text.TOP_HELP)
+        return 0
+    if first == "doctor":
+        if any(arg in ("-h", "--help") for arg in args[1:]):
+            print(help_text.help_for("doctor"))
+            return 0
+        require_ready = "--require-ready" in args[1:]
         report = collect_report()
         print(json.dumps(report, indent=2, sort_keys=True))
         if require_ready and report["blockers"]:
             return 1
         return 0
-    if len(argv) >= 2 and argv[1] == "run":
-        return _run_cli(argv[2:])
-    print("usage: testlab doctor [--require-ready] | testlab run --provider <name> --scenario <name|path> [--out-dir <dir>]", file=sys.stderr)
+    if first == "run":
+        if any(arg in ("-h", "--help") for arg in args[1:]):
+            print(help_text.help_for("run"))
+            return 0
+        return _run_cli(args[1:])
+    if first in GROUPS:
+        rest = args[1:]
+        if not rest:
+            print(f"usage: testlab {first} <subcommand> [options]\nuse -h for help", file=sys.stderr)
+            return 2
+        if rest[0] in ("-h", "--help"):
+            print(help_text.help_for(first))
+            return 0
+        sub = rest[0]
+        if sub not in GROUPS[first]:
+            print(f"unknown {first} subcommand: {sub}\nuse testlab {first} -h for help", file=sys.stderr)
+            return 2
+        if any(arg in ("-h", "--help") for arg in rest[1:]):
+            print(help_text.help_for(f"{first} {sub}"))
+            return 0
+        return _dispatch_leaf(first, sub, rest[1:])
+    print(f"unknown command: {first}\nuse -h for help", file=sys.stderr)
     return 2
 
 

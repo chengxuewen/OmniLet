@@ -1,0 +1,7 @@
+# Task 1 evidence (2026-12-18)
+
+- RED: `pixi run python3 -m unittest scripts/test_testlab_cli.py` -> FAILED (errors=1), ModuleNotFoundError: No module named 'help_text'.
+- GREEN: `pixi run python3 -m unittest scripts/test_testlab_cli.py` -> Ran 12 tests, OK.
+- Gate: `pixi run gate-agent-tests` -> TOOLS-CHECK ✓ ruff clean, unit suite green (160 tests OK after fixing doctor --require-ready arg slice).
+- Commands: `pixi run testlab -h` prints command tree; `pixi run testlab env -h` (via help path) handled; `pixi run testlab provider list` prints schema_version 1 with android-emulator and linux-host.
+- Gate: `pixi run ci-all` -> 0 red / 22 check tasks.

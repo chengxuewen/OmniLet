@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "environments": [
+    {
+      "id": "android-emulator",
+      "provider": "android-emulator",
+      "kind": "emulator",
+      "versions_ref": "scripts/testlab/provisioning/android_versions.env",
+      "license": {
+        "required": true,
+        "record": "docs/plans/mvp-roadmap/evidence/phase4/android-sdk-license.txt"
+      },
+      "cache_refs": ["android-sdk"],
+      "provision": {
+        "kind": "script",
+        "script": "scripts/testlab/provisioning/provision_android.sh"
+      },
+      "actions": ["build", "deploy", "run", "screenshot", "device-log", "reset"]
+    },
+    {
+      "id": "linux-host",
+      "provider": "linux-host",
+      "kind": "host",
+      "actions": ["run"]
+    }
+  ]
+}
