@@ -27,9 +27,14 @@
       ]
     },
     "B0": {
-      "status": "unverified",
-      "evidence": [],
-      "note": "Desktop dev shell (load unpacked dir, watch hot-reload, CDP debug port) and second-scale container/T2-T3 driver evidence not recorded"
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/b0/devshell.log",
+        "docs/plans/mvp-roadmap/evidence/phase1/task-1.1.log",
+        "docs/plans/mvp-roadmap/evidence/phase1/task-1.2.log",
+        "docs/plans/mvp-roadmap/evidence/phase1/e2e/report.json"
+      ],
+      "note": "Fresh verification: --dev-unpacked unsigned package load, CDP debug port connected, watch hot reload 432.4ms; container-layer testlab driver evidence in phase1 logs"
     },
     "B1": {
       "status": "blocked",

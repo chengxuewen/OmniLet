@@ -32,3 +32,8 @@
 - Discovered the G1 memory metric used Python `os.wait4` child rusage, which inherits the Python parent's pre-exec RSS high-water mark (a 48MB parent allocation made a `/bin/true` child report 59MB). Fixed in `scripts/perf_harness.py` with GNU `/usr/bin/time -f %M` wait4 child RSS plus regression test; documented in `docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log`.
 - Corrected G1 lite evidence (`docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`) is rc=0 pass: cold start 1.629ms, memory 4.488MB, firstFrame 1.628ms, size delta 1797128B. Thresholds unchanged. G1 is now pass; manifest/checklist updated.
 - Current open entries are 10, not 11: A1/A2/B0/F1 unverified; B1/B2/B4/F2/F3/G2 blocked. `accept-mvp` remains rc=3 blocked; release-gate remains blocked by iOS/R1/accept-mvp. Phase 5 remains active and not archived per D44/D46. Recorded PIT-28 and rotated the oldest pitfalls block (PIT-3/PIT-4) to the archive.
+
+## B0 follow-up (2026-12-18)
+
+- Fresh dev-shell verification log: `docs/plans/mvp-roadmap/evidence/phase5/b0/devshell.log`. Unsigned `--dev-unpacked` package loaded, CDP port connected, watch reload completed in 432.4ms with `WINDOW-RELOADED` + title change, clean teardown; `pixi run cargo test -p omnilet-container` rc=0 (21+24 tests); container-layer driver evidence remains in phase1 task-1.1/task-1.2 logs.
+- B0 moved to pass; manifest/checklist updated. Current open entries are 9: A1/A2/F1 unverified; B1/B2/B4/F2/F3/G2 blocked. `accept-mvp` remains rc=3 blocked; Plan remains active/not archived.

@@ -1,0 +1,40 @@
+# Phase 5 follow-up: B0 dev-shell fresh verification (2026-12-18)
+
+- Environment: Linux x86_64, DISPLAY=:99, `target/debug/omnilet-container`, fixture compiled `compiler/tests/fixtures/counter` web/dev.
+- `--dev-unpacked` proof: copied compiled package to a temp dir and removed `manifest.json`/`manifest.sig`; window still loaded and served `omnilet://app/index.html` with initial texts `["0","a","b"]`.
+- `--debug-port` proof: connected direct CDP websocket to the spawned page; evaluated initial DOM state (`0/a/b`) and document title.
+- `--watch` proof: modified `index.html` title to `B0-WATCH-RELOADED`; stderr emitted `WINDOW-RELOADED` and CDP `document.title` changed; elapsed 432.4ms from write to reloaded state (second-scale iteration).
+- Teardown: CDP `Page.close` -> exit_code 0, `WINDOW-CLOSED` printed, `WINDOW-READY` before interaction.
+- Unit tests: `pixi run cargo test -p omnilet-container` -> rc=0 (21 + 24 tests passed across lib/bin test targets).
+- Existing container-layer automated test driver: `scripts/testlab/providers/linux_host.py` + `pixi run test-e2e-container`; phase1 evidence `docs/plans/mvp-roadmap/evidence/phase1/task-1.1.log` and `task-1.2.log`.
+
+## Raw verification JSON
+
+```json
+{
+  "cdp": {
+    "connected": true,
+    "initial_state": {
+      "dpr": 1,
+      "inner": [800, 600],
+      "ready": "complete",
+      "texts": ["0", "a", "b"],
+      "url": "omnilet://app/index.html"
+    },
+    "port": 42829
+  },
+  "dev_unpacked_unsigned_package": true,
+  "teardown": {
+    "closed_marker": true,
+    "exit_code": 0,
+    "stderr_tail": "\nDevTools listening on ws://127.0.0.1:42829/devtools/browser/e81f355e-e76c-448a-9c54-fc8b5a56deae\n[1700497:1700497:1218/153559.368549:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget\n[1700497:1700497:1218/153559.403642:ERROR:components/dbus/xdg/request.cc:173] Request ended (non-user cancelled).\nWINDOW-RELOADED\n",
+    "stdout_tail": "WINDOW-READY dir=\"/tmp/b0-work-3120rlbg/unpacked\" debug_port=42829\nWINDOW-CLOSED\n"
+  },
+  "watch": {
+    "marker_seen": true,
+    "reload_ms": 432.4,
+    "title_after": "B0-WATCH-RELOADED",
+    "title_before": "omnilet"
+  }
+}
+```

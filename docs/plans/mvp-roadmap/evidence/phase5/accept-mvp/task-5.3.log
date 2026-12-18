@@ -32,3 +32,5 @@
 ## Follow-up note (2026-12-18)
 
 G1 measurement correction moved G1 to pass and reduced open entries from 11 to 10; `docs/plans/mvp-roadmap/evidence/phase5/accept-mvp/blocked.json` was regenerated. See `docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log` and `docs/plans/mvp-roadmap/evidence/phase5/task-5.4.log`.
+
+B0 follow-up note (2026-12-18): fresh dev-shell verification moved B0 to pass; current open entries are 9. See `docs/plans/mvp-roadmap/evidence/phase5/b0/devshell.log` and `docs/plans/mvp-roadmap/evidence/phase5/task-5.4.log`.
