@@ -60,6 +60,12 @@ Listing options for the user to choose without the above analysis is forbidden.
 
 **Check**: the placement matrix and its six rules are in `docs/AGENTS.md`; index coverage, `git ls-files .omo .sisyphus .superpowers`, and the fresh-clone leg are in the plan's acceptance table.
 
+## C11: decision-lenses Lens 1 requires live web search, not model memory (2026-12-18, user ruling)
+
+**Constraint**: every option set presented for a ruling (adjudication card, A/B/C design pick) MUST run web search for the community/mainstream-practice lens and record executed queries plus opened URLs and access date with the evidence-caliber column. "model knowledge" is only a declared fallback when network search is unavailable or returns no source (state queries attempted), never the default. The `decision-lenses` skill carries the operational steps.
+
+**Check**: each option card's Lens 1/Sources names at least one executed search query and at least one opened primary URL when network is available; `grep -n "Web search is mandatory" .agents/skills/decision-lenses/SKILL.md` finds the requirement.
+
 ## C5: intentional void — id never used; gap kept so history is append-only and never renumbered
 ## C6: intentional void — id never used; gap kept so history is append-only and never renumbered
 ## C7: intentional void — id never used; gap kept so history is append-only and never renumbered

@@ -1,6 +1,6 @@
 ---
 name: decision-lenses
-description: "Three lenses that are ALWAYS ON whenever options are put to the user for a choice: community/mainstream practice with an evidence-caliber column, long-term evolution across version horizons, and an explicit most-reasonable-option stand. Use when the user says '社区/主流项目做法?', '长远考虑', '最合理优雅方案?', 'community practice', 'long-term', 'most reasonable option', or whenever any A/B/C option set is presented for a ruling."  # <!-- c1:allow:trigger -->
+description: "Three lenses that are ALWAYS ON whenever options are put to the user for a choice: community/mainstream practice (web-searched, with an evidence-caliber column), long-term evolution across version horizons, and an explicit most-reasonable-option stand. Use when the user says '社区/主流项目做法?', '长远考虑', '最合理优雅方案?', 'community practice', 'long-term', 'most reasonable option', or whenever any A/B/C option set is presented for a ruling."  # <!-- c1:allow:trigger -->
 type: process
 notes: "the full form of convention C1; C1 stays the always-on floor"
 ---
@@ -19,20 +19,30 @@ Every message that presents options for a choice — an adjudication card, a dep
 design A/B/C, a "which one should we use" — carries all three, or names in one line why one is
 empty. A lens that does not apply is declared, not silently skipped.
 
-### Lens 1 — Community / mainstream practice, with an evidence-caliber column
+### Lens 1 — Community / mainstream practice, web-searched, with an evidence-caliber column
 
-A comparison of what real projects actually do. The column that matters is **how we know**:
+A comparison of what real projects actually do. **Web search is mandatory before writing this
+lens.** Use the host's web search/fetch tools, record the queries you ran, and open at least one
+primary source for each mainstream-practice claim when network access works. Never default to
+model memory; a remembered claim is not a search.
 
-| Caliber | Meaning | Example in this repo |
-|---------|---------|----------------------|
-| in-repo first-hand | a file and line in this repo | `crates/omnilet-container/SDD.md:CEF-14` |
-| upstream source read | the vendored crate or spec was opened this session | ring's `signature::ED25519` read from `~/.cargo/registry/.../ring-0.17.14` (#22 discipline) |
-| documented, not read | an official doc was cited but its text was not opened | "Serde's `#[serde(rename)]` per the docs" |
-| model knowledge | remembered, nothing opened this session | "most projects use JCS for canonical JSON" |
+| Caliber | Meaning | Required evidence in the card |
+|---------|---------|-------------------------------|
+| in-repo first-hand | a file and line in this repo | `path/to/file:line` |
+| upstream source read | official docs, spec, project config or issue opened this session | URL + section/title + access date |
+| documented, not read | search result/snippet read but the page was not opened | URL + snippet; never cited as spec text |
+| model knowledge (fallback only) | network unavailable or search returned no source | explicit "web search unavailable/failed/found none" + the queries attempted |
 
-The last two rows are honest labels, not failures — but a recommendation built *only* on model
-knowledge must say so once. Presenting a remembered claim with the same weight as a read source is
-the failure this column exists to prevent.
+Mandatory search procedure (apply before sending the card):
+
+1. Run at least one web search query for the community-practice question (official docs,
+   established CI/CD projects, specs, or public repo configs).
+2. Open at least one primary source with the fetch/index tool when network allows; record URL,
+   section/title, and access date in `Sources` or the Lens 1 table.
+3. Label every row's caliber. If search is unavailable or finds nothing, say so with the queries
+   attempted and mark rows `model knowledge (search unavailable)`; never silently fall back to memory.
+4. A recommendation built only on model knowledge must be flagged and must not be described as
+   "community/mainstream practice".
 
 ### Lens 2 — Long-term account, anchored to a horizon
 
@@ -77,16 +87,20 @@ not permission to add options.
 | Excuse | Rebuttal |
 |--------|----------|
 | "The user didn't ask for community comparison" | The lenses are default-on. Omitting one is the deviation that has to be declared. |
-| "I don't have time to verify, I'll cite from memory" | Then label it model knowledge in the caliber column. A remembered claim is fine; a remembered claim dressed as a source is not. |
+| "It's an internal decision, web search does not apply" | Lens 1 still requires a search for what established projects/CI systems do; run the queries or declare network failure with the queries attempted. |
+| "I remember how GitHub/GitLab/other projects do it" | Memory is not a source. Search, open at least one primary source, and label the caliber with URL + access date. |
+| "I don't have time to open the page, I'll cite from memory" | Labeling it model knowledge does not excuse skipping the search; search is mandatory and model knowledge is only a declared offline/no-source fallback. |
 | "I'll stay neutral and let them pick" | Lens 3 always takes a stand or declares no-contest. Neutrality without analysis is offloading. |
 | "Long-term doesn't apply to a small change" | Say so in one line and name what would make it apply. Silence is not a declaration. |
 | "Adding the lenses makes every reply huge" | The lenses are three short blocks, not an essay. C1 already demands four of them. |
 
 ## Red Flags
 
+- Lens 1 has no web-search record (executed queries + URLs) when external practice is claimed.
 - A community table with no evidence-caliber column, or one where every row is "model knowledge".
+- A mainstream-practice claim with no URL or opened source, or a search never attempted.
 - A long-term paragraph with no horizon anchor ("eventually", "in the future", no version).
-- "Recommendation: either works" with no stand and no no-contest call.
+- "Recommendation: either works" with no stand or no no-contest call.
 - Options presented one at a time (that is `adjudication-walkthrough`'s job) but with the lenses
   dropped because "it's just one card".
 - A lens silently omitted with no one-line declaration of why.
@@ -95,7 +109,10 @@ not permission to add options.
 
 Before sending an option set, check it against this list — the check is the artifact:
 
-- [ ] Lens 1 present with a caliber label per row (or a declared reason it is empty).
+- [ ] Lens 1 web search actually ran; the card lists the queries + opened URLs + access date
+  (or an explicit search-unavailable/failed note with the queries attempted).
+- [ ] Every mainstream-practice row carries a caliber label and URL when network works; model
+  knowledge appears only as a declared offline/no-source fallback.
 - [ ] Lens 2 present with a named horizon (or a declared no-impact line).
 - [ ] Lens 3 present: a stand, or an explicit no-contest.
 - [ ] If the walk is one-at-a-time, the seven-part template still governs presentation.
