@@ -385,7 +385,11 @@ def prepare_fixture(root=ROOT, env=None, key=None, work_dir=None):
     if signed.returncode != 0:
         raise ResourceError("fixture sign failed: " + (signed.stderr or signed.stdout)[-300:])
     manifest = os.path.join(package, "manifest.json")
-    return package, work, {"package": package, "manifestSha256": _sha256(manifest)}
+    return package, work, {
+        "source": FIXTURE_SOURCE,
+        "args": FIXTURE_ARGS,
+        "manifestSha256": _sha256(manifest),
+    }
 
 
 def _base_payload(profile):
