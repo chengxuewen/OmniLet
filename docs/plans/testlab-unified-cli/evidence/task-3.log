@@ -1,0 +1,8 @@
+# Task 3 evidence (2026-12-18)
+
+- RED: `pixi run python3 -m unittest scripts/test_testlab_cli.py` -> FAILED (errors=5), cache_cmd absent.
+- GREEN: focused suite -> Ran 27 tests, OK.
+- Manifest validation: schema/duplicate id/absolute path/../outside/non-hex sha raise ManifestError; CLI maps to exit 1 CACHE_MANIFEST_INVALID; gc symlink escape returns exit 1 CACHE_GC_PATH_REJECTED without deleting outside file.
+- Marker hashes recorded from current `.tools` install (android-sdk sdkmanager/source.properties x2 and gradle bin/gradle).
+- Commands: `pixi run testlab cache list` -> exit 0 (android-sdk 7,291,145,172 bytes referenced by android-emulator; gradle-8.9 151,055,340 bytes); `pixi run testlab cache verify` -> exit 0 scope markers status ok; `pixi run testlab cache gc --dry-run` -> exit 0 would_remove [].
+- Gate: `pixi run gate-agent-tests` -> TOOLS-CHECK ✓; `pixi run ci-all` -> 0 red / 22 check tasks.

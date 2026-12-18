@@ -1,4 +1,5 @@
 """Unified testlab CLI contract tests (registry, command tree, help)."""
+import hashlib
 import json
 import os
 import subprocess
@@ -286,6 +287,170 @@ class EnvCommandTest(unittest.TestCase):
         self.assertEqual(lic["required"], True)
         self.assertIsInstance(lic["accepted"], bool)
         self.assertIn("record", lic)
+
+
+class CacheCommandTest(unittest.TestCase):
+    @staticmethod
+    def _sha(text):
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    def _fixture(self, tmp, entries, cache_refs=None):
+        os.makedirs(os.path.join(tmp, "scripts", "testlab"), exist_ok=True)
+        with open(os.path.join(tmp, "scripts", "testlab", "cache_manifest.json"),
+                  "w", encoding="utf-8") as handle:
+            json.dump({"schema_version": 1, "entries": entries}, handle)
+        environments = []
+        if cache_refs:
+            environments.append({
+                "id": "env-a", "provider": "linux-host", "kind": "host",
+                "cache_refs": cache_refs,
+            })
+        with open(os.path.join(tmp, "scripts", "testlab", "environments.json"),
+                  "w", encoding="utf-8") as handle:
+            json.dump({"schema_version": 1, "environments": environments}, handle)
+
+    def _write_file(self, root, rel, content):
+        path = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(content)
+        return path
+
+    def test_manifest_validation_rejects_malformed_inputs(self):
+        import cache_cmd
+
+        bad_cases = [
+            {"schema_version": 2, "entries": []},
+            {"schema_version": 1, "entries": [
+                {"id": "a", "path": ".tools/a", "markers": []},
+                {"id": "a", "path": ".tools/b", "markers": []},
+            ]},
+            {"schema_version": 1, "entries": [
+                {"id": "a", "path": "/abs/path", "markers": []},
+            ]},
+            {"schema_version": 1, "entries": [
+                {"id": "a", "path": "../outside", "markers": []},
+            ]},
+            {"schema_version": 1, "entries": [
+                {"id": "a", "path": ".tools/a",
+                 "markers": [{"path": "f", "sha256": "not-hex"}]},
+            ]},
+        ]
+        for payload in bad_cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                os.makedirs(os.path.join(tmp, "scripts", "testlab"), exist_ok=True)
+                with open(os.path.join(tmp, "scripts", "testlab", "cache_manifest.json"),
+                          "w", encoding="utf-8") as handle:
+                    json.dump(payload, handle)
+                with self.assertRaises(cache_cmd.ManifestError):
+                    cache_cmd.load_manifest(root=tmp)
+                code, out = cache_cmd.run("list", [], root=tmp, env={})
+                self.assertEqual(code, 1)
+                self.assertEqual(out["reason"], "CACHE_MANIFEST_INVALID")
+
+    def test_list_and_verify_report_markers_and_bite_on_corruption(self):
+        import cache_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            content = "hello-cache"
+            path = self._write_file(tmp, ".tools/cached/file.txt", content)
+            entries = [{
+                "id": "cached", "path": ".tools/cached", "disposable": False,
+                "markers": [{"path": "file.txt", "sha256": self._sha(content)}],
+            }]
+            self._fixture(tmp, entries, cache_refs=["cached"])
+            code, payload = cache_cmd.run("list", [], root=tmp, env={})
+            self.assertEqual(code, 0)
+            row = payload["entries"][0]
+            self.assertTrue(row["exists"])
+            self.assertGreaterEqual(row["size_bytes"], len(content))
+            self.assertEqual(row["referenced_by"], ["env-a"])
+
+            code, payload = cache_cmd.run("verify", [], root=tmp, env={})
+            self.assertEqual(code, 0)
+            self.assertEqual(payload["status"], "ok")
+            self.assertEqual(payload["scope"], "markers")
+            self.assertEqual(payload["entries"][0]["markers"][0]["status"], "ok")
+
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write("tampered")
+            code, payload = cache_cmd.run("verify", [], root=tmp, env={})
+            self.assertEqual(code, 1)
+            self.assertEqual(payload["reason"], "CACHE_CHECKSUM_MISMATCH")
+
+            os.remove(path)
+            code, payload = cache_cmd.run("verify", [], root=tmp, env={})
+            self.assertEqual(code, 1)
+            self.assertEqual(payload["reason"], "CACHE_ENTRY_MISSING")
+
+            code, payload = cache_cmd.run("verify", ["--id", "missing"], root=tmp, env={})
+            self.assertEqual(code, 2)
+            self.assertIn("UNKNOWN_CACHE_ENTRY", payload["reason"])
+
+    def test_gc_requires_mode_and_only_removes_unreferenced_cache_entries(self):
+        import cache_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            content = "gc"
+            gc_path = self._write_file(tmp, ".tools/cache/gc-me/marker.txt", content)
+            keep_path = self._write_file(tmp, ".tools/cache/keep/marker.txt", content)
+            entries = [
+                {"id": "gc-me", "path": ".tools/cache/gc-me", "disposable": True,
+                 "markers": [{"path": "marker.txt", "sha256": self._sha(content)}]},
+                {"id": "keep", "path": ".tools/cache/keep", "disposable": False,
+                 "markers": [{"path": "marker.txt", "sha256": self._sha(content)}]},
+            ]
+            self._fixture(tmp, entries, cache_refs=["keep"])
+            code, payload = cache_cmd.run("gc", [], root=tmp, env={})
+            self.assertEqual(code, 2)
+            code, payload = cache_cmd.run("gc", ["--dry-run", "--yes"], root=tmp, env={})
+            self.assertEqual(code, 2)
+
+            code, payload = cache_cmd.run("gc", ["--dry-run"], root=tmp, env={})
+            self.assertEqual(code, 0)
+            self.assertEqual(payload["mode"], "dry-run")
+            self.assertEqual(payload["would_remove"], ["gc-me"])
+            self.assertEqual(payload["removed"], [])
+            self.assertTrue(os.path.exists(gc_path))
+
+            code, payload = cache_cmd.run("gc", ["--yes"], root=tmp, env={})
+            self.assertEqual(code, 0)
+            self.assertEqual(payload["mode"], "apply")
+            self.assertEqual(payload["removed"], ["gc-me"])
+            self.assertFalse(os.path.exists(gc_path))
+            self.assertTrue(os.path.exists(keep_path))
+
+    def test_gc_rejects_symlink_escape(self):
+        import cache_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            content = "outside"
+            outside = self._write_file(tmp, "outside/marker.txt", content)
+            os.makedirs(os.path.join(tmp, ".tools", "cache"), exist_ok=True)
+            link = os.path.join(tmp, ".tools", "cache", "sneaky")
+            os.symlink(os.path.join(tmp, "outside"), link)
+            entries = [{
+                "id": "sneaky", "path": ".tools/cache/sneaky", "disposable": True,
+                "markers": [{"path": "marker.txt", "sha256": self._sha(content)}],
+            }]
+            self._fixture(tmp, entries)
+            code, payload = cache_cmd.run("gc", ["--yes"], root=tmp, env={})
+            self.assertEqual(code, 1)
+            self.assertEqual(payload["reason"], "CACHE_GC_PATH_REJECTED")
+            self.assertTrue(os.path.exists(outside))
+
+    def test_gc_manifest_escape_is_manifest_invalid_not_path_rejected(self):
+        import cache_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            entries = [{
+                "id": "escape", "path": "../outside", "disposable": True,
+                "markers": [],
+            }]
+            self._fixture(tmp, entries)
+            code, payload = cache_cmd.run("gc", ["--yes"], root=tmp, env={})
+            self.assertEqual(code, 1)
+            self.assertEqual(payload["reason"], "CACHE_MANIFEST_INVALID")
 
 
 if __name__ == "__main__":

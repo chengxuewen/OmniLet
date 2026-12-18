@@ -225,6 +225,11 @@ def _dispatch_leaf(group, sub, args):
         code, payload = env_cmd.run(sub, args, root=ROOT, env=dict(os.environ))
         print(json.dumps(payload, indent=2, sort_keys=True))
         return code
+    if group == "cache":
+        import cache_cmd
+        code, payload = cache_cmd.run(sub, args, root=ROOT, env=dict(os.environ))
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return code
     payload = {
         "schema_version": SCHEMA_VERSION,
         "status": "blocked",

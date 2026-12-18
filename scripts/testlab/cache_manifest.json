@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "android-sdk",
+      "path": ".tools/android-sdk",
+      "disposable": false,
+      "markers": [
+        {
+          "path": "cmdline-tools/latest/bin/sdkmanager",
+          "sha256": "e4c60d8de64e1b32acfc9c366fccb45180273be024bf4119c2dda3ffda28691c"
+        },
+        {
+          "path": "platforms/android-35/source.properties",
+          "sha256": "2c3764446f335ad2cc44383a0360fe247620b7c774ec100d5087771ac8ed3b28"
+        },
+        {
+          "path": "ndk/27.2.12479018/source.properties",
+          "sha256": "70f1c5165e6d997b18782a49cff71da7a3caacd0c4cd811da24c43359fb83cf6"
+        }
+      ]
+    },
+    {
+      "id": "gradle-8.9",
+      "path": ".tools/gradle-8.9",
+      "disposable": false,
+      "markers": [
+        {
+          "path": "bin/gradle",
+          "sha256": "db67080d0df335e31b162a449a7541cccda3c94be09ead627ef8ad29ec681f97"
+        }
+      ]
+    }
+  ]
+}
