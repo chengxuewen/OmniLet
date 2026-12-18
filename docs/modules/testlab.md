@@ -37,15 +37,17 @@ pixi run testlab run --provider android-emulator --scenario android-smoke
 Pinned tools live in `scripts/testlab/provisioning/android_versions.env` (SDK
 command-line tools `11076708`, platform `android-35`, build-tools `35.0.0`, system
 image `system-images;android-35;google_apis;x86_64`, NDK `27.2.12479018`, Gradle
-`8.9`, AGP `8.7.3`). `provision_android.sh` installs the command-line tools after
+`8.9`, AGP `8.7.3`); Java 17 comes from the pixi environment (`openjdk=17`). `provision_android.sh` installs the command-line tools after
 verifying the checksum declared by the official manifest, then refuses to install packages until a human
 has accepted the Android SDK licenses:
 
 1. Run `bash scripts/testlab/provisioning/provision_android.sh`; if tools are not
    yet present it fetches the pinned command-line tools and stops with
    `ANDROID_SDK_LICENSE_NOT_ACCEPTED` until a human accepts the licenses.
-2. A human runs the SDK's `sdkmanager` license flow interactively (the agent and
-   scripts never accept licenses).
+2. A human runs the SDK's license flow interactively through
+   `bash scripts/testlab/provisioning/sdkmanager.sh --licenses` (the wrapper
+   supplies Java 17 from the pixi environment; the agent and scripts never
+   accept licenses).
 3. A human records acceptance:
    `OMNILET_LICENSE_ACCEPTED_BY="<name>" bash scripts/testlab/provisioning/record_android_license.sh`
    which writes `android-sdk-license.txt` in `docs/plans/mvp-roadmap/evidence/phase4/`

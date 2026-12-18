@@ -13,6 +13,10 @@ set +a
 
 export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ROOT}/.tools/android-sdk}"
 SDK_ROOT="${ANDROID_SDK_ROOT}"
+if [[ -z "${JAVA_HOME:-}" && -x "${REPO_ROOT}/.pixi/envs/default/bin/java" ]]; then
+  export JAVA_HOME="${REPO_ROOT}/.pixi/envs/default"
+  export PATH="${JAVA_HOME}/bin:${PATH}"
+fi
 CHECK_ONLY=0
 for arg in "$@"; do
   case "${arg}" in
@@ -73,6 +77,11 @@ if [[ ! -x "${SDKMANAGER}" ]]; then
 fi
 
 require_license
+
+if ! command -v java >/dev/null 2>&1 && [[ ! -x "${JAVA_HOME:-}/bin/java" ]]; then
+  echo "JAVA_NOT_FOUND: openjdk 17 is provided by the pixi environment (.pixi/envs/default); set JAVA_HOME or run under pixi" >&2
+  exit 1
+fi
 
 "${SDKMANAGER}" \
   "platform-tools" \

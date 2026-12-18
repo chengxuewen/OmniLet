@@ -221,5 +221,15 @@ class AndroidChecksumTest(unittest.TestCase):
         self.assertIn("android_checksum.py", Path(PROVISION).read_text(encoding="utf-8"))
 
 
+class AndroidJavaTest(unittest.TestCase):
+    def test_java_fallback_wired_for_sdkmanager_and_wrapper(self):
+        provision = Path(PROVISION).read_text(encoding="utf-8")
+        wrapper_path = Path(PROVISION).with_name("sdkmanager.sh")
+        wrapper = wrapper_path.read_text(encoding="utf-8")
+        for text in (provision, wrapper):
+            self.assertIn(".pixi/envs/default/bin/java", text)
+        self.assertTrue(os.access(str(wrapper_path), os.X_OK))
+
+
 if __name__ == "__main__":
     unittest.main()

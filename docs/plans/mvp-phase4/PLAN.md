@@ -37,7 +37,7 @@
 - Create: `scripts/testlab/provisioning/android_versions.env`, `scripts/testlab/provisioning/provision_android.sh`, `scripts/testlab/provisioning/record_android_license.sh`, `scripts/testlab/provisioning/README.md`
 - Create: `scripts/testlab/providers/android_emulator.py`, `scripts/testlab/scenarios/android_smoke.json`, `scripts/test_testlab_android.py`
 - Scope: this task implements only the Phase 4 prerequisite `android-emulator` provider; `qemu-linux` and `linux-container` remain Track T TL-1 follow-ups outside this plan.
-- Modify: `scripts/testlab/testlab.py`, `scripts/test_testlab.py` (doctor fixture updated for AVD/license requirements)
+- Modify: `scripts/testlab/testlab.py`, `scripts/test_testlab.py` (doctor fixture updated for AVD/license requirements), `pixi.toml`/`pixi.lock` (`openjdk=17` for sdkmanager/Gradle)
 - Create/Modify: `docs/modules/testlab.md`, `docs/modules/README.md`
 - Evidence: `docs/plans/mvp-roadmap/evidence/phase4/android-sdk-license.txt`, `task-4.1.log`
 

@@ -1,7 +1,9 @@
 # Android provisioning (Phase 4 Task 4.1)
 
-Pinned versions live in `android_versions.env`. The provisioning and license
-scripts never accept Android SDK licenses automatically.
+Pinned versions live in `android_versions.env`. Java 17 is supplied by the pixi
+environment (`openjdk=17` in `pixi.toml`), and the provisioning/sdkmanager wrapper
+scripts set `JAVA_HOME` from `.pixi/envs/default` when possible. The provisioning
+and license scripts never accept Android SDK licenses automatically.
 
 ## Prerequisites (human action)
 
@@ -9,9 +11,11 @@ scripts never accept Android SDK licenses automatically.
    pinned Android command-line tools (checksum verified against Google's
    repository manifest (declared algorithm, SHA-1)). It stops with `ANDROID_SDK_LICENSE_NOT_ACCEPTED` until a
    human accepts the SDK licenses.
-2. As a human, run the SDK's `sdkmanager` license flow interactively under the
-   same `ANDROID_SDK_ROOT` (default `.tools/android-sdk`). Do not automate this
-   step and do not run it from an agent session.
+2. As a human, run the SDK's license flow interactively through the wrapper:
+   `bash scripts/testlab/provisioning/sdkmanager.sh --licenses`
+   (it sets `JAVA_HOME`/`PATH` from the pixi OpenJDK 17 environment; same
+   `ANDROID_SDK_ROOT`, default `.tools/android-sdk`). Do not automate this step
+   and do not run it from an agent session.
 3. Record the human acceptance:
 
    ```bash
