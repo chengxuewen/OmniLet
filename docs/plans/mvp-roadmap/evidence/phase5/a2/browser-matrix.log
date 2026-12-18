@@ -1,8 +1,9 @@
 # Phase 5 A2 partial evidence: automated web browser matrix (2026-12-18)
 
-Status: partial automated evidence only. A2 remains `unverified` in
-`docs/acceptance/mvp-evidence.json`; this log is NOT the signed human record
-required at `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md`.
+Status: automated evidence underlying A2 closure for MVP per D50 ruling
+(`acceptance-record.md`); branded macOS Safari and Windows/macOS desktop/install
+smoke are documented unavailable-host limitations. This log is not a fabricated
+human browser-operator signature.
 
 - Host: Ubuntu 20.04.6 LTS x86_64 Linux.
 - Artifact under test: `compiler/tests/fixtures/counter` compiled with

@@ -5,8 +5,10 @@
 This runbook defines the human acceptance gates that automated tests cannot
 replace. Each gate stays `unverified` or `blocked` until a human executes it and
 records evidence at the named path. T3-sim/emulator results never tick a T4
-real-device gate. Checklist entries A1/A2/T4 remain unverified in
-`docs/acceptance/mvp-evidence.json` until the records exist.
+real-device gate. Checklist entries A1/T4 remain unverified in
+`docs/acceptance/mvp-evidence.json` until the records exist; A2 was closed for
+MVP by D50 ruling on automated matrix + documented unavailable hosts while this
+runbook keeps its human record path for future host expansion.
 
 ## Gate A1 — WeChat DevTools sign-off
 
@@ -17,6 +19,12 @@ real-device gate. Checklist entries A1/A2/T4 remain unverified in
 
 ## Gate A2 — Browser matrix and desktop/install smoke
 
+- **Ruling note (D50, 2026-12-18)**: checklist A2 was closed for MVP by user
+  ruling A using the automated Linux browser matrix (Chromium/Chrome/Edge/Firefox/
+  WebKit 6/6 each), Linux signed-package desktop evidence and documented
+  unavailable hosts (`docs/plans/mvp-roadmap/evidence/phase5/a2/acceptance-record.md`);
+  this runbook's human record path remains for any future branded Safari or
+  Windows/macOS desktop expansion.
 - **Status**: unverified
 - **Execute**: compile the counter fixture with `--target web`; open the artifact in Chrome, Firefox, Safari and Edge (or document unavailable hosts) and verify initial `0 / a / b` plus `+1` to `3`, no console errors and `omnilet-` styles intact. Run the desktop/install smoke on Windows, macOS and Linux: load the unpacked package from the standard host, confirm the window opens, the counter renders and `probe=OK`/normal interaction works; for install-tree testing run the deliverable binary/install steps documented by the distribution slice if available. Record OS, browser/runtime versions, operator, date and artifact hashes.
 - **Evidence**: write the signed human record to `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md` with browser/desktop logs or screenshots; only then update A2 in `docs/acceptance/mvp-evidence.json` and the checklist.
@@ -31,7 +39,7 @@ real-device gate. Checklist entries A1/A2/T4 remain unverified in
 
 ## Current status
 
-All three gates are `unverified` on this Linux host. Existing automated
-evidence (Playwright Chromium, CEF container, Android AVD lite, Phase 1
-windowed T4 record) is partial evidence only and does not satisfy the full
-manual gates above.
+A1 and T4 remain `unverified` on this Linux host; A2 was closed for MVP by
+D50 ruling A as recorded above. Existing automated evidence (Playwright
+Chromium/Chrome/Edge/Firefox/WebKit, CEF container, Android AVD lite, Phase 1
+windowed T4 record) remains partial evidence for the open manual gates.

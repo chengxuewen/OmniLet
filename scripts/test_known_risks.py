@@ -210,12 +210,12 @@ class CloseoutTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertNotEqual(payload["status"], "pass")
         open_ids = {entry["id"] for entry in payload["open_entries"]}
-        for item in ("A1", "A2", "B1", "B2", "B4"):
+        for item in ("A1", "B1", "B2", "B4"):
             self.assertIn(item, open_ids)
             self.assertNotEqual(payload["entries"][item]["status"], "pass")
         for item in ("B1", "B2", "B4"):
             self.assertEqual(payload["entries"][item]["status"], "blocked")
-        for item in ("F1", "F2", "F3", "G1", "G2", "B0"):
+        for item in ("A2", "F1", "F2", "F3", "G1", "G2", "B0"):
             self.assertEqual(payload["entries"][item]["status"], "pass")
         self.assertIn("blocked", payload["status"])
 

@@ -7,7 +7,7 @@
       "note": "WeChat DevTools human-eye tier-1 sign-off is pending (runbook compiler/README.md); machine tiers are green but do not tick A1"
     },
     "A2": {
-      "status": "unverified",
+      "status": "pass",
       "evidence": [
         "docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log",
         "docs/plans/mvp-roadmap/evidence/phase5/a2/browser-matrix.log",
@@ -18,9 +18,10 @@
         "docs/plans/mvp-roadmap/evidence/phase5/a2/webkit.log",
         "docs/plans/mvp-roadmap/evidence/phase5/a2/browser-versions.log",
         "docs/plans/mvp-roadmap/evidence/phase1/task-1.1.log",
-        "docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md"
+        "docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/acceptance-record.md"
       ],
-      "note": "Automated Linux browser matrix on the compiled web artifact: Chromium 136, Chrome for Testing 159, Microsoft Edge 159, Firefox 137, WebKit 18.4 each 6/6 Playwright behavior tests green; human signed record, real macOS Safari and Windows/macOS desktop/install smoke remain pending"
+      "note": "Closed for MVP by D50 card A: automated Linux browser matrix on compiled web artifact green across Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4 (6/6 each) plus Linux signed-package desktop evidence; branded macOS Safari and Windows/macOS desktop/install smoke documented as unavailable limitations; not a human browser-operator signature"
     },
     "A3": {
       "status": "pass",

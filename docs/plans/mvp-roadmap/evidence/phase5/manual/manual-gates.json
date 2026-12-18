@@ -9,10 +9,12 @@
       "note": "WeChat DevTools human sign-off pending; runbook docs/contracts/manual-acceptance.md"
     },
     "A2": {
-      "status": "unverified",
+      "status": "closed_by_ruling",
       "executed": false,
-      "evidence": [],
-      "note": "Chrome/Firefox/Safari/Edge and desktop/install matrix pending; Chromium Playwright evidence is partial only"
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/acceptance-record.md"
+      ],
+      "note": "Closed for MVP by D50 card A on automated Linux browser matrix + Linux desktop evidence with documented unavailable hosts; human runbook path remains for future expansion"
     },
     "T4": {
       "status": "unverified",

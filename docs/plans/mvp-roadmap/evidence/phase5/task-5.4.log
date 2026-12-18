@@ -70,3 +70,9 @@
 - User adjudicated D49 card A: host Linux JavaScriptCore C-API backend for R1/F2/F3 engine semantics; iOS platform glue remains blocked under D44.
 - R1 green: `docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json` (all three engines match, diff empty); planted-bad red: `planted-bad.json`/`planted-bad.log` (exit 1); F2 mapping pass: `f2-mapping.json`; R2/R3 green unchanged.
 - F2 and F3 moved to pass; open entries are 5: A1/A2 unverified; B1/B2/B4 blocked. `accept-mvp`/`release-gate` remain rc=3 blocked; Phase 5 remains active/not archived.
+
+## A2 closure follow-up (2026-12-18, D50 card A)
+
+- User adjudicated D50 card A: A2 satisfied for MVP by automated Linux browser matrix (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each) plus Linux signed-package desktop evidence (phase1 task-1.1 + t4-manual), with branded macOS Safari and Windows/macOS desktop/install smoke documented as unavailable-host limitations; not a fabricated human signature.
+- Evidence record: `docs/plans/mvp-roadmap/evidence/phase5/a2/acceptance-record.md`; manifest/checklist/register/plans/status updated.
+- A2 moved to pass; open entries are 4: A1 unverified; B1/B2/B4 blocked. `accept-mvp`/`release-gate` remain rc=3 blocked; Phase 5 remains active/not archived.

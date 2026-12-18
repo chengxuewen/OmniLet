@@ -37,119 +37,7 @@
 
 > Entries D27..D27 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-18 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
-## D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
-
-- **Trigger**: the docs tree was asked to be tidied against the sibling project's model
-  (`.refinfo/ms_rtc/docs`, whose rule set is `.agents/shell/docs-convention.md`, C45). The living
-  documentation itself was not the problem — the plans were: three homes, two naming laws, two shapes.
-- **Measured before ruling** (2026-12-14): `.sisyphus/plans/` 18 tracked files / 2367 lines in
-  slug directories carrying proposal+design+tasks; `docs/superpowers/` 4 tracked files / 1542 lines
-  in date-prefixed single files; `.omo/plans/` 9 untracked shadow copies, of which 3 had diverged
-  from `.sisyphus` (which was the newer side every time); `status.md` anchored the "Playwright tier
-  never ran green" statement on `.superpowers/sdd/**`, a directory whose own `.gitignore` is `*`, so
-  no clone could read it. Checkbox counts already disagreed with reality: parity showed 3 unchecked
-  against a recorded 59/59 green, compile-slice1 showed 0 unchecked against an open human-review tier.
-- **Rulings (user, one by one, all six walked as cards)**:
-  - F1 shape = **B'**: one `PLAN.md` main document, `design.md` / `tasks.md` / `evidence/` only as
-    attachments when length earns them; three co-equal documents may not be created again.
-  - F2 language = **A**: the four Chinese legacy plans move verbatim and join a permanent record
-    exemption; **new plans are English** (C4 unchanged, no new exception class for future writing).
-  - F3 naming = **B**: directory = slug, no date prefix; the date lives in the index and the header.
-  - F4 archiving = **B**: delivered plans `git mv` into `docs/plans/_archive/`; "delivered" is judged
-    by the status header and the index table, **never** by checkbox counts (they are a progress bar).
-  - F5 tool directories = **B**: delete `.omo/plans/` shadow copies, distil slice2's never-green
-    statement into its plan directory, revoke the `.sisyphus/plans` tracked exception.
-  - F6 `docs/agents/` = **A**: leave the single file; build `docs/modules/` once, when the A15-A20
-    design documents land as a family rather than moving one file twice.
-- **Why the reference model fits**: PEP / Rust RFC / ADR are one artifact with a status field; Kubernetes
-  KEP is a directory with a `README.md` main document plus machine-readable metadata plus optional
-  design attachments; OpenSpec's three co-equal files exist because its tooling writes each one
-  mechanically — a tool contract, not a reading contract. Every system has one canonical document.
-- **Mechanism chosen (stricter than the ruling's minimum)**: the language-gate exemption covers
-  `docs/plans/_archive/**` plus a frozen one-line-per-file list of the four migrated documents, so
-  live plans stay gated and "new plans are English" becomes a machine fact. `gate-prose` excludes
-  `docs/plans/**` — plan records cite the counts and paths of the day they were written, and live
-  plans cite paths that do not exist yet (same measured basis as D27's 47-finding probe).
-- **Ordering (load-bearing)**: gate admission lands BEFORE the records move. Doing it after means the
-  move commit is red, and the fix available at that moment is weakening a gate.
-- **Plan of record**: `docs/plans/docs-tree-reorg/PLAN.md` — itself the first plan in the new shape;
-  three slices (gate admission / the move / cleanup+closeout); execution gate **not opened**.
-- **Not done here (declared, not implied)**: no plan text rewritten or translated; C10 (placement
-  matrix) lands with the gates that enforce it; `docs/agents/` untouched; `.omo/run-continuation/`
-  untouched; the parity plan's 3 unchecked boxes recorded as an open item rather than resolved.
-- **Amendment 2026-12-14 (four-role panel + two more cards)**: the panel reviewed the plan and returned
-  1 fail / 3 pass-with-conditions, 17 merged findings after dedupe. Two were structural and went back to
-  the user as cards:
-  - **F-A (ruled A)**: the record exemption is a **named list of three files**, no `_archive/**` wildcard
-    (a wildcard would legalize any future Chinese plan the moment it is archived, breaking F2 inside one
-    release cycle). Measured CJK characters: compile-slice1 plan 1963, its design 2334, slice2 plan 3952,
-    slice2 design **0** — so three files, not four. Second half of the ruling is a writing rule: plans
-    cite ruling ids (D-numbers) instead of pasting Chinese text; the original words live in this ledger,
-    which is already a FUNCTIONAL file.
-  - **F-B (ruled A)**: the prose corpus exclusion covers **plan directories only**
-    (`docs/plans/<slug>/**`); `docs/plans/README.md` and `docs/README.md` stay inside the corpus. The
-    exclusion that landed mid-review (`a164f9c`) was the right motive at the wrong scope — it un-guarded
-    the one live file in the new home.
-- **Panel findings that changed the plan's substance** (v1 -> v2): five program directories would have
-  arrived without a `PLAN.md`, leaving the "status header" half of F4 with no home; `.superpowers/sdd`
-  holds 454 lines of per-task reports that are **not** regenerable, so they are moved rather than distilled;
-  `scripts/mcp-cli.py:10` and `scripts/skills-links.py:18` cite `.omo/plans/2026-10-28-*.md` paths that have
-  never existed in this repo (a dead pointer, not a reason to keep the shadow copies); the resident budget
-  had 214 tok of headroom, so the placement matrix goes to `docs/AGENTS.md` (on-demand) and `conventions.md`
-  gets a four-line pointer; and the plan's own acceptance arithmetic was wrong (moving files inside `ROOTS`
-  is count-neutral, not minus 18).
-- **Revised plan of record**: `docs/plans/docs-tree-reorg/PLAN.md` v2 carries the disposition table — every
-  merged finding mapped to the step that closes it. Execution gate still **not opened**.
-- **Corrected by v3 (2026-12-14, after a second four-role panel; all four returned fail on v2)**:
-  - The v2 rescue step was built on `.superpowers/sdd/**/*.md` (8 files, ~454 lines). Those files vanished at
-    17:05 inside the review window; the directory is gitignored, so nothing in git can show or restore them.
-    PIT-17 records it. The fact they supported — the Playwright tier never ran green, with its measurements —
-    already lives in `status.md` item 6 and needs no external file.
-  - Exemption, stated once and correctly: a `RECORD` class of **three exact path literals** wired into
-    `language-gate.main()` (list + branch + `exempt` dict + summary), **no `_archive/**` wildcard**; prose
-    exclusion covers plan **directories** only, so `docs/plans/README.md` and `docs/README.md` stay in the
-    corpus. Any sentence elsewhere in this entry implying a wildcard or four files is superseded by this one.
-  - The index has **eight rows** (4 live + 4 archived; this plan is one of the four live). The five new `PLAN.md` headers belong to
-    the five program directories, including the two archived ones — v2 named the two directories that already
-    arrive with a `PLAN.md`, which would have overwritten a 995-line record.
-  - Operations total **29** (22 `git mv` + 5 headers + 2 indexes); the budget measures 17 824 / 18 000
-    (176 tok), not 17 786 / 214.
-  - `.omo/plans/container-core-wry/design.md:35` holds the only verbatim copy of a user ruling; it is appended
-    to the D9 entry before the shadow copies are deleted. The RECORD list stays at three.
-- **Third card set, same day (ruled one by one, all A)**: **R1** the three RECORD files accept English edits
-  only from 2026-12-14 (the exemption covers what was written, not what will be written; a new quotation goes
-  into this ledger, never into a plan). **R2** `agent-governance` is archived as
-  `superseded by agent-governance-parity` with its 14 open boxes left untouched — 10 were completed by the
-  later programs, 1 was downgraded by D24 (the CI drift leg has never run), 1 awaits the user's whitepaper
-  pair review, and 2 are scope guards ("crates untouched", "TS sources untouched") that no one can tick.
-  **R3** the two shipped scripts citing `.omo/plans/2026-10-28-*.md` lose the citation instead of gaining a
-  replacement document: those files never existed here, and each docstring already states the rules it cites.
-  Net effect on the plan of record: `docs/plans/` holds 4 live + 4 archived directories, still eight index
-  rows.
-- **Fourth card set, same day (ruled one by one, both A)**: **C1 landing shape** = three commits (S1 gate
-  wiring, S2 the move, S3 cleanup), each carrying its own proofs, because this program's two failure modes —
-  a gate judged wrong and files moved wrong — need separate evidence to localize. `revert` granularity is the
-  second reason; PIT-13 (a lockfile that never got staged, development tree green / clone red) is the
-  precedent against doing it in one commit. **C2 evidence placement** = all 8 recovered files into
-  `plans/slice2-web-container/evidence/sdd/`, with the plan header plus the index as the only status source;
-  a `progress.md` promoted to a plan root would be a second status surface, which is the defect F4 exists to
-  remove.
-- **Fifth card (F-A2, ruled A, 2026-12-14, found during S2 execution)**: moving the 8 slice-2 evidence files into
-  the repo turned `language-gate` red on 64 hits — they are the Chinese task briefs and reports of that round,
-  and no ruling had said which class they belong to. Ruled: they join `RECORD` **by name**, bringing the list to
-  eleven files (three plans + eight evidence), and an evidence directory never inherits the exemption — a new
-  file in it must be named in the same commit. This is the first gap three review panels could not see, because
-  they simulated the move while the evidence was still untracked and therefore outside every corpus.
-- **Program closed 2026-12-14**: S1 `8bb848e`, S2 `79da79b`, S3 `4be2a0a`, accepted on a fresh clone of `4be2a0a`
-  (`agent-sync` + `ci` = 23 checks green, 8 `PLAN.md` resolved under `docs/plans`). `language-gate` 449 files with
-  **11 record** / 18 historical; `gate-prose` 190; tracked tool state = `.omo/omo.jsonc`; resident budget
-  17 978 -> 17 125. The plan moved to `docs/plans/_archive/docs-tree-reorg/` in the same commit that closed it.
-- **S1 landed 2026-12-14** (commit 1 of 3): `language-gate` gains a `RECORD` class of three exact paths and a
-  `record` counter in its summary line; `prose_files()` now excludes plan **directories** only, so
-  `docs/plans/README.md` and `docs/README.md` are back inside the prose corpus. Proofs, each run in place
-  before the commit: a Chinese line in a live plan directory -> rc=1; the same file admitted by name ->
-  rc=0 with `1 record` in the summary; a broken link in `docs/plans/README.md` -> `gate-prose` rc=1.
-  Baseline unchanged at 360 scanned / 192 prose files.
+> Entries D28..D28 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-18 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
 ## D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
 
@@ -417,3 +305,11 @@
 - **Evidence**: `docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json` (`status: pass`, `r1: pass`, all three engines match both fixtures), `planted-bad.json`/`planted-bad.log` (exit 1, planted-bad diff), `f2-mapping.json` (`f2: pass`); tests `omnilet-jsengine-jsc` (2) and `omnilet-engine-runner` (4) pass, `scripts/test_engine_consistency.py` 6 tests pass.
 - **Consequences**: F2 and F3 move to pass; open checklist entries reduce from 7 to 5 (A1/A2 unverified; B1/B2/B4 blocked). `.github/workflows/ci.yml` runner behavior stays unverified; Linux JSC version differs from iOS JSC and iOS platform evidence stays blocked.
 - **Plan of record**: `docs/plans/mvp-phase5/PLAN.md`, `docs/plans/mvp-roadmap/PLAN.md`, `docs/contracts/test-matrix.md`, `docs/governance/known-risk-register.md`.
+
+## D50: A2 scoped to automated browser matrix plus documented unavailable hosts (2026-12-18, user ruling A)
+
+- **Context**: A2 stayed unverified because the runbook required a signed human record plus branded Safari and Windows/macOS desktop/install smoke. Automated evidence already ran the compiled counter web artifact 6/6 in Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137 and WebKit 18.4 on Linux, with Linux signed-package window/click evidence and T4 visual record from phase1.
+- **Ruling**: option A after web-searched decision lenses — A2 is satisfied for MVP by the automated browser matrix plus Linux desktop evidence, with branded macOS Safari and Windows/macOS desktop/install smoke explicitly documented as unavailable host limitations; this is a user ruling record, not a fabricated human browser-operator signature. Playwright WebKit is the supported Safari-engine proxy (derived from WebKit main branch, not branded Safari).
+- **Evidence**: `docs/plans/mvp-roadmap/evidence/phase5/a2/acceptance-record.md`, `browser-matrix.log`, `browser-versions.log`, per-browser logs; phase1 `task-1.1.log` and `t4-manual.md`.
+- **Consequences**: A2 moves to pass; open checklist entries reduce from 5 to 4 (A1 unverified; B1/B2/B4 blocked). Branded Safari and Windows/macOS desktop/install smoke remain unverified risks recorded in the register.
+- **Plan of record**: `docs/plans/mvp-phase5/PLAN.md`, `docs/plans/mvp-roadmap/PLAN.md`, `docs/governance/known-risk-register.md`.

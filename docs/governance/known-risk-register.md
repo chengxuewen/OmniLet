@@ -13,14 +13,20 @@ mark any checklist entry pass; open evidence stays in
   returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
   B2, B4 stay unchecked. Android standard V8 remains blocked
   `V8_PREBUILT_UNAVAILABLE`; only Android lite/rquickjs verified.
-- **Manual gates unverified**: A1 WeChat DevTools sign-off, A2 full browser and
-  desktop/install matrix, and T4 real-device sampling are not executed; steps
-  and record formats are in `docs/contracts/manual-acceptance.md`.
+- **Manual gates unverified**: A1 WeChat DevTools sign-off and T4 real-device
+  sampling are not executed; steps and record formats are in
+  `docs/contracts/manual-acceptance.md`. A2 was closed for MVP by D50 ruling A
+  on the automated browser matrix plus documented unavailable hosts.
 - **Windows Phase 1b / TL-2 blocked**: no licensed Windows image or runner
   supplied under D41; Windows-specific behavior remains unverified.
 
 ## Accepted risks
 
+- **Branded Safari and Windows/macOS desktop/install smoke unverified (D50)**:
+  A2 is closed for MVP via automated Chromium/Chrome/Edge/Firefox/WebKit Linux
+  runs plus Linux desktop evidence; branded macOS Safari, Windows/macOS desktop
+  window/install smoke and distribution install-tree testing remain unverified.
+  Trigger: available macOS/Windows host or distribution slice.
 - **Linux JSC is engine-semantics evidence only (D49)**: R1/F2/F3 run JSC through
   the host WebKitGTK JavaScriptCore 2.38.6 C API (T2 semantics); iOS
   Objective-C++ glue, iOS device/simulator behavior and platform parity remain
@@ -85,8 +91,8 @@ mark any checklist entry pass; open evidence stays in
 | iOS device/simulator | blocked | `APPLE_PROVIDER_UNAVAILABLE`, Task 4.6/TL-3 pending |
 | Android real device | unverified | only official AVD lite/rquickjs E2E run; vendor fragmentation sampling pending T4 |
 | Android standard V8 | blocked | `V8_PREBUILT_UNAVAILABLE` |
-| Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full A2/T4 matrix pending |
-| Web browser matrix | unverified | Automated Linux matrix green (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each); human A2 record, real macOS Safari, and Windows/macOS desktop/install smoke pending |
+| Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full T4 matrix pending |
+| Web browser matrix | closed for MVP via D50 | Automated Linux matrix green (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each); branded macOS Safari and Windows/macOS desktop/install smoke documented as unavailable limits |
 | WeChat DevTools | unverified | A1 human-eye sign-off pending; runbook in `docs/contracts/manual-acceptance.md` |
 
 ## Resolved during closeout
