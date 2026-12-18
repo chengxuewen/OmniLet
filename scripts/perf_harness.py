@@ -138,7 +138,7 @@ def validate_output(payload, thresholds=None):
             raise ValidationError(f"missing or non-numeric metric: {field}")
     if payload["referenceOnly"] and payload["status"] == "pass":
         raise ValidationError("referenceOnly:true cannot produce pass")
-    if thresholds is not None and payload["status"] == "pass":
+    if thresholds is not None and payload["status"] == "pass" and payload["profile"] == "lite":
         g1 = thresholds["thresholds"]["g1"]
         if metrics["coldStartMs"] > g1["coldStartMsMax"]:
             raise ValidationError("pass contradicts coldStartMsMax")
@@ -228,15 +228,17 @@ def _run_probe_once(probe, package_dir, data_dir, timeout=PROBE_TIMEOUT_SECONDS)
             pass
 
 
-def measure_lite(probe_path, package_dir, environment, thresholds,
-                 probe_bytes=None, baseline_stub_bytes=None,
-                 warmup=WARMUP_RUNS, runs=MEASURED_RUNS):
+def measure_profile(profile, probe_path, package_dir, environment, thresholds,
+                    probe_bytes=None, baseline_stub_bytes=None,
+                    warmup=WARMUP_RUNS, runs=MEASURED_RUNS):
+    if profile not in ("lite", "standard"):
+        raise ValidationError("profile must be lite or standard")
     if not (os.path.isfile(probe_path) and os.access(probe_path, os.X_OK)):
-        return {"status": "blocked", "reason": "PLATFORM_RESOURCE_UNAVAILABLE",
-                "detail": "probe missing"}, 3
+        return _blocked(profile, "PLATFORM_RESOURCE_UNAVAILABLE",
+                        "probe missing", thresholds, environment), 3
     if not os.path.isdir(package_dir):
-        return {"status": "blocked", "reason": "PLATFORM_RESOURCE_UNAVAILABLE",
-                "detail": "fixture package missing"}, 3
+        return _blocked(profile, "PLATFORM_RESOURCE_UNAVAILABLE",
+                        "fixture package missing", thresholds, environment), 3
     if probe_bytes is None:
         probe_bytes = os.path.getsize(probe_path)
     if baseline_stub_bytes is None:
@@ -251,46 +253,52 @@ def measure_lite(probe_path, package_dir, environment, thresholds,
                 samples["memoryPeakMb"].append(round(measured["memoryPeakMb"], 3))
                 samples["firstFrameMs"].append(round(measured["firstFrameMs"], 3))
     except ProbeError as exc:
-        payload = {
-            "schemaVersion": SCHEMA_VERSION,
-            "profile": "lite",
-            "referenceOnly": False,
-            "environment": environment,
-            "metrics": {field: 0 for field in METRIC_FIELDS},
-            "samples": samples,
-            "artifactSizes": {"probeBytes": probe_bytes, "baselineStubBytes": baseline_stub_bytes},
-            "thresholds": thresholds,
-            "status": "fail",
-            "reason": "PROBE_RUN_FAILED",
-            "gaps": [str(exc)],
-        }
+        payload = _base_payload(profile)
+        payload["environment"] = environment
+        payload["samples"] = samples
+        payload["artifactSizes"] = {"probeBytes": probe_bytes, "baselineStubBytes": baseline_stub_bytes}
+        payload["thresholds"] = thresholds
+        payload["status"] = "fail"
+        payload["reason"] = "PROBE_RUN_FAILED"
+        payload["gaps"] = [str(exc)]
         return payload, 1
-    g1 = thresholds["thresholds"]["g1"]
     metrics = {
         "coldStartMs": round(statistics.median(samples["coldStartMs"]), 3),
         "memoryPeakMb": round(max(samples["memoryPeakMb"]), 3),
         "firstFrameMs": round(statistics.median(samples["firstFrameMs"]), 3),
         "sizeDeltaBytes": probe_bytes - baseline_stub_bytes,
     }
-    passed = (
-        metrics["coldStartMs"] <= g1["coldStartMsMax"]
-        and metrics["memoryPeakMb"] <= g1["memoryMbMax"]
-        and metrics["sizeDeltaBytes"] <= g1["sizeDeltaMbMax"] * 1024 * 1024
-    )
+    if profile == "lite":
+        g1 = thresholds["thresholds"]["g1"]
+        passed = (
+            metrics["coldStartMs"] <= g1["coldStartMsMax"]
+            and metrics["memoryPeakMb"] <= g1["memoryMbMax"]
+            and metrics["sizeDeltaBytes"] <= g1["sizeDeltaMbMax"] * 1024 * 1024
+        )
+        gaps = [
+            "firstFrameMs is spawn-to-first OM_EVENT_FRAME (logic-to-host setData), not rendered paint; lite probe has no renderer",
+            "sizeDeltaBytes is stripped release probe binary minus stripped release minimal stub binary",
+        ]
+    else:
+        # D47: G2 standard records measured-and-locked Linux V8 baseline numbers;
+        # no new pass/fail thresholds are invented for the standard column.
+        passed = True
+        gaps = [
+            "firstFrameMs is spawn-to-first OM_EVENT_FRAME (logic-to-host setData), not rendered paint; standard probe has no renderer/CEF",
+            "sizeDeltaBytes is stripped release V8 probe binary minus stripped release minimal stub binary",
+            "V8 snapshot/code-cache tuning not applied; JSC/iOS numbers not measured (blocked under D44); no G2 pass/fail threshold",
+        ]
     payload = {
         "schemaVersion": SCHEMA_VERSION,
-        "profile": "lite",
+        "profile": profile,
         "referenceOnly": False,
         "environment": environment,
         "metrics": metrics,
         "samples": samples,
         "artifactSizes": {"probeBytes": probe_bytes, "baselineStubBytes": baseline_stub_bytes},
-        "thresholds": thresholds,
+        "thresholds": thresholds if profile == "lite" else {},
         "status": "pass" if passed else "fail",
-        "gaps": [
-            "firstFrameMs is spawn-to-first OM_EVENT_FRAME (logic-to-host setData), not rendered paint; lite probe has no renderer",
-            "sizeDeltaBytes is stripped release probe binary minus stripped release minimal stub binary",
-        ],
+        "gaps": gaps,
     }
     return payload, 0 if passed else 1
 
@@ -331,7 +339,9 @@ def generate_probe_key(node, work_dir):
     }
 
 
-def build_lite_artifacts(root=ROOT, env=None, key=None):
+def build_probe_artifacts(profile="lite", root=ROOT, env=None, key=None):
+    if profile not in ("lite", "standard"):
+        raise ValidationError("profile must be lite or standard")
     child = dict(os.environ if env is None else env)
     cargo = shutil.which("cargo", path=child.get("PATH"))
     rustc = shutil.which("rustc", path=child.get("PATH"))
@@ -344,7 +354,7 @@ def build_lite_artifacts(root=ROOT, env=None, key=None):
         child["OMNILET_RELEASE_KEY_ID"] = key["keyId"]
         child["OMNILET_RELEASE_PUBLIC_KEY_FILE"] = key["publicKeyRawPath"]
     build = subprocess.run(
-        [cargo, "build", "--release", "-p", "omnilet-perf-probe", "--features", "lite"],
+        [cargo, "build", "--release", "-p", "omnilet-perf-probe", "--features", profile],
         cwd=root, env=child, capture_output=True, text=True,
     )
     if build.returncode != 0:
@@ -464,17 +474,12 @@ def main(argv=None):
                            "reference-sim is non-release reference only", thresholds,
                            environment, reference_only=True)
         code = 3
-    elif args.profile == "standard":
-        payload = _blocked(args.profile, "PLATFORM_RESOURCE_UNAVAILABLE",
-                           "standard profile environment is not provisioned on this host",
-                           thresholds, environment)
-        code = 3
     elif env_error:
-        payload = _blocked("lite", "ENVIRONMENT_METADATA_MISSING", env_error, thresholds)
+        payload = _blocked(args.profile, "ENVIRONMENT_METADATA_MISSING", env_error, thresholds)
         code = 3
     elif args.probe and args.package_dir:
-        payload, code = measure_lite(
-            args.probe, args.package_dir, environment, thresholds,
+        payload, code = measure_profile(
+            args.profile, args.probe, args.package_dir, environment, thresholds,
             warmup=WARMUP_RUNS, runs=MEASURED_RUNS)
     else:
         resources = None
@@ -485,17 +490,17 @@ def main(argv=None):
                 raise ResourceError("node missing from PATH")
             key_dir = tempfile.mkdtemp(prefix="omnilet-perf-key-")
             key = generate_probe_key(node, key_dir)
-            resources = build_lite_artifacts(ROOT, key=key)
+            resources = build_probe_artifacts(profile=args.profile, root=ROOT, key=key)
             package, work, fixture_meta = prepare_fixture(ROOT, key=key)
-            payload, code = measure_lite(
-                resources["probe"], package, environment, thresholds,
+            payload, code = measure_profile(
+                args.profile, resources["probe"], package, environment, thresholds,
                 probe_bytes=resources["probeBytes"],
                 baseline_stub_bytes=resources["baselineStubBytes"],
                 warmup=WARMUP_RUNS, runs=MEASURED_RUNS)
             payload["fixture"] = fixture_meta
             shutil.rmtree(work, ignore_errors=True)
         except ResourceError as exc:
-            payload = _blocked("lite", "PLATFORM_RESOURCE_UNAVAILABLE", str(exc), thresholds, environment)
+            payload = _blocked(args.profile, "PLATFORM_RESOURCE_UNAVAILABLE", str(exc), thresholds, environment)
             code = 3
         finally:
             if resources:

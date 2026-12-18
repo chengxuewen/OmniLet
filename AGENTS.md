@@ -200,7 +200,6 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
 - D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
 - D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
 - D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
@@ -221,6 +220,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D44: Phase 4 closeout with explicit blocked/unverified iOS items (2026-12-17, user ruling A)
 - D45: Unified testlab environment/cache CLI - extend testlab instead of a new VM platform (2026-12-18, user ruling A)
 - D46: Phase 5 plan detail adjudications — B0 expert panel, eight cards all A (2026-12-18, user-adjudicated one by one)
+- D47: G2 standard performance measurements — V8 C-ABI probe (2026-12-18, user ruling A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

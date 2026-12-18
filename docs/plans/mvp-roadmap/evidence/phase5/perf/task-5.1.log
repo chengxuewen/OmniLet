@@ -26,3 +26,13 @@
 - Fix: `scripts/perf_harness.py` wraps the probe with GNU `/usr/bin/time -f %M -o <file>` (a tiny parent measuring the probe child's wait4 peak RSS) and `scripts/test_perf_harness.py` adds a parent-48MB regression test; `docs/modules/performance.md` records the protocol.
 - `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` -> rc=0 (`status: pass`); metrics coldStartMs `1.629` (<=50), memoryPeakMb `4.488` (<=15), firstFrameMs `1.628`, sizeDeltaBytes `1797128` (<=5MiB); 10 measured samples; environment commit `395b69a2f21a6424e648f3aef827796f0c7086f2`, fixture manifest sha256 `315f361f351df1320de89e43062e9738e7617553b6b19e021de67770cd54fad3`.
 - Thresholds unchanged; G1 is now evidence-backed and checked. G2 remains blocked `PLATFORM_RESOURCE_UNAVAILABLE`; T3-sim remains reference-only; first-frame remains logic-to-host not rendered paint.
+
+## G2 standard follow-up (2026-12-18, D47 card A)
+
+- User adjudicated protocol card A (web-searched decision lenses): standard V8 flavor measured with the minimal C-ABI probe, same protocol as G1 lite; no new pass/fail thresholds; numbers locked into `docs/tech-whitepaper.md` §9 with explicit gaps.
+- Probe crate `crates/omnilet-perf-probe`: features `lite = ["dep:omnilet-abi", "omnilet-abi/lite"]` and `standard = ["dep:omnilet-abi", "omnilet-abi/v8"]`; `scripts/perf_harness.py --profile standard` builds `--features standard`, measures and never copies lite numbers; missing resources still return blocked non-zero.
+- Command: `pixi run measure-perf -- --profile standard --out docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json` -> rc=0 (`status: pass`).
+- Environment: Linux x86_64, 12 CPUs, 12,536,258,560 memoryBytes, rustc 1.97.1, release profile, commit `ef9bdbee8a7de2a0c62f913a305b0288ce5f6a52`.
+- Metrics (2 warmup + 10 measured runs, GNU time wait4 child RSS): coldStartMs `6.319`, memoryPeakMb `17.223`, firstFrameMs `6.315` (logic-to-host setData only), sizeDeltaBytes `50312032` (stripped probe 50650184 - minimal stub 338152 = 48.0 MiB). Thresholds file unchanged (G1 frozen; no G2 threshold invented).
+- Gaps recorded in g2-standard.json: no renderer/CEF; no V8 snapshot/code-cache tuning; JSC/iOS not measured (blocked under D44); no G2 pass/fail threshold.
+- Tests: `pixi run python3 -m unittest scripts.test_perf_harness scripts.test_pixi_tasks` -> 20 tests OK; lite regression rerun below.

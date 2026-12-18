@@ -1,0 +1,84 @@
+{
+  "artifactSizes": {
+    "baselineStubBytes": 338152,
+    "probeBytes": 50650184
+  },
+  "environment": {
+    "arch": "x86_64",
+    "buildProfile": "release",
+    "commit": "ef9bdbee8a7de2a0c62f913a305b0288ce5f6a52",
+    "cpuCount": 12,
+    "cpuModel": "12th Gen Intel(R) Core(TM) i9-12950HX",
+    "memoryBytes": 12536258560,
+    "os": "Linux",
+    "rustVersion": "rustc 1.97.1 (8bab26f4f 2026-07-14)"
+  },
+  "fixture": {
+    "args": [
+      "--target",
+      "web",
+      "--mode",
+      "dev",
+      "--app-id",
+      "dev.omnilet.counter",
+      "--package-version",
+      "0.1.0"
+    ],
+    "manifestSha256": "315f361f351df1320de89e43062e9738e7617553b6b19e021de67770cd54fad3",
+    "source": "compiler/tests/fixtures/counter"
+  },
+  "gaps": [
+    "firstFrameMs is spawn-to-first OM_EVENT_FRAME (logic-to-host setData), not rendered paint; standard probe has no renderer/CEF",
+    "sizeDeltaBytes is stripped release V8 probe binary minus stripped release minimal stub binary",
+    "V8 snapshot/code-cache tuning not applied; JSC/iOS numbers not measured (blocked under D44); no G2 pass/fail threshold"
+  ],
+  "metrics": {
+    "coldStartMs": 6.319,
+    "firstFrameMs": 6.315,
+    "memoryPeakMb": 17.223,
+    "sizeDeltaBytes": 50312032
+  },
+  "profile": "standard",
+  "referenceOnly": false,
+  "samples": {
+    "coldStartMs": [
+      6.991,
+      6.054,
+      6.226,
+      6.411,
+      6.411,
+      6.192,
+      6.22,
+      5.992,
+      7.232,
+      7.815
+    ],
+    "firstFrameMs": [
+      6.989,
+      6.052,
+      6.221,
+      6.41,
+      6.409,
+      6.19,
+      6.218,
+      5.982,
+      7.223,
+      7.809
+    ],
+    "memoryPeakMb": [
+      16.77,
+      17.223,
+      16.98,
+      16.879,
+      17.199,
+      17.219,
+      16.914,
+      16.832,
+      17.09,
+      16.621
+    ]
+  },
+  "schemaVersion": 1,
+  "status": "pass",
+  "thresholds": {}
+}

@@ -6,10 +6,11 @@ license.workspace = true
 
 [features]
 default = []
-lite = ["dep:omnilet-abi"]
+lite = ["dep:omnilet-abi", "omnilet-abi/lite"]
+standard = ["dep:omnilet-abi", "omnilet-abi/v8"]
 
 [dependencies]
-omnilet-abi = { path = "../omnilet-abi", version = "0.1.0", optional = true, default-features = false, features = ["lite"] }
+omnilet-abi = { path = "../omnilet-abi", version = "0.1.0", optional = true, default-features = false }
 
 [lints]
 workspace = true

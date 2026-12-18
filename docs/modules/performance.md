@@ -40,6 +40,7 @@ cold start `<50ms`, memory `<15MB`, size delta `<5MB`.
 
 ```bash
 pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json
+pixi run measure-perf -- --profile standard --out docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json
 ```
 
 The harness reads `scripts/perf_baselines.json` read-only and never rewrites
@@ -48,14 +49,23 @@ blocked JSON envelope and non-zero exit, never a fabricated pass.
 
 ## G2 standard and reference-only rows
 
-`--profile standard` returns `status: "blocked"` with
-`PLATFORM_RESOURCE_UNAVAILABLE` on this host until a standard environment is
-provisioned; lite numbers are never copied into the standard column. Emulator
-or T3-sim reference measurements use `--reference-sim`, which sets
-`referenceOnly: true` and cannot produce a pass. G2 numbers require a later
-document/decision backfill into `docs/tech-whitepaper.md` §9.
+D47 (2026-12-18) defines the standard baseline protocol: the same minimal
+C-ABI probe and fixed signed counter fixture, built with `omnilet-perf-probe
+--features standard` (omnilet-abi v8 only, release, stripped), 2 warmup + 10
+measured runs, GNU `time %M` child RSS, on the fixed Linux x86_64 host. G2
+records measured-and-locked baseline numbers with explicit gaps (no
+renderer/CEF, no V8 snapshot/code-cache tuning, JSC/iOS not measured under
+D44) and invents no pass/fail thresholds; `validate_output` applies the frozen
+G1 thresholds to the lite profile only. Where the standard target or build
+resources are unavailable the harness returns `status: "blocked"` with
+`PLATFORM_RESOURCE_UNAVAILABLE` and never copies lite numbers. Measured
+baseline (2026-12-18): cold start 6.319ms, memory 17.223MB, size delta
+50,312,032B (48.0MiB). Emulator or T3-sim reference measurements use
+`--reference-sim`, which sets `referenceOnly: true` and cannot produce a pass.
+G2 numbers are backfilled into `docs/tech-whitepaper.md` §9 via D47.
 
 ## Evidence
 
 - `docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`
+- `docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json`
 - `docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log`

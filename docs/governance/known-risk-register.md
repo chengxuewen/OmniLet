@@ -18,9 +18,6 @@ mark any checklist entry pass; open evidence stays in
   returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
   B2, B4 stay unchecked. Android standard V8 remains blocked
   `V8_PREBUILT_UNAVAILABLE`; only Android lite/rquickjs verified.
-- **G2 standard measurements blocked**: standard profile probe returns
-  `PLATFORM_RESOURCE_UNAVAILABLE`; no standard numbers are copied into the
-  `docs/tech-whitepaper.md` §9 standard column.
 - **Manual gates unverified**: A1 WeChat DevTools sign-off, A2 full browser and
   desktop/install matrix, and T4 real-device sampling are not executed; steps
   and record formats are in `docs/contracts/manual-acceptance.md`.
@@ -89,6 +86,13 @@ mark any checklist entry pass; open evidence stays in
 
 ## Resolved during closeout
 
+- **G2 standard V8 baseline (D47)**: `--profile standard` V8 C-ABI probe measured
+  on the fixed Linux x86_64 host (2026-12-18): cold start 6.319ms, memory
+  17.223MB, size delta 50312032B (48.0MiB), first logic frame 6.315ms; gaps are
+  recorded (no renderer/CEF, no V8 snapshot/code-cache tuning, JSC/iOS blocked
+  under D44, no G2 threshold invented). Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json`; backfilled
+  into `docs/tech-whitepaper.md` §9 per D47.
 - **G1 lite performance thresholds**: corrected child peak-RSS measurement
   using GNU `time` wait4 (Python `os.wait4` was inheriting the harness parent
   RSS high-water mark) gives cold start 1.629ms, memory 4.488MB (<15MB), size

@@ -33,28 +33,7 @@
 
 > Entries D25..D25 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-18 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
-## D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
-
-- **Trigger**: the host MCP list showed six entries with three `Disabled` and no repo record of what
-  they were. Two of the three came from the reference lineage's wrappers and one was a remote search
-  endpoint, none of them reachable from the repo's single source.
-- **Ruling (user)**: the playwright seat must be usable; `local-openspace`, `local-postgres` and
-  `websearch` may be removed.
-- **Removed**: `local-openspace` (a 95-line inherited wrapper that `npm install`s `openspace-mcp` on
-  first run — an unpinned install at startup, the exact shape review #16 forbids, and it was never
-  enabled), `local-postgres` (needs `POSTGRES_MCP_CONNECTION_STRING`; this repo has no database until
-  the console slice, so it could only ever be a disabled line), and the `websearch` remote entry
-  (proved redundant: a live query answered while that entry was `enabled: false`, so the tool is
-  OpenCode's own, not the MCP's). Both dead launchers are deleted with it.
-- **Switched on**: `local-playwright` moved INTO `.agents/mcp.json`, so the host entry is generated and
-  `gate-mcp` probes it like the other two — 25 tools and a real `browser_find` answer, not just a
-  process start. `scripts/mcp-servers.json` keeps the pin (`@playwright/mcp@0.0.82`).
-- **Supersedes** review fork F4-A's "seat stays off": that fork was protecting against citing an
-  unproven browser TEST tier, and the seat's ability to answer was never the problem. **D24 card 5
-  still stands** — the browser test tier stays labelled unverified until a green run, and enabling the
-  seat does not launder it.
-- **Consequence**: three seats on the same source→generate→gate path, `mcp status`/`mcp setup` cover
-  all three, and the host no longer carries hand-maintained MCP entries that no gate could see.
+> Entries D26..D26 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-18 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
 ## D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
 
@@ -442,3 +421,11 @@
 - **Rulings**: card 1 (A) R3 uses a new checked-in output baseline `compiler/tests/golden-output/counter-web-dev/` generated from the pinned `counter` web/dev compile; whitelist entries key relative path + sha256; existing `compiler/tests/golden/` stays rule-table fixtures. Card 2 (A) G1 lite uses a minimal `omnilet-perf-probe` built over the `omnilet-abi` lite feature and C ABI v1, release profile, fixed signed counter package, warmup 2 / runs 10 median cold start, wait4 peak RSS, logic first-frame, size delta against a minimal baseline stub; T3-sim remains reference-only. Card 3 (A) Linux records R1 as blocked (`JSC_REQUIRES_MACOS`, `r1: open`); release-gate and accept-mvp stay non-zero until a real macOS resource and Task 4.6 produce green three-engine evidence; skipping red-lines is forbidden. Card 4 (A) checklist leading `- [ ] <ID> ` / `- [x] <ID> ` tokens are the single machine sync source (21 unique ids) with `--root` on accept_mvp/release_gate for temporary fixtures. Card 5 (A) release_gate runs a fixed ordered suite list (test-unit, test-int, test-ui-web, test-e2e-container, test-e2e-console, mobile android/iOS, engine-consistency, check-signature, check-goldens, accept-mvp), emits `{name, command, exit_code, status, reason}`, exits 0 all pass, 1 any fail, 3 any blocked; missing suites never pass. Card 6 (A) Phase 5 header/authority refreshed to roadmap rev 14, D44/D45, and a 2026-12-18 baseline; no new doc-freshness gate. Card 7 (A) R2 uses `scripts/check_signature_fail_closed.py` (`check-signature` alias) verifying the required verify.rs cases exist and running them, writing structured `r2.json`. Card 8 (A) known-risk register requires concrete yanked dependency fields and the initial `owned_ttf_parser 0.25.1` entry tied to PIT-23 and `Cargo.lock:1790-1793`, enforced by tests.
 - **Consequences**: `docs/plans/mvp-phase5/PLAN.md` updated (Tasks 5.1-5.4, baseline, adjudication record; new aliases `check-signature` by Task 5.2); Phase 5 execution gate remains NOT opened until explicit user go; Phase 4 archive and D44 blocked list are unchanged.
 - **Plan of record**: `docs/plans/mvp-phase5/PLAN.md` and `docs/plans/mvp-roadmap/PLAN.md`.
+
+## D47: G2 standard performance measurements — V8 C-ABI probe (2026-12-18, user ruling A)
+
+- **Context**: Phase 5 closeout left G2 blocked (`PLATFORM_RESOURCE_UNAVAILABLE`) with no standard-flavor protocol or backfill ruling; the other 8 open checklist entries need unavailable macOS/iOS/Windows/CI-runner/human resources.
+- **Ruling**: card A (user-adjudicated after web-searched decision lenses, 2026-12-18) — measure the standard V8 flavor with the minimal C-ABI probe, same protocol as G1 lite: compile the fixed counter web/dev fixture, sign with an ephemeral harness-only Ed25519 key, build `omnilet-perf-probe` with `--features standard` (omnilet-abi v8 only, release, stripped), emit `READY`/`FRAME`, 2 warmup + 10 runs, GNU `time -f %M` wait4 child peak RSS, size delta vs stripped minimal stub. Lock measured Linux x86_64 V8 baseline numbers in `docs/tech-whitepaper.md` §9 without inventing G2 pass/fail thresholds; record gaps explicitly (no renderer/CEF, no V8 snapshot/code-cache tuning, JSC/iOS not measured).
+- **Measured baseline (fixed Linux x86_64 host, rustc 1.97.1, commit ef9bdbee, 2026-12-18)**: `coldStartMs` 6.319ms, `memoryPeakMb` 17.223MB, `firstFrameMs` 6.315ms (logic-to-host setData only), `sizeDeltaBytes` 50312032 bytes (48.0 MiB; stripped probe 50,650,184 minus minimal stub 338,152). Evidence: `docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json`, `task-5.1.log`.
+- **Consequences**: `perf_harness.py` `--profile standard` now builds the v8 probe when the target is available and still returns blocked non-zero with `PLATFORM_RESOURCE_UNAVAILABLE` when resources are missing; `validate_output` applies G1 thresholds to lite only; G2 is measured/locked/pass with gaps recorded, while JSC/iOS remains blocked under D44. Open checklist entries reduce from 9 to 8.
+- **Plan of record**: `docs/plans/mvp-phase5/PLAN.md`, `docs/plans/mvp-roadmap/PLAN.md`, `docs/modules/performance.md`.

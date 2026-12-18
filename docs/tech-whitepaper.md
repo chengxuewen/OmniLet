@@ -246,13 +246,15 @@ Distributing an app that depends on `libwebkit2gtk-4.1-0` on Linux is a recogniz
 
 Versus traditional Electron or heavy-CEF solutions, the Rust-based architecture delivers these breakthroughs:
 
-> **Metrics split by flavor** (D5 add1-② ruling + 2026-10-16 doc-audit correction): lite = the rquickjs embedded/HMI flavor; standard = the V8/JSC desktop-mobile default flavor (including the HMI wry mode). The standard column's numbers await measured lock-in (mvp-checklist G2); the lite column's numbers are ruled commitments.
+> **Metrics split by flavor** (D5 add1-② ruling + 2026-10-16 doc-audit correction): lite = the rquickjs embedded/HMI flavor; standard = the V8/JSC desktop-mobile default flavor (including the HMI wry mode). The standard column's Linux x86_64 V8 baseline numbers are measured and locked (mvp-checklist G2, D47; no renderer/CEF, no V8 snapshot tuning, JSC/iOS not measured under D44); the lite column's numbers are ruled commitments.
 
 | Metric | lite (rquickjs) | standard (V8/JSC) | Electron / CEF |
 | :--- | :--- | :--- | :--- |
-| **Cold start** | **< 50ms** | to be measured and locked (after V8 snapshot tuning) | > 1500ms |
-| **Memory baseline** | **< 15MB** | to be measured and locked | > 150MB |
-| **SDK binary size** | **< 5MB** | to be measured and locked (V8's 10–40MB engine delta is public fact) | > 150MB |
+| **Cold start** | **< 50ms** | **6.319ms** measured baseline (Linux x86_64 V8 C-ABI probe, D47; pre-snapshot) | > 1500ms |
+| **Memory baseline** | **< 15MB** | **17.223MB** measured peak RSS (Linux x86_64 V8 C-ABI probe, D47) | > 150MB |
+| **SDK binary size** | **< 5MB** | **48.0MiB** (50,312,032B) measured stripped V8 probe delta vs minimal stub (D47) | > 150MB |
+
+> **Standard baseline measurement note (D47, 2026-12-18)**: fixed Linux x86_64 host, rustc 1.97.1, release stripped C-ABI probe over omnilet-abi v8 only, fixed counter web/dev fixture, 2 warmup + 10 measured runs, GNU `time %M` wait4 child peak RSS; logic `firstFrameMs` 6.315ms is spawn-to-first `OM_EVENT_FRAME` (setData), not rendered paint. Evidence: `docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json`; raw samples and gaps there. G2 records measured baseline numbers only (no new pass/fail thresholds); JSC/iOS remains blocked under D44.
 | **IPC latency** | **< 0.5ms (shared memory)** | < 2ms | > 5ms |
 | **Frame-rate stability** | **rock-steady 60/120 FPS** | depends on system WebView / self-draw mode | GC-prone frame drops |
 

@@ -154,11 +154,12 @@
       "note": "Corrected child peak RSS measurement (GNU time wait4, not Python parent RSS): cold start 1.629ms < 50ms, memory 4.488MB < 15MB, size delta 1797128B < 5MiB; thresholds unchanged; first-frame remains logic frame not rendered paint"
     },
     "G2": {
-      "status": "blocked",
+      "status": "pass",
       "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json",
         "docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log"
       ],
-      "note": "Standard profile probe returns PLATFORM_RESOURCE_UNAVAILABLE on this host; no standard numbers are copied into the G2 column or backfilled into tech-whitepaper §9"
+      "note": "V8 C-ABI probe standard baseline on fixed Linux x86_64 host (D47): cold start 6.319ms, memory 17.223MB, size delta 50312032B (48.0MiB); gaps: no renderer/CEF, no snapshot/code-cache tuning, JSC/iOS blocked D44; no G2 threshold invented"
     }
   }
 }

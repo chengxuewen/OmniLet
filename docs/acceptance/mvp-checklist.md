@@ -52,9 +52,9 @@ and `accept-mvp`. Checklist/manifest sync extracts only leading
 - [ ] F2 T2 integration tier running: three-flavor engine consistency (R1) + permission three-tier matrix + Worker cases — 2026-12-18 Task 4.7 mapping (`scripts/f2_mapping.py`, `.../phase4/task-4.7.log`): permission unit 6/6 + scenario 4/4 + Worker 7/7 green, R1 open because JSC is blocked `JSC_REQUIRES_MACOS`; stays unchecked (D44)
 - [ ] F3 the three release red-line mechanisms standing: any R1/R2/R3 red = no release (R3 whitelist process documented); each red-line delivered with bidirectional red/green verification records (bad sample must red + good sample should green — testing discipline: the gate must be able to bite)
 
-### G. Performance metrics (tech-whitepaper §9 lite column [landed] / standard column [pending G2 measurement], D5 add1-② split-column system)
+### G. Performance metrics (tech-whitepaper §9 lite column [landed] / standard column [V8 Linux baseline landed, D47], D5 add1-② split-column system)
 - [x] G1 lite flavor (rquickjs): cold start < 50ms, memory baseline < 15MB, size delta < 5MB (measured, met) — 2026-12-18 corrected child peak RSS measurement: cold start 1.629ms, memory 4.488MB, size delta 1797128B (`docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`, `task-5.1.log`)
-- [ ] G2 standard flavor metric numbers measured, locked, and backfilled into the tech-whitepaper §9 standard column
+- [x] G2 standard flavor metric numbers measured, locked, and backfilled into the tech-whitepaper §9 standard column — 2026-12-18 D47 V8 C-ABI probe baseline: cold start 6.319ms, memory 17.223MB, size delta 50312032B (48.0MiB) on fixed Linux x86_64 host (`docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json`, `task-5.1.log`); gaps: no renderer/CEF, no snapshot/code-cache tuning, JSC/iOS blocked D44
 
 ## Explicit non-goals (MVP exclusion list)
 - Alipay/Feishu/QuickApp compile targets (roadmap activation)

@@ -177,10 +177,11 @@
     },
     "G2": {
       "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json",
         "docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log"
       ],
-      "note": "Standard profile probe returns PLATFORM_RESOURCE_UNAVAILABLE on this host; no standard numbers are copied into the G2 column or backfilled into tech-whitepaper \u00a79",
-      "status": "blocked"
+      "note": "V8 C-ABI probe standard baseline on fixed Linux x86_64 host (D47): cold start 6.319ms, memory 17.223MB, size delta 50312032B (48.0MiB); gaps: no renderer/CEF, no snapshot/code-cache tuning, JSC/iOS blocked D44; no G2 threshold invented",
+      "status": "pass"
     }
   },
   "errors": [],
@@ -224,11 +225,6 @@
     {
       "id": "F3",
       "note": "R2/R3 checks are green with bidirectional tests; R1 is blocked/open on this Linux host with JSC_REQUIRES_MACOS and release stays forbidden until R1 is green",
-      "status": "blocked"
-    },
-    {
-      "id": "G2",
-      "note": "Standard profile probe returns PLATFORM_RESOURCE_UNAVAILABLE on this host; no standard numbers are copied into the G2 column or backfilled into tech-whitepaper \u00a79",
       "status": "blocked"
     }
   ],
