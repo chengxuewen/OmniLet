@@ -11,6 +11,7 @@
 
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
+| [mvp-long-range](mvp-long-range/PLAN.md) | [PLAN.md](mvp-long-range/PLAN.md) | ⏳ planned | 2026-12-18 | remaining long-range sequence: Phase 4 A1-A5, Phase 5 B0-B4, conditional platform/human/deferred tracks C1-C6, post-MVP Track H D1-D3; sequencing only, phase plans remain authority |
 | [_archive/testlab-unified-cli](_archive/testlab-unified-cli/PLAN.md) | [PLAN.md](_archive/testlab-unified-cli/PLAN.md) | ✅ delivered | 2026-12-18 | unified testlab env/cache/provider CLI: registry, help, env/cache/provider commands, testlab-accept/gate-testlab, manual; 6/6 acceptance, ci 23 checks |
 | [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36-D44 rulings recorded; Phase 0/1/2/3 delivered; Phase 4/5 plans drafted, execution gates closed |
 | [mvp-phase4](mvp-phase4/PLAN.md) | [PLAN.md](mvp-phase4/PLAN.md) | ▶ active | 2026-12-17 | Phase 4 Android-first mobile host, C ABI v1 (+ D40 post_event), engine matrix, dual channels, Worker L1/L2, TL-1/TL-3 gates, D44 blocked-closeout rule; execution gate opened 2026-12-17 for Task 4.1 |

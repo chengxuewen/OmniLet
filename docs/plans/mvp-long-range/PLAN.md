@@ -1,0 +1,263 @@
+# MVP Remaining Program — Long-Range Multi-Phase Plan
+
+> Status: ⏳ planned | opened 2026-12-18
+> Goal: sequence the remaining MVP program and post-MVP track after Phase 4 Tasks 4.1-4.2 into explicit phases, tasks, gates, evidence and blocked-track triggers.
+> Attachments: none — PLAN.md only
+> Rulings: D36, D39, D40, D41, D42, D43, D44, D45; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/mvp-phase4/PLAN.md` and `docs/plans/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan.
+> Execution gate: Phase A continues under the Phase 4 gate **OPENED** by the user on 2026-12-17. Phase B and Phase D are **NOT opened** — nothing in them runs until the user says go. Phase C tracks open only when their named external resource or user authorization exists.
+
+## Baseline (measured 2026-12-18)
+
+- Branch `master`, working tree clean, latest commit `4d99514` (testlab acceptance exact fixed-reason matching).
+- Phase 0-3 delivered and archived; unified testlab CLI delivered (D45); `pixi run ci-all` 0 red / 23 check tasks; `pixi run testlab-accept` 6/6 passed.
+- Phase 4: Task 4.1 (Android emulator provider + human license gate) and Task 4.2 (shared container core, C ABI v1 + D40 post_event, Android JNI glue, demo host) complete. Tasks 4.3-4.7 remain.
+- Phase 5: Tasks 5.1-5.4 planned in `docs/plans/mvp-phase5/PLAN.md`; execution gate closed; no expert-panel review has run on that plan.
+- External blockers: no real Mac or cloud Mac runner confirmed (D39 card 4 / D41 T2), so iOS Task 4.6 and TL-3 are blocked; no licensed Windows image or Windows runner supplied (D41 T1), so Phase 1b and TL-2 are blocked; human gates A1/A2/T4 not executed; testlab real qemu-kvm/ova lifecycle and cloud cache deferred with triggers.
+
+## Global Constraints
+
+- All commands go through `pixi run` (D11); a new alias is created by its owning task together with an existence test.
+- Tracked docs are English-only (D33/C4); no circled-number glyphs (C2).
+- Every task follows RED -> GREEN; a test that passes before the change is not a test of the change.
+- Evidence stays tracked under `docs/plans/mvp-roadmap/evidence/phase4/` or `phase5/` as owning phase plans specify (PIT-17); evidence is never gitignored or parked outside the plan tree.
+- Blocked contract: a missing provider, platform, license or resource returns JSON `status: "blocked"` and non-zero exit (normally 3); it never downgrades to manual and never reports pass.
+- T3-sim numbers and emulator results are non-release reference only and never tick T4 real-device boxes; real-device sampling stays pending until actually run.
+- No Linux-VM macOS path; no automatic Windows image download; no agent acceptance of the Android SDK license.
+- Files stay under 800 lines; no `unwrap()` outside Rust tests; clippy `-D warnings`; strict TypeScript; no secrets in fixtures, logs or evidence; real host builds stay debug-profile.
+- Plan tree rule (D28): one `PLAN.md` per round; the index row plus the header are the status authority; delivered rounds move to `_archive/` by `git mv`.
+- Closeout discipline (C3/C9/C10): each phase closeout updates `docs/plans/README.md`, `.agents/memorys/status.md` where state changes, and records any new decision only through user adjudication.
+
+## Review Focus
+
+Five failure modes this long-range sequence implies but individual tasks could miss. Each is pinned to an owning task's check or evidence review:
+
+1. **Duplicate authority or roadmap drift** - this document must not become a competing roadmap; each task cites its owning phase plan, and any scope or ruling change goes back through the roadmap/user adjudication. Pinned to the Task A0 baseline/index check and every phase closeout index sync (A5, B4).
+2. **Phase 5 gate opened by the agent or by momentum** - no Phase 5 task starts without the user's explicit go after Task B0 review. Pinned to Task B0's gate record check and header authority; any accidental start is a process defect recorded in closeout.
+3. **External-blocked tracks silently ticked or replaced by fake evidence** - iOS, Windows, human gates and real-device rows stay blocked/unverified without the named resource. Pinned to Task A4/Task 4.6 blocked contract tests, Task B3 manifest status tests, Task B4 checklist checks, and Task C1-C3 blocked/evidence formats.
+4. **Acceptance marked pass from stale or missing evidence** - every closeout reads fresh command output and every evidence path exists and is tracked. Pinned to Task B3 output tests, Task B4 secret/evidence checks, and each closeout's fresh-run evidence log.
+5. **Engine matrix or Worker boundary degraded to a single engine or simulated pass** - V8 absence returns `V8_PREBUILT_UNAVAILABLE` instead of falling back; R1 diff must be empty with a planted-bad probe; Worker L1 must be real on supported engines, L2 contract-only. Pinned to Task A1/A2/A5 tests in `docs/plans/mvp-phase4/PLAN.md`.
+
+---
+
+## Phase A — Phase 4 completion (active; execution authority `docs/plans/mvp-phase4/PLAN.md`)
+
+Phase A tasks map 1:1 to the remaining Phase 4 plan tasks. That plan owns exact file lists, interfaces and RED/GREEN steps.
+
+### Task A1: Engine abstraction, Android V8 backend, and rquickjs lite demo
+
+- **Authority**: `mvp-phase4` Task 4.3.
+- **Depends on**: Task 4.1, Task 4.2 (complete).
+- **Deliverables**: `ScriptEngine` / `ScriptEngineFactory` trait plus rquickjs backend; `crates/omnilet-jsengine-v8` with pinned `v8` version compatible with pixi Rust 1.85; compile-time engine factory selection in `omnilet-abi`; `om_container_open` executes verified `app.js` and emits `OM_EVENT_READY`; shared fixtures `scripts/testlab/fixtures/engine_matrix/{business_api.js,expected.json}`; `mobile_lite` scenario; Android `standard`/`lite` Gradle flavors; provider variant support; `task-4.3.log` with locked version.
+- **Verification**: host `pixi run cargo test -p omnilet-jsengine -p omnilet-jsengine-v8`; Android `standard` build/launch smoke on AVD; `mobile_lite` scenario on AVD (provider command created by Task 4.1/4.3 as specified in the phase plan); `pixi run cargo clippy --workspace --all-targets -- -D warnings`.
+- **Blocked contract**: missing V8 prebuilt returns named `V8_PREBUILT_UNAVAILABLE` and non-zero; never falls back to rquickjs on the `standard` flavor. Unsupported lite target records the blocker and does not claim a demo.
+- **Exit**: tests and smoke green, or explicit named blocked evidence recorded honestly.
+
+### Task A2: Dual channels, unified setData, and Worker L1/L2 contract
+
+- **Authority**: `mvp-phase4` Task 4.4.
+- **Depends on**: Task A1.
+- **Deliverables**: StructuredChannel JSON envelope and SharedRingBuffer v1 binary layout with semantic equality; unified `setData`; TS runtime helper/test-double consumer; patch apply/vtree diff; Worker L1 dedicated host thread + fresh engine via `ScriptEngineFactory` + bounded queues + `WORKER_CAPABILITY_DENIED`; L2 contract verified with test-double consumers; L3 absent from public API/header; `docs/modules/channels-workers.md`; `task-4.4.log`.
+- **Verification**: `pixi run cargo test --workspace`; `pixi run pnpm -r test`; `pixi run cargo clippy --workspace --all-targets -- -D warnings`.
+- **Exit**: both envelopes apply identical frames to the same final tree; wraparound/overflow/corruption errors named; worker overreach denied; files under 800 lines.
+
+### Task A3: Android emulator E2E and `test-e2e-mobile` alias
+
+- **Authority**: `mvp-phase4` Task 4.5.
+- **Depends on**: Task A2.
+- **Deliverables**: `scripts/testlab/mobile_e2e.py`; provider build/deploy/run/input/logcat/screenshot/reset; Android scenario installing the built APK, launching the real Activity, opening a signed package, asserting DOM/state/tap/storage/lifecycle; `pixi run test-e2e-mobile` alias with existence test; iOS returns blocked non-zero; missing adb/license returns `status: "blocked"` exit 3; `task-4.5.log`.
+- **Verification**: `pixi run test-e2e-mobile --platform android`; `pixi run test-e2e-mobile --platform ios` (expected blocked on this host); `pixi run ci-all`.
+- **Exit**: Android E2E green with logcat/screenshot evidence; missing-resource and assertion failures proven by tests.
+
+### Task A4: iOS embedding, JSC glue, and TL-3 apple provider (macOS-gated)
+
+- **Authority**: `mvp-phase4` Task 4.6.
+- **Depends on**: Task A1 (engine abstraction), real macOS resource or documented cloud Mac runner (C2).
+- **Deliverables on Linux today**: blocked-contract tests and evidence that `test-e2e-mobile --platform ios` returns blocked JSON exit 3 without a Mac; provider reports `apple-local` not-applicable and `apple-remote` not-configured. On real macOS only: iOS demo host, WKWebView/JSC glue over the same C ABI, apple provider and mobile-ios scenario.
+- **Verification**: on Linux `pixi run test-e2e-mobile --platform ios` returns blocked non-zero; on macOS `pixi run test-e2e-mobile --platform ios` green with evidence.
+- **Blocked contract**: without a Mac resource this task stays blocked/unverified; no iOS/B1/B2/B4/R1 box is ticked; do not use a Linux-VM macOS path.
+- **Exit**: macOS verification evidence, or explicit blocked record that continues to Task A5 under D44.
+
+### Task A5: R1 engine consistency, F2 mapping, and Phase 4 closeout
+
+- **Authority**: `mvp-phase4` Task 4.7.
+- **Depends on**: Tasks A1-A3; A4 verified or explicitly blocked per D44.
+- **Deliverables**: `engine-consistency` runner/alias with existence test; three-engine fixture diff empty plus planted-bad probe non-zero; F2 mapping/check; module docs and checklist updates; `task-4.7.log` and closeout record listing verified versus blocked items; archive `mvp-phase4` by `git mv` after delivery record.
+- **Verification**: `pixi run ci-all`; `pixi run cargo test -p omnilet-container permission`; `pixi run testlab run --provider linux-host --scenario permissions`; `pixi run cargo test -p omnilet-worker`; `pixi run engine-consistency` (created by this task); `pixi run test-int`; applicable Android/iOS E2E commands.
+- **Exit**: Android/contract/Worker evidence green; missing engines return blocked/non-zero; blocked iOS items explicit (D44); B1/B2/B4/F2/R1 and iOS checklist boxes stay unchecked while Mac verification is absent.
+
+---
+
+## Phase B — Phase 5 MVP acceptance (planned; gate closed; execution authority `docs/plans/mvp-phase5/PLAN.md`)
+
+### Task B0: Pre-gate review and user gate opening
+
+- **Depends on**: Task A5 (or explicit Phase 4 closeout state) and user instruction.
+- **Deliverables**: independent expert-panel review of `docs/plans/mvp-phase5/PLAN.md` against the roadmap and D42; one-by-one adjudication of any findings; plan header/authority updated; user explicitly opens the Phase 5 execution gate.
+- **Verification**: review record in the plan; header execution-gate line updated only on explicit user go; `docs/plans/README.md` row synced.
+- **Blocked contract**: no Phase 5 task starts while the gate reads NOT opened, even if Phase 4 closes early.
+
+### Task B1: Performance measurement harness (G1 baseline and blocked-aware G2)
+
+- **Authority**: `mvp-phase5` Task 5.1.
+- **Depends on**: Task B0.
+- **Deliverables**: `scripts/perf_harness.py`, `scripts/test_perf_harness.py`, `scripts/perf_baselines.json`, `docs/modules/performance.md`, `pixi run measure-perf` alias; G1 lite baseline on fixed Linux x86_64 host with full environment metadata; G2/platform rows blocked/unverified; T3-sim rows labeled reference-only; thresholds never rewritten by the harness.
+- **Verification**: harness tests for missing env field, missing platform/resource blocked non-zero, `referenceOnly: true` cannot pass, thresholds file unmodified; `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`; `pixi run ci-all`; `task-5.1.log`.
+- **Exit**: actual numbers and gaps recorded; G1 lite thresholds `<50ms` cold start, `<15MB` memory, `<5MB` size delta stay exact; no fabricated G2 pass.
+
+### Task B2: R3 golden whitelist and F3 red-lines release gate
+
+- **Authority**: `mvp-phase5` Task 5.2.
+- **Depends on**: Task B0.
+- **Deliverables**: `scripts/check_goldens.py`; checked-in JSON whitelist keyed by path + sha256 + reason + approver/date; documented approval process; `pixi run check-goldens` alias; R1 (engine consistency), R2 (signature fail-closed) and R3 (golden whitelist) wired into one release gate; bidirectional red/green tests.
+- **Verification**: unwhitelisted diff exits non-zero; exact whitelisted diff passes; wrong hash/path/empty reason fails; env bypass attempt fails; planted-bad red and good green recorded for R3; missing/blocked suite in release-gate returns non-zero; `task-5.2.log` with `r1.json`/`r2.json`/`r3.json`.
+- **Exit**: no existing compiler golden updated without a whitelist entry and approval record; every red-line can be observed failing and passing.
+
+### Task B3: `accept-mvp` evidence manifest and output tests
+
+- **Authority**: `mvp-phase5` Task 5.3.
+- **Depends on**: Task B1, Task B2 (consumes perf/red-line evidence pointers).
+- **Deliverables**: checked-in machine-readable evidence manifest keyed by stable checklist ids A1..G2; status enum `pass|unverified|blocked`; `accept_mvp.py`, `release_gate.py`, aliases `accept-mvp` and `release-gate` with existence tests; initial honest manifest with current statuses; documented manifest format; `task-5.3.log`.
+- **Verification**: one blocked/unverified entry, missing evidence path, wrong status, unknown/duplicate/missing id exits non-zero and never prints pass; all-21-pass fixture exits 0 and prints pass; checklist/manifest id mismatch fails; release-gate missing/blocked suite returns non-zero; `pixi run pnpm -r test` / `pixi run cargo test --workspace` as applicable.
+- **Exit**: output tests prove both non-zero blocked and zero all-pass; `accept-mvp` remains expected non-zero while open/blocked entries exist; never parses checklist markup wording (D24).
+
+### Task B4: Security review, known-risk register, manual gates runbook, and closeout
+
+- **Authority**: `mvp-phase5` Task 5.4.
+- **Depends on**: Tasks B1-B3.
+- **Deliverables**: `docs/governance/known-risk-register.md`; `docs/contracts/manual-acceptance.md` with A1/A2/T4 execution/evidence record formats; `scripts/test_known_risks.py`; secret-pattern scan; concrete security findings fixed or explicitly registered; checklist ticked only with fresh evidence; list of blocked/unverified entries; archived Phase 5 plan after delivery record.
+- **Verification**: known-risk register fields/sections tests; manual entries missing execute/evidence fail; blocked/unverified entry never marked pass; secret scan bites planted fake token and finds none in repo; `pixi run ci-all`; `pixi run test-unit`; `pixi run test-int`; `pixi run test-ui-web` (as available); `pixi run test-e2e-container`; `pixi run release-gate`; `pixi run accept-mvp`; `task-5.4.log`.
+- **Exit**: plan archived with delivery record; roadmap/status/index synchronized; release exit only when all 21 checklist entries pass with evidence, otherwise the open/blocked list is recorded and `accept-mvp` stays non-zero.
+
+---
+
+## Phase C — Platform and external-resource tracks (conditional, parallel to A/B)
+
+Each track opens only when its trigger exists. Before that, it stays blocked/unverified in plans and acceptance manifests; no track may be replaced by a simulated or manual downgrade.
+
+### Task C1: Windows host (Phase 1b / TL-2)
+
+- **Trigger**: user supplies a licensed Windows image or a real/cloud Windows runner (D41 T1). Automatic download of Windows images is forbidden.
+- **Scope**: TL-2 provider lane (`windows-runner` preferred or `qemu-windows` with user-provided licensed image), wry Windows/macOS host work from `docs/plans/container-core-wry/PLAN.md` and roadmap Task 1.3, WebView2 install, one UI/E2E scenario with screenshot, and a new round plan if the legacy draft plan does not cover the current interfaces.
+- **Verification**: owning round plan's Windows provider/scenario commands created with existence tests; build/sync/install/run evidence tracked; missing resource returns blocked JSON non-zero.
+- **Exit**: Windows host verified on real Windows; until then Phase 1b stays blocked and dependent acceptance entries stay unverified.
+
+### Task C2: Apple host (Task A4 / TL-3)
+
+- **Trigger**: confirmed real Mac or cloud Mac runner (D41 T2); provider-neutral `apple-local` / `apple-remote`, no vendor commitment.
+- **Scope**: TL-3 provider, iOS demo host/JSC glue from Task A4, mobile-ios scenario; no Linux-VM macOS path.
+- **Verification**: on real macOS only, `pixi run test-e2e-mobile --platform ios` green with tracked evidence; Mac absence keeps blocked JSON non-zero on Linux.
+- **Exit**: macOS evidence unblocks A4, full R1 three-engine proof, and iOS checklist entries; without it all remain blocked/unverified.
+
+### Task C3: Human acceptance gates A1, A2, and T4
+
+- **Trigger**: human execution with required external tools/devices, using the runbook created by Task B4.
+- **Scope**: A1 manual WeChat DevTools sign-off; A2 browser matrix (Chrome/Firefox/Safari/Edge plus Windows/macOS/Linux desktop and install smoke); T4 real-device sampling template executed on real devices; T3-sim never ticks T4.
+- **Verification**: each gate's evidence record contains executor, date, environment, command/steps and output pointers per `docs/contracts/manual-acceptance.md`; missing record keeps entry `unverified` or `blocked`.
+- **Exit**: only executed gates with evidence can become `pass`; otherwise they remain open and block release exit.
+
+### Task C4: Testlab deferred slices (real VM lifecycle and cloud cache)
+
+- **Trigger**: real qemu-kvm/ova lifecycle when Track T supplies a licensed image; cloud cache when a second host or CI runner needs shared artifacts.
+- **Scope**: new round plan required (archived `testlab-unified-cli` is delivered and not reopened); when VM lifecycle starts, move VM image env/policy configuration into `environments.json` per code-review adjudication 1B; keep declared-only blocked contracts and fail-closed tests as baseline.
+- **Verification**: new plan's acceptance suite and `pixi run ci-all`; real provider lifecycle evidence only from actual VM/OVA runs.
+- **Exit**: triggered slice delivered or remains deferred; no fabricated VM pass.
+
+### Task C5: Compile-side human-review tier (compile-slice1 A1)
+
+- **Trigger**: WeChat DevTools and real-device availability for the compiler human review tier described in `compiler/README.md`.
+- **Scope**: execute the documented A1 tier-1 review for `docs/plans/compile-slice1/PLAN.md`; record evidence; do not change machine-tier results.
+- **Verification**: runbook steps executed with tracked evidence; compile-slice1 header/index updated only by actual result.
+- **Exit**: A1 tier closed or remains open; machine tiers stay as recorded.
+
+### Task C6: Registered deferred items (non-critical backlog)
+
+- Open items recorded in `.agents/memorys/status.md` (for example compiler CLI nonexistent project root fail-closed fix, G7 container hardening, G5 crash-domain `WebviewEvent::Failed`, G3 DSL skeleton, U1 SDK self-upgrade strategy) remain tracked there with their triggers. They enter a round only through a new plan or explicit user authorization; this long-range sequence does not silently pull them into Phase 4/5 acceptance.
+
+---
+
+## Phase D — Post-MVP Track H: HMI self-draw renderer (requires new decision / gate)
+
+Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes.
+
+### Task D1: DisplayList v1 and deterministic headless renderer proof
+
+- **Depends on**: MVP release candidate or explicit Track H opening decision.
+- **Deliverables**: minimal-op DisplayList v1 contract; deterministic headless renderer proof using layout via taffy and wgpu/skia-safe backend; golden PNG comparison; input-injection tests.
+- **Verification**: owning round plan tests; deterministic repeat-run screenshot proof; headless renderer golden verification.
+- **Exit**: contract and headless renderer proven on fixed fixtures.
+
+### Task D2: Compiler HMI target
+
+- **Depends on**: Task D1.
+- **Deliverables**: compiler target emitting DisplayList and the shared semantic test set against standard mode.
+- **Verification**: semantic fixture parity with standard-mode outputs; owning round plan tests.
+- **Exit**: compiler produces DisplayList outputs validated by shared semantic tests.
+
+### Task D3: HMI host surface and local WebView OSR
+
+- **Depends on**: Tasks D1-D2.
+- **Deliverables**: HMI host surface/input/IME/accessibility basics; local WebView OSR (WPE on Linux, WebView2 Composition on Windows) as a separate slice.
+- **Verification**: owning round plan UI/input/OSR tests on supported hosts; unsupported platforms blocked.
+- **Exit**: Track H host surface verified or its remaining platform gaps explicitly blocked.
+
+---
+
+## Dependency graph
+
+```text
+Baseline (Phase 4 Tasks 4.1-4.2 + testlab D45 delivered)
+   |
+   v
+A1 -> A2 -> A3 -> A5 (Phase 4 closeout; D44 permits A4 blocked)
+         \          ^
+          \         |
+           A4 (macOS-gated) <---- C2 triggers/unblocks
+   |
+   v
+B0 (expert review + user opens Phase 5 gate)
+   |
+   +--> B1 --+
+   +--> B2 --+--> B3 --> B4 --> MVP acceptance (accept-mvp / release-gate)
+   +--> B3 consumes B1/B2 evidence
+C1 (Windows) ---------> feeds platform/acceptance rows
+C2 (Mac) --------------> unblocks A4, full R1, iOS entries
+C3 (human gates) ------> feeds checklist status (never auto-pass)
+C4/C5/C6 (deferred) ---> independent triggers, not on critical path
+D1 -> D2 -> D3 --------> post-MVP Track H (new decision / gate)
+```
+
+## Program acceptance
+
+Per-phase acceptance commands stay owned by the phase plans; this sequence is complete only when:
+
+```bash
+pixi run ci-all
+pixi run release-gate
+pixi run accept-mvp
+```
+
+- Phase A exit: Tasks A1-A3 and A5 evidenced; `pixi run ci-all` green; A4 either verified on macOS or explicitly blocked/unverified with no iOS boxes ticked.
+- Phase B exit: Tasks B0-B4 complete; `release-gate` wired to R1/R2/R3 + automated acceptance surface; `accept-mvp` exits 0 and prints pass only when all 21 checklist entries have fresh evidence; otherwise it stays non-zero with the blocked/unverified list recorded.
+- Phase C exit per task: only real resources/human execution unlock pass; missing resource keeps blocked/unverified and blocks release exit.
+- Phase D exit per task: only after a new Track H decision/gate; never changes MVP scope retroactively.
+- Program release exit: all 21 MVP checklist entries pass with evidence, release candidate built and clean-environment install/upgrade/rollback evidenced, gates and perf baselines green. Any blocked entry means the program is not at release exit, not that the checklist is satisfied.
+
+## Out of scope
+
+- New engine or stack decisions (stack decisions closed; D5/D3/D39 remain authority).
+- Widening the frozen `WebViewBackend` trait or C ABI v1 exports without a new ruling.
+- HMI full self-draw before the Track H decision (post-MVP per adjudication 1 A).
+- Cloud cache or real VM lifecycle work before their triggers; reopening the archived `testlab-unified-cli` plan.
+
+## Self-review (writing-plans)
+
+| Check | Result | Confirmation |
+|---|---|---|
+| Every spec requirement maps to a task or is named in a non-goal | Pass with program-level note | Remaining roadmap Phases 4/5 map 1:1 to Tasks A1-A5/B1-B4; conditional tracks map to C1-C6; post-MVP Track H maps to D1-D3 and Out of scope states the boundaries. |
+| Every task has a test that fails first | Pass with program-level note | This is a sequencing document; A/B tasks inherit exact RED/GREEN steps from `mvp-phase4/PLAN.md` and `mvp-phase5/PLAN.md`, and each task lists verification commands plus a blocked/failure condition; B0 has a review/gate check. |
+| Every Produces name appears in a later Consumes | Pass | Task dependencies and Dependency graph name A1 -> A2 -> A3 -> A5 -> B0 -> B1/B2 -> B3 -> B4; C2 unblocks A4; C4/C5/C6 and D1-D3 note triggers. |
+| Every command in a verification step is a real task in `pixi.toml` (or created by its owning task with an existence test) | Pass with explicit staging | Existing commands: `ci-all`, `cargo test`, `cargo clippy`, `pnpm -r test`, `testlab-accept`, `testlab run`, `testlab provider`, `test-int`, `test-unit`, `test-ui-web`, `test-e2e-container`. Future aliases (`engine-consistency`, `measure-perf`, `check-goldens`, `accept-mvp`, `release-gate`, `test-e2e-mobile`) are marked created by their owning tasks with existence tests per Global Constraints. |
+| No step decides nothing; plan does not write code | Pass | Each task cites its owning phase plan and states deliverables, verification, blocked contract, exit; no implementation bodies. |
+| Global Constraints carry exact values | Pass | D11 pixi, D33/C4 English-only, C2 glyph ban, D28 plan shape, PIT-17 evidence, file 800-line cap, no `unwrap()` outside tests, clippy `-D warnings`, D41/D44/T3-sim/T4 rules, D42 thresholds copied verbatim. |
+| Review Focus lines each pinned to an owning test | Pass | Five focus items name their owning tasks/checks: A0/A5/B4, B0, A4/B3/B4/C1-C3, B3/B4/closeout logs, A1/A2/A5. |
+| Duplicate-authority risk | Pass | Header names `mvp-roadmap` as program authority and phase plans as execution authority; this file only sequences remaining work and adds no ruling. |
