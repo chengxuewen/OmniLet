@@ -9,11 +9,6 @@ mark any checklist entry pass; open evidence stays in
 
 ## Release blockers
 
-- **R1 engine consistency blocked on JSC**: `pixi run engine-consistency` exits
-  3 with `JSC_REQUIRES_MACOS` and keeps `r1: open` on this Linux host. A real
-  macOS resource plus Task 4.6 is required before R1 can pass; this blocks F2/F3
-  and keeps `release-gate`/`accept-mvp` non-zero. Evidence:
-  `docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json`.
 - **iOS/mobile platform evidence blocked**: `test-e2e-mobile --platform ios`
   returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
   B2, B4 stay unchecked. Android standard V8 remains blocked
@@ -26,6 +21,11 @@ mark any checklist entry pass; open evidence stays in
 
 ## Accepted risks
 
+- **Linux JSC is engine-semantics evidence only (D49)**: R1/F2/F3 run JSC through
+  the host WebKitGTK JavaScriptCore 2.38.6 C API (T2 semantics); iOS
+  Objective-C++ glue, iOS device/simulator behavior and platform parity remain
+  blocked under D44 and B1/B2/B4 stay unchecked. Trigger: real macOS/iOS
+  resource and Task 4.6 verification.
 - **TEST-ONLY `dev-1` signing key pair**: tracked at `packages/keys/` and
   labelled TEST-ONLY in `packages/keys/README.md` and
   `crates/omnilet-container/src/verify.rs`. Debug builds pin it for tests and
@@ -91,6 +91,12 @@ mark any checklist entry pass; open evidence stays in
 
 ## Resolved during closeout
 
+- **R1/F2/F3 Linux JSC engine semantics (D49)**: host JavaScriptCore backend
+  (`omnilet-jsengine-jsc`, system libjavascriptcoregtk-4.0.so.18) runs the shared
+  fixtures across rquickjs/V8/JSC with empty diff and planted-bad exit 1;
+  `f2-mapping.json` reports `f2: pass`; F2/F3 checklist entries ticked with
+  iOS platform evidence still blocked. Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase5/redlines/{r1.json,planted-bad.json,f2-mapping.json}`.
 - **G2 standard V8 baseline (D47)**: `--profile standard` V8 C-ABI probe measured
   on the fixed Linux x86_64 host (2026-12-18): cold start 6.319ms, memory
   17.223MB, size delta 50312032B (48.0MiB), first logic frame 6.315ms; gaps are

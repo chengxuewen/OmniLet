@@ -64,3 +64,9 @@
 - User adjudicated F1 card A (web-searched decision lenses): local T1 gates (`pixi run test-unit` = cargo test --workspace + clippy + pnpm -r test) scoped as CI per checklist F1 alternative; `.github/workflows/ci.yml` runner execution remains unverified and is recorded as an accepted risk.
 - Fresh `pixi run test-unit` -> rc=0; evidence `docs/plans/mvp-roadmap/evidence/phase5/f1/local-t1-ci.log` (compiler 240, console 22, rule-schema 22, runtime 5 vitest tests; cargo workspace tests; clippy clean).
 - F1 moved to pass; open entries are 7: A1/A2 unverified; B1/B2/B4/F2/F3 blocked. `accept-mvp` remains rc=3 blocked; Phase 5 remains active/not archived.
+
+## F2/F3 closeout follow-up (2026-12-18, D49 card A)
+
+- User adjudicated D49 card A: host Linux JavaScriptCore C-API backend for R1/F2/F3 engine semantics; iOS platform glue remains blocked under D44.
+- R1 green: `docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json` (all three engines match, diff empty); planted-bad red: `planted-bad.json`/`planted-bad.log` (exit 1); F2 mapping pass: `f2-mapping.json`; R2/R3 green unchanged.
+- F2 and F3 moved to pass; open entries are 5: A1/A2 unverified; B1/B2/B4 blocked. `accept-mvp`/`release-gate` remain rc=3 blocked; Phase 5 remains active/not archived.

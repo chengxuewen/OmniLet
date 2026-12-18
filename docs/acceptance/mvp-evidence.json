@@ -130,22 +130,27 @@
       "note": "Local T1 gates scoped as CI by D48 ruling A: fresh pixi run test-unit rc=0 (240 compiler + 22 console + 22 rule-schema + 5 runtime vitest tests; cargo workspace tests; clippy clean); .github/workflows/ci.yml remains unverified on a real runner"
     },
     "F2": {
-      "status": "blocked",
+      "status": "pass",
       "evidence": [
-        "docs/plans/mvp-roadmap/evidence/phase4/f2/mapping.json",
-        "docs/plans/mvp-roadmap/evidence/phase4/task-4.7.log"
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/f2-mapping.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json",
+        "docs/plans/mvp-roadmap/evidence/phase4/f2/permissions-unit.log",
+        "docs/plans/mvp-roadmap/evidence/phase4/f2/permissions/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log"
       ],
-      "note": "Permission unit 6/6, scenario 4/4, and Worker 7/7 are green; R1 is open because JSC is blocked JSC_REQUIRES_MACOS (D44)"
+      "note": "Permission unit 6/6, scenario 4/4, Worker 7/7 and R1 three-engine consistency green via host Linux JavaScriptCore C API (D49); Linux JSC is engine-semantics evidence only, iOS glue stays blocked under D44"
     },
     "F3": {
-      "status": "blocked",
+      "status": "pass",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json",
         "docs/plans/mvp-roadmap/evidence/phase5/redlines/r2.json",
         "docs/plans/mvp-roadmap/evidence/phase5/redlines/r3.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/planted-bad.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/redlines/f2-mapping.json",
         "docs/plans/mvp-roadmap/evidence/phase5/redlines/task-5.2.log"
       ],
-      "note": "R2/R3 checks are green with bidirectional tests; R1 is blocked/open on this Linux host with JSC_REQUIRES_MACOS and release stays forbidden until R1 is green"
+      "note": "R1/R2/R3 red-lines green with bidirectional red/green evidence: R1 three-engine diff empty and planted-bad fail exit 1 on host Linux JSC (D49); R2/R3 checks and tests green; release gate still blocked by iOS provider and remaining open checklist entries"
     },
     "G1": {
       "status": "pass",

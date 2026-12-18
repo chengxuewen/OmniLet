@@ -61,6 +61,32 @@ fn v8_runs_both_shared_fixtures() {
     );
 }
 
+#[cfg(all(feature = "jsc", target_os = "linux"))]
+#[test]
+fn jsc_runs_both_shared_fixtures_on_linux() {
+    let output = runner()
+        .args(["--engine", "jsc", "--script"])
+        .arg(fixture("business_api.js"))
+        .output()
+        .expect("run jsc business fixture");
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout).trim(),
+        r#"{"counter":2,"echo":"ok","storage":"v"}"#
+    );
+    let worker = runner()
+        .args(["--engine", "jsc", "--script"])
+        .arg(fixture("worker_l1.js"))
+        .output()
+        .expect("run jsc worker fixture");
+    assert!(worker.status.success(), "{worker:?}");
+    assert_eq!(
+        String::from_utf8_lossy(&worker.stdout).trim(),
+        r#"{"sum":3}"#
+    );
+}
+
+#[cfg(not(all(feature = "jsc", target_os = "linux")))]
 #[test]
 fn jsc_reports_named_blocked_reason() {
     let output = runner()

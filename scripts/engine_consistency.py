@@ -2,9 +2,9 @@
 """R1 engine-consistency runner (Phase 4 Task 4.7).
 
 Runs the shared fixtures through rquickjs, V8, and JSC via
-`omnilet-engine-runner` and compares canonical JSON outputs. JSC is blocked
-on non-macOS hosts until Task 4.6 lands, so R1 stays open (blocked exit 3)
-instead of claiming a full three-engine pass.
+`omnilet-engine-runner` and compares canonical JSON outputs. On Linux, JSC
+runs through the host JavaScriptCore C API (D49, engine semantics only); a
+missing engine records blocked exit 3 and keeps R1 open.
 """
 import argparse
 import json

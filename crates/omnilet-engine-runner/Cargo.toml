@@ -6,13 +6,15 @@ license.workspace = true
 
 [dependencies]
 omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0", default-features = false }
+omnilet-jsengine-jsc = { path = "../omnilet-jsengine-jsc", version = "0.1.0", optional = true }
 omnilet-jsengine-v8 = { path = "../omnilet-jsengine-v8", version = "0.1.0", optional = true }
 serde_json = "1"
 
 [features]
-default = ["rquickjs", "v8"]
+default = ["rquickjs", "v8", "jsc"]
 rquickjs = ["omnilet-jsengine/rquickjs"]
 v8 = ["dep:omnilet-jsengine-v8"]
+jsc = ["dep:omnilet-jsengine-jsc"]
 
 [lints]
 workspace = true

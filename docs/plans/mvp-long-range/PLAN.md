@@ -11,9 +11,9 @@
 
 - Branch `master`, working tree clean; original baseline commit `4d99514` (before this plan landed; testlab acceptance exact fixed-reason matching), refreshed 2026-12-18 after Phase 4 Task 4.7 delivery.
 - Phase 0-3 delivered and archived; unified testlab CLI delivered (D45); `pixi run ci-all` 0 red / 23 check tasks; `pixi run testlab-accept` 6/6 passed.
-- Phase 4 delivered/archived 2026-12-18 (`docs/plans/_archive/mvp-phase4/PLAN.md`): Tasks 4.1-4.5 and 4.7 complete; Task 4.6 (iOS/JSC/TL-3) blocked with no macOS resource. Evidence: Android lite E2E 21/21, host rquickjs+V8 fixture parity, planted-bad probe fail, permissions 6/6 + scenario 4/4, Worker 7/7, `ci-all` 0 red / 23; R1 open because JSC blocked (`JSC_REQUIRES_MACOS`); F2 open; B3 ticked; B1/B2/B4/F2/R1 and iOS boxes unchecked per D44.
+- Phase 4 delivered/archived 2026-12-18 (`docs/plans/_archive/mvp-phase4/PLAN.md`): Tasks 4.1-4.5 and 4.7 complete; Task 4.6 (iOS/JSC/TL-3) blocked with no macOS resource. Evidence: Android lite E2E 21/21, host rquickjs+V8 fixture parity, planted-bad probe fail, permissions 6/6 + scenario 4/4, Worker 7/7, `ci-all` 0 red / 23; R1/F2 initially open because JSC was blocked; D49 later ran R1/F2/F3 green with host Linux JSC engine semantics; B3 ticked; B1/B2/B4 and iOS boxes still unchecked per D44.
 - Phase 5: Tasks 5.1-5.4 planned in `docs/plans/mvp-phase5/PLAN.md`; B0 expert-panel review ran 2026-12-18 and 8 findings were adjudicated one by one all A (D46); plan updated; execution gate OPENED by user 2026-12-18; Tasks 5.1-5.4 executed; Phase 5 stays active with blocked closeout.
-- External blockers: no real Mac or cloud Mac runner confirmed (D39 card 4 / D41 T2), so iOS Task 4.6, TL-3, JSC and full R1 are blocked; no licensed Windows image or Windows runner supplied (D41 T1), so Phase 1b and TL-2 are blocked; human gates A1/A2/T4 not executed; testlab real qemu-kvm/ova lifecycle and cloud cache deferred with triggers.
+- External blockers: no real Mac or cloud Mac runner confirmed (D39 card 4 / D41 T2), so iOS Task 4.6, TL-3 and iOS JSC platform glue are blocked; D49 resolved host R1/F2/F3 engine semantics via Linux JSC; no licensed Windows image or Windows runner supplied (D41 T1), so Phase 1b and TL-2 are blocked; human gates A1/A2/T4 not executed; testlab real qemu-kvm/ova lifecycle and cloud cache deferred with triggers.
 
 ## Global Constraints
 
@@ -23,7 +23,7 @@
 - Evidence stays tracked under `docs/plans/mvp-roadmap/evidence/phase4/` or `phase5/` as owning phase plans specify (PIT-17); evidence is never gitignored or parked outside the plan tree.
 - Blocked contract: a missing provider, platform, license or resource returns JSON `status: "blocked"` and non-zero exit (normally 3); it never downgrades to manual and never reports pass.
 - T3-sim numbers and emulator results are non-release reference only and never tick T4 real-device boxes; real-device sampling stays pending until actually run.
-- D44 blocked set: `B1`, `B2`, `B4`, `F2`, `R1`, and the iOS checklist boxes stay unchecked while real macOS verification is absent; `accept-mvp` remains non-zero until those entries pass (D44). A4 and A5 reference this single list.
+- D44 blocked set (amended by D49 for host engine semantics): `B1`, `B2`, `B4` and the iOS checklist boxes stay unchecked while real macOS verification is absent; D49 permits host Linux JSC evidence for R1/F2/F3 engine semantics only; `accept-mvp` remains non-zero until all entries pass. A4 and A5 reference this single list.
 - No Linux-VM macOS path; no automatic Windows image download; no agent acceptance of the Android SDK license.
 - Files stay under 800 lines; no `unwrap()` outside Rust tests; clippy `-D warnings`; strict TypeScript; no secrets in fixtures, logs or evidence; real host builds stay debug-profile.
 - Plan tree rule (D28): one `PLAN.md` per round; the index row plus the header are the status authority; delivered rounds move to `_archive/` by `git mv`.
@@ -151,7 +151,7 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 - **Trigger**: confirmed real Mac or cloud Mac runner (D41 T2); provider-neutral `apple-local` / `apple-remote`, no vendor commitment.
 - **Scope**: TL-3 provider, iOS demo host/JSC glue from Task A4, mobile-ios scenario; no Linux-VM macOS path.
 - **Verification**: on real macOS only, `pixi run test-e2e-mobile --platform ios` green with tracked evidence; Mac absence keeps blocked JSON non-zero on Linux.
-- **Exit**: macOS evidence unblocks A4, full R1 three-engine proof, and iOS checklist entries; without it all remain blocked/unverified.
+- **Exit**: macOS evidence unblocks A4 and iOS checklist entries (host R1/F2/F3 engine semantics was resolved via D49 Linux JSC); without it iOS entries remain blocked/unverified.
 
 ### Task C3: Human acceptance gates A1, A2, and T4
 
@@ -215,7 +215,7 @@ Task `Depends on` fields in this plan are authoritative; update this diagram whe
 Phase A (delivered/archived 2026-12-18; D44 blocked set recorded):
   Baseline (Phase 4 Tasks 4.1-4.2 + testlab D45 delivered) -> A1 -> A2 -> A3 -> A5
   A3 -> C2 (uses the A3 alias) -> A4 (also needs A1-A3); A4 (blocked per D44) -> A5
-  Delivered: A1-A3, A5; blocked: A4 (iOS/JSC/TL-3), Android standard V8; R1/F2 open
+  Delivered: A1-A3, A5; blocked: A4 (iOS/JSC/TL-3), Android standard V8; R1/F2 later green via D49 host Linux JSC (iOS glue blocked)
 
 Phase B:
   A5 -> B0 -> B1 -> B3 -> B4 -> MVP acceptance (accept-mvp / release-gate)

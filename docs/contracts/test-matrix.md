@@ -54,9 +54,13 @@ Simulation evidence produced by Track T providers (QEMU/KVM Linux/Windows VMs, A
 ### R1/R2/R3 check contracts (Phase 5 Task 5.2)
 
 **R1 engine consistency** — `pixi run engine-consistency` runs
-`scripts/engine_consistency.py`. On Linux without macOS/JSC it records
-`status: "blocked"`, `r1: "open"`, reason `JSC_REQUIRES_MACOS`, and exits `3`.
-Blocked is never a pass; a missing/failing engine exits non-zero and keeps R1 open.
+`scripts/engine_consistency.py`. On Linux it executes JSC through the host
+WebKitGTK JavaScriptCore C API (D49, `omnilet-jsengine-jsc`); R1 exits `0` with
+`r1: "pass"` only when rquickjs, V8 and JSC all match both fixtures. Linux JSC
+is engine-semantics evidence only; iOS Objective-C++ glue/platform evidence
+remains blocked under D44. If JSC or another engine is unavailable, it records
+`status: "blocked"`, `r1: "open"` and exits `3`; a missing/failing engine or a
+planted-bad diff exits non-zero and keeps R1 open.
 
 **R2 signature fail-closed** — `pixi run check-signature` runs
 `scripts/check_signature_fail_closed.py`, which lists `verify::tests` via
@@ -92,5 +96,5 @@ pass, non-zero is fail.
 
 ## CI landing notes
 - T1 stood up with the scaffold; T2 rides each module; T3 rides the console/host demos; the T4 checklist enters status.md and is executed at every release
-- CI cost note for the three-flavor matrix: iOS JSC can only run on a macOS runner (a real cost, adjudicated as accepted)
+- CI cost note for the three-flavor matrix: iOS JSC platform validation still requires a macOS runner (a real cost, adjudicated as accepted); host R1 engine semantics uses Linux JavaScriptCore per D49
 - the "no test runner configured yet" placeholder in status.md was replaced by this table at scaffold time

@@ -15,7 +15,7 @@ EVIDENCE = {
     "permissions_unit": "docs/plans/mvp-roadmap/evidence/phase4/f2/permissions-unit.log",
     "permissions_scenario": "docs/plans/mvp-roadmap/evidence/phase4/f2/permissions/report.json",
     "worker": "docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log",
-    "r1": "docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json",
+    "r1": "docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json",
 }
 
 

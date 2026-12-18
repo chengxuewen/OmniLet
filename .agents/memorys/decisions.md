@@ -35,35 +35,7 @@
 
 > Entries D26..D26 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-18 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
-## D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
-
-- **Trigger**: a standing constraint was requested — the project is English throughout, Chinese only
-  in AI-session interaction. That boundary already existed as C4 (D23 ruling 14-B), so the real
-  question was not "add a rule" but "how far does the existing one reach".
-- **Measured gap**: `language-gate` scanned 192 files and its predicate was `*.md` under `docs/`,
-  `.agents/` and the root only. Outside it sat four live surfaces: `crates/omnilet-container/SDD.md`
-  (62 of its 83 lines Chinese, while AGENTS.md calls it the single source for CEF behavior),
-  `compiler/README.md` (the human-review runbook), `.sisyphus/plans/` (C4 has named plan artifacts
-  since D23, and the gate never read them), and 38 Chinese comment lines across `compiler/**` plus
-  `crates/omnilet-patch`.
-- **Ruling (user, option A)**: amplify C4 in place rather than add a second convention, and widen the
-  gate to match the wording — one rule, one enforcement face. A second entry for the same boundary is
-  how a settled question reopens (C3).
-- **Landed**: C4 rewritten with five functional exception classes named; `language-gate` corpus
-  192 -> 359 files (`crates/`, `compiler/`, `.sisyphus/` + comment lines in tracked source/config,
-  with a `shortcut:` note for trailing comments); `gate-prose` keeps the narrow `prose_files()`
-  corpus, because a probe over the widened set produced 47 findings on records that are correct AS
-  records (PIT-9's class); SDD/README/plans/38 comments translated, with ids, dates, hashes and
-  measured assertions preserved.
-- **Corrected in passing**: `SDD.md` cited `examples/cef_lifecycle.rs`, which does not exist (real
-  path `crates/omnilet-cef/examples/cef_lifecycle.rs`) — invisible for two months because `crates/`
-  was outside every gate's corpus.
-- **Kept Chinese, by class**: compiler diagnostic copy (79 lines, product output for Chinese DSL
-  authors), skill trigger phrases (the routing function), ledger ruling quotations, the 17 dated
-  profiles + dated snapshots + `.zh.md` originals, and the product name 万应.
-- **Proof**: one planted red per new leg (a Chinese line in `crates/**/*.md`, a Chinese `//` comment
-  in a `.rs`) each returns rc=1 and the restore returns 0; language-gate 359 files green, gate-prose
-  192 files green, compiler suite 235/235, ci-all 16/16, resident budget unchanged.
+> Entries D27..D27 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-18 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
 ## D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
 
@@ -437,3 +409,11 @@
 - **Evidence**: `docs/plans/mvp-roadmap/evidence/phase5/f1/local-t1-ci.log` (rc=0; 240 compiler, 22 console, 22 rule-schema, 5 runtime vitest tests plus cargo workspace tests; clippy clean).
 - **Consequences**: F1 moves to pass; open checklist entries reduce to 7 (A1/A2 unverified; B1/B2/B4/F2/F3 blocked). `.github/workflows/ci.yml` runner behavior stays an accepted unverified risk until a real runner exists.
 - **Plan of record**: `docs/plans/mvp-phase5/PLAN.md`, `docs/plans/mvp-roadmap/PLAN.md`, `docs/governance/known-risk-register.md`.
+
+## D49: Linux JSC backend for R1/F2/F3 engine-semantics evidence (2026-12-18, user ruling A)
+
+- **Context**: 7 checklist entries remained open; F2/F3 were blocked only because R1 three-engine consistency returned `JSC_REQUIRES_MACOS`. The Linux host has WebKitGTK JavaScriptCore 2.38.6 (`libjavascriptcoregtk-4.0.so.18`) installed, exposing the JSC C API.
+- **Ruling**: option A after web-searched decision lenses — add a real JavaScriptCore backend for the host engine runner using the system JSC C API (new `omnilet-jsengine-jsc` crate, `omnilet-engine-runner --engine jsc` on Linux), run the shared fixtures across rquickjs/V8/JSC, and record R1/F2/F3 green only when outputs match and planted-bad red/green bite. Linux JSC is engine-semantics evidence only; iOS embedding/Objective-C glue (B1/B2/B4) remains blocked under D44. This amends D44's R1 blocked expectation for host engine semantics only.
+- **Evidence**: `docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json` (`status: pass`, `r1: pass`, all three engines match both fixtures), `planted-bad.json`/`planted-bad.log` (exit 1, planted-bad diff), `f2-mapping.json` (`f2: pass`); tests `omnilet-jsengine-jsc` (2) and `omnilet-engine-runner` (4) pass, `scripts/test_engine_consistency.py` 6 tests pass.
+- **Consequences**: F2 and F3 move to pass; open checklist entries reduce from 7 to 5 (A1/A2 unverified; B1/B2/B4 blocked). `.github/workflows/ci.yml` runner behavior stays unverified; Linux JSC version differs from iOS JSC and iOS platform evidence stays blocked.
+- **Plan of record**: `docs/plans/mvp-phase5/PLAN.md`, `docs/plans/mvp-roadmap/PLAN.md`, `docs/contracts/test-matrix.md`, `docs/governance/known-risk-register.md`.

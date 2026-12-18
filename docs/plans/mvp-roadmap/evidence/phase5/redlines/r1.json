@@ -11,8 +11,9 @@
       "expected": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
       "results": {
         "jsc": {
-          "reason": "JSC_REQUIRES_MACOS",
-          "status": "blocked"
+          "matches_expected": true,
+          "output": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
+          "status": "ok"
         },
         "rquickjs": {
           "matches_expected": true,
@@ -32,8 +33,9 @@
       "expected": "{\"sum\":3}",
       "results": {
         "jsc": {
-          "reason": "JSC_REQUIRES_MACOS",
-          "status": "blocked"
+          "matches_expected": true,
+          "output": "{\"sum\":3}",
+          "status": "ok"
         },
         "rquickjs": {
           "matches_expected": true,
@@ -49,10 +51,8 @@
     }
   },
   "planted_bad": null,
-  "r1": "open",
-  "reasons": [
-    "JSC_REQUIRES_MACOS"
-  ],
+  "r1": "pass",
+  "reasons": [],
   "schema_version": 1,
-  "status": "blocked"
+  "status": "pass"
 }

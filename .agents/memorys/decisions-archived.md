@@ -20,6 +20,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
 
 - **Background**: the repo's .agents/.opencode/.omo were ported wholesale from the completed project VisiaEngine (Rust/wgpu rendering engine); ~2000 lines of old-project memory (785-line status.md, D1-D25 decisions, wgpu/render pitfalls, conventions C15-C24) would load into every session and mislead the new project. This repeats the exact situation the predecessor itself faced: VisiaEngine's own D1 (2026-09-03) was the identical surgery MediaServo to VisiaEngine.
@@ -416,3 +418,33 @@
   seat does not launder it.
 - **Consequence**: three seats on the same source→generate→gate path, `mcp status`/`mcp setup` cover
   all three, and the host no longer carries hand-maintained MCP entries that no gate could see.
+
+## D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
+
+- **Trigger**: a standing constraint was requested — the project is English throughout, Chinese only
+  in AI-session interaction. That boundary already existed as C4 (D23 ruling 14-B), so the real
+  question was not "add a rule" but "how far does the existing one reach".
+- **Measured gap**: `language-gate` scanned 192 files and its predicate was `*.md` under `docs/`,
+  `.agents/` and the root only. Outside it sat four live surfaces: `crates/omnilet-container/SDD.md`
+  (62 of its 83 lines Chinese, while AGENTS.md calls it the single source for CEF behavior),
+  `compiler/README.md` (the human-review runbook), `.sisyphus/plans/` (C4 has named plan artifacts
+  since D23, and the gate never read them), and 38 Chinese comment lines across `compiler/**` plus
+  `crates/omnilet-patch`.
+- **Ruling (user, option A)**: amplify C4 in place rather than add a second convention, and widen the
+  gate to match the wording — one rule, one enforcement face. A second entry for the same boundary is
+  how a settled question reopens (C3).
+- **Landed**: C4 rewritten with five functional exception classes named; `language-gate` corpus
+  192 -> 359 files (`crates/`, `compiler/`, `.sisyphus/` + comment lines in tracked source/config,
+  with a `shortcut:` note for trailing comments); `gate-prose` keeps the narrow `prose_files()`
+  corpus, because a probe over the widened set produced 47 findings on records that are correct AS
+  records (PIT-9's class); SDD/README/plans/38 comments translated, with ids, dates, hashes and
+  measured assertions preserved.
+- **Corrected in passing**: `SDD.md` cited `examples/cef_lifecycle.rs`, which does not exist (real
+  path `crates/omnilet-cef/examples/cef_lifecycle.rs`) — invisible for two months because `crates/`
+  was outside every gate's corpus.
+- **Kept Chinese, by class**: compiler diagnostic copy (79 lines, product output for Chinese DSL
+  authors), skill trigger phrases (the routing function), ledger ruling quotations, the 17 dated
+  profiles + dated snapshots + `.zh.md` originals, and the product name 万应.
+- **Proof**: one planted red per new leg (a Chinese line in `crates/**/*.md`, a Chinese `//` comment
+  in a `.rs`) each returns rc=1 and the restore returns 0; language-gate 359 files green, gate-prose
+  192 files green, compiler suite 235/235, ci-all 16/16, resident budget unchanged.

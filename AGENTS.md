@@ -200,7 +200,6 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- D27: Whole-repo English boundary — scope widened from "tracked prose" to every tracked byte (2026-12-14, user ruling)
 - D28: Docs tree reorganized — plans get one home, one shape, one status source (2026-12-14, user-adjudicated one by one; 6 cards)
 - D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
 - D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
@@ -222,6 +221,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D46: Phase 5 plan detail adjudications — B0 expert panel, eight cards all A (2026-12-18, user-adjudicated one by one)
 - D47: G2 standard performance measurements — V8 C-ABI probe (2026-12-18, user ruling A)
 - D48: F1 local T1 gates scoped as CI (2026-12-18, user ruling A)
+- D49: Linux JSC backend for R1/F2/F3 engine-semantics evidence (2026-12-18, user ruling A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

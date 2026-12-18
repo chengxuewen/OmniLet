@@ -29,3 +29,11 @@
 - R1 is blocked/open on Linux (`JSC_REQUIRES_MACOS`); a real macOS resource and Task 4.6 are still required before R1 can pass. F2 and release-gate/accept-mvp stay non-zero/open as a consequence.
 - R3 baseline contains the compiler's deterministic TEST-ONLY dev-1 signature output (checker scrubs signing override env vars so the gate always compares the same pinned bytes). Real production signing keys remain outside this baseline.
 - R2 reuses existing container tests; no new signature verification logic was added.
+
+## D49 follow-up (2026-12-18)
+
+- Added host Linux JavaScriptCore C-API backend (`crates/omnilet-jsengine-jsc`, `omnilet-engine-runner --engine jsc`) after user ruling D49 card A.
+- `pixi run engine-consistency -- --out docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json` -> rc=0; `status: pass`, `r1: pass`; rquickjs/V8/JSC match both shared fixtures with diff empty.
+- `pixi run engine-consistency -- --planted-bad --out docs/plans/mvp-roadmap/evidence/phase5/redlines/planted-bad.json` -> rc=1; `status: fail`, `r1: open`, planted-bad diff on business_api.js; raw log `planted-bad.log`.
+- `pixi run python3 scripts/f2_mapping.py` -> rc=0; `f2: pass`; saved `f2-mapping.json`.
+- Linux JSC is engine-semantics evidence only; iOS ObjC glue/platform evidence remains blocked under D44.

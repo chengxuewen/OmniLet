@@ -1,0 +1,23 @@
+{
+  "checks": {
+    "permissions_scenario": {
+      "ok": true,
+      "status": "pass"
+    },
+    "permissions_unit": {
+      "ok": true,
+      "status": "pass"
+    },
+    "r1": {
+      "ok": true,
+      "r1": "pass",
+      "status": "pass"
+    },
+    "worker": {
+      "ok": true,
+      "status": "pass"
+    }
+  },
+  "f2": "pass",
+  "schema_version": 1
+}

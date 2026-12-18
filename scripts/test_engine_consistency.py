@@ -149,14 +149,13 @@ class F2MappingTest(unittest.TestCase):
                         json.dumps({"status": "blocked", "r1": "open"}))
             self.assertEqual(self.f2.evaluate(tmp)["f2"], "open")
 
-    def test_repo_f2_mapping_is_open_while_r1_jsc_is_blocked(self):
+    def test_repo_f2_mapping_is_green_with_linux_jsc_r1(self):
         result = self.f2.evaluate(ROOT)
         self.assertEqual(result["checks"]["permissions_unit"]["status"], "pass")
         self.assertEqual(result["checks"]["permissions_scenario"]["status"], "pass")
         self.assertEqual(result["checks"]["worker"]["status"], "pass")
-        self.assertEqual(result["checks"]["r1"]["status"], "blocked")
-        self.assertEqual(result["checks"]["r1"]["reason"], "JSC_REQUIRES_MACOS")
-        self.assertEqual(result["f2"], "open")
+        self.assertEqual(result["checks"]["r1"]["status"], "pass")
+        self.assertEqual(result["f2"], "pass")
 
 
 if __name__ == "__main__":
