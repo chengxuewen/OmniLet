@@ -11,6 +11,7 @@ path = "src/lib.rs"
 [dependencies]
 omnilet-container = { path = "../omnilet-container", version = "0.1.0", default-features = false }
 omnilet-channel = { path = "../omnilet-channel", version = "0.1.0" }
+omnilet-worker = { path = "../omnilet-worker", version = "0.1.0" }
 omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0", default-features = false }
 omnilet-jsengine-v8 = { path = "../omnilet-jsengine-v8", version = "0.1.0", optional = true }
 serde_json = "1"

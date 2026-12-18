@@ -11,6 +11,9 @@
 
 use serde::{Deserialize, Serialize};
 
+mod vtree;
+pub use vtree::diff_vtree;
+
 /// Path per RFC 6901 JSON Pointer: "" = whole doc; "/user/name"; "/list/3/done".
 pub type Path = String;
 
@@ -95,6 +98,149 @@ impl Patch {
             schema_version: PATCH_SCHEMA_VERSION,
             ops: order.into_iter().filter_map(|p| last.remove(&p)).collect(),
         }
+    }
+}
+
+/// Apply a validated patch to a JSON document, returning a new document.
+/// Immutable: the input `doc` is never mutated.
+pub fn apply_patch(doc: &serde_json::Value, patch: &Patch) -> Result<serde_json::Value, PatchError> {
+    patch.validate()?;
+    let mut out = doc.clone();
+    for op in &patch.ops {
+        match op {
+            Op::Set { path, value } => apply_set(&mut out, path, value.clone())?,
+            Op::Delete { path } => apply_delete(&mut out, path)?,
+        }
+    }
+    Ok(out)
+}
+
+fn parse_tokens(path: &str) -> Result<Vec<String>, PatchError> {
+    if path.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !path.starts_with('/') || path.contains('\0') {
+        return Err(PatchError::BadPath(path.to_string(), "must be empty or start with '/'"));
+    }
+    let mut tokens = Vec::new();
+    for raw in path[1..].split('/') {
+        let mut token = String::new();
+        let mut chars = raw.chars();
+        while let Some(c) = chars.next() {
+            if c == '~' {
+                match chars.next() {
+                    Some('0') => token.push('~'),
+                    Some('1') => token.push('/'),
+                    _ => {
+                        return Err(PatchError::BadPath(
+                            path.to_string(),
+                            "invalid RFC 6901 escape",
+                        ));
+                    }
+                }
+            } else {
+                token.push(c);
+            }
+        }
+        tokens.push(token);
+    }
+    Ok(tokens)
+}
+
+fn array_index(token: &str, path: &str) -> Result<usize, PatchError> {
+    if token.is_empty()
+        || !token.bytes().all(|b| b.is_ascii_digit())
+        || (token.len() > 1 && token.starts_with('0'))
+    {
+        return Err(PatchError::BadPath(path.to_string(), "invalid array index"));
+    }
+    token
+        .parse::<usize>()
+        .map_err(|_| PatchError::BadPath(path.to_string(), "invalid array index"))
+}
+
+fn parent_mut<'a>(
+    root: &'a mut serde_json::Value,
+    tokens: &[String],
+    path: &str,
+) -> Result<&'a mut serde_json::Value, PatchError> {
+    let mut node = root;
+    for token in &tokens[..tokens.len() - 1] {
+        node = match node {
+            serde_json::Value::Object(map) => map
+                .get_mut(token)
+                .ok_or_else(|| PatchError::BadPath(path.to_string(), "parent not found"))?,
+            serde_json::Value::Array(items) => {
+                let index = array_index(token, path)?;
+                items
+                    .get_mut(index)
+                    .ok_or_else(|| PatchError::BadPath(path.to_string(), "index out of bounds"))?
+            }
+            _ => {
+                return Err(PatchError::BadPath(
+                    path.to_string(),
+                    "parent is not a container",
+                ));
+            }
+        };
+    }
+    Ok(node)
+}
+
+fn apply_set(
+    root: &mut serde_json::Value,
+    path: &str,
+    value: serde_json::Value,
+) -> Result<(), PatchError> {
+    let tokens = parse_tokens(path)?;
+    if tokens.is_empty() {
+        *root = value;
+        return Ok(());
+    }
+    let parent = parent_mut(root, &tokens, path)?;
+    let last = &tokens[tokens.len() - 1];
+    match parent {
+        serde_json::Value::Object(map) => {
+            map.insert(last.clone(), value);
+            Ok(())
+        }
+        serde_json::Value::Array(items) => {
+            let index = array_index(last, path)?;
+            match items.get_mut(index) {
+                Some(slot) => {
+                    *slot = value;
+                    Ok(())
+                }
+                None => Err(PatchError::BadPath(path.to_string(), "index out of bounds")),
+            }
+        }
+        _ => Err(PatchError::BadPath(path.to_string(), "parent is not a container")),
+    }
+}
+
+fn apply_delete(root: &mut serde_json::Value, path: &str) -> Result<(), PatchError> {
+    let tokens = parse_tokens(path)?;
+    if tokens.is_empty() {
+        return Err(PatchError::BadPath(path.to_string(), "cannot delete document root"));
+    }
+    let parent = parent_mut(root, &tokens, path)?;
+    let last = &tokens[tokens.len() - 1];
+    match parent {
+        serde_json::Value::Object(map) => {
+            if map.remove(last).is_none() {
+                return Err(PatchError::BadPath(path.to_string(), "key not found"));
+            }
+            Ok(())
+        }
+        serde_json::Value::Array(items) => {
+            let index = array_index(last, path)?;
+            if index >= items.len() {
+                return Err(PatchError::BadPath(path.to_string(), "index out of bounds"));
+            }
+            items.remove(index);
+            Ok(())
+        }
+        _ => Err(PatchError::BadPath(path.to_string(), "parent is not a container")),
     }
 }
 

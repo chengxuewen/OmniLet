@@ -226,6 +226,10 @@ public class ContainerView extends FrameLayout {
         @Override
         public void onPageFinished(WebView view, String url) {
             Log.i(TAG, "page finished " + url);
+            String runtime = readAsset("omnilet-runtime.js");
+            if (!runtime.isEmpty()) {
+                view.evaluateJavascript(runtime, null);
+            }
             String bridge = readAsset("omnilet-bridge.js");
             if (!bridge.isEmpty()) {
                 view.evaluateJavascript(bridge, null);

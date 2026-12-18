@@ -4,13 +4,17 @@
 //! and are called from C/JNI/Objective-C++ under the documented ownership contract.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
-use omnilet_channel::StructuredChannel;
+use omnilet_channel::{
+    Channel, EventKind, StructuredChannel, flush_frames, set_data,
+};
 use omnilet_jsengine::{JsEngineError, ScriptEngine, ScriptEngineFactory, StorageRequest};
+use omnilet_worker::{WorkerCapability, WorkerHandle, create_worker};
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_void};
 use std::path::Path;
-use std::sync::Mutex;
 use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 #[cfg(all(feature = "v8", feature = "lite"))]
 compile_error!("features `v8` and `lite` are mutually exclusive; enable exactly one engine");
@@ -23,15 +27,199 @@ const ENGINE_NAME: &str = "v8";
 #[cfg(all(feature = "lite", not(feature = "v8")))]
 const ENGINE_NAME: &str = "rquickjs";
 
-fn create_engine(storage_tx: Sender<StorageRequest>) -> Result<Box<dyn ScriptEngine>, JsEngineError> {
+fn engine_factory() -> Arc<dyn ScriptEngineFactory> {
     #[cfg(all(feature = "v8", not(feature = "lite")))]
     {
-        omnilet_jsengine_v8::V8Factory::new().create(storage_tx)
+        Arc::new(omnilet_jsengine_v8::V8Factory::new())
     }
     #[cfg(all(feature = "lite", not(feature = "v8")))]
     {
-        omnilet_jsengine::RQuickJsFactory::new().create(storage_tx)
+        Arc::new(omnilet_jsengine::RQuickJsFactory::new())
     }
+}
+
+fn create_engine(storage_tx: Sender<StorageRequest>) -> Result<Box<dyn ScriptEngine>, JsEngineError> {
+    engine_factory().create(storage_tx)
+}
+
+const JS_BOOTSTRAP: &str = r#"
+(function () {
+  if (globalThis.omnilet) { return; }
+  var pendingOps = [];
+  var pendingWorkers = [];
+  var pendingWorkerMessages = [];
+  var nextWorkerId = 1;
+  function checkPath(path) {
+    if (typeof path !== 'string') { throw new Error('invalid path'); }
+    if (path.indexOf('\0') >= 0) { throw new Error('invalid path'); }
+    if (path !== '' && path.charAt(0) !== '/') { throw new Error('invalid path'); }
+  }
+  globalThis.omnilet = {
+    setData: function (path, value) {
+      checkPath(path);
+      pendingOps.push({ path: path, value: value });
+    },
+    createWorker: function (code, capability) {
+      var id = nextWorkerId++;
+      pendingWorkers.push({ id: id, code: String(code), capability: String(capability) });
+      return {
+        id: id,
+        postMessage: function (message) {
+          pendingWorkerMessages.push({ id: id, message: message });
+        }
+      };
+    }
+  };
+  globalThis.__omniletDrainOps = function () {
+    return JSON.stringify(pendingOps.splice(0, pendingOps.length));
+  };
+  globalThis.__omniletDrainWorkers = function () {
+    return JSON.stringify(pendingWorkers.splice(0, pendingWorkers.length));
+  };
+  globalThis.__omniletDeliverWorker = function (id, jsonText) {
+    var fn = globalThis.omnilet.onWorkerMessage;
+    if (typeof fn === 'function') { fn(id, JSON.parse(jsonText)); }
+  };
+  globalThis.__omniletDispatchEvent = function (viewSeq, kind, target) {
+    var fn = globalThis.omnilet.onEvent;
+    if (typeof fn === 'function') { fn({ viewSeq: viewSeq, kind: kind, target: target }); }
+  };
+})();
+"#;
+
+fn drain_ops(
+    engine: &mut dyn ScriptEngine,
+    channel: &mut Channel,
+    callback: OmEventCallback,
+    user_data: usize,
+) -> Result<(), String> {
+    let raw = engine
+        .eval_to_string("globalThis.__omniletDrainOps ? globalThis.__omniletDrainOps() : '[]'")
+        .map_err(|err| format!("setData drain failed: {err}"))?;
+    let entries: Vec<serde_json::Value> =
+        serde_json::from_str(&raw).map_err(|err| format!("invalid setData queue: {err}"))?;
+    for entry in entries {
+        let path = entry
+            .get("path")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| "setData path missing".to_string())?;
+        let value = entry.get("value").cloned().unwrap_or(serde_json::Value::Null);
+        set_data(channel, path, value).map_err(|err| format!("setData failed: {err}"))?;
+    }
+    for frame in flush_frames(channel) {
+        let wire = StructuredChannel::encode_down(&frame)
+            .map_err(|err| format!("frame encode failed: {err}"))?;
+        emit_raw(callback, user_data, OM_EVENT_FRAME, &wire);
+    }
+    Ok(())
+}
+
+struct WorkerRequest {
+    id: u64,
+    code: String,
+    capability: String,
+}
+
+fn take_worker_requests(engine: &mut dyn ScriptEngine) -> Result<Vec<WorkerRequest>, String> {
+    let raw = engine
+        .eval_to_string("globalThis.__omniletDrainWorkers ? globalThis.__omniletDrainWorkers() : '[]'")
+        .map_err(|err| format!("worker drain failed: {err}"))?;
+    let entries: Vec<serde_json::Value> =
+        serde_json::from_str(&raw).map_err(|err| format!("invalid worker queue: {err}"))?;
+    let mut out = Vec::new();
+    for entry in entries {
+        let id = entry
+            .get("id")
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| "worker id missing".to_string())?;
+        let code = entry
+            .get("code")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| "worker code missing".to_string())?
+            .to_string();
+        let capability = entry
+            .get("capability")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| "worker capability missing".to_string())?
+            .to_string();
+        out.push(WorkerRequest { id, code, capability });
+    }
+    Ok(out)
+}
+
+fn deliver_worker_result(
+    engine: &mut dyn ScriptEngine,
+    id: u64,
+    result: &serde_json::Value,
+) -> Result<(), String> {
+    let text = serde_json::to_string(result).map_err(|err| format!("worker result: {err}"))?;
+    let quoted = serde_json::to_string(&text).map_err(|err| format!("worker result quote: {err}"))?;
+    let script = format!(
+        "globalThis.__omniletDeliverWorker && globalThis.__omniletDeliverWorker({id}, {quoted})"
+    );
+    engine
+        .eval_to_string(&script)
+        .map(|_| ())
+        .map_err(|err| format!("worker result dispatch failed: {err}"))
+}
+
+fn process_workers(
+    engine: &mut dyn ScriptEngine,
+    channel: &mut Channel,
+    workers: &mut Vec<WorkerHandle>,
+    callback: OmEventCallback,
+    user_data: usize,
+) -> Result<(), String> {
+    for _ in 0..8 {
+        let requests = take_worker_requests(engine)?;
+        if requests.is_empty() {
+            return Ok(());
+        }
+        for request in requests {
+            let capability = match request.capability.as_str() {
+                "L1" | "L1Compute" => WorkerCapability::L1Compute,
+                "L2" | "L2VtreeDiff" => WorkerCapability::L2VtreeDiff,
+                other => {
+                    emit_raw(
+                        callback,
+                        user_data,
+                        OM_EVENT_ERROR,
+                        &format!("WORKER_CAPABILITY_DENIED: unknown capability {other}"),
+                    );
+                    continue;
+                }
+            };
+            match create_worker(engine_factory(), &request.code, capability) {
+                Ok(handle) => {
+                    if capability == WorkerCapability::L1Compute {
+                        match handle.recv_timeout(Duration::from_secs(5)) {
+                            Ok(Some(value)) => deliver_worker_result(engine, request.id, &value)?,
+                            Ok(None) => {}
+                            Err(err) => {
+                                emit_raw(
+                                    callback,
+                                    user_data,
+                                    OM_EVENT_ERROR,
+                                    &format!("WORKER_FAILED: {err}"),
+                                );
+                            }
+                        }
+                    }
+                    workers.push(handle);
+                }
+                Err(err) => {
+                    emit_raw(
+                        callback,
+                        user_data,
+                        OM_EVENT_ERROR,
+                        &format!("WORKER_SPAWN_FAILED: {err}"),
+                    );
+                }
+            }
+        }
+        drain_ops(engine, channel, callback, user_data)?;
+    }
+    Ok(())
 }
 
 pub const OMNILET_ABI_VERSION: u32 = 1;
@@ -69,6 +257,8 @@ struct ContainerState {
     user_data: usize,
     package_open: bool,
     engine: Option<Box<dyn ScriptEngine>>,
+    channel: Channel,
+    workers: Vec<WorkerHandle>,
 }
 
 fn emit_raw(callback: OmEventCallback, user_data: usize, kind: u32, message: &str) {
@@ -144,6 +334,8 @@ pub extern "C" fn om_container_create(
             user_data: 0,
             package_open: false,
             engine: None,
+            channel: Channel::new(),
+            workers: Vec::new(),
         }),
     });
     // SAFETY: out is valid for writes.
@@ -159,7 +351,12 @@ pub extern "C" fn om_container_destroy(container: *mut OmContainer) -> i32 {
     // SAFETY: pointer is a live OmContainer from create and is consumed exactly once.
     let boxed = unsafe { Box::from_raw(container) };
     let (callback, user_data) = match boxed.state.lock() {
-        Ok(state) => (state.callback, state.user_data),
+        Ok(mut state) => {
+            for worker in &mut state.workers {
+                let _ = worker.shutdown();
+            }
+            (state.callback, state.user_data)
+        }
         Err(_) => (None, 0),
     };
     emit_raw(callback, user_data, OM_EVENT_DESTROYED, "destroyed");
@@ -259,13 +456,40 @@ pub extern "C" fn om_container_open(
                 }
             };
             let engine_result = match app_script {
-                Some(script) => match engine.eval_to_string(&script) {
-                    Ok(result) => Some(result),
-                    Err(err) => {
-                        state.emit(OM_EVENT_ERROR, &format!("ENGINE_EVAL_FAILED: {err}"));
+                Some(script) => {
+                    if let Err(err) = engine.eval(JS_BOOTSTRAP) {
+                        state.emit(OM_EVENT_ERROR, &format!("ENGINE_BOOT_FAILED: {err}"));
                         return OM_ERR_INTERNAL;
                     }
-                },
+                    let result = match engine.eval_to_string(&script) {
+                        Ok(result) => result,
+                        Err(err) => {
+                            state.emit(OM_EVENT_ERROR, &format!("ENGINE_EVAL_FAILED: {err}"));
+                            return OM_ERR_INTERNAL;
+                        }
+                    };
+                    let callback = state.callback;
+                    let user_data = state.user_data;
+                    if let Err(err) =
+                        drain_ops(&mut *engine, &mut state.channel, callback, user_data)
+                    {
+                        state.emit(OM_EVENT_ERROR, &format!("CHANNEL_FAILED: {err}"));
+                        return OM_ERR_INTERNAL;
+                    }
+                    let mut workers = Vec::new();
+                    if let Err(err) = process_workers(
+                        &mut *engine,
+                        &mut state.channel,
+                        &mut workers,
+                        callback,
+                        user_data,
+                    ) {
+                        state.emit(OM_EVENT_ERROR, &format!("WORKER_FAILED: {err}"));
+                        return OM_ERR_INTERNAL;
+                    }
+                    state.workers.extend(workers);
+                    Some(result)
+                }
                 None => None,
             };
             let mut ready = serde_json::json!({
@@ -340,15 +564,40 @@ pub extern "C" fn om_container_post_event(
         Ok(s) => s,
         Err(code) => return code,
     };
-    if StructuredChannel::decode_up(event_str).is_err() {
-        return OM_ERR_INVALID_ARG;
-    }
-    let state = match lock_container(container) {
+    let event = match StructuredChannel::decode_up(event_str) {
+        Ok(event) => event,
+        Err(_) => return OM_ERR_INVALID_ARG,
+    };
+    let mut state = match lock_container(container) {
         Ok(state) => state,
         Err(code) => return code,
     };
     if !state.package_open {
         return OM_ERR_INVALID_STATE;
+    }
+    let kind = match event.kind {
+        EventKind::Tap => "tap",
+        EventKind::TouchMove => "touchMove",
+        EventKind::Input => "input",
+    };
+    let kind_literal = serde_json::to_string(kind).map_err(|_| OM_ERR_INTERNAL).unwrap_or_default();
+    let target_literal =
+        serde_json::to_string(&event.target).map_err(|_| OM_ERR_INTERNAL).unwrap_or_default();
+    let script = format!(
+        "globalThis.__omniletDispatchEvent && globalThis.__omniletDispatchEvent({}, {}, {})",
+        event.view_seq, kind_literal, target_literal
+    );
+    let ContainerState { engine, channel, callback, user_data, .. } = &mut *state;
+    let Some(engine) = engine.as_deref_mut() else {
+        return OM_ERR_INVALID_STATE;
+    };
+    if let Err(err) = engine.eval_to_string(&script) {
+        emit_raw(*callback, *user_data, OM_EVENT_ERROR, &format!("EVENT_DISPATCH_FAILED: {err}"));
+        return OM_ERR_INTERNAL;
+    }
+    if let Err(err) = drain_ops(engine, channel, *callback, *user_data) {
+        emit_raw(*callback, *user_data, OM_EVENT_ERROR, &format!("CHANNEL_FAILED: {err}"));
+        return OM_ERR_INTERNAL;
     }
     OM_OK
 }

@@ -43,4 +43,17 @@ android {
 
     sourceSets["main"].assets.srcDir("../../../examples/demo-app")
     sourceSets["main"].jniLibs.srcDir("src/main/jniLibs")
+
+    val runtimeDist = rootProject.file("../../runtime/dist")
+    val runtimeAssetsDir = layout.buildDirectory.dir("generated/omniletRuntimeAssets")
+    val copyRuntimeAssets = tasks.register<Copy>("copyRuntimeAssets") {
+        from(runtimeDist) {
+            include("omnilet-runtime.js")
+        }
+        into(runtimeAssetsDir)
+    }
+    sourceSets["main"].assets.srcDir(runtimeAssetsDir)
+    tasks.named("preBuild") {
+        dependsOn(copyRuntimeAssets)
+    }
 }

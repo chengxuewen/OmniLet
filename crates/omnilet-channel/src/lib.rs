@@ -16,7 +16,11 @@
 
 use omnilet_patch::Patch;
 
+pub mod ring;
+pub mod set_data;
 pub mod structured;
+pub use ring::{DEFAULT_INSTRUCTION_ZONE_BYTES, RingError, SharedRingBuffer};
+pub use set_data::{flush_frames, set_data};
 pub use structured::{ChannelError, StructuredChannel};
 
 pub type Seq = u64;

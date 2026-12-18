@@ -1,0 +1,20 @@
+[package]
+name = "omnilet-worker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# D39 card 1 + D43 P4-D3: Worker L1 pure-compute thread + L2 vtree-diff contract.
+# L3 remains architecture-reserved documentation only (no code/API here).
+[dependencies]
+omnilet-channel = { path = "../omnilet-channel", version = "0.1.0" }
+omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0", default-features = false }
+omnilet-patch = { path = "../omnilet-patch", version = "0.1.0" }
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0", features = ["rquickjs"] }
+
+[lints]
+workspace = true

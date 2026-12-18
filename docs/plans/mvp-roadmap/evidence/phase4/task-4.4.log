@@ -1,0 +1,30 @@
+# Phase 4 Task 4.4 evidence (2026-12-18)
+
+- Channels: added `crates/omnilet-channel/src/ring.rs` (`SharedRingBuffer` v1: 64-byte `OMRB` header, version 1, u32 capacity, u64 head/tail/seq, reserved zeros; length-prefixed `seq u64 LE + payload` frames where payload is the StructuredChannel JSON frame; wrap-around, FIFO ordering, `RING_FULL`/`RING_CORRUPT`/`RING_VERSION_MISMATCH`) and `crates/omnilet-channel/src/set_data.rs` (`set_data`, `flush_frames` over `Downstream + ?Sized`).
+- Patch logic: `crates/omnilet-patch/src/lib.rs` adds `apply_patch` (immutable, RFC 6901 escaping, path/parent/index validation); `crates/omnilet-patch/src/vtree.rs` adds `diff_vtree` (object recursion, whole-array replacement).
+- Tests added: channel unit tests (header layout, wrap-around/ordering, overflow, corruption/version, JSON/ring semantic equality, setData same patch); patch apply/diff tests; worker contract tests; ABI channel/worker/post_event test.
+- Runtime TS: `runtime/tsconfig.json` compiles `runtime/src/channel.ts` to `runtime/dist/omnilet-runtime.js` as a classic script exposing global `OmniletRuntime` (`setData(path,value,seq)` / immutable `applyFrame(state,frame)`, schemaVersion fail-closed, RFC 6901 path checks). `runtime/package.json` adds `"build": "tsc -p tsconfig.json"` and `typescript` `5.9.3`; `pnpm-lock.yaml` updated via `pixi run pnpm install --offline`.
+- Workers: new crate `crates/omnilet-worker` with `WorkerCapability { L1Compute, L2VtreeDiff }`, `create_worker`, `WorkerHandle::{post_message, recv_timeout, shutdown}`, bounded queues (`WORKER_QUEUE_FULL`), dedicated L1 host thread creating the engine inside the thread (`WORKER_SPAWN_FAILED`), denial-only storage guard (`WORKER_CAPABILITY_DENIED`, FIFO barrier for async storageSet), L1 fixture runs to `{"sum":3}` matching `expected_worker.json`, L2 emits `DownFrame` patches via `StructuredChannel` and passes the same frame through `SharedRingBuffer`. L3 has no code/API and does not appear in `omnilet.h`.
+- ABI wiring: `om_container_open` injects the `omnilet.setData`/`omnilet.createWorker` bootstrap before verified `app.js`, drains setData through the channel and emits `OM_EVENT_FRAME` JSON frames; L1 worker initial results are delivered to JS `omnilet.onWorkerMessage`; `om_container_post_event` decodes up-events and dispatches to JS `omnilet.onEvent`, emitting resulting setData frames. `crates/omnilet-android-jni/src/lib.rs` required no code change because its existing `nativePostEvent`/`onContainerEvent` glue already forwards the new ABI traffic.
+- Android host: `ContainerView` injects asset `omnilet-runtime.js` then `omnilet-bridge.js`; bridge applies frames through `OmniletRuntime.applyFrame` into `window.__omniletState`. `mobile/android/app/build.gradle.kts` registers `copyRuntimeAssets` from `runtime/dist/omnilet-runtime.js` into generated assets and makes `preBuild` depend on it.
+- Docs: `docs/modules/channels-workers.md` added, `docs/modules/README.md` row added.
+
+## Commands and results
+
+- `pixi run cargo test -p omnilet-patch -p omnilet-channel -p omnilet-worker` -> rc=0 (patch 7, channel 11, worker 7 passed).
+- `pixi run cargo test -p omnilet-abi` (default V8 feature) -> rc=0 (abi_v1 5, channel_bridge 2, channels_workers 1 passed).
+- `pixi run cargo test -p omnilet-abi --no-default-features --features lite` -> rc=0 (same 8 passed).
+- `pixi run cargo test --workspace` -> rc=0 (104 passed across workspace tests).
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings` -> rc=0.
+- `pixi run bash scripts/check_abi_header.sh` -> `ABI_HEADER_OK: 68 lines` (10 exports unchanged).
+- `pixi run pnpm --dir runtime build` -> rc=0, produced `runtime/dist/omnilet-runtime.js` (5976 bytes; `dist` is gitignored).
+- `pixi run pnpm --dir runtime test` -> rc=0 (5 passed: smoke 1 + channel 4).
+- `pixi run pnpm -r test` -> rc=0 (runtime 5, rule-schema 22, compiler 238, console 22 passed).
+- Android build sanity: `bash scripts/build_android_jni.sh --flavor lite` -> rc=0; `gradle -p mobile/android :app:assembleLiteDebug --no-daemon` -> BUILD SUCCESSFUL; APK asset list includes `assets/omnilet-runtime.js` (5976 bytes) and `assets/omnilet-bridge.js`.
+
+## Notes and limits
+
+- `runtime/dist` is a build output (gitignored); APK builds require `pnpm --dir runtime build` first (Task 4.5 provider/e2e wiring should invoke it before Gradle).
+- The ABI bootstrap records JS proxy `postMessage` calls but host-side L1 message forwarding over ABI is deferred to Task 4.5 E2E wiring; WorkerHandle post_message/recv_timeout is implemented and tested in the worker crate.
+- HMI L2 remains contract verification with test-double view consumers, not pixel rendering; L3 remains architecture-reserved doc-only.
+- `pixi run ci-all` -> 0 red / 23 check tasks (no early exit).

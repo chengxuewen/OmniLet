@@ -1650,6 +1650,7 @@ dependencies = [
  "omnilet-jsengine",
  "omnilet-jsengine-v8",
  "omnilet-patch",
+ "omnilet-worker",
  "ring",
  "serde_json",
 ]
@@ -1740,6 +1741,17 @@ version = "0.1.0"
 name = "omnilet-webview"
 version = "0.1.0"
 dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "omnilet-worker"
+version = "0.1.0"
+dependencies = [
+ "omnilet-channel",
+ "omnilet-jsengine",
+ "omnilet-patch",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 
