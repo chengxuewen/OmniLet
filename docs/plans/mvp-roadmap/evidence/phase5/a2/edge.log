@@ -1,0 +1,18 @@
+(node:1715638) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+(node:1715656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:1715656) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(node:1715656) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 tests/browser/web-behavior.test.ts:43:5 › initial 0 / a / b rendered from the compiled package (133ms)
+  ✓  2 tests/browser/web-behavior.test.ts:50:5 › tap +1 x3 -> 3; same-tick double-tap merges into one repaint (271ms)
+  ✓  3 tests/browser/web-behavior.test.ts:60:5 › detach freezes rendering (1.1s)
+  ✓  4 tests/browser/web-behavior.test.ts:72:5 › localStorage mode (no cefQuery surface) persists a storage value (89ms)
+  ✓  5 tests/browser/web-behavior.test.ts:82:5 › container closed loop: headless run on the compiled web package proves LOADED probe=OK (435ms)
+  ✓  6 tests/browser/web-behavior.test.ts:99:5 › no store directory leaked into the package (invariant-6) (2ms)
+
+  6 passed (3.7s)

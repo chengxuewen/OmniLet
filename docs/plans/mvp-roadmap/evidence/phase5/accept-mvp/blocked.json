@@ -34,11 +34,14 @@
         "docs/plans/mvp-roadmap/evidence/phase5/a2/browser-matrix.log",
         "docs/plans/mvp-roadmap/evidence/phase5/a2/chromium.log",
         "docs/plans/mvp-roadmap/evidence/phase5/a2/chrome-for-testing.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/edge.log",
         "docs/plans/mvp-roadmap/evidence/phase5/a2/firefox.log",
         "docs/plans/mvp-roadmap/evidence/phase5/a2/webkit.log",
-        "docs/plans/mvp-roadmap/evidence/phase5/a2/browser-versions.log"
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/browser-versions.log",
+        "docs/plans/mvp-roadmap/evidence/phase1/task-1.1.log",
+        "docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md"
       ],
-      "note": "Automated Linux browser matrix on the compiled web artifact: Chromium 136, Chrome for Testing 159, Firefox 137, WebKit 18.4 each 6/6 Playwright behavior tests green; human signed record, real Edge/macOS Safari, and Windows/macOS desktop/install smoke remain pending",
+      "note": "Automated Linux browser matrix on the compiled web artifact: Chromium 136, Chrome for Testing 159, Microsoft Edge 159, Firefox 137, WebKit 18.4 each 6/6 Playwright behavior tests green; human signed record, real macOS Safari and Windows/macOS desktop/install smoke remain pending",
       "status": "unverified"
     },
     "A3": {
@@ -190,7 +193,7 @@
     },
     {
       "id": "A2",
-      "note": "Automated Linux browser matrix on the compiled web artifact: Chromium 136, Chrome for Testing 159, Firefox 137, WebKit 18.4 each 6/6 Playwright behavior tests green; human signed record, real Edge/macOS Safari, and Windows/macOS desktop/install smoke remain pending",
+      "note": "Automated Linux browser matrix on the compiled web artifact: Chromium 136, Chrome for Testing 159, Microsoft Edge 159, Firefox 137, WebKit 18.4 each 6/6 Playwright behavior tests green; human signed record, real macOS Safari and Windows/macOS desktop/install smoke remain pending",
       "status": "unverified"
     },
     {

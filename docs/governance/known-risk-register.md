@@ -84,7 +84,7 @@ mark any checklist entry pass; open evidence stays in
 | Android real device | unverified | only official AVD lite/rquickjs E2E run; vendor fragmentation sampling pending T4 |
 | Android standard V8 | blocked | `V8_PREBUILT_UNAVAILABLE` |
 | Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full A2/T4 matrix pending |
-| Web browser matrix | unverified | Automated Linux matrix green (Chromium 136, Chrome for Testing 159, Firefox 137, WebKit 18.4; 6/6 each); human A2 record, real Edge/macOS Safari, and Windows/macOS desktop/install smoke pending |
+| Web browser matrix | unverified | Automated Linux matrix green (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each); human A2 record, real macOS Safari, and Windows/macOS desktop/install smoke pending |
 | WeChat DevTools | unverified | A1 human-eye sign-off pending; runbook in `docs/contracts/manual-acceptance.md` |
 
 ## Resolved during closeout

@@ -47,3 +47,8 @@
   - Firefox 137.0: 6 passed
   - WebKit 18.4 (Playwright WebKit Linux; UA Safari/605.1.15, not macOS Safari): 6 passed
 - A2 stays `unverified` in `docs/acceptance/mvp-evidence.json` and unchecked in `docs/acceptance/mvp-checklist.md`; the signed human record at `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md`, real Edge/macOS Safari, and Windows/macOS desktop/install smoke remain pending. Open count remains 9 (A1/A2/F1 unverified; B1/B2/B4/F2/F3/G2 blocked).
+
+## A2 Edge follow-up (2026-12-18)
+
+- Added Microsoft Edge 159.0.4402.70 (Linux stable .deb extracted without system install) to the automated browser matrix: same 6-test Playwright behavior suite on the compiled counter web artifact -> 6 passed (3.7s), rc=0; raw log `docs/plans/mvp-roadmap/evidence/phase5/a2/edge.log`.
+- Updated `a2/browser-matrix.log` and `a2/browser-versions.log`; manifest A2 evidence includes phase1/task-1.1.log and phase1/t4-manual.md as Linux signed-package window/click partial evidence. A2 remains `unverified` with open count still 9.

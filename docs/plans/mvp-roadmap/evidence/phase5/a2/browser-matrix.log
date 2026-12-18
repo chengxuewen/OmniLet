@@ -19,6 +19,7 @@ required at `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md`.
 
 - Chromium 136.0.7103.25 (Playwright bundled `chromium-1169`, channel chromium)
 - Google Chrome for Testing 159.0.8154.112 (linux64)
+- Microsoft Edge 159.0.4402.70 (extracted stable Linux .deb)
 - Mozilla Firefox 137.0 (Playwright `firefox-1482` build)
 - WebKit 18.4 (Playwright `webkit_ubuntu20.04_x64_special-2092`; UA reports
   Safari/605.1.15, but this is the Playwright WebKit Linux build, not macOS
@@ -44,12 +45,20 @@ NO_COLOR=1 FORCE_COLOR=0 pixi run pnpm --dir compiler exec playwright test -c /t
 # /tmp/opencode/chrome-linux64/chrome)
 NO_COLOR=1 FORCE_COLOR=0 pixi run pnpm --dir compiler exec playwright test -c /tmp/opencode/pw-chrome.config.cjs --reporter=list
 # -> 6 passed (3.6s); rc=0; raw log: chrome-for-testing.log
+
+# Microsoft Edge 159 (temporary config with launchOptions.executablePath
+# /tmp/opencode/msedge/opt/microsoft/msedge/msedge)
+NO_COLOR=1 FORCE_COLOR=0 pixi run pnpm --dir compiler exec playwright test -c /tmp/opencode/pw-edge.config.cjs --reporter=list
+# -> 6 passed (3.7s); rc=0; raw log: edge.log
 ```
 
 ## Still pending for A2
 
 - Human signed record in `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md`.
-- Real Microsoft Edge and macOS Safari runs (unavailable on this Linux host);
-  Windows/macOS/Linux desktop and install smoke remains human/host-gated.
+- Real macOS Safari run (unavailable on this Linux host).
+- Windows/macOS desktop and install smoke remains human/host-gated; Linux signed
+  package window/click evidence exists in `../phase1/task-1.1.log` and the
+  human Linux visual check in `../phase1/t4-manual.md`, but neither replaces the
+  signed A2 record. Install-tree testing awaits the distribution slice.
 - The Playwright WebKit run is engine coverage only and does not substitute for
   Safari on macOS or for the human A2 gate.

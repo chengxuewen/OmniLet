@@ -30,7 +30,7 @@
 
 ## Closeout status (2026-12-18)
 
-Tasks 5.1-5.4 are executed with evidence under `docs/plans/mvp-roadmap/evidence/phase5/`. `accept-mvp` and `release-gate` exit 3 blocked on this host; no checklist entry without fresh evidence is marked pass. G1 lite now meets its thresholds after correcting child peak-RSS measurement (GNU time wait4; thresholds unchanged) and B0 passes fresh dev-shell verification (unsigned load/watch reload 432.4ms/CDP port); A2 has automated browser matrix partial evidence (Chromium 136, Chrome for Testing 159, Firefox 137, WebKit 18.4; 6/6 each) while the human record stays pending; 9 open entries remain (A1/A2/F1 unverified; B1/B2/B4/F2/F3/G2 blocked). The plan is NOT archived per D44/D46 while those open entries remain; see `docs/acceptance/mvp-evidence.json` and `docs/governance/known-risk-register.md`.
+Tasks 5.1-5.4 are executed with evidence under `docs/plans/mvp-roadmap/evidence/phase5/`. `accept-mvp` and `release-gate` exit 3 blocked on this host; no checklist entry without fresh evidence is marked pass. G1 lite now meets its thresholds after correcting child peak-RSS measurement (GNU time wait4; thresholds unchanged) and B0 passes fresh dev-shell verification (unsigned load/watch reload 432.4ms/CDP port); A2 has automated browser matrix partial evidence (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each) while the human record stays pending; 9 open entries remain (A1/A2/F1 unverified; B1/B2/B4/F2/F3/G2 blocked). The plan is NOT archived per D44/D46 while those open entries remain; see `docs/acceptance/mvp-evidence.json` and `docs/governance/known-risk-register.md`.
 
 ## Review Focus
 
