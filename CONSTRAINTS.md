@@ -58,11 +58,12 @@ without removing that class is the failure it guards against.
 13. `gate-agent-lint`
 14. `gate-mcp-probe`
 15. `gate-agent-tests`
-16. `gate-cargo-deny`
-17. `gate-citations`
-18. `gate-ruling-evidence`
-19. `gate-promises`
-20. `gate-memory-ledger`
-21. `gate-memory-index`
-22. `gate-quotas`
+16. `gate-testlab`
+17. `gate-cargo-deny`
+18. `gate-citations`
+19. `gate-ruling-evidence`
+20. `gate-promises`
+21. `gate-memory-ledger`
+22. `gate-memory-index`
+23. `gate-quotas`
 <!-- END:ci-gates -->

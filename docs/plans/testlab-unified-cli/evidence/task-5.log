@@ -1,0 +1,9 @@
+# Task 5 evidence (2026-12-18)
+
+- RED: `pixi run python3 -m unittest scripts/test_testlab_acceptance.py` -> ImportError (module absent); `scripts/test_pixi_tasks.py` -> FAIL testlab-accept/gate-testlab missing.
+- GREEN: `pixi run python3 -m unittest scripts/test_testlab_acceptance.py scripts/test_pixi_tasks.py` -> Ran 12 tests, OK.
+- Added `scripts/testlab_acceptance.py` with injectable `check_<id>(root, env, cli_argv=None)` checks (help_all_paths, help_unknown, json_contracts, error_contracts, unit_suites), JSON stdout summary, and `--self-test` planted-defect verification.
+- `pixi run testlab-accept -- --self-test` -> exit 0, all planted defects caught.
+- `pixi run testlab-accept` -> exit 0, 5/5 active checks passed.
+- Added `testlab-accept` and `gate-testlab` pixi tasks; added gate-testlab to `ci` depends-on; updated governance-surfaces 22 -> 23 members; ran `pixi run agent-sync` to refresh generated CONSTRAINTS.md ci-gates (Ruling: generated CONSTRAINTS.md staged with Task 5).
+- Gate: `pixi run gate-agent-tests` -> TOOLS-CHECK ✓; `pixi run ci-all` -> 0 red / 23 check tasks including gate-testlab.

@@ -41,7 +41,7 @@ face on this machine (it has never executed here — D24-2).
 
 ## The whole chain
 
-`pixi run ci` (22 members) covers structure, prose, numbering, budget, roles, MCP and
+`pixi run ci` (23 members) covers structure, prose, numbering, budget, roles, MCP and
 supply chain; `pixi run ci-all` sweeps every `gate-*` task and fails if the discovered
 set and `pixi.toml`'s `ci` chain disagree.
 
