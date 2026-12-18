@@ -7,10 +7,11 @@ human browser-operator signature.
 
 - Host: Ubuntu 20.04.6 LTS x86_64 Linux.
 - Artifact under test: `compiler/tests/fixtures/counter` compiled with
-  `pixi run pnpm --dir compiler exec tsx src/cli.ts --dir compiler/tests/fixtures/counter --out /tmp/opencode/a2-pkg --target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`
-  (rc=0). Compiled package hashes:
-  - index.html sha256 `4e3741a4643f218a9103c27d87199e809609f11252022dd0d84e359e163d7761`
-  - manifest.json sha256 `34063e6213df34c2c7ee293f82e5533625e40690138ec4bcd933bc9f95e4df48`
+  `pixi run pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --out /tmp/opencode/a2-pkg-correct --target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`
+  (rc=0, 9 artifacts; byte-identical to `compiler/tests/golden-output/counter-web-dev/`).
+  Representative compiled package hashes (full 9 files listed in golden baseline):
+  - index.html sha256 `de08dd861c7867814b2638cc26b8bb9f36cdabb76a22ef708ede000c4a35ad0f`
+  - manifest.json sha256 `03a240c70644916e010319f350bb6f0713ff1c828d8d6512a7f4bc2012f360ef`
   - omnilet-runtime.js sha256 `26d6b1c585c82d9fd1a981ffbeb5845df03102a9ef45190e522ac054dc4859a1`
 - Test suite: `compiler/tests/browser/web-behavior.test.ts` (initial `0 / a / b`,
   tap `+1 x3 -> 3` plus same-tick double tap -> 5, detach freeze, localStorage,

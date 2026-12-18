@@ -1,0 +1,16 @@
+# A1 pre-human artifact preparation (2026-12-18)
+# Status: human WeChat DevTools sign-off still pending; not a tier-1 pass.
+# Command (from repo root): pixi run pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --out /tmp/omnilet-a1-wechat --target wechat --mode dev
+# Note: earlier runbook command used --dir compiler/tests/fixtures/counter from repo root, which pnpm --dir compiler resolved under compiler/ and produced an empty pages package; fixed to tests/fixtures/counter.
+# Result: rc=0, OK — 9 artifacts
+# Host: Ubuntu 20.04 x86_64 Linux, no official WeChat DevTools available; human Windows/Mac verification pending.
+
+app.js 86 093f6d91d7d8225ddf965214d6245d7f926c10810ca61cb1f84197756bd07d63
+app.json 45 2a9714c210283de21448a54e4d2df27c6d2a8941f155d5298273d2a82326b94a
+omnilet-runtime.js 49882 d6183d694be02b2745797adaa9c9f9c969642171227baf09435972d377396a32
+omnilet.d.ts 555 ab610925a0167d6ce897f6eca986e7b7ca2c87dc3210748f850208c6f530998c
+omnilet.manifest.json 119 a8b84ab1fe065694e64cc5e57f8236372af8a8178e54d78ae307a73cbdc3e897
+pages/index/index.js 241 1309960696cafbb98727eb55dfca62a1cde1033f7a91c77aabe9685f294587b9
+pages/index/index.json 63 f39cb16d02af73aab4eb17af01d5d1d9791fbf0fff501f7d8fdb4c8f0cfe087e
+pages/index/index.wxml 212 7e2bd229cc3c26a956421e3c9e8a2e1ce305018e7e6f60e1138c97e2922bac43
+pages/index/index.wxss 46 e6539abf0c8bc9381d94b8403e1ec03e87c15eb3ddb0676e88d674f3617396cc

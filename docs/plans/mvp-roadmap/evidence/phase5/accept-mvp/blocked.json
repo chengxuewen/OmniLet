@@ -24,8 +24,10 @@
   ],
   "entries": {
     "A1": {
-      "evidence": [],
-      "note": "WeChat DevTools human-eye tier-1 sign-off is pending (runbook compiler/README.md); machine tiers are green but do not tick A1",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/a1/pre-human-artifact.log"
+      ],
+      "note": "Prebuilt WeChat package (9 artifacts, hashes in pre-human-artifact.log) and machine tiers are green; WeChat DevTools human-eye tier-1 sign-off is still pending (runbook compiler/README.md / manual-acceptance.md) and cannot tick A1",
       "status": "unverified"
     },
     "A2": {
@@ -197,7 +199,7 @@
   "open_entries": [
     {
       "id": "A1",
-      "note": "WeChat DevTools human-eye tier-1 sign-off is pending (runbook compiler/README.md); machine tiers are green but do not tick A1",
+      "note": "Prebuilt WeChat package (9 artifacts, hashes in pre-human-artifact.log) and machine tiers are green; WeChat DevTools human-eye tier-1 sign-off is still pending (runbook compiler/README.md / manual-acceptance.md) and cannot tick A1",
       "status": "unverified"
     },
     {

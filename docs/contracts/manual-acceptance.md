@@ -13,7 +13,7 @@ runbook keeps its human record path for future host expansion.
 ## Gate A1 — WeChat DevTools sign-off
 
 - **Status**: unverified
-- **Execute**: from the repo root run `pixi run pnpm --dir compiler exec tsx src/cli.ts --dir compiler/tests/fixtures/counter --out /tmp/omnilet-a1-wechat --target wechat --mode dev`; import `/tmp/omnilet-a1-wechat` in WeChat DevTools with a test account; confirm initial text `0`, rows `a`/`b`, click `+1` three times to reach `3`, and check the console is clean. Record DevTools version, OS, operator, date and package artifact hash.
+- **Execute**: from the repo root run `pixi run pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --out /tmp/omnilet-a1-wechat --target wechat --mode dev`; import `/tmp/omnilet-a1-wechat` in WeChat DevTools with a test account; confirm initial text `0`, rows `a`/`b`, click `+1` three times to reach `3`, and check the console is clean. Record DevTools version, OS, operator, date and package artifact hash.
 - **Evidence**: write the signed human record to `docs/plans/mvp-roadmap/evidence/phase5/manual/A1-wechat-devtools.md` including screenshots or paths to screenshots; only after that update A1 in `docs/acceptance/mvp-evidence.json` and the checklist.
 - **Record format**: `- Date: YYYY-MM-DD`, `- Operator:`, `- DevTools/OS:`, `- Package sha256:`, `- Result: pass|fail`, `- Evidence:`, `- Notes:`.
 
