@@ -60,22 +60,10 @@ if [[ ! -x "${SDKMANAGER}" ]]; then
   trap 'rm -rf "${TMP}"' EXIT
   curl -fsSL "${REPO_XML}" -o "${TMP}/repository2-3.xml"
   curl -fsSL "${TOOLS_URL}" -o "${TMP}/commandlinetools.zip"
-  EXPECTED="$(python3 - "${TMP}/repository2-3.xml" "${ANDROID_CMDLINE_TOOLS_VERSION}" <<'PY'
-import sys
-import xml.etree.ElementTree as ET
-root = ET.parse(sys.argv[1]).getroot()
-version = sys.argv[2]
-for archive in root.iter("archive"):
-    url = archive.findtext(".//url") or ""
-    checksum = (archive.findtext(".//checksum") or "").strip()
-    if f"commandlinetools-linux-{version}_latest.zip" in url and checksum:
-        print(checksum.split()[0])
-        sys.exit(0)
-sys.exit(1)
-PY
-)"
-  ACTUAL="$(sha256sum "${TMP}/commandlinetools.zip" | awk '{print $1}')"
-  if [[ -z "${EXPECTED}" || "${ACTUAL}" != "${EXPECTED}" ]]; then
+  if ! python3 "${REPO_ROOT}/scripts/testlab/provisioning/android_checksum.py" verify \
+      "${TMP}/repository2-3.xml" \
+      "commandlinetools-linux-${ANDROID_CMDLINE_TOOLS_VERSION}_latest.zip" \
+      "${TMP}/commandlinetools.zip"; then
     echo "ANDROID_CMDLINE_TOOLS_CHECKSUM_MISMATCH" >&2
     exit 1
   fi

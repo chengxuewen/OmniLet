@@ -38,7 +38,7 @@ Pinned tools live in `scripts/testlab/provisioning/android_versions.env` (SDK
 command-line tools `11076708`, platform `android-35`, build-tools `35.0.0`, system
 image `system-images;android-35;google_apis;x86_64`, NDK `27.2.12479018`, Gradle
 `8.9`, AGP `8.7.3`). `provision_android.sh` installs the command-line tools after
-verifying the official checksum, then refuses to install packages until a human
+verifying the checksum declared by the official manifest, then refuses to install packages until a human
 has accepted the Android SDK licenses:
 
 1. Run `bash scripts/testlab/provisioning/provision_android.sh`; if tools are not

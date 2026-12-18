@@ -186,5 +186,40 @@ class LicenseProvisioningTest(unittest.TestCase):
             self.assertIn("ANDROID_SDK_LICENSE_NOT_ACCEPTED", bad.stderr + bad.stdout)
 
 
+class AndroidChecksumTest(unittest.TestCase):
+    def _run(self, xml_text, payload):
+        with tempfile.TemporaryDirectory() as tmp:
+            xml = Path(tmp) / "repository2-3.xml"
+            artifact = Path(tmp) / "tools.zip"
+            xml.write_text(xml_text, encoding="utf-8")
+            artifact.write_bytes(payload)
+            helper = os.path.join(
+                ac.ROOT, "scripts", "testlab", "provisioning", "android_checksum.py")
+            return subprocess.run(
+                [sys.executable, helper, "verify", str(xml),
+                 "commandlinetools-linux-11076708_latest.zip", str(artifact)],
+                capture_output=True, text=True, timeout=30)
+
+    def test_uses_manifest_declared_sha1_and_bites_on_mismatch(self):
+        import hashlib
+        payload = b"fake commandline tools payload\n"
+        digest = hashlib.sha1(payload).hexdigest()
+        xml_text = (
+            "<sdk-repository><remotePackage path=\"cmdline-tools;12.0\">"
+            "<archives><archive><complete><url>commandlinetools-linux-11076708_latest.zip</url>"
+            f"<checksum type=\"sha1\">{digest}</checksum></complete></archive></archives>"
+            "</remotePackage></sdk-repository>"
+        )
+        ok = self._run(xml_text, payload)
+        self.assertEqual(ok.returncode, 0, ok.stderr + ok.stdout)
+        self.assertIn("sha1", ok.stdout)
+        bad = self._run(xml_text, payload + b"tampered")
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("checksum mismatch", bad.stderr.lower())
+
+    def test_provision_uses_checksum_helper(self):
+        self.assertIn("android_checksum.py", Path(PROVISION).read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -135,3 +135,6 @@ console/playwright-report/
 
 # container storage sibling dirs created by a --dir run (regenerable run state)
 *-omnilet-data/
+
+# Local pinned toolchains (D43 P4-D1; never committed)
+.tools/

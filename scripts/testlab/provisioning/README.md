@@ -7,7 +7,7 @@ scripts never accept Android SDK licenses automatically.
 
 1. Run `bash scripts/testlab/provisioning/provision_android.sh` once to fetch the
    pinned Android command-line tools (checksum verified against Google's
-   repository manifest). It stops with `ANDROID_SDK_LICENSE_NOT_ACCEPTED` until a
+   repository manifest (declared algorithm, SHA-1)). It stops with `ANDROID_SDK_LICENSE_NOT_ACCEPTED` until a
    human accepts the SDK licenses.
 2. As a human, run the SDK's `sdkmanager` license flow interactively under the
    same `ANDROID_SDK_ROOT` (default `.tools/android-sdk`). Do not automate this
