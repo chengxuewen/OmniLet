@@ -1,0 +1,55 @@
+# Phase 5 A2 partial evidence: automated web browser matrix (2026-12-18)
+
+Status: partial automated evidence only. A2 remains `unverified` in
+`docs/acceptance/mvp-evidence.json`; this log is NOT the signed human record
+required at `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md`.
+
+- Host: Ubuntu 20.04.6 LTS x86_64 Linux.
+- Artifact under test: `compiler/tests/fixtures/counter` compiled with
+  `pixi run pnpm --dir compiler exec tsx src/cli.ts --dir compiler/tests/fixtures/counter --out /tmp/opencode/a2-pkg --target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`
+  (rc=0). Compiled package hashes:
+  - index.html sha256 `4e3741a4643f218a9103c27d87199e809609f11252022dd0d84e359e163d7761`
+  - manifest.json sha256 `34063e6213df34c2c7ee293f82e5533625e40690138ec4bcd933bc9f95e4df48`
+  - omnilet-runtime.js sha256 `26d6b1c585c82d9fd1a981ffbeb5845df03102a9ef45190e522ac054dc4859a1`
+- Test suite: `compiler/tests/browser/web-behavior.test.ts` (initial `0 / a / b`,
+  tap `+1 x3 -> 3` plus same-tick double tap -> 5, detach freeze, localStorage,
+  container closed loop, no store leak). Each browser ran 6 tests, 1 worker.
+
+## Browser versions (`browser-versions.log`)
+
+- Chromium 136.0.7103.25 (Playwright bundled `chromium-1169`, channel chromium)
+- Google Chrome for Testing 159.0.8154.112 (linux64)
+- Mozilla Firefox 137.0 (Playwright `firefox-1482` build)
+- WebKit 18.4 (Playwright `webkit_ubuntu20.04_x64_special-2092`; UA reports
+  Safari/605.1.15, but this is the Playwright WebKit Linux build, not macOS
+  Safari)
+
+## Commands and results
+
+```bash
+# Chromium 136 (existing default config)
+NO_COLOR=1 FORCE_COLOR=0 pixi run pnpm --dir compiler exec playwright test --reporter=list
+# -> 6 passed (3.7s); rc=0; raw log: chromium.log
+
+# Firefox 137 (temporary config: testDir compiler/tests/browser, testMatch web-behavior.test.ts,
+# use {headless:true, browserName:'firefox'})
+NO_COLOR=1 FORCE_COLOR=0 pixi run pnpm --dir compiler exec playwright test -c /tmp/opencode/pw-firefox.config.cjs --reporter=list
+# -> 6 passed (5.7s); rc=0; raw log: firefox.log
+
+# WebKit 18.4 (temporary config with browserName:'webkit')
+NO_COLOR=1 FORCE_COLOR=0 pixi run pnpm --dir compiler exec playwright test -c /tmp/opencode/pw-webkit.config.cjs --reporter=list
+# -> 6 passed (3.6s); rc=0; raw log: webkit.log
+
+# Chrome for Testing 159 (temporary config with launchOptions.executablePath
+# /tmp/opencode/chrome-linux64/chrome)
+NO_COLOR=1 FORCE_COLOR=0 pixi run pnpm --dir compiler exec playwright test -c /tmp/opencode/pw-chrome.config.cjs --reporter=list
+# -> 6 passed (3.6s); rc=0; raw log: chrome-for-testing.log
+```
+
+## Still pending for A2
+
+- Human signed record in `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md`.
+- Real Microsoft Edge and macOS Safari runs (unavailable on this Linux host);
+  Windows/macOS/Linux desktop and install smoke remains human/host-gated.
+- The Playwright WebKit run is engine coverage only and does not substitute for
+  Safari on macOS or for the human A2 gate.

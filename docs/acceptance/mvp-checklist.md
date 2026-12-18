@@ -23,7 +23,7 @@ and `accept-mvp`. Checklist/manifest sync extracts only leading
 
 ### A. Multi-end compilation (D5 main body)
 - [ ] A1 unified DSL/TS sample project → **WeChat mini-program package** runnable in WeChat DevTools — tier-2 first block done (compile-slice1 machine three-tier all green + four gate probes permanentized) / tier-1 pending the human-eye pass (runbook: compiler/README.md)
-- [ ] A2 same sample → **Web artifact** runnable in Chrome/Firefox/Safari/Edge (component→DOM mapping + omnilet- prefix) — 2026-12-17: Chromium evidence only (Playwright 6/6, 2026-12-14); Chrome/Firefox/Safari/Edge matrix pending (T4/A2 full criterion)
+- [ ] A2 same sample → **Web artifact** runnable in Chrome/Firefox/Safari/Edge (component→DOM mapping + omnilet- prefix) — 2026-12-17: Chromium evidence only (Playwright 6/6, 2026-12-14); 2026-12-18 automated partial matrix: Chromium 136 / Chrome for Testing 159 / Firefox 137 / WebKit 18.4 each 6/6 on the compiled web artifact (`docs/plans/mvp-roadmap/evidence/phase5/a2/browser-matrix.log`); human signed record, real Edge/macOS Safari, Windows/macOS desktop/install smoke pending; stays unchecked
 - [x] A3 same sample → **in-house container package** runnable inside the container SDK — 2026-12-17: compiled counter package loaded in CEF container with `LOADED painted served probe=OK` (Playwright container closed-loop leg; `docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log`); windowed host evidence follows in Phase 1 B0
 - [x] A4 compiler = table-driven architecture (rule tables independent of the kernel); Babel v1 kernel drives the three-target pipeline — 2026-12-17: table-driven rules `compiler/rules/wechat.ts` + `compiler/rules/web.ts`, schema/golden/gate tests green in compiler 235/235
 

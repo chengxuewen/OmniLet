@@ -37,3 +37,13 @@
 
 - Fresh dev-shell verification log: `docs/plans/mvp-roadmap/evidence/phase5/b0/devshell.log`. Unsigned `--dev-unpacked` package loaded, CDP port connected, watch reload completed in 432.4ms with `WINDOW-RELOADED` + title change, clean teardown; `pixi run cargo test -p omnilet-container` rc=0 (21+24 tests); container-layer driver evidence remains in phase1 task-1.1/task-1.2 logs.
 - B0 moved to pass; manifest/checklist updated. Current open entries are 9: A1/A2/F1 unverified; B1/B2/B4/F2/F3/G2 blocked. `accept-mvp` remains rc=3 blocked; Plan remains active/not archived.
+
+## A2 automated browser matrix follow-up (2026-12-18)
+
+- Partial automated evidence only: `docs/plans/mvp-roadmap/evidence/phase5/a2/browser-matrix.log` (raw logs `chromium.log`, `chrome-for-testing.log`, `firefox.log`, `webkit.log`, `browser-versions.log`).
+- Same compiled counter web artifact (`--target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`) ran the existing 6-test Playwright behavior suite (initial 0/a/b, tap +1 x3 -> 3, detach freeze, localStorage, container closed loop, no store leak) successfully across:
+  - Chromium 136.0.7103.25: 6 passed
+  - Google Chrome for Testing 159.0.8154.112: 6 passed
+  - Firefox 137.0: 6 passed
+  - WebKit 18.4 (Playwright WebKit Linux; UA Safari/605.1.15, not macOS Safari): 6 passed
+- A2 stays `unverified` in `docs/acceptance/mvp-evidence.json` and unchecked in `docs/acceptance/mvp-checklist.md`; the signed human record at `docs/plans/mvp-roadmap/evidence/phase5/manual/A2-web-desktop.md`, real Edge/macOS Safari, and Windows/macOS desktop/install smoke remain pending. Open count remains 9 (A1/A2/F1 unverified; B1/B2/B4/F2/F3/G2 blocked).

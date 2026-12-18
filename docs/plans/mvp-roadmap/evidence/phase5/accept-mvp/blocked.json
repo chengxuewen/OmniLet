@@ -30,9 +30,15 @@
     },
     "A2": {
       "evidence": [
-        "docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log"
+        "docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/browser-matrix.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/chromium.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/chrome-for-testing.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/firefox.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/webkit.log",
+        "docs/plans/mvp-roadmap/evidence/phase5/a2/browser-versions.log"
       ],
-      "note": "Chromium/Playwright evidence exists; Chrome/Firefox/Safari/Edge matrix pending T4/A2 full criterion",
+      "note": "Automated Linux browser matrix on the compiled web artifact: Chromium 136, Chrome for Testing 159, Firefox 137, WebKit 18.4 each 6/6 Playwright behavior tests green; human signed record, real Edge/macOS Safari, and Windows/macOS desktop/install smoke remain pending",
       "status": "unverified"
     },
     "A3": {
@@ -184,7 +190,7 @@
     },
     {
       "id": "A2",
-      "note": "Chromium/Playwright evidence exists; Chrome/Firefox/Safari/Edge matrix pending T4/A2 full criterion",
+      "note": "Automated Linux browser matrix on the compiled web artifact: Chromium 136, Chrome for Testing 159, Firefox 137, WebKit 18.4 each 6/6 Playwright behavior tests green; human signed record, real Edge/macOS Safari, and Windows/macOS desktop/install smoke remain pending",
       "status": "unverified"
     },
     {
