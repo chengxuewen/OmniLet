@@ -11,7 +11,7 @@
 
 | Slug | Main doc | State | Opened | One line |
 |---|---|---|---|---|
-| [testlab-unified-cli](testlab-unified-cli/PLAN.md) | [PLAN.md](testlab-unified-cli/PLAN.md) | ⏳ planned | 2026-12-18 | unified testlab env/cache/provider CLI: registry, help, tests, acceptance, manual; execution gate closed |
+| [testlab-unified-cli](testlab-unified-cli/PLAN.md) | [PLAN.md](testlab-unified-cli/PLAN.md) | ▶ active | 2026-12-18 | unified testlab env/cache/provider CLI: registry, help, tests, acceptance, manual; execution gate opened 2026-12-18 |
 | [mvp-roadmap](mvp-roadmap/PLAN.md) | [PLAN.md](mvp-roadmap/PLAN.md) | ▶ active | 2026-12-17 | MVP phase roadmap + automated UI/E2E acceptance gates + provider-based test lab track; D36-D44 rulings recorded; Phase 0/1/2/3 delivered; Phase 4/5 plans drafted, execution gates closed |
 | [mvp-phase4](mvp-phase4/PLAN.md) | [PLAN.md](mvp-phase4/PLAN.md) | ▶ active | 2026-12-17 | Phase 4 Android-first mobile host, C ABI v1 (+ D40 post_event), engine matrix, dual channels, Worker L1/L2, TL-1/TL-3 gates, D44 blocked-closeout rule; execution gate opened 2026-12-17 for Task 4.1 |
 | [mvp-phase5](mvp-phase5/PLAN.md) | [PLAN.md](mvp-phase5/PLAN.md) | ⏳ planned | 2026-12-17 | Phase 5 perf harness, R3 golden whitelist, F3 release gate, accept-mvp evidence manifest, manual gates and security review; execution gate closed |

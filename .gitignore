@@ -9,6 +9,7 @@
 .#*
 *.*#
 tags
+.agents/tmp/
 .DS_Store
 .directory
 *.debug
