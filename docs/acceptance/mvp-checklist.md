@@ -53,7 +53,7 @@ and `accept-mvp`. Checklist/manifest sync extracts only leading
 - [ ] F3 the three release red-line mechanisms standing: any R1/R2/R3 red = no release (R3 whitelist process documented); each red-line delivered with bidirectional red/green verification records (bad sample must red + good sample should green — testing discipline: the gate must be able to bite)
 
 ### G. Performance metrics (tech-whitepaper §9 lite column [landed] / standard column [pending G2 measurement], D5 add1-② split-column system)
-- [ ] G1 lite flavor (rquickjs): cold start < 50ms, memory baseline < 15MB, size delta < 5MB (measured, met)
+- [x] G1 lite flavor (rquickjs): cold start < 50ms, memory baseline < 15MB, size delta < 5MB (measured, met) — 2026-12-18 corrected child peak RSS measurement: cold start 1.629ms, memory 4.488MB, size delta 1797128B (`docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`, `task-5.1.log`)
 - [ ] G2 standard flavor metric numbers measured, locked, and backfilled into the tech-whitepaper §9 standard column
 
 ## Explicit non-goals (MVP exclusion list)

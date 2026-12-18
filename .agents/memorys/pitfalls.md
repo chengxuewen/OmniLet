@@ -17,19 +17,7 @@
 
 > Entries PIT-1..PIT-2 were moved to [pitfalls-archived.md](pitfalls-archived.md) on 2026-12-18 (threshold 40000 chars). Ids are unchanged and citations still resolve.
 
-## PIT-3: cef-rs message_router cefQuery silently sends nothing if either callback is missing (2026-10-20)
-- **Symptom**: window.cefQuery exists (typeof=function), calls throw nothing, eval ok — yet the browser side receives zero messages (bridge_hits=0)
-- **Root cause**: RendererSideV8Handler::execute reads onSuccess/onFailure via value_bykey; with a key missing, V8 reads back undefined and hits the `is_function()==0 → return_exception` branch — once the exception is set at the handler layer, **the JS side only sees an undefined return, and a facade that ignores the return value silently drops the call**
-- **Solution**: the facade passes BOTH functions on every cefQuery (a noop / onError-console suffices); see the D20 BOOTSTRAP_JS
-- **Verification**: example probe matrix (raw call with both callbacks delivers immediately; the same-shaped call missing a callback sends nothing); acceptance hit counter
-- **Forbidden**: guessing "optional callbacks" from upstream comments — the behavioral probe matrix is authoritative
-
-## PIT-4: CefV8Context::eval with null output slots → false, no exception (2026-10-20)
-- **Symptom**: eval of a long JS block returns ok=0 with exc=None, while short expressions in the same context succeed
-- **Root cause**: in cef-rs `eval(code, url, line, retval, exception)` the retval/exception are Option slots; passing None yields a null pointer, and the C++ implementation treats a null out-parameter as an invalid call and returns false outright — nothing compiled, nothing executed, no exception set
-- **Solution**: always provide Some(&mut Option<T>) containers for both output slots; discard the result when unused
-- **Verification**: the ONLY change that flipped bootstrap eval from ok=0 to ok=1 was adding the retval container
-- **Forbidden**: passing null to a C API's out-parameters to "ignore the return value"
+> Entries PIT-3..PIT-4 were moved to [pitfalls-archived.md](pitfalls-archived.md) on 2026-12-18 (threshold 40000 chars). Ids are unchanged and citations still resolve.
 
 ## PIT-5: jsdom/browser-environment tests mask real-device crashes (2026-10-21, compile-slice1 T11, final review caught 2)
 - **Symptom**: the behavior tier was all green under miniprogram-simulate (jsdom), but the artifact crashes on a real WeChat device — two jsdom masks: (1) an adapter zombie line `stop?.()` (jsdom has window.stop and swallows it; a real device throws ReferenceError before onUnload); (2) bare `process.env.NODE_ENV` in vendor (node has process; a real device explodes at load)
@@ -259,3 +247,11 @@
 - **Solution**: after a local release-gate run, check `git status --short` and restore incidental evidence refreshes not meant for the commit (`git checkout HEAD -- <paths>`); keep the release-gate report in the current task evidence.
 - **Verification**: `git status --short` after restoring the phase1/phase4 evidence paths lists only the intended Task 5.3 files.
 - **Forbidden**: committing unrelated refreshed testlab evidence without review, or assuming gate commands leave the worktree untouched.
+
+## PIT-28: Python os.wait4 child ru_maxrss inherits the parent RSS high-water mark (2026-12-18, Phase 5 G1 follow-up)
+
+- **Symptom**: G1 lite `memoryPeakMb` reported a constant ~21.875MB while `/proc/self` VmHWM and GNU time showed the probe at ~4.5MB; allocating 48MB in the Python harness made `/bin/true` report 59.168MB.
+- **Root cause**: on fork/exec, Python `subprocess.Popen` + `os.wait4` child `ru_maxrss` includes the parent interpreter's pre-exec RSS high-water mark, so the harness measured itself instead of the probe.
+- **Solution**: wrap the probe with GNU `/usr/bin/time -f %M -o <file>` (a tiny time parent reports the probe child's wait4 peak RSS), parse that value, and keep a regression test that allocates 48MB in the Python parent and asserts the fake probe reports <15MB.
+- **Verification**: `python3 -m unittest scripts.test_perf_harness` (8 tests OK); `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` rc=0 with memoryPeakMb 4.488MB.
+- **Forbidden**: trusting Python `os.wait4`/`resource` child RSS in a memory-budget harness without a parent-inflation control test.

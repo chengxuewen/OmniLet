@@ -26,11 +26,11 @@
 - Phase 4 is delivered and archived with the D44 blocked/unverified list at `docs/plans/_archive/mvp-phase4/PLAN.md`; evidence stays under `docs/plans/mvp-roadmap/evidence/phase4/`.
 - Android lite/rquickjs E2E passes on the AVD (21/21); Android standard V8 is blocked `V8_PREBUILT_UNAVAILABLE`; iOS/JSC/TL-3 is blocked `APPLE_PROVIDER_UNAVAILABLE`.
 - R1 and F2 are open: rquickjs and V8 match both shared fixtures and `--planted-bad` exits non-zero, but JSC returns `JSC_REQUIRES_MACOS`; permission unit 6/6, testlab permissions 4/4, and Worker 7/7 evidence are green.
-- Phase 5 execution gate OPENED by user 2026-12-18; Tasks 5.1-5.4 executed. The plan remains active (not archived) because 11 checklist entries are still open/blocked: A1/A2/B0/F1/G1 unverified; B1/B2/B4/F2/F3/G2 blocked; R1/JSC requires macOS, iOS provider unavailable, G1 lite memory 21.875MB exceeds 15MB, G2 standard profile blocked. Closure log: `docs/plans/mvp-roadmap/evidence/phase5/task-5.4.log`.
+- Phase 5 execution gate OPENED by user 2026-12-18; Tasks 5.1-5.4 executed. The plan remains active (not archived) because 10 checklist entries are still open/blocked: A1/A2/B0/F1 unverified; B1/B2/B4/F2/F3/G2 blocked; R1/JSC requires macOS, iOS provider unavailable, G2 standard profile blocked. G1 lite now passes after the corrected child-RSS measurement (cold start 1.629ms, memory 4.488MB <15MB, size delta 1797128B); thresholds unchanged. Closure log: `docs/plans/mvp-roadmap/evidence/phase5/task-5.4.log`.
 
 ## Closeout status (2026-12-18)
 
-Tasks 5.1-5.4 are executed with evidence under `docs/plans/mvp-roadmap/evidence/phase5/`. `accept-mvp` and `release-gate` exit 3 blocked on this host; no checklist entry without fresh evidence is marked pass. The plan is NOT archived per D44/D46 while the 11 open entries remain; see `docs/acceptance/mvp-evidence.json` and `docs/governance/known-risk-register.md`.
+Tasks 5.1-5.4 are executed with evidence under `docs/plans/mvp-roadmap/evidence/phase5/`. `accept-mvp` and `release-gate` exit 3 blocked on this host; no checklist entry without fresh evidence is marked pass. G1 lite now meets its thresholds after correcting child peak-RSS measurement (GNU time wait4; thresholds unchanged); 10 open entries remain (A1/A2/B0/F1 unverified; B1/B2/B4/F2/F3/G2 blocked). The plan is NOT archived per D44/D46 while those open entries remain; see `docs/acceptance/mvp-evidence.json` and `docs/governance/known-risk-register.md`.
 
 ## Review Focus
 

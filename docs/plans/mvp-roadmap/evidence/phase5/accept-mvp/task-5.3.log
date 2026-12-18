@@ -28,3 +28,7 @@
 - `accept-mvp` exits 3 blocked and `release-gate` exits 3 blocked on this host: A1/A2/B0/F1/G1 unverified, B1/B2/B4/F2/F3/G2 blocked, iOS provider unavailable, R1/JSC requires macOS. None is treated as pass.
 - Phase 5 cannot archive while any checklist entry is open/blocked; real macOS/Task 4.6 JSC, iOS, Android standard V8, human gates, CI runner verification, and the G1 memory threshold remain open.
 - The all-pass JSON is fixture evidence; the repo manifest stays intentionally non-pass.
+
+## Follow-up note (2026-12-18)
+
+G1 measurement correction moved G1 to pass and reduced open entries from 11 to 10; `docs/plans/mvp-roadmap/evidence/phase5/accept-mvp/blocked.json` was regenerated. See `docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log` and `docs/plans/mvp-roadmap/evidence/phase5/task-5.4.log`.

@@ -26,3 +26,9 @@
 - Phase 5 is not archived: 11 checklist entries remain open (A1/A2/B0/F1/G1 unverified; B1/B2/B4/F2/F3/G2 blocked).
 - Required to close: real macOS/iOS resource and Task 4.6 JSC/R1 green (F2/F3), iOS/iPad evidence (B1/B2/B4), Android standard V8 (B2/B4), G1 lite memory below 15MB or a new decision (thresholds unchanged), G2 standard measurement/backfill, manual A1/A2/T4 sign-offs, CI runner proof or ruling (F1), desktop dev shell evidence (B0), and Android real-device sampling.
 - No release-profile claim: TEST-ONLY dev-1 remains test/demo only; accept-mvp/release-gate remain non-zero until all 21 entries pass with fresh evidence.
+
+## Follow-up correction (2026-12-18)
+
+- Discovered the G1 memory metric used Python `os.wait4` child rusage, which inherits the Python parent's pre-exec RSS high-water mark (a 48MB parent allocation made a `/bin/true` child report 59MB). Fixed in `scripts/perf_harness.py` with GNU `/usr/bin/time -f %M` wait4 child RSS plus regression test; documented in `docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log`.
+- Corrected G1 lite evidence (`docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`) is rc=0 pass: cold start 1.629ms, memory 4.488MB, firstFrame 1.628ms, size delta 1797128B. Thresholds unchanged. G1 is now pass; manifest/checklist updated.
+- Current open entries are 10, not 11: A1/A2/B0/F1 unverified; B1/B2/B4/F2/F3/G2 blocked. `accept-mvp` remains rc=3 blocked; release-gate remains blocked by iOS/R1/accept-mvp. Phase 5 remains active and not archived per D44/D46. Recorded PIT-28 and rotated the oldest pitfalls block (PIT-3/PIT-4) to the archive.

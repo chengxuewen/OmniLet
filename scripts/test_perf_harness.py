@@ -144,6 +144,26 @@ class PerfHarnessTest(unittest.TestCase):
             '"--release", "-p", "omnilet-perf-probe", "--features", "lite"',
             source)
 
+    def test_memory_metric_is_not_parent_python_rss(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            probe = os.path.join(tmp, "fake-probe")
+            with open(probe, "w", encoding="utf-8") as handle:
+                handle.write('#!/bin/sh\nprintf \'FRAME {"seq":1}\\nREADY {"ok":true}\\n\'\n')
+            os.chmod(probe, os.stat(probe).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+            package = os.path.join(tmp, "package")
+            os.makedirs(package)
+            blob = bytearray(48 * 1024 * 1024)
+            for index in range(0, len(blob), 4096):
+                blob[index] = 1
+            self.assertEqual(blob[0], 1)
+            payload, _code = PH.measure_lite(
+                probe, package, _valid_payload()["environment"],
+                PH.read_thresholds(), probe_bytes=1000, baseline_stub_bytes=100,
+                warmup=0, runs=1)
+            value = payload["samples"]["memoryPeakMb"][0]
+            self.assertGreater(value, 0)
+            self.assertLess(value, 15.0, payload)
+
 
 if __name__ == "__main__":
     unittest.main()

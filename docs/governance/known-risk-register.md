@@ -18,10 +18,6 @@ mark any checklist entry pass; open evidence stays in
   returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
   B2, B4 stay unchecked. Android standard V8 remains blocked
   `V8_PREBUILT_UNAVAILABLE`; only Android lite/rquickjs verified.
-- **G1 lite memory threshold not met**: measured lite baseline is cold start
-  1.085ms, peak memory 21.875MB (threshold `<15MB`), size delta 1797128B.
-  Thresholds were not moved and G1 stays unverified. Evidence:
-  `docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`.
 - **G2 standard measurements blocked**: standard profile probe returns
   `PLATFORM_RESOURCE_UNAVAILABLE`; no standard numbers are copied into the
   `docs/tech-whitepaper.md` §9 standard column.
@@ -90,3 +86,12 @@ mark any checklist entry pass; open evidence stays in
 | Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full A2/T4 matrix pending |
 | Web browser matrix | unverified | Chromium/Playwright only; Chrome/Firefox/Safari/Edge manual matrix pending A2 |
 | WeChat DevTools | unverified | A1 human-eye sign-off pending; runbook in `docs/contracts/manual-acceptance.md` |
+
+## Resolved during closeout
+
+- **G1 lite performance thresholds**: corrected child peak-RSS measurement
+  using GNU `time` wait4 (Python `os.wait4` was inheriting the harness parent
+  RSS high-water mark) gives cold start 1.629ms, memory 4.488MB (<15MB), size
+  delta 1797128B; thresholds unchanged. Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` and
+  `docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log`.

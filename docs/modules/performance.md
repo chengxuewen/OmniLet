@@ -23,8 +23,11 @@ cold start `<50ms`, memory `<15MB`, size delta `<5MB`.
   sample arrays are retained in the output JSON.
 - Metric definitions:
   - `coldStartMs`: median from probe process spawn to the `READY` event.
-  - `memoryPeakMb`: maximum child peak RSS across measured runs (`wait4`
-    `ru_maxrss`, KiB converted to MB).
+  - `memoryPeakMb`: maximum probe child peak RSS across measured runs, read
+    from GNU `time -f %M` (its `wait4` rusage for the probe child, KiB
+    converted to MB). It runs from a tiny time parent because Python's own
+    `wait4` inherits the interpreter's pre-exec RSS high-water mark and would
+    measure the harness rather than the probe.
   - `firstFrameMs`: median from spawn to the first `OM_EVENT_FRAME`. This is a
     logic-to-host frame (`setData`), not rendered paint; the lite probe has no
     renderer and records that as a gap.

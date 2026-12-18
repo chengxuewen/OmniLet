@@ -158,54 +158,74 @@ def _status_exit_code(status):
 
 
 def _run_probe_once(probe, package_dir, data_dir, timeout=PROBE_TIMEOUT_SECONDS):
+    time_bin = shutil.which("time") or "/usr/bin/time"
+    if not (os.path.isfile(time_bin) and os.access(time_bin, os.X_OK)):
+        raise ProbeError("GNU time missing; cannot measure child peak RSS")
     start = time.perf_counter()
-    proc = subprocess.Popen(
-        [probe, "--package", package_dir, "--data-dir", data_dir],
-        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
-    )
-    events = []
+    fd, rss_path = tempfile.mkstemp(prefix="omnilet-perf-rss-")
+    os.close(fd)
+    try:
+        # GNU time wraps the probe from a tiny parent process; its %M is the
+        # child's wait4 peak RSS. Python's own wait4 inherits the interpreter's
+        # pre-exec RSS high-water mark and would measure the harness instead.
+        proc = subprocess.Popen(
+            [time_bin, "-f", "%M", "-o", rss_path, probe,
+             "--package", package_dir, "--data-dir", data_dir],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
+        )
+        events = []
 
-    def reader():
-        for line in proc.stdout:
-            events.append((time.perf_counter(), line.strip()))
+        def reader():
+            for line in proc.stdout:
+                events.append((time.perf_counter(), line.strip()))
 
-    thread = threading.Thread(target=reader, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + timeout
-    waited = None
-    while time.monotonic() < deadline:
-        pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
-        if pid == proc.pid:
-            waited = (status, usage)
-            break
-        time.sleep(0.002)
-    if waited is None:
-        proc.kill()
-        _, status, usage = os.wait4(proc.pid, 0)
-        proc.returncode = _status_exit_code(status)
-        thread.join(timeout=1)
-        raise ProbeError("probe timed out")
-    status, usage = waited
-    proc.returncode = _status_exit_code(status)
-    thread.join(timeout=2)
-    stderr = proc.stderr.read() if proc.stderr else ""
-    if proc.stderr:
-        proc.stderr.close()
-    if proc.stdout:
-        proc.stdout.close()
-    if proc.returncode != 0:
-        raise ProbeError(f"probe exit {proc.returncode}: {stderr.strip()[:200]}")
-    ready = next(((ts, line) for ts, line in events if line.startswith("READY ")), None)
-    frame = next(((ts, line) for ts, line in events if line.startswith("FRAME ")), None)
-    if ready is None:
-        raise ProbeError("probe emitted no READY event")
-    if frame is None:
-        raise ProbeError("probe emitted no FRAME event")
-    return {
-        "coldStartMs": (ready[0] - start) * 1000.0,
-        "memoryPeakMb": usage.ru_maxrss / 1024.0,
-        "firstFrameMs": (frame[0] - start) * 1000.0,
-    }
+        thread = threading.Thread(target=reader, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + timeout
+        waited = None
+        while time.monotonic() < deadline:
+            pid, status, _usage = os.wait4(proc.pid, os.WNOHANG)
+            if pid == proc.pid:
+                waited = status
+                break
+            time.sleep(0.002)
+        if waited is None:
+            proc.kill()
+            _, status, _usage = os.wait4(proc.pid, 0)
+            proc.returncode = _status_exit_code(status)
+            thread.join(timeout=1)
+            raise ProbeError("probe timed out")
+        proc.returncode = _status_exit_code(waited)
+        thread.join(timeout=2)
+        stderr = proc.stderr.read() if proc.stderr else ""
+        if proc.stderr:
+            proc.stderr.close()
+        if proc.stdout:
+            proc.stdout.close()
+        if proc.returncode != 0:
+            raise ProbeError(f"probe exit {proc.returncode}: {stderr.strip()[:200]}")
+        ready = next(((ts, line) for ts, line in events if line.startswith("READY ")), None)
+        frame = next(((ts, line) for ts, line in events if line.startswith("FRAME ")), None)
+        if ready is None:
+            raise ProbeError("probe emitted no READY event")
+        if frame is None:
+            raise ProbeError("probe emitted no FRAME event")
+        with open(rss_path, encoding="utf-8") as handle:
+            rss_text = handle.read().strip()
+        try:
+            rss_kb = int(rss_text.splitlines()[-1].strip())
+        except (ValueError, IndexError) as exc:
+            raise ProbeError("GNU time reported no RSS: %s" % exc) from exc
+        return {
+            "coldStartMs": (ready[0] - start) * 1000.0,
+            "memoryPeakMb": rss_kb / 1024.0,
+            "firstFrameMs": (frame[0] - start) * 1000.0,
+        }
+    finally:
+        try:
+            os.remove(rss_path)
+        except OSError:
+            pass
 
 
 def measure_lite(probe_path, package_dir, environment, thresholds,

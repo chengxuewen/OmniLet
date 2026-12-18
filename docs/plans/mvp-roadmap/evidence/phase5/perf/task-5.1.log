@@ -1,9 +1,9 @@
 # Phase 5 Task 5.1 evidence (2026-12-18)
 
 - Probe: `crates/omnilet-perf-probe` (new crate) built with `omnilet-abi` `lite` feature only in release profile; loads a fixed signed counter package through C ABI v1 (create, attach, open, READY, fixture setData FRAME, destroy) and emits timestampable READY/FRAME lines.
-- Harness: `scripts/perf_harness.py` (`pixi run measure-perf`), `scripts/perf_baselines.json` (frozen thresholds read-only), `docs/modules/performance.md`, `scripts/test_perf_harness.py` (6 tests), `scripts/test_pixi_tasks.py` alias existence test.
+- Harness: `scripts/perf_harness.py` (`pixi run measure-perf`), `scripts/perf_baselines.json` (frozen thresholds read-only), `docs/modules/performance.md`, `scripts/test_perf_harness.py` (8 tests), `scripts/test_pixi_tasks.py` alias existence test.
 - Protocol: fixed fixture `compiler/tests/fixtures/counter` compiled with `--target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`; `app.js` adds `omnilet.setData('/perf', 1)`; package signed with an ephemeral harness-only Ed25519 key (the same key is configured into the release probe via `OMNILET_RELEASE_KEY_ID`/`OMNILET_RELEASE_PUBLIC_KEY_FILE`, so dev-1 bytes never enter the release probe). Warmup 2, measured runs 10; raw samples retained.
-- Metrics definitions: coldStartMs = median spawn-to-READY; memoryPeakMb = max child peak RSS via wait4/ru_maxrss; firstFrameMs = median spawn-to-first OM_EVENT_FRAME (logic-to-host setData; gap: probe has no renderer); sizeDeltaBytes = stripped release probe bytes minus stripped release minimal Rust stub bytes.
+- Metrics definitions: coldStartMs = median spawn-to-READY; memoryPeakMb = max child peak RSS via GNU time `%M` wait4 rusage; firstFrameMs = median spawn-to-first OM_EVENT_FRAME (logic-to-host setData; gap: probe has no renderer); sizeDeltaBytes = stripped release probe bytes minus stripped release minimal Rust stub bytes.
 
 ## Commands and results
 
@@ -16,6 +16,13 @@
 
 ## Gaps and honest status
 
-- G1 lite: cold start and size delta are within thresholds; memory baseline 21.875MB exceeds `<15MB`. Thresholds were not moved; G1 checklist remains unchecked. Recorded gap: logic first-frame is not rendered paint and lite probe has no renderer.
+- Initial run (superseded by Correction below): cold start and size delta were within thresholds; Python `os.wait4` reported 21.875MB because forked child rusage inherited the Python parent RSS high-water mark. Thresholds were not moved. Recorded gap: logic first-frame is not rendered paint and lite probe has no renderer.
 - G2 standard rows remain unmeasured/blocked; no lite numbers copied into standard.
 - T3-sim/emulator numbers remain reference-only; no reference-sim result fills G1.
+
+## Correction (2026-12-18 follow-up)
+
+- Root cause: Python `os.wait4` child `ru_maxrss` includes the forked pre-exec parent RSS high-water mark, so the initial 21.875MB measured the harness process rather than the probe (planted 48MB parent test reproduced 59.168MB).
+- Fix: `scripts/perf_harness.py` wraps the probe with GNU `/usr/bin/time -f %M -o <file>` (a tiny parent measuring the probe child's wait4 peak RSS) and `scripts/test_perf_harness.py` adds a parent-48MB regression test; `docs/modules/performance.md` records the protocol.
+- `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` -> rc=0 (`status: pass`); metrics coldStartMs `1.629` (<=50), memoryPeakMb `4.488` (<=15), firstFrameMs `1.628`, sizeDeltaBytes `1797128` (<=5MiB); 10 measured samples; environment commit `395b69a2f21a6424e648f3aef827796f0c7086f2`, fixture manifest sha256 `315f361f351df1320de89e43062e9738e7617553b6b19e021de67770cd54fad3`.
+- Thresholds unchanged; G1 is now evidence-backed and checked. G2 remains blocked `PLATFORM_RESOURCE_UNAVAILABLE`; T3-sim remains reference-only; first-frame remains logic-to-host not rendered paint.

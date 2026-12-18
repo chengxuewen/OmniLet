@@ -132,12 +132,12 @@
       "note": "R2/R3 checks are green with bidirectional tests; R1 is blocked/open on this Linux host with JSC_REQUIRES_MACOS and release stays forbidden until R1 is green"
     },
     "G1": {
-      "status": "unverified",
+      "status": "pass",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json",
         "docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log"
       ],
-      "note": "Measured lite baseline: cold start 1.085ms and size delta 1797128B are within thresholds, but peak memory 21.875MB exceeds the 15MB threshold; thresholds unchanged and G1 stays unchecked"
+      "note": "Corrected child peak RSS measurement (GNU time wait4, not Python parent RSS): cold start 1.629ms < 50ms, memory 4.488MB < 15MB, size delta 1797128B < 5MiB; thresholds unchanged; first-frame remains logic frame not rendered paint"
     },
     "G2": {
       "status": "blocked",
