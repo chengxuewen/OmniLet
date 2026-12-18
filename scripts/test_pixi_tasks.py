@@ -59,6 +59,13 @@ class PixiTasksTest(unittest.TestCase):
         self.assertIn("measure-perf", found)
         self.assertIn("perf_harness.py", found["measure-perf"])
 
+    def test_phase5_redline_aliases_exist(self):
+        found = tasks()
+        self.assertIn("check-goldens", found)
+        self.assertIn("check_goldens.py", found["check-goldens"])
+        self.assertIn("check-signature", found)
+        self.assertIn("check_signature_fail_closed.py", found["check-signature"])
+
     def test_testlab_acceptance_aliases_and_ci_membership(self):
         found = tasks()
         for name in ("testlab-accept", "gate-testlab"):

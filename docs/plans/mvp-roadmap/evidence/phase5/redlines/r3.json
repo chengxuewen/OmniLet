@@ -1,0 +1,11 @@
+{
+  "baseline": "compiler/tests/golden-output/counter-web-dev",
+  "command": "pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --out <tmp> --target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0",
+  "diff": [],
+  "errors": [],
+  "exit_code": 0,
+  "schema_version": 1,
+  "status": "pass",
+  "whitelist": "compiler/tests/golden-whitelist.json",
+  "whitelisted": []
+}

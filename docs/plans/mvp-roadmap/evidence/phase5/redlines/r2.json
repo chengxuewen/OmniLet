@@ -1,0 +1,26 @@
+{
+  "command": "cargo test -p omnilet-container verify::tests",
+  "exit_code": 0,
+  "observed_cases": [
+    "a_missing_signature_is_refused",
+    "a_tampered_file_is_refused",
+    "a_tampered_manifest_is_refused",
+    "a_well_signed_package_verifies",
+    "an_unknown_key_id_is_refused_not_downgraded_to_the_dev_key",
+    "missing_or_invalid_app_id_is_refused",
+    "named_error_classes_map_expected_reasons",
+    "the_four_byte_demo_placeholder_is_refused",
+    "the_wrong_key_is_refused",
+    "verified_package_carries_app_id_and_signed_declared_capabilities"
+  ],
+  "required_cases": [
+    "a_well_signed_package_verifies",
+    "a_tampered_file_is_refused",
+    "a_tampered_manifest_is_refused",
+    "the_wrong_key_is_refused",
+    "a_missing_signature_is_refused",
+    "an_unknown_key_id_is_refused_not_downgraded_to_the_dev_key"
+  ],
+  "schema_version": 1,
+  "status": "pass"
+}

@@ -51,6 +51,45 @@ Simulation evidence produced by Track T providers (QEMU/KVM Linux/Windows VMs, A
 | R2 | signature fail-closed passes fully (incl. tampered samples always rejected) | invariant ⑤ + D5 add2-3 |
 | R3 | compiler golden-file: artifact diff beyond the whitelist = silent release forbidden (intentional changes must be whitelisted) | D5-3 |
 
+### R1/R2/R3 check contracts (Phase 5 Task 5.2)
+
+**R1 engine consistency** — `pixi run engine-consistency` runs
+`scripts/engine_consistency.py`. On Linux without macOS/JSC it records
+`status: "blocked"`, `r1: "open"`, reason `JSC_REQUIRES_MACOS`, and exits `3`.
+Blocked is never a pass; a missing/failing engine exits non-zero and keeps R1 open.
+
+**R2 signature fail-closed** — `pixi run check-signature` runs
+`scripts/check_signature_fail_closed.py`, which lists `verify::tests` via
+`cargo test -p omnilet-container verify::tests -- --list`, checks the required
+positive case (`a_well_signed_package_verifies`) and negative cases
+(`a_tampered_file_is_refused`, `a_tampered_manifest_is_refused`,
+`the_wrong_key_is_refused`, `a_missing_signature_is_refused`,
+`an_unknown_key_id_is_refused_not_downgraded_to_the_dev_key`), then runs
+`cargo test -p omnilet-container verify::tests`. Missing/renamed/zero-hit cases
+or a non-zero test exit cannot pass. `--out` writes the structured report
+`schema_version`, `status`, `command`, `required_cases`, `observed_cases`,
+`exit_code`, and optional `reason`; exit `0` is pass, non-zero is fail. The
+checker reuses the existing container tests and duplicates no signature logic.
+
+**R3 golden output whitelist** — `pixi run check-goldens` runs
+`scripts/check_goldens.py`. It compiles the fixed fixture
+`compiler/tests/fixtures/counter` with the pinned command
+`pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --out <tmp> --target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`
+(default dev-1 signing environment, no signing overrides), compares the full
+output file set against the checked-in baseline
+`compiler/tests/golden-output/counter-web-dev/`, and computes `{path, sha256}`
+diff entries relative to that baseline. The checked-in
+`compiler/tests/golden-whitelist.json` schema is
+`{schemaVersion: 1, entries: [{path, sha256, reason, approvedBy, approvedAt}]}`.
+A pass requires every diff to match an exact relative path + sha256 entry with
+non-empty `reason`/`approvedBy`/`approvedAt`; unwhitelisted diffs, missing/extra
+files, stale/duplicate entries, malformed whitelist, or missing baseline fail
+with named errors and exit non-zero. Edits require explicit user approval
+recorded in the change/commit evidence. There is no environment-variable bypass
+(`RECORD_GOLDEN` and signing overrides are ignored) and no automatic baseline
+or whitelist rewrite path. `--out` writes the structured `r3.json`; exit `0` is
+pass, non-zero is fail.
+
 ## CI landing notes
 - T1 stood up with the scaffold; T2 rides each module; T3 rides the console/host demos; the T4 checklist enters status.md and is executed at every release
 - CI cost note for the three-flavor matrix: iOS JSC can only run on a macOS runner (a real cost, adjudicated as accepted)

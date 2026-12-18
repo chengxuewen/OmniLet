@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>omnilet</title>
+<style>body { background: #fff; }</style>
+<link rel="stylesheet" href="./pages/index/index.css">
+</head>
+<body>
+<div id="app"></div>
+<script type="text/omnilet-template" data-page="pages/index/index">
+<div data-if="{{ready}}" class="omnilet-box"><span>{{count}}</span><div data-for="{{list}}" data-for-item="item" data-for-index="idx" data-key="index"><span>{{item}}</span></div><button click="inc">+1</button></div>
+
+</script>
+<script src="./omnilet-runtime.js"></script>
+<script src="./pages/index/index.js"></script>
+<script src="./main.js"></script>
+</body>
+</html>

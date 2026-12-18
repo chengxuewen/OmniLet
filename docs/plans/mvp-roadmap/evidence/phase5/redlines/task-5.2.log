@@ -1,0 +1,31 @@
+# Phase 5 Task 5.2 evidence (2026-12-18)
+
+## Scope delivered
+
+- R3 output baseline: `compiler/tests/golden-output/counter-web-dev/` contains the 9-file output of the pinned counter web/dev compile (`compiler/tests/fixtures/counter`, args `--target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`). Initial baseline creation is covered by user adjudication D46 card 1 and the user-opened Phase 5 execution gate (2026-12-18); no pre-existing compiler golden or output baseline was edited.
+- R3 whitelist: `compiler/tests/golden-whitelist.json` has `schemaVersion: 1` with `entries: []` because the checked-in baseline currently has zero diff. Edits require exact relative path + sha256 + non-empty reason/approvedBy/approvedAt and explicit user approval; there is no env bypass or auto-rewrite path.
+- R3 checker: `scripts/check_goldens.py` compiles the fixed fixture to a temporary directory, compares the full file set (missing/extra/changed) against baseline bytes, verifies whitelist exactness/staleness/duplicates/schema, ignores golden-recording and signing override env vars, prints named failures, writes structured `r3.json`, exits 0 pass / non-zero fail. Tests: `scripts/test_check_goldens.py` and `compiler/src/golden-whitelist.test.ts`.
+- R2 checker: `scripts/check_signature_fail_closed.py` lists `verify::tests` via `cargo test -p omnilet-container verify::tests -- --list`, requires the positive case `a_well_signed_package_verifies` plus all five required negative cases, then runs `cargo test -p omnilet-container verify::tests`; missing/renamed/zero-hit/list-failure/test-failure/cargo-missing all fail. Writes structured `r2.json`; reuses existing `crates/omnilet-container/src/verify.rs` tests. Tests: `scripts/test_check_signature_fail_closed.py`.
+- Task aliases added in `pixi.toml`: `check-goldens` and `check-signature`; existence test added in `scripts/test_pixi_tasks.py`.
+- Contract documented in `docs/contracts/test-matrix.md`: R1 blocked semantics, R2 required cases/r2.json evidence contract, R3 baseline/whitelist approval process.
+
+## Commands and results
+
+- Baseline compile command: `pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --out <repo>/compiler/tests/golden-output/counter-web-dev --target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0` -> rc=0, `OK — 9 artifacts`.
+- `pixi run check-goldens -- --out docs/plans/mvp-roadmap/evidence/phase5/redlines/r3.json` -> rc=0; `status: pass`, `diff: []`, `whitelisted: []`, `errors: []`, `exit_code: 0`; baseline `compiler/tests/golden-output/counter-web-dev`, whitelist `compiler/tests/golden-whitelist.json`.
+- `pixi run check-signature -- --out docs/plans/mvp-roadmap/evidence/phase5/redlines/r2.json` -> rc=0; `status: pass`, `exit_code: 0`; required 6 cases all observed among 10 `verify::tests` cases.
+- `pixi run engine-consistency -- --out docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json` -> rc=3; `status: blocked`, `r1: open`, `reasons: ["JSC_REQUIRES_MACOS"]`; R1 stays blocked/open on this Linux host and is never recorded as pass.
+- R1 planted-bad bidirectional proof: `pixi run engine-consistency -- --planted-bad` -> rc=1; `status: fail`, `r1: open`, `planted_bad: {"engine":"rquickjs","fixture":"business_api.js"}`; good/blocked path is `r1.json` above.
+- `python3 -m unittest test_check_goldens test_check_signature_fail_closed test_engine_consistency test_pixi_tasks -v` (run in `scripts/`) -> 29 tests OK, including:
+  - R3 good baseline pass; planted-bad unwhitelisted diff red; exact whitelisted diff green; wrong hash/wrong path/empty reason/approvedBy/approvedAt red; missing/extra output red; duplicate/stale/malformed whitelist red; missing baseline/whitelist red; env bypass attempt (`RECORD_GOLDEN=1`, bypass/update vars) red and baseline/whitelist bytes unchanged.
+  - R2 good run pass with r2 contract; missing case red; renamed case red; zero-hit list red; list command failure red; test command failure red; missing cargo red; required positive/negative case sets pinned.
+  - R1 blocked exit 3 with `JSC_REQUIRES_MACOS`; planted-bad red exit 1.
+- `pixi run pnpm --dir compiler exec vitest run src/golden-whitelist.test.ts` -> 2 tests pass: fixed compile deterministic and byte-equal to baseline; whitelist schema valid.
+- `pixi run pnpm --dir compiler test` -> 22 files / 240 tests passed.
+- `pixi run ci-all` -> 0 red / 23 check tasks (after final doc/evidence edits; see final run).
+
+## Honest status and gaps
+
+- R1 is blocked/open on Linux (`JSC_REQUIRES_MACOS`); a real macOS resource and Task 4.6 are still required before R1 can pass. F2 and release-gate/accept-mvp stay non-zero/open as a consequence.
+- R3 baseline contains the compiler's deterministic TEST-ONLY dev-1 signature output (checker scrubs signing override env vars so the gate always compares the same pinned bytes). Real production signing keys remain outside this baseline.
+- R2 reuses existing container tests; no new signature verification logic was added.

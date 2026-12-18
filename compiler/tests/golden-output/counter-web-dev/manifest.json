@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "appId": "dev.omnilet.counter",
+  "minEngineVersion": "0.1.0",
+  "packageVersion": "0.1.0",
+  "files": [
+    {
+      "path": "index.html",
+      "hash": "sha256:de08dd861c7867814b2638cc26b8bb9f36cdabb76a22ef708ede000c4a35ad0f",
+      "size": 623
+    },
+    {
+      "path": "main.js",
+      "hash": "sha256:093f6d91d7d8225ddf965214d6245d7f926c10810ca61cb1f84197756bd07d63",
+      "size": 86
+    },
+    {
+      "path": "omnilet-runtime.js",
+      "hash": "sha256:26d6b1c585c82d9fd1a981ffbeb5845df03102a9ef45190e522ac054dc4859a1",
+      "size": 70045
+    },
+    {
+      "path": "omnilet.d.ts",
+      "hash": "sha256:ab610925a0167d6ce897f6eca986e7b7ca2c87dc3210748f850208c6f530998c",
+      "size": 555
+    },
+    {
+      "path": "omnilet.manifest.json",
+      "hash": "sha256:a8b84ab1fe065694e64cc5e57f8236372af8a8178e54d78ae307a73cbdc3e897",
+      "size": 119
+    },
+    {
+      "path": "pages/index/index.css",
+      "hash": "sha256:49c515143845507bc6238aaece29e8dfafcf95eceb0d727268f3a27fae415b7d",
+      "size": 44
+    },
+    {
+      "path": "pages/index/index.js",
+      "hash": "sha256:1309960696cafbb98727eb55dfca62a1cde1033f7a91c77aabe9685f294587b9",
+      "size": 241
+    }
+  ]
+}
