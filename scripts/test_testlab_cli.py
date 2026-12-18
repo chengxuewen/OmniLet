@@ -129,5 +129,164 @@ class ProviderListTest(unittest.TestCase):
             self.assertIn("no-such-provider", payload["reason"])
 
 
+class EnvCommandTest(unittest.TestCase):
+    def _fixture(self, tmp, provision=None):
+        os.makedirs(os.path.join(tmp, "scripts", "testlab", "provisioning"), exist_ok=True)
+        entry = {
+            "id": "fake-env",
+            "provider": "linux-host",
+            "kind": "host",
+            "actions": ["run"],
+        }
+        if provision is not None:
+            entry["provision"] = provision
+        with open(os.path.join(tmp, "scripts", "testlab", "environments.json"),
+                  "w", encoding="utf-8") as handle:
+            json.dump({"schema_version": 1, "environments": [entry]}, handle)
+        script = os.path.join(tmp, "scripts", "testlab", "provisioning", "fake.sh")
+        with open(script, "w", encoding="utf-8") as handle:
+            handle.write("#!/usr/bin/env bash\necho fake\n")
+        return entry
+
+    def test_provision_check_only_forwards_flag_and_never_accepts_license(self):
+        import env_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self._fixture(tmp, {"kind": "script",
+                                "script": "scripts/testlab/provisioning/fake.sh"})
+            calls = []
+
+            def runner(cmd, **kwargs):
+                calls.append((cmd, kwargs))
+                return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+
+            code, payload = env_cmd.run(
+                "provision", ["fake-env", "--check-only"], root=tmp, env={}, runner=runner)
+            self.assertEqual(code, 0)
+            self.assertEqual(payload["schema_version"], 1)
+            self.assertEqual(payload["status"], "ok")
+            self.assertTrue(payload["check_only"])
+            self.assertEqual(payload["scope"], "license-record-only")
+            self.assertEqual(len(calls), 1)
+            cmd, kwargs = calls[0]
+            self.assertEqual(cmd[0], "bash")
+            self.assertEqual(cmd[1], "scripts/testlab/provisioning/fake.sh")
+            self.assertIn("--check-only", cmd)
+            self.assertNotIn("--licenses", cmd)
+            self.assertIs(kwargs["stdin"], subprocess.DEVNULL)
+            self.assertNotIn("input", kwargs)
+
+    def test_provision_full_scope_when_not_check_only(self):
+        import env_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self._fixture(tmp, {"kind": "script",
+                                "script": "scripts/testlab/provisioning/fake.sh"})
+
+            def runner(cmd, **kwargs):
+                return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+
+            code, payload = env_cmd.run(
+                "provision", ["fake-env"], root=tmp, env={}, runner=runner)
+            self.assertEqual(code, 0)
+            self.assertEqual(payload["scope"], "full")
+            self.assertFalse(payload["check_only"])
+
+    def test_provision_license_not_accepted_maps_to_blocked_exit_3(self):
+        import env_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self._fixture(tmp, {"kind": "script",
+                                "script": "scripts/testlab/provisioning/fake.sh"})
+
+            def runner(cmd, **kwargs):
+                return subprocess.CompletedProcess(
+                    cmd, 1, stdout="", stderr="ANDROID_SDK_LICENSE_NOT_ACCEPTED\ndetail\n")
+
+            code, payload = env_cmd.run(
+                "provision", ["fake-env"], root=tmp, env={}, runner=runner)
+            self.assertEqual(code, 3)
+            self.assertEqual(payload["status"], "blocked")
+            self.assertEqual(payload["reason"], "ANDROID_SDK_LICENSE_NOT_ACCEPTED")
+
+    def test_provision_other_failure_maps_to_exit_1(self):
+        import env_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self._fixture(tmp, {"kind": "script",
+                                "script": "scripts/testlab/provisioning/fake.sh"})
+
+            def runner(cmd, **kwargs):
+                return subprocess.CompletedProcess(cmd, 2, stdout="", stderr="boom")
+
+            code, payload = env_cmd.run(
+                "provision", ["fake-env"], root=tmp, env={}, runner=runner)
+            self.assertEqual(code, 1)
+            self.assertEqual(payload["status"], "failed")
+            self.assertEqual(payload["reason"], "PROVISION_FAILED")
+
+    def test_provision_without_script_is_unsupported(self):
+        import env_cmd
+
+        with tempfile.TemporaryDirectory() as tmp:
+            self._fixture(tmp, None)
+            code, payload = env_cmd.run(
+                "provision", ["fake-env"], root=tmp, env={})
+            self.assertEqual(code, 3)
+            self.assertEqual(payload["status"], "blocked")
+            self.assertEqual(payload["reason"], "PROVISION_UNSUPPORTED")
+
+    def test_unknown_env_show_and_config_exit_2(self):
+        for leaf in ("show", "config"):
+            proc = _cli(["env", leaf, "missing-env"])
+            self.assertEqual(proc.returncode, 2, f"{leaf}: {proc.stderr}")
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload["status"], "error")
+            self.assertIn("UNKNOWN_ENVIRONMENT", payload["reason"])
+
+    def test_env_list_real_registry_reports_status_without_false_pass(self):
+        proc = _cli(["env", "list"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["schema_version"], 1)
+        ids = {e["id"] for e in payload["environments"]}
+        self.assertIn("android-emulator", ids)
+        self.assertIn("linux-host", ids)
+        for entry in payload["environments"]:
+            self.assertIn(entry["status"], ("available", "blocked"))
+            self.assertNotEqual(entry["status"], "passed")
+
+    def test_env_config_reports_effective_values_and_sources(self):
+        proc = _cli(["env", "config", "android-emulator"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["schema_version"], 1)
+        self.assertEqual(payload["environment"], "android-emulator")
+        for key in ("sdk_root", "avd_home", "license_record"):
+            self.assertIn(key, payload["effective"])
+            self.assertIn(key, payload["sources"])
+        self.assertEqual(payload["sources"]["license_record"],
+                         "registry:android-emulator.license.record")
+
+    def test_env_show_linux_host_has_null_license(self):
+        proc = _cli(["env", "show", "linux-host"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        env = payload["environment"]
+        self.assertIsNone(env["license"])
+        self.assertIn(env["status"], ("available", "blocked"))
+        for key in ("sdk_root", "avd_home", "pixi_bin"):
+            self.assertIn(key, env["paths"])
+
+    def test_env_show_android_emulator_has_license_state(self):
+        proc = _cli(["env", "show", "android-emulator"])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        lic = payload["environment"]["license"]
+        self.assertEqual(lic["required"], True)
+        self.assertIsInstance(lic["accepted"], bool)
+        self.assertIn("record", lic)
+
+
 if __name__ == "__main__":
     unittest.main()

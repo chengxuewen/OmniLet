@@ -220,6 +220,11 @@ def _dispatch_leaf(group, sub, args):
     if group == "provider" and sub == "list":
         print(json.dumps(_provider_list_payload(), indent=2, sort_keys=True))
         return 0
+    if group == "env":
+        import env_cmd
+        code, payload = env_cmd.run(sub, args, root=ROOT, env=dict(os.environ))
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return code
     payload = {
         "schema_version": SCHEMA_VERSION,
         "status": "blocked",

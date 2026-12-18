@@ -1,0 +1,8 @@
+# Task 2 evidence (2026-12-18)
+
+- RED: `pixi run python3 -m unittest scripts/test_testlab_cli.py` -> FAILED (failures=5, errors=5): env handlers returned NOT_IMPLEMENTED and env_cmd was absent.
+- GREEN: focused suite -> Ran 22 tests, OK.
+- Gate: `pixi run gate-agent-tests` -> TOOLS-CHECK ✓ ruff clean, unit suite green.
+- Commands: `pixi run testlab env list` reports android-emulator + linux-host available/blocked; `pixi run testlab env config android-emulator` reports effective/sources; `pixi run testlab env provision android-emulator --check-only` -> exit 0, scope license-record-only.
+- Safety: unit tests assert stdin=DEVNULL, no --licenses, license-not-accepted maps to exit 3 ANDROID_SDK_LICENSE_NOT_ACCEPTED, other failure exit 1 PROVISION_FAILED, unsupported exit 3 PROVISION_UNSUPPORTED.
+- Gate: `pixi run ci-all` -> 0 red / 22 check tasks.

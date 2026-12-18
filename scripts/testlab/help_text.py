@@ -41,7 +41,8 @@ Show effective configuration values and their sources.
 """ + EXIT_NOTE + "\n",
     "env provision": """Usage: testlab env provision <id> [--check-only]
 
-Run the environment's provisioning script. --check-only validates without installs.
+Run the environment's provisioning script. --check-only validates the license record
+only without installs; use `env show` or `doctor` for dependency status.
 Exit codes: 0 ok, 1 failed, 2 usage or unknown command/id, 3 blocked.
 """,
     "cache": """Usage: testlab cache <subcommand> [options]
