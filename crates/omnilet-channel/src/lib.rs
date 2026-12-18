@@ -16,6 +16,9 @@
 
 use omnilet_patch::Patch;
 
+pub mod structured;
+pub use structured::{ChannelError, StructuredChannel};
+
 pub type Seq = u64;
 
 /// One downlink frame: the wire unit for both envelopes (JSON / binary).

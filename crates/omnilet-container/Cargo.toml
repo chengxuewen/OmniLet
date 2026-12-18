@@ -4,22 +4,40 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[lib]
+name = "omnilet_container"
+path = "src/lib.rs"
+
 [[bin]]
 name = "omnilet-container"
 path = "src/main.rs"
+required-features = ["linux-host"]
+
+[features]
+default = ["linux-host"]
+linux-host = [
+  "dep:omnilet-render",
+  "dep:omnilet-channel",
+  "dep:omnilet-patch",
+  "dep:omnilet-jsengine",
+  "dep:omnilet-protocol",
+  "dep:omnilet-cef",
+  "dep:winit",
+  "dep:ureq",
+]
 
 # T1/D18: Linux final-form engine via cef-rs (tauri-apps). no-sandbox is cef-rs's
 # default posture; security promises live at the omnilet layer (D8 chain) — stance
 # recorded in SDD. wry never returns to Linux (retired per D16; Win/Mac = winmac-wry slice).
 [dependencies]
-omnilet-render = { path = "../omnilet-render", version = "0.1.0" }
+omnilet-render = { path = "../omnilet-render", version = "0.1.0", optional = true }
 omnilet-webview = { path = "../omnilet-webview", version = "0.1.0" }
-omnilet-channel = { path = "../omnilet-channel", version = "0.1.0" }
-omnilet-patch = { path = "../omnilet-patch", version = "0.1.0" }
-omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0" }
-omnilet-protocol = { path = "../omnilet-protocol", version = "0.1.0" }
-omnilet-cef = { path = "../omnilet-cef", version = "0.1.0" }
-winit = "0.30"
+omnilet-channel = { path = "../omnilet-channel", version = "0.1.0", optional = true }
+omnilet-patch = { path = "../omnilet-patch", version = "0.1.0", optional = true }
+omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0", optional = true }
+omnilet-protocol = { path = "../omnilet-protocol", version = "0.1.0", optional = true }
+omnilet-cef = { path = "../omnilet-cef", version = "0.1.0", optional = true }
+winit = { version = "0.30", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -27,7 +45,7 @@ thiserror = "2"
 ring = "0.17"
 base64 = "0.23"
 # D38 card 6: minimal HTTP update download; reuse the ureq package already in the lock.
-ureq = "3"
+ureq = { version = "3", optional = true }
 
 [lints]
 workspace = true

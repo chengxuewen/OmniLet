@@ -1389,6 +1389,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnilet-abi"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "omnilet-channel",
+ "omnilet-container",
+ "omnilet-patch",
+ "ring",
+ "serde_json",
+]
+
+[[package]]
+name = "omnilet-android-jni"
+version = "0.1.0"
+dependencies = [
+ "jni",
+ "omnilet-abi",
+]
+
+[[package]]
 name = "omnilet-cef"
 version = "0.1.0"
 dependencies = [
@@ -1404,7 +1424,9 @@ name = "omnilet-channel"
 version = "0.1.0"
 dependencies = [
  "omnilet-patch",
+ "serde",
  "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

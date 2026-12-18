@@ -183,7 +183,7 @@ pub fn run_update_url(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::ENV_LOCK;
+    use omnilet_container::state::ENV_LOCK;
     use crate::update::run_update;
     use crate::update::test_support::{TempDir, sign_package};
     use std::collections::HashMap;

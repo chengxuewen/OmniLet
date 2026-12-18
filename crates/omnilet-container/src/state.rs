@@ -4,8 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// Serializes env-mutating tests in this binary (tests otherwise run in parallel).
-#[cfg(test)]
+/// Serializes env-mutating tests (tests otherwise run in parallel).
 pub static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Base state directory. Override with OMNILET_STATE_DIR (tests/testlab use a

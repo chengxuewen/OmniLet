@@ -1,0 +1,49 @@
+{
+  "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/debug/app-debug.apk",
+  "apk_sha256": "6e3a74dbc8de48f0b5ca551f9967a33a2d3f16624c04e9686d6290b8234303f7",
+  "logcat": "docs/plans/mvp-roadmap/evidence/phase4/android-install-smoke/logcat.txt",
+  "markers": {
+    "abi": true,
+    "open_ok": true,
+    "page": true,
+    "ready": true
+  },
+  "provider": "android-emulator",
+  "reason": null,
+  "scenario": "android-install-smoke",
+  "schema_version": 1,
+  "screenshot": "docs/plans/mvp-roadmap/evidence/phase4/android-install-smoke/install-smoke.png",
+  "status": "passed",
+  "steps": [
+    {
+      "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/debug/app-debug.apk",
+      "apk_sha256": "6e3a74dbc8de48f0b5ca551f9967a33a2d3f16624c04e9686d6290b8234303f7",
+      "ok": true,
+      "step": "build"
+    },
+    {
+      "ok": true,
+      "step": "boot"
+    },
+    {
+      "detail": "Performing Streamed Install\nSuccess",
+      "ok": true,
+      "step": "install"
+    },
+    {
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.omnilet.demo/.MainActivity\nTotalTime: 2248\nWaitTime: 2278\nComplete\n",
+      "ok": true,
+      "step": "launch"
+    },
+    {
+      "markers": {
+        "abi": true,
+        "open_ok": true,
+        "page": true,
+        "ready": true
+      },
+      "ok": true,
+      "step": "markers"
+    }
+  ]
+}

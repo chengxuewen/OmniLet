@@ -50,13 +50,32 @@ def _run_script(script, args, env):
 
 
 class AndroidProviderTest(unittest.TestCase):
-    def test_capabilities_declared_without_build_deploy(self):
+    def test_capabilities_declared_with_build_deploy(self):
         caps = AE.capabilities()
         self.assertEqual(caps["platform"], "android")
-        for action in ("run", "screenshot", "device-log", "reset"):
+        for action in ("build", "deploy", "run", "screenshot", "device-log", "reset"):
             self.assertIn(action, caps["actions"])
-        self.assertNotIn("build", caps["actions"])
-        self.assertNotIn("deploy", caps["actions"])
+
+    def test_task_4_2_android_sources_and_install_smoke_scenario_exist(self):
+        root = Path(ac.ROOT)
+        for rel in (
+            "crates/omnilet-abi/src/lib.rs",
+            "crates/omnilet-abi/include/omnilet.h",
+            "crates/omnilet-android-jni/src/lib.rs",
+            "scripts/build_android_jni.sh",
+            "mobile/android/settings.gradle.kts",
+            "mobile/android/app/build.gradle.kts",
+            "mobile/android/app/src/main/AndroidManifest.xml",
+            "mobile/android/app/src/main/java/dev/omnilet/demo/MainActivity.java",
+            "mobile/android/app/src/main/java/dev/omnilet/demo/ContainerView.java",
+            "mobile/android/app/src/main/java/dev/omnilet/demo/OmniLetJni.java",
+            "mobile/android/app/src/main/assets/omnilet-bridge.js",
+        ):
+            self.assertTrue((root / rel).is_file(), rel)
+        scenario = json.loads(Path(os.path.join(
+            TESTLAB_DIR, "scenarios", "android_install_smoke.json")).read_text(encoding="utf-8"))
+        self.assertEqual(scenario["kind"], "install-smoke")
+        self.assertEqual(scenario["activity"], "dev.omnilet.demo/.MainActivity")
 
     def test_scenario_file_matches_pinned_avd(self):
         self.assertTrue(os.path.isfile(SCENARIO))

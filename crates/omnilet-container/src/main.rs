@@ -12,15 +12,12 @@ fn main() {
     std::process::exit(run(std::env::args().collect()));
 }
 
-mod permission;
-mod sandbox;
-mod state;
 mod supervisor;
 mod update;
 mod update_http;
-mod verify;
 mod watch;
 
+use omnilet_container::{permission, sandbox, state, verify};
 use omnilet_webview::{Bounds, WebViewBackend};
 use permission::{NonInteractiveHost, PermissionDecision, PermissionGate};
 use std::sync::{Arc, Mutex};

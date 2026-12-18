@@ -1,0 +1,230 @@
+//! Thin Android JNI glue over the C ABI v1 (D39 card 3 + D40; Task 4.2).
+//!
+//! No package verification, storage, or update logic lives here; every call
+//! translates Java types and forwards to `omnilet-abi`.
+
+use jni::errors::{Result as JniResult, ThrowRuntimeExAndDefault};
+use jni::objects::{Global, JClass, JObject, JString, JValue};
+use jni::sys::{jint, jlong};
+use jni::{jni_sig, jni_str, Env, EnvUnowned, JavaVM};
+use omnilet_abi::{
+    OmAbiConfig, OmContainer, om_abi_version, om_container_attach_view, om_container_background,
+    om_container_create, om_container_destroy, om_container_detach_view, om_container_foreground,
+    om_container_open, om_container_post_event, om_container_set_event_callback, OM_OK,
+};
+use std::ffi::{CStr, CString};
+use std::os::raw::{c_char, c_void};
+
+struct CallbackCtx {
+    vm: JavaVM,
+    view: Global<JObject<'static>>,
+}
+
+struct AttachHolder {
+    _view: Global<JObject<'static>>,
+}
+
+struct JniHandle {
+    container: *mut OmContainer,
+    attach: Option<Box<AttachHolder>>,
+    callback: Option<Box<CallbackCtx>>,
+}
+
+fn c_string(value: &str) -> Option<CString> {
+    CString::new(value).ok()
+}
+
+unsafe extern "C" fn on_container_event(user_data: *mut c_void, kind: u32, message: *const c_char) {
+    if user_data.is_null() {
+        return;
+    }
+    // SAFETY: user_data points to a live CallbackCtx owned by JniHandle until destroy.
+    let ctx = unsafe { &*(user_data as *const CallbackCtx) };
+    let message_text = if message.is_null() {
+        String::new()
+    } else {
+        unsafe { CStr::from_ptr(message) }.to_string_lossy().into_owned()
+    };
+    let _ = ctx.vm.attach_current_thread(|env| -> JniResult<()> {
+        let java_string = env.new_string(&message_text)?;
+        env.call_method(
+            &ctx.view,
+            jni_str!("onContainerEvent"),
+            jni_sig!("(ILjava/lang/String;)V"),
+            &[JValue::Int(kind as jint), JValue::Object(&java_string)],
+        )?;
+        Ok(())
+    });
+}
+
+fn with_handle<'a>(handle: jlong, f: impl FnOnce(&'a mut JniHandle) -> jint) -> jint {
+    if handle == 0 {
+        return omnilet_abi::OM_ERR_INVALID_ARG;
+    }
+    // SAFETY: handle is a JniHandle pointer created by nativeCreate and consumed by nativeDestroy.
+    let handle_ref = unsafe { &mut *(handle as *mut JniHandle) };
+    f(handle_ref)
+}
+
+fn string_arg(env: &mut Env, arg: &JString) -> JniResult<String> {
+    arg.try_to_string(env)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeAbiVersion<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+) -> jint {
+    om_abi_version() as jint
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeCreate<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    data_dir: JString<'local>,
+) -> jlong {
+    env.with_env(|env| -> JniResult<jlong> {
+        let dir = string_arg(env, &data_dir)?;
+        let dir_c = c_string(&dir).ok_or(jni::errors::Error::NullPtr("data_dir"))?;
+        let cfg = OmAbiConfig {
+            struct_size: std::mem::size_of::<OmAbiConfig>() as u32,
+            data_dir: dir_c.as_ptr(),
+        };
+        let mut container: *mut OmContainer = std::ptr::null_mut();
+        let code = om_container_create(&cfg, &mut container);
+        if code != OM_OK || container.is_null() {
+            return Ok(0);
+        }
+        let boxed = Box::new(JniHandle { container, attach: None, callback: None });
+        Ok(Box::into_raw(boxed) as jlong)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeDestroy<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_handle(handle, |h| {
+        let code = om_container_destroy(h.container);
+        h.attach = None;
+        h.callback = None;
+        // SAFETY: handle is consumed exactly once here.
+        let _ = unsafe { Box::from_raw(h as *mut JniHandle) };
+        code as jint
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeAttachView<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    view: JObject<'local>,
+) -> jint {
+    env.with_env(|env| -> JniResult<jint> {
+        let global = env.new_global_ref(view)?;
+        Ok(with_handle(handle, |h| {
+            if h.attach.is_some() {
+                return omnilet_abi::OM_ERR_INVALID_STATE;
+            }
+            let mut holder = Box::new(AttachHolder { _view: global });
+            let ptr = (&mut *holder as *mut AttachHolder).cast::<c_void>();
+            let code = om_container_attach_view(h.container, ptr);
+            if code == OM_OK {
+                h.attach = Some(holder);
+            }
+            code as jint
+        }))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeDetachView<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_handle(handle, |h| {
+        let code = om_container_detach_view(h.container);
+        if code == OM_OK {
+            h.attach = None;
+        }
+        code as jint
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeOpen<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    package_dir: JString<'local>,
+) -> jint {
+    env.with_env(|env| -> JniResult<jint> {
+        let dir = string_arg(env, &package_dir)?;
+        let dir_c = c_string(&dir).ok_or(jni::errors::Error::NullPtr("package_dir"))?;
+        Ok(with_handle(handle, |h| om_container_open(h.container, dir_c.as_ptr()) as jint))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeForeground<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_handle(handle, |h| om_container_foreground(h.container) as jint)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeBackground<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_handle(handle, |h| om_container_background(h.container) as jint)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeSetEventCallback<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    view: JObject<'local>,
+) -> jint {
+    env.with_env(|env| -> JniResult<jint> {
+        let vm = env.get_java_vm()?;
+        let global = env.new_global_ref(view)?;
+        Ok(with_handle(handle, |h| {
+            let mut ctx = Box::new(CallbackCtx { vm, view: global });
+            let ptr = (&mut *ctx as *mut CallbackCtx).cast::<c_void>();
+            let code = om_container_set_event_callback(h.container, Some(on_container_event), ptr);
+            if code == OM_OK {
+                h.callback = Some(ctx);
+            }
+            code as jint
+        }))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativePostEvent<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    event_json: JString<'local>,
+) -> jint {
+    env.with_env(|env| -> JniResult<jint> {
+        let text = string_arg(env, &event_json)?;
+        let text_c = c_string(&text).ok_or(jni::errors::Error::NullPtr("event_json"))?;
+        Ok(with_handle(handle, |h| om_container_post_event(h.container, text_c.as_ptr()) as jint))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}

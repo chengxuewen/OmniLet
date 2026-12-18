@@ -26,7 +26,7 @@
 
 ## Next steps
 
-1. **Phase 3 delivered 2026-12-17** (`docs/plans/_archive/mvp-phase3/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): D38 implemented (console auth/ops, sign-only service, review/canary, audit, React UI, HTTP update, full-chain E2E); E1/E2/C2 ticked; evidence `mvp-roadmap/evidence/phase3/`. **Pre-phase rulings recorded 2026-12-17**: D39 Phase 4 four cards A; D40 ABI post_event; D41 Track T policies; D42 Phase 5 three cards A; D43 Phase 4 details; D44 blocked closeout. Phase 4 execution opened (Task 4.1 done; Task 4.2 next); Phase 5 gate closed; macOS unconfirmed so 4b blocked; TL-1 provider green; 1b blocked.
+1. **Phase 3 delivered 2026-12-17** (`docs/plans/_archive/mvp-phase3/PLAN.md`; roadmap `docs/plans/mvp-roadmap/PLAN.md`): D38 implemented (console auth/ops, sign-only service, review/canary, audit, React UI, HTTP update, full-chain E2E); E1/E2/C2 ticked; evidence `mvp-roadmap/evidence/phase3/`. **Pre-phase rulings recorded 2026-12-17**: D39 Phase 4 four cards A; D40 ABI post_event; D41 Track T policies; D42 Phase 5 three cards A; D43 Phase 4 details; D44 blocked closeout. Phase 4 execution opened (Task 4.1-4.2 done; Task 4.3 next); Phase 5 gate closed; macOS unconfirmed so 4b blocked; TL-1 provider green; 1b blocked.
 2. T7 bridge lane LIVE (D20-A, 6f18578: facade render-local, hits=3 echo=true); eval result-channel stays T7+ event-surface extension
 3. Renderer interface consumers: winmac-wry slice (D18: wry-Linux retired; win/mac keep wry)
 4. Post-T7 slice candidates: binary-envelope perf measurement (mvp-checklist) / HMI-Renderer consumer contract check / doc-audit quick pass

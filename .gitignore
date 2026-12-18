@@ -138,3 +138,10 @@ console/playwright-report/
 
 # Local pinned toolchains (D43 P4-D1; never committed)
 .tools/
+
+# Android demo build artifacts (generated; never commit)
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+mobile/android/app/src/main/jniLibs/

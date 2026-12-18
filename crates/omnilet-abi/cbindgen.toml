@@ -1,0 +1,7 @@
+language = "C"
+include_guard = "OMNILET_ABI_H"
+cpp_compat = false
+[export]
+prefix = ""
+[parse]
+parse_deps = false

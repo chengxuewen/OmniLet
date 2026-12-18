@@ -1,7 +1,7 @@
 // P2 update slice (D8-5, D37 cards 4-5): directory-level diff apply, atomic
 // switch, sticky state file, JSON status, JSONL events, dry-run, version-disable list.
 
-use crate::{state, verify};
+use omnilet_container::{state, verify};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -543,7 +543,7 @@ mod tests {
     use super::*;
 
     fn with_state_dir(root: &Path, f: impl FnOnce()) {
-        let _guard = crate::state::ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let _guard = omnilet_container::state::ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let old = std::env::var_os("OMNILET_STATE_DIR");
         unsafe { std::env::set_var("OMNILET_STATE_DIR", root) };
         f();

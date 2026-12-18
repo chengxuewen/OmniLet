@@ -296,7 +296,7 @@ Goal: deliver B1-B4 with automated mobile simulation plus explicit real-device s
 
 ### Task 4a: Android first
 
-- [ ] Add the Android container SDK embedding and a demo host app (open / background / foreground / destroy lifecycle); C ABI bridge boundary. (D39 cards 2-3: Android View embedding with host Activity lifecycle forwarding; minimal C ABI v1 with thin JNI glue.)
+- [x] Add the Android container SDK embedding and a demo host app (open / background / foreground / destroy lifecycle); C ABI bridge boundary. (D39 cards 2-3: Android View embedding with host Activity lifecycle forwarding; minimal C ABI v1 with thin JNI glue. Task 4.2 landed: shared core lib, ABI v1 + D40 post_event, JNI glue, demo APK install smoke passed on AVD.)
 - [ ] Integrate V8 as the Android logic engine; build and run the rquickjs lite-flavor demo on a supported target recorded explicitly (Android emulator target if supported; otherwise record the blocker and do not claim a demo).
 - [ ] Implement the standard-mode StructuredChannel and the HMI SharedRingBuffer contract/implementation boundary with a unified setData API; worker L1 first (and L2/L3 per ruling). (D39 card 1: L1 real on all platforms; L2 contract tested over both envelopes with test-double consumers; L3 architecture-reserved only.)
 - [ ] Prerequisite gate: TL-1 Android emulator provider (or an explicitly recorded alternative Android device/emulator lane) must be available; the mobile E2E cannot silently skip. (D39 card 4: local official Android SDK headless AVD provider; human-accepted license recorded in evidence.)

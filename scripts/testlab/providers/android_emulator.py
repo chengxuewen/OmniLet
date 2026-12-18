@@ -19,7 +19,7 @@ SCHEMA_VERSION = 1
 CAPABILITIES = {
     "platform": "android",
     "modes": ["headless"],
-    "actions": ["run", "screenshot", "device-log", "reset"],
+    "actions": ["build", "deploy", "run", "screenshot", "device-log", "reset"],
     "provider_kind": "official-avd",
 }
 
@@ -164,6 +164,172 @@ def provider_state(root=ROOT, env=None, which=shutil.which, kvm_ok=None):
     }
 
 
+
+def prepare_env(root=ROOT, env=None):
+    env = dict(os.environ if env is None else env)
+    pixi_bin = os.path.join(root, ".pixi", "envs", "default", "bin")
+    if not shutil.which("cargo", path=env.get("PATH")) and os.path.isdir(pixi_bin):
+        env["PATH"] = pixi_bin + os.pathsep + env.get("PATH", "")
+    if not env.get("JAVA_HOME") and os.path.isfile(os.path.join(pixi_bin, "java")):
+        env["JAVA_HOME"] = os.path.join(root, ".pixi", "envs", "default")
+        env["PATH"] = os.path.join(env["JAVA_HOME"], "bin") + os.pathsep + env.get("PATH", "")
+    sdk = sdk_root(root, env)
+    env.setdefault("ANDROID_SDK_ROOT", sdk)
+    env.setdefault("ANDROID_HOME", sdk)
+    return env
+
+
+def build_apk(root=ROOT, env=None):
+    env = prepare_env(root, env)
+    versions = load_versions()
+    jni_script = os.path.join(root, "scripts", "build_android_jni.sh")
+    if not os.path.isfile(jni_script):
+        return None, "BUILD_SCRIPT_MISSING"
+    jni = subprocess.run(["bash", jni_script], env=env, capture_output=True, text=True, timeout=600)
+    if jni.returncode != 0:
+        return None, "ANDROID_JNI_BUILD_FAILED: " + (jni.stderr or jni.stdout)[-2000:]
+    gradle = os.path.join(root, ".tools", f"gradle-{versions.get('GRADLE_VERSION', '8.9')}", "bin", "gradle")
+    if not os.path.isfile(gradle):
+        return None, f"GRADLE_MISSING: {gradle}"
+    proc = subprocess.run(
+        [gradle, "-p", os.path.join(root, "mobile", "android"), ":app:assembleDebug", "--no-daemon"],
+        env=env, capture_output=True, text=True, timeout=600)
+    apk = os.path.join(root, "mobile", "android", "app", "build", "outputs", "apk", "debug", "app-debug.apk")
+    if proc.returncode != 0 or not os.path.isfile(apk):
+        return None, "ANDROID_GRADLE_BUILD_FAILED: " + (proc.stderr or proc.stdout)[-2000:]
+    return apk, ""
+
+
+def deploy_apk(apk, root=ROOT, env=None):
+    env = prepare_env(root, env)
+    adb = find_tool("adb", root=root, env=env)
+    if not adb:
+        return False, "adb missing"
+    proc = subprocess.run([adb, "install", "-r", apk], env=env, capture_output=True, text=True, timeout=180)
+    if proc.returncode != 0:
+        return False, (proc.stdout + proc.stderr)[-1000:]
+    return True, proc.stdout.strip()
+
+
+def _start_emulator(cfg, env, root, out_dir):
+    versions = load_versions()
+    avd = cfg.get("avd") or versions.get("ANDROID_AVD_NAME", "omnilet_api35")
+    emulator = find_tool("emulator", root=root, env=env)
+    adb = find_tool("adb", root=root, env=env)
+    if not emulator or not adb:
+        return None, None, None, "ANDROID_EMULATOR_UNAVAILABLE"
+    os.makedirs(out_dir, exist_ok=True)
+    log_path = os.path.join(out_dir, "emulator.log")
+    with open(log_path, "wb") as log:
+        proc = subprocess.Popen(
+            [emulator, "-avd", avd, "-no-window", "-no-audio", "-no-boot-anim",
+             "-gpu", "swiftshader_indirect"],
+            env=env, stdout=log, stderr=subprocess.STDOUT)
+    return proc, adb, log_path, None
+
+
+def _wait_boot(proc, adb, env, timeout):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            return False
+        check = _run_cmd([adb, "shell", "getprop", "sys.boot_completed"], env, 10)
+        if check.returncode == 0 and check.stdout.strip() == "1":
+            return True
+        time.sleep(2)
+    return False
+
+
+def _stop_emulator(proc, adb, env, timeout=15):
+    if adb:
+        _run_cmd([adb, "emu", "kill"], env, 10)
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=5)
+
+
+def _run_install_smoke(cfg, out_dir, env, root):
+    env = prepare_env(root, env)
+    os.makedirs(out_dir, exist_ok=True)
+    steps = []
+    apk, err = build_apk(root=root, env=env)
+    if not apk:
+        return {
+            "schema_version": SCHEMA_VERSION, "status": "failed",
+            "provider": "android-emulator", "scenario": cfg.get("name", "android-install-smoke"),
+            "reason": "ANDROID_BUILD_FAILED", "detail": err,
+        }, 1
+    apk_sha = hashlib.sha256(open(apk, "rb").read()).hexdigest()
+    steps.append({"step": "build", "ok": True, "apk": apk, "apk_sha256": apk_sha})
+    timeout = cfg.get("timeouts", {}).get("boot_seconds", 180)
+    proc, adb, log_path, reason = _start_emulator(cfg, env, root, out_dir)
+    if proc is None:
+        return {
+            "schema_version": SCHEMA_VERSION, "status": "blocked",
+            "provider": "android-emulator", "scenario": cfg.get("name", "android-install-smoke"),
+            "reason": reason or "ANDROID_EMULATOR_UNAVAILABLE", "steps": steps,
+        }, 3
+    try:
+        booted = _wait_boot(proc, adb, env, timeout)
+        steps.append({"step": "boot", "ok": booted})
+        if not booted:
+            return {
+                "schema_version": SCHEMA_VERSION, "status": "failed",
+                "provider": "android-emulator", "scenario": cfg.get("name", "android-install-smoke"),
+                "reason": "ANDROID_EMULATOR_BOOT_FAILED", "steps": steps,
+            }, 1
+        ok, detail = deploy_apk(apk, root=root, env=env)
+        steps.append({"step": "install", "ok": ok, "detail": detail})
+        if not ok:
+            return {
+                "schema_version": SCHEMA_VERSION, "status": "failed",
+                "provider": "android-emulator", "scenario": cfg.get("name", "android-install-smoke"),
+                "reason": "ANDROID_INSTALL_FAILED", "detail": detail, "steps": steps,
+            }, 1
+        _run_cmd([adb, "logcat", "-c"], env, 10)
+        activity = cfg.get("activity", "dev.omnilet.demo/.MainActivity")
+        launch = _run_cmd([adb, "shell", "am", "start", "-W", "-n", activity], env, 30)
+        started = launch.returncode == 0 and "Error" not in (launch.stdout + launch.stderr)
+        steps.append({"step": "launch", "ok": started, "detail": (launch.stdout + launch.stderr)[-500:]})
+        markers = {}
+        deadline = time.time() + cfg.get("timeouts", {}).get("ui_seconds", 30)
+        while time.time() < deadline:
+            logcat = _run_cmd([adb, "logcat", "-d", "-s", "OmniLetDemo:I"], env, 10).stdout
+            markers = {
+                "abi": "abiVersion=1" in logcat,
+                "open_ok": "open=0" in logcat,
+                "ready": "event kind=1" in logcat,
+                "page": "page finished" in logcat,
+            }
+            if all(markers.values()):
+                break
+            time.sleep(1)
+        logcat = _run_cmd([adb, "logcat", "-d", "-s", "OmniLetDemo:I"], env, 10).stdout
+        logcat_path = os.path.join(out_dir, "logcat.txt")
+        with open(logcat_path, "w", encoding="utf-8") as handle:
+            handle.write(logcat)
+        steps.append({"step": "markers", "ok": all(markers.values()), "markers": markers})
+        shot_path = os.path.join(out_dir, "install-smoke.png")
+        cap = subprocess.run([adb, "exec-out", "screencap", "-p"], env=env, capture_output=True, timeout=30)
+        if cap.returncode == 0 and cap.stdout:
+            with open(shot_path, "wb") as handle:
+                handle.write(cap.stdout)
+        passed = started and all(markers.values()) and os.path.isfile(shot_path)
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "status": "passed" if passed else "failed",
+            "provider": "android-emulator",
+            "scenario": cfg.get("name", "android-install-smoke"),
+            "reason": None if passed else "ANDROID_INSTALL_SMOKE_FAILED",
+            "apk": apk, "apk_sha256": apk_sha, "steps": steps,
+            "markers": markers, "logcat": logcat_path, "screenshot": shot_path,
+        }, (0 if passed else 1)
+    finally:
+        _stop_emulator(proc, adb, env, cfg.get("timeouts", {}).get("shutdown_seconds", 15))
+
+
 def _write_report(out_dir, report):
     if not out_dir:
         return
@@ -276,6 +442,9 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
         }
         _write_report(out_dir, report)
         return report, 3
-    report, code = _boot_emulator(cfg, state, out_dir, env, root=root)
+    if cfg.get("kind") == "install-smoke":
+        report, code = _run_install_smoke(cfg, out_dir or tempfile.mkdtemp(prefix="omnilet-android-"), env, root)
+    else:
+        report, code = _boot_emulator(cfg, state, out_dir, env, root=root)
     _write_report(out_dir, report)
     return report, code

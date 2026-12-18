@@ -122,6 +122,27 @@ pub fn classify_error(msg: &str) -> &'static str {
     }
 }
 
+
+/// Reject manifest paths that escape the package or traverse a symlink.
+fn safe_package_path(dir: &Path, rel: &str) -> Result<std::path::PathBuf, String> {
+    if rel.is_empty() || rel.starts_with('/') || rel.contains('\\') || rel.contains('\0') {
+        return Err(format!("PACKAGE_UNSAFE_PATH: invalid package path {rel:?}"));
+    }
+    let mut current = dir.to_path_buf();
+    for segment in rel.split('/') {
+        if segment.is_empty() || segment == "." || segment == ".." {
+            return Err(format!("PACKAGE_UNSAFE_PATH: invalid package path segment in {rel:?}"));
+        }
+        current.push(segment);
+        let meta = std::fs::symlink_metadata(&current)
+            .map_err(|_| format!("listed file missing: {rel}"))?;
+        if meta.file_type().is_symlink() {
+            return Err(format!("PACKAGE_UNSAFE_PATH: symlink component in {rel:?}"));
+        }
+    }
+    Ok(current)
+}
+
 /// Verify a package with the pinned key selected by its own `manifest.sig`.
 /// Errors carry the stable named class prefix (`PACKAGE_*`).
 pub fn verify_package(dir: &Path) -> Result<VerifiedPackage, String> {
@@ -170,7 +191,8 @@ pub fn verify_with_key(dir: &Path, public_key: &[u8; 32]) -> Result<VerifiedPack
         return Err("appId is missing or invalid (manifest v1 requires a signed appId; D37 card 1)".to_string());
     }
     for f in &manifest.files {
-        let bytes = std::fs::read(dir.join(&f.path))
+        let file_path = safe_package_path(dir, &f.path)?;
+        let bytes = std::fs::read(&file_path)
             .map_err(|_| format!("listed file missing: {}", f.path))?;
         if bytes.len() as u64 != f.size {
             return Err(format!("size mismatch for {} (tampered package)", f.path));

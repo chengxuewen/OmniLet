@@ -1,6 +1,7 @@
 // Launch supervisor (D37 card 4): counts pre-ready failures and rolls back on 3.
 
-use crate::{state, update, verify};
+use crate::update;
+use omnilet_container::{state, verify};
 use std::path::Path;
 
 /// Run the supervised child (raw args minus --supervise). Exit code is propagated.
