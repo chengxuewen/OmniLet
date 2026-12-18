@@ -1,0 +1,21 @@
+# Phase 5 Task 5.1 evidence (2026-12-18)
+
+- Probe: `crates/omnilet-perf-probe` (new crate) built with `omnilet-abi` `lite` feature only in release profile; loads a fixed signed counter package through C ABI v1 (create, attach, open, READY, fixture setData FRAME, destroy) and emits timestampable READY/FRAME lines.
+- Harness: `scripts/perf_harness.py` (`pixi run measure-perf`), `scripts/perf_baselines.json` (frozen thresholds read-only), `docs/modules/performance.md`, `scripts/test_perf_harness.py` (6 tests), `scripts/test_pixi_tasks.py` alias existence test.
+- Protocol: fixed fixture `compiler/tests/fixtures/counter` compiled with `--target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`; `app.js` adds `omnilet.setData('/perf', 1)`; package signed with an ephemeral harness-only Ed25519 key (the same key is configured into the release probe via `OMNILET_RELEASE_KEY_ID`/`OMNILET_RELEASE_PUBLIC_KEY_FILE`, so dev-1 bytes never enter the release probe). Warmup 2, measured runs 10; raw samples retained.
+- Metrics definitions: coldStartMs = median spawn-to-READY; memoryPeakMb = max child peak RSS via wait4/ru_maxrss; firstFrameMs = median spawn-to-first OM_EVENT_FRAME (logic-to-host setData; gap: probe has no renderer); sizeDeltaBytes = stripped release probe bytes minus stripped release minimal Rust stub bytes.
+
+## Commands and results
+
+- `pixi run cargo test -p omnilet-perf-probe` -> rc=0.
+- `pixi run cargo clippy -p omnilet-perf-probe --all-targets -- -D warnings` -> rc=0.
+- `python3 -m unittest scripts.test_perf_harness scripts.test_pixi_tasks` -> 14 tests OK (thresholds exact/read-only, missing env field rejected, referenceOnly cannot pass, standard profile blocked non-zero with no copied lite numbers, fake probe protocol/samples, missing probe blocked).
+- `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` -> rc=1 (`status: fail`); metrics: coldStartMs `1.085` (<= 50), memoryPeakMb `21.875` (> 15 threshold), firstFrameMs `1.083`, sizeDeltaBytes `1797128` (<= 5 MiB); artifactSizes probe `2135280` vs stub `338152`; 10 measured samples each; environment Linux x86_64, 12th Gen Intel Core i9-12950HX, 12 CPUs, 12536258560 bytes RAM, rustc 1.97.1, buildProfile release, commit `dce44c7444408743551d78e28cd176203969255e`; fixture manifest sha256 `315f361f351df1320de89e43062e9738e7617553b6b19e021de67770cd54fad3`.
+- `pixi run measure-perf -- --profile standard --out ...` -> blocked exit 3 `PLATFORM_RESOURCE_UNAVAILABLE` (covered by harness tests; standard column not filled).
+- `pixi run ci-all` -> 0 red / 23 check tasks.
+
+## Gaps and honest status
+
+- G1 lite: cold start and size delta are within thresholds; memory baseline 21.875MB exceeds `<15MB`. Thresholds were not moved; G1 checklist remains unchecked. Recorded gap: logic first-frame is not rendered paint and lite probe has no renderer.
+- G2 standard rows remain unmeasured/blocked; no lite numbers copied into standard.
+- T3-sim/emulator numbers remain reference-only; no reference-sim result fills G1.

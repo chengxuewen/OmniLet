@@ -62,9 +62,9 @@
   - G2 documentation output: a helper/JSON field mapping measured standard rows to `docs/tech-whitepaper.md` §9 for the later decision/document backfill; missing rows explicitly `blocked`/`unverified`.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add harness tests: fixed fixture/target/profile pinned; warmup/runs counts and raw samples present; cold-start/memory/first-frame/size-delta definitions checked; missing env field fails validation; missing platform/resource returns blocked non-zero; `referenceOnly:true` cannot produce pass; thresholds file is not modified by runs; output schema contains all required metrics/metadata; probe smoke test fails before the crate exists. Use a fake probe for fast unit tests; actual probe is exercised in Step 3.
-- [ ] **Step 2 (GREEN)**: Implement the minimal lite probe crate, measurement harness, and baseline file; add `measure-perf` alias and existence test; document measurement commands, metric definitions, artifact size delta, and T3-sim labeling in `docs/modules/performance.md`.
-- [ ] **Step 3**: Run `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` on the fixed host, record actual numbers and gaps (do not move thresholds), run `pixi run ci-all`, and write `task-5.1.log`.
+- [x] **Step 1 (RED)**: Add harness tests: fixed fixture/target/profile pinned; warmup/runs counts and raw samples present; cold-start/memory/first-frame/size-delta definitions checked; missing env field fails validation; missing platform/resource returns blocked non-zero; `referenceOnly:true` cannot produce pass; thresholds file is not modified by runs; output schema contains all required metrics/metadata; probe smoke test fails before the crate exists. Use a fake probe for fast unit tests; actual probe is exercised in Step 3.
+- [x] **Step 2 (GREEN)**: Implement the minimal lite probe crate, measurement harness, and baseline file; add `measure-perf` alias and existence test; document measurement commands, metric definitions, artifact size delta, and T3-sim labeling in `docs/modules/performance.md`.
+- [x] **Step 3**: Run `pixi run measure-perf -- --profile lite --out docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json` on the fixed host, record actual numbers and gaps (do not move thresholds), run `pixi run ci-all`, and write `task-5.1.log`.
 
 ## Task 5.2: R3 golden whitelist and F3 red-lines release gate
 
