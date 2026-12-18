@@ -10,6 +10,18 @@ pub struct RquickJsEngine {
     ctx: Context,
 }
 
+/// `None` maps to JS `null` (not `undefined`) so storageGet matches the bridge contract.
+struct NullableString(Option<String>);
+
+impl<'js> rquickjs::IntoJs<'js> for NullableString {
+    fn into_js(self, ctx: &rquickjs::Ctx<'js>) -> rquickjs::Result<rquickjs::Value<'js>> {
+        match self.0 {
+            Some(text) => rquickjs::String::from_str(ctx.clone(), &text).map(|s| s.into_value()),
+            None => Ok(rquickjs::Value::new_null(ctx.clone())),
+        }
+    }
+}
+
 // SAFETY: rquickjs marks its raw context pointer !Send; this handle is only ever
 // used through &mut self on one owning thread at a time (no Sync, no sharing).
 unsafe impl Send for RquickJsEngine {}
@@ -36,14 +48,14 @@ impl RquickJsEngine {
             let get_tx = storage_tx.clone();
             let storage_get = rquickjs::Function::new(
                 ctx.clone(),
-                move |key: String| -> rquickjs::Result<Option<String>> {
+                move |key: String| -> rquickjs::Result<NullableString> {
                     let (reply_tx, reply_rx): (
                         Sender<Option<String>>,
                         std::sync::mpsc::Receiver<Option<String>>,
                     ) = std::sync::mpsc::channel();
                     let _ = get_tx.send(StorageRequest::Get { key, reply: reply_tx });
-                    // Host replies with value/None; a dropped request receiver yields None.
-                    Ok(reply_rx.recv().ok().flatten())
+                    // Host replies with value/None; a dropped request receiver yields null.
+                    Ok(NullableString(reply_rx.recv().ok().flatten()))
                 },
             )
             .map_err(|e| JsEngineError::Runtime(e.to_string()))?;

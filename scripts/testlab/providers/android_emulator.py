@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -16,10 +17,12 @@ LICENSE_RECORD_REL = os.path.join(
     "docs", "plans", "mvp-roadmap", "evidence", "phase4", "android-sdk-license.txt")
 SCHEMA_VERSION = 1
 
+import mobile_e2e as ME  # noqa: E402
+
 CAPABILITIES = {
     "platform": "android",
     "modes": ["headless"],
-    "actions": ["build", "deploy", "run", "screenshot", "device-log", "reset"],
+    "actions": ["build", "deploy", "run", "input", "screenshot", "device-log", "reset"],
     "provider_kind": "official-avd",
 }
 
@@ -187,13 +190,25 @@ def engine_feature(flavor):
     raise ValueError(f"unknown android flavor: {flavor}")
 
 
-def build_apk(root=ROOT, env=None, flavor="standard"):
+def build_apk(root=ROOT, env=None, flavor="standard", package_dir=None):
     env = prepare_env(root, env)
     versions = load_versions()
     try:
         engine_feature(flavor)
     except ValueError as err:
         return None, f"UNKNOWN_FLAVOR: {err}"
+    if os.path.isfile(os.path.join(root, "runtime", "package.json")):
+        pnpm = shutil.which("pnpm", path=env.get("PATH"))
+        if not pnpm:
+            candidate = os.path.join(root, ".pixi", "envs", "default", "bin", "pnpm")
+            pnpm = candidate if os.path.isfile(candidate) else None
+        if not pnpm:
+            return None, "RUNTIME_BUILD_FAILED: pnpm missing from PATH"
+        built = subprocess.run(
+            [pnpm, "--dir", "runtime", "build"], cwd=root, env=env,
+            capture_output=True, text=True, timeout=180)
+        if built.returncode != 0:
+            return None, "RUNTIME_BUILD_FAILED: " + (built.stderr or built.stdout)[-1000:]
     jni_script = os.path.join(root, "scripts", "build_android_jni.sh")
     if not os.path.isfile(jni_script):
         return None, "BUILD_SCRIPT_MISSING"
@@ -209,9 +224,12 @@ def build_apk(root=ROOT, env=None, flavor="standard"):
     if not os.path.isfile(gradle):
         return None, f"GRADLE_MISSING: {gradle}"
     task = f":app:assemble{flavor.capitalize()}Debug"
+    cmd = [gradle, "-p", os.path.join(root, "mobile", "android")]
+    if package_dir:
+        cmd.append("-PomniletPackageDir=" + os.path.abspath(package_dir))
+    cmd.extend([task, "--no-daemon"])
     proc = subprocess.run(
-        [gradle, "-p", os.path.join(root, "mobile", "android"), task, "--no-daemon"],
-        env=env, capture_output=True, text=True, timeout=600)
+        cmd, env=env, capture_output=True, text=True, timeout=600)
     apk = os.path.join(
         root, "mobile", "android", "app", "build", "outputs", "apk", flavor, "debug",
         f"app-{flavor}-debug.apk")
@@ -229,6 +247,29 @@ def deploy_apk(apk, root=ROOT, env=None):
     if proc.returncode != 0:
         return False, (proc.stdout + proc.stderr)[-1000:]
     return True, proc.stdout.strip()
+
+
+def reset_app(adb, env, package="dev.omnilet.demo"):
+    proc = _run_cmd([adb, "shell", "pm", "clear", package], env, 30)
+    return proc.returncode == 0 and "Success" in (proc.stdout + proc.stderr), proc.stdout.strip()
+
+
+def device_log(adb, env):
+    return _run_cmd([adb, "logcat", "-d", "-s", "OmniLetDemo:I"], env, 10).stdout
+
+
+def launch_activity(adb, activity, env):
+    proc = _run_cmd([adb, "shell", "am", "start", "-W", "-n", activity], env, 30)
+    detail = (proc.stdout + proc.stderr)[-500:]
+    return proc.returncode == 0 and "Error" not in detail, detail
+
+
+def input_keyevent(adb, keycode, env):
+    return _run_cmd([adb, "shell", "input", "keyevent", keycode], env, 10).returncode == 0
+
+
+def screenshot(adb, env, path):
+    return ME.take_screenshot(adb, env, path)
 
 
 def _start_emulator(cfg, env, root, out_dir):
@@ -458,6 +499,337 @@ def _boot_emulator(cfg, state, out_dir, env, root=ROOT):
                 proc.wait(timeout=5)
 
 
+def _run_mobile_e2e(cfg, out_dir, env, root):
+    env = prepare_env(root, env)
+    scenario = cfg.get("name", "mobile-android")
+    if not out_dir:
+        evidence = cfg.get("evidence_dir")
+        out_dir = os.path.join(root, evidence) if evidence else tempfile.mkdtemp(prefix="omnilet-mobile-e2e-")
+    out_dir = os.path.abspath(out_dir)
+    os.makedirs(out_dir, exist_ok=True)
+    shots_dir = os.path.join(out_dir, "screenshots")
+    os.makedirs(shots_dir, exist_ok=True)
+    versions = load_versions()
+    flavor = cfg.get("flavor", "lite")
+    activity = cfg.get("activity", "dev.omnilet.demo/.MainActivity")
+    expect = cfg.get("expect", {})
+    times = cfg.get("timeouts", {})
+    ui_timeout = times.get("ui_seconds", 30)
+    cdp_timeout = times.get("cdp_seconds", 30)
+    steps = []
+    screenshots = []
+    pkg_info = None
+    apk = None
+    apk_sha = None
+    proc = None
+    adb = None
+    client = None
+    work_dir = tempfile.mkdtemp(prefix="omnilet-mobile-pkg-")
+
+    def record(name, ok, **extra):
+        entry = {"step": name, "ok": bool(ok)}
+        entry.update(extra)
+        steps.append(entry)
+        return bool(ok)
+
+    def finish(status, reason=None, code=1, detail=None):
+        logcat_path = os.path.join(out_dir, "logcat.txt")
+        logcat = ""
+        if adb and proc is not None:
+            try:
+                logcat = device_log(adb, env)
+            except Exception:  # noqa: BLE001
+                logcat = ""
+        with open(logcat_path, "w", encoding="utf-8") as handle:
+            handle.write(logcat)
+        engine = None
+        ready_match = re.search(r"event kind=1 msg=(\{.*\})", logcat)
+        if ready_match:
+            try:
+                engine = json.loads(ready_match.group(1)).get("engine")
+            except ValueError:
+                engine = None
+        step_map = {entry["step"]: entry["ok"] for entry in steps}
+        markers = {
+            "ready": step_map.get("ready", False),
+            "probe=0": step_map.get("probe=0", False),
+            "probe=1": step_map.get("probe=1", False),
+            "worker_l1": step_map.get("worker_l1", False),
+            "engine_storage_bridge": step_map.get("engine_storage_bridge", False),
+            "storage_bridge": step_map.get("storage_write_read", False) and step_map.get("storage_persisted", False),
+            "lifecycle_foreground": step_map.get("lifecycle_foreground", False),
+            "lifecycle_background": step_map.get("lifecycle_background", False),
+            "lifecycle_destroyed": step_map.get("lifecycle_destroyed", False),
+        }
+        manifest_sha = pkg_info.get("manifest_sha256") if pkg_info else None
+        report = {
+            "schema_version": SCHEMA_VERSION,
+            "status": status,
+            "provider": "android-emulator",
+            "scenario": scenario,
+            "avd": cfg.get("avd") or versions.get("ANDROID_AVD_NAME"),
+            "platform": versions.get("ANDROID_PLATFORM"),
+            "system_image": versions.get("ANDROID_SYSTEM_IMAGE"),
+            "flavor": flavor,
+            "engine": engine,
+            "apk": apk,
+            "apk_sha256": apk_sha,
+            "manifest_sha256": manifest_sha,
+            "package_manifest_sha256": manifest_sha,
+            "fixture_package": {
+                "app_id": pkg_info.get("app_id") if pkg_info else None,
+                "package_version": pkg_info.get("package_version") if pkg_info else None,
+                "manifest_sha256": manifest_sha,
+            },
+            "steps": steps,
+            "markers": markers,
+            "screenshots": screenshots,
+            "logcat": logcat_path,
+            "t4_real_device": "pending",
+            "reason": reason,
+            "out_dir": out_dir,
+        }
+        if detail:
+            report["detail"] = detail
+        return report, code
+
+    try:
+        try:
+            pkg_info = ME.build_signed_package(root, env, cfg.get("fixture", {}), work_dir)
+            record(
+                "fixture_package", True,
+                manifest_sha256=pkg_info["manifest_sha256"],
+                app_id=pkg_info["app_id"],
+                package_version=pkg_info["package_version"],
+            )
+        except Exception as err:  # noqa: BLE001
+            record("fixture_package", False, error=str(err))
+            return finish("failed", "ANDROID_FIXTURE_BUILD_FAILED", 1, str(err))
+
+        apk, err = build_apk(
+            root=root, env=env, flavor=flavor, package_dir=pkg_info["package_dir"])
+        if not apk:
+            record("build_apk", False, error=err)
+            for marker in ("V8_PREBUILT_UNAVAILABLE", "RQUICKJS_ANDROID_BUILD_FAILED", "RUNTIME_BUILD_FAILED"):
+                if err.startswith(marker):
+                    if marker == "RUNTIME_BUILD_FAILED":
+                        return finish("failed", marker, 1, err)
+                    return finish("blocked", marker, 3, err)
+            return finish("failed", "ANDROID_BUILD_FAILED", 1, err)
+        apk_sha = hashlib.sha256(open(apk, "rb").read()).hexdigest()
+        record("build_apk", True, apk=apk, apk_sha256=apk_sha, flavor=flavor)
+
+        proc, adb, _log_path, start_reason = _start_emulator(cfg, env, root, out_dir)
+        if proc is None:
+            record("emulator", False, error=start_reason)
+            return finish("blocked", start_reason or "ANDROID_EMULATOR_UNAVAILABLE", 3)
+        booted = _wait_boot(proc, adb, env, times.get("boot_seconds", 180))
+        record("boot", booted)
+        if not booted:
+            return finish("failed", "ANDROID_EMULATOR_BOOT_FAILED", 1)
+        ok, detail = deploy_apk(apk, root=root, env=env)
+        record("install", ok, detail=detail)
+        if not ok:
+            return finish("failed", "ANDROID_INSTALL_FAILED", 1, detail)
+        reset_ok, reset_detail = reset_app(adb, env)
+        record("reset", reset_ok, detail=reset_detail)
+        if not reset_ok:
+            return finish("failed", "ANDROID_RESET_FAILED", 1, reset_detail)
+        _run_cmd([adb, "logcat", "-c"], env, 10)
+        started, launch_detail = launch_activity(adb, activity, env)
+        record("launch", started, detail=launch_detail)
+        if not started:
+            return finish("failed", "ANDROID_LAUNCH_FAILED", 1, launch_detail)
+
+        deadline = time.time() + ui_timeout
+        logcat = ""
+        while time.time() < deadline:
+            logcat = device_log(adb, env)
+            if "event kind=1" in logcat and "page finished" in logcat:
+                break
+            time.sleep(0.5)
+        ready_ok = "event kind=1" in logcat
+        page_ok = "page finished" in logcat
+        record("ready", ready_ok and page_ok, ready=ready_ok, page=page_ok)
+        if not (ready_ok and page_ok):
+            return finish("failed", "ANDROID_READY_FAILED", 1)
+
+        try:
+            client = ME.connect_webview(adb, env, timeout=cdp_timeout)
+            record("cdp_connect", True)
+        except Exception as err:  # noqa: BLE001
+            record("cdp_connect", False, error=str(err))
+            return finish("failed", "ANDROID_CDP_FAILED", 1, str(err))
+
+        state = None
+        last_err = None
+        deadline = time.time() + ui_timeout
+        while time.time() < deadline:
+            try:
+                state = ME.read_page_state(client)
+                ME.assert_initial_state(state, expect)
+                last_err = None
+                break
+            except Exception as err:  # noqa: BLE001
+                last_err = str(err)
+                time.sleep(0.25)
+        if last_err is not None or state is None:
+            record("probe=0", False, error=last_err or "page state timeout")
+            return finish("failed", "ANDROID_INITIAL_STATE_FAILED", 1, last_err)
+        record("probe=0", True, texts=state.get("texts"), url=state.get("url"))
+        try:
+            shot_initial = os.path.join(shots_dir, "01-initial.png")
+            screenshot(adb, env, shot_initial)
+            screenshots.append(shot_initial)
+            record("screenshot_initial", True, path=shot_initial)
+        except Exception as err:  # noqa: BLE001
+            record("screenshot_initial", False, error=str(err))
+            return finish("failed", "ANDROID_SCREENSHOT_FAILED", 1, str(err))
+
+        try:
+            rect = ME.tap_button(client)
+            tapped_state = None
+            tap_err = None
+            deadline = time.time() + ui_timeout
+            while time.time() < deadline:
+                tapped_state = ME.read_page_state(client)
+                try:
+                    ME.assert_tapped_state(tapped_state, expect)
+                    tap_err = None
+                    break
+                except Exception as err:  # noqa: BLE001
+                    tap_err = str(err)
+                    time.sleep(0.2)
+            if tap_err is not None or tapped_state is None:
+                raise ME.E2EAssertionError(tap_err or "tap state timeout")
+            record("probe=1", True, texts=tapped_state.get("texts"), rect=rect)
+        except Exception as err:  # noqa: BLE001
+            record("probe=1", False, error=str(err))
+            return finish("failed", "ANDROID_TAP_STATE_FAILED", 1, str(err))
+        try:
+            shot_tap = os.path.join(shots_dir, "02-tapped.png")
+            screenshot(adb, env, shot_tap)
+            screenshots.append(shot_tap)
+            record("screenshot_tapped", True, path=shot_tap)
+        except Exception as err:  # noqa: BLE001
+            record("screenshot_tapped", False, error=str(err))
+
+        worker_err = None
+        worker_state_ok = False
+        engine_storage_ok = False
+        deadline = time.time() + ui_timeout
+        while time.time() < deadline:
+            try:
+                final_state = ME.read_page_state(client)
+                logcat = device_log(adb, env)
+                ME.assert_worker_marker(final_state, logcat)
+                worker_state_ok = True
+                try:
+                    ME.assert_engine_storage_marker(final_state)
+                    engine_storage_ok = True
+                except Exception:  # noqa: BLE001
+                    engine_storage_ok = False
+                worker_err = None
+                break
+            except Exception as err:  # noqa: BLE001
+                worker_err = str(err)
+                time.sleep(0.25)
+        record("worker_l1", worker_state_ok, error=None if worker_state_ok else worker_err)
+        if not worker_state_ok:
+            return finish("failed", "ANDROID_WORKER_MARKER_FAILED", 1, worker_err)
+        record("engine_storage_bridge", engine_storage_ok)
+        if not engine_storage_ok:
+            return finish("failed", "ANDROID_ENGINE_STORAGE_FAILED", 1)
+
+        key = expect.get("storage_key", "probe")
+        value = expect.get("storage_value", "persist")
+        try:
+            got = ME.storage_write_read(client, key, value)
+            ME.assert_storage_value(got, value)
+            record("storage_write_read", True, key=key)
+        except Exception as err:  # noqa: BLE001
+            record("storage_write_read", False, error=str(err))
+            return finish("failed", "ANDROID_STORAGE_FAILED", 1, str(err))
+
+        fg_before = device_log(adb, env).count("event kind=2 msg=foreground")
+        input_keyevent(adb, "KEYCODE_HOME", env)
+        bg_ok = False
+        deadline = time.time() + ui_timeout
+        while time.time() < deadline:
+            if "event kind=3 msg=background" in device_log(adb, env):
+                bg_ok = True
+                break
+            time.sleep(0.3)
+        record("lifecycle_background", bg_ok)
+        if not bg_ok:
+            return finish("failed", "ANDROID_LIFECYCLE_FAILED", 1)
+        started_again, again_detail = launch_activity(adb, activity, env)
+        fg_ok = False
+        deadline = time.time() + ui_timeout
+        while time.time() < deadline:
+            if device_log(adb, env).count("event kind=2 msg=foreground") > fg_before:
+                fg_ok = True
+                break
+            time.sleep(0.3)
+        record("lifecycle_foreground", fg_ok, relaunch=started_again, detail=again_detail)
+        if not fg_ok:
+            return finish("failed", "ANDROID_LIFECYCLE_FAILED", 1)
+
+        try:
+            try:
+                persisted = ME.storage_read(client, key)
+            except Exception:  # noqa: BLE001
+                client.close()
+                client = ME.connect_webview(adb, env, timeout=cdp_timeout)
+                persisted = ME.storage_read(client, key)
+            ME.assert_storage_value(persisted, value)
+            record("storage_persisted", True, key=key)
+        except Exception as err:  # noqa: BLE001
+            record("storage_persisted", False, error=str(err))
+            return finish("failed", "ANDROID_STORAGE_PERSIST_FAILED", 1, str(err))
+        try:
+            shot_fg = os.path.join(shots_dir, "03-foreground.png")
+            screenshot(adb, env, shot_fg)
+            screenshots.append(shot_fg)
+            record("screenshot_foreground", True, path=shot_fg)
+        except Exception as err:  # noqa: BLE001
+            record("screenshot_foreground", False, error=str(err))
+
+        try:
+            client.close()
+        except Exception:  # noqa: BLE001
+            pass
+        client = None
+        input_keyevent(adb, "KEYCODE_BACK", env)
+        destroyed_ok = False
+        deadline = time.time() + ui_timeout
+        while time.time() < deadline:
+            if "event kind=4 msg=destroyed" in device_log(adb, env):
+                destroyed_ok = True
+                break
+            time.sleep(0.3)
+        record("lifecycle_destroyed", destroyed_ok)
+        if not destroyed_ok:
+            return finish("failed", "ANDROID_LIFECYCLE_FAILED", 1)
+        logcat = device_log(adb, env)
+        try:
+            ME.assert_lifecycle(logcat)
+            record("lifecycle_markers", True)
+        except Exception as err:  # noqa: BLE001
+            record("lifecycle_markers", False, error=str(err))
+            return finish("failed", "ANDROID_LIFECYCLE_FAILED", 1, str(err))
+        return finish("passed", None, 0)
+    finally:
+        if client is not None:
+            try:
+                client.close()
+            except Exception:  # noqa: BLE001
+                pass
+        if proc is not None and adb is not None:
+            _stop_emulator(proc, adb, env, times.get("shutdown_seconds", 15))
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
 def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=False):
     env = dict(os.environ if env is None else env)
     path = _resolve_scenario(scenario)
@@ -476,7 +848,12 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
         return report, 3
     if cfg.get("kind") == "install-smoke":
         report, code = _run_install_smoke(cfg, out_dir or tempfile.mkdtemp(prefix="omnilet-android-"), env, root)
+    elif cfg.get("kind") == "mobile-e2e":
+        target = out_dir
+        if not target and cfg.get("evidence_dir"):
+            target = os.path.join(root, cfg["evidence_dir"])
+        report, code = _run_mobile_e2e(cfg, target, env, root)
     else:
         report, code = _boot_emulator(cfg, state, out_dir, env, root=root)
-    _write_report(out_dir, report)
+    _write_report(out_dir or report.get("out_dir"), report)
     return report, code

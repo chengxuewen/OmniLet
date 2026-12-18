@@ -11,10 +11,14 @@ use omnilet_jsengine::{JsEngineError, ScriptEngine, ScriptEngineFactory, Storage
 use omnilet_worker::{WorkerCapability, WorkerHandle, create_worker};
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_void};
-use std::path::Path;
-use std::sync::mpsc::Sender;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
 use std::time::Duration;
+
+mod mobile_storage;
+use mobile_storage::MobileStorage;
 
 #[cfg(all(feature = "v8", feature = "lite"))]
 compile_error!("features `v8` and `lite` are mutually exclusive; enable exactly one engine");
@@ -40,6 +44,28 @@ fn engine_factory() -> Arc<dyn ScriptEngineFactory> {
 
 fn create_engine(storage_tx: Sender<StorageRequest>) -> Result<Box<dyn ScriptEngine>, JsEngineError> {
     engine_factory().create(storage_tx)
+}
+
+fn spawn_storage_worker(
+    storage: Arc<MobileStorage>,
+    rx: Receiver<StorageRequest>,
+) -> Option<JoinHandle<()>> {
+    thread::Builder::new()
+        .name("omnilet-abi-storage".into())
+        .spawn(move || {
+            while let Ok(request) = rx.recv() {
+                match request {
+                    StorageRequest::Get { key, reply } => {
+                        let value = storage.get(&key).ok().flatten();
+                        let _ = reply.send(value);
+                    }
+                    StorageRequest::Set { key, value } => {
+                        let _ = storage.set(&key, &value);
+                    }
+                }
+            }
+        })
+        .ok()
 }
 
 const JS_BOOTSTRAP: &str = r#"
@@ -252,6 +278,7 @@ pub struct OmContainer {
 }
 
 struct ContainerState {
+    data_dir: PathBuf,
     view: Option<usize>,
     callback: OmEventCallback,
     user_data: usize,
@@ -259,6 +286,8 @@ struct ContainerState {
     engine: Option<Box<dyn ScriptEngine>>,
     channel: Channel,
     workers: Vec<WorkerHandle>,
+    storage: Option<Arc<MobileStorage>>,
+    storage_worker: Option<JoinHandle<()>>,
 }
 
 fn emit_raw(callback: OmEventCallback, user_data: usize, kind: u32, message: &str) {
@@ -324,11 +353,13 @@ pub extern "C" fn om_container_create(
     if meta.file_type().is_symlink() || !meta.is_dir() {
         return OM_ERR_INVALID_ARG;
     }
-    if std::fs::canonicalize(data_dir).is_err() {
-        return OM_ERR_IO;
-    }
+    let data_dir_canonical = match std::fs::canonicalize(data_dir) {
+        Ok(path) => path,
+        Err(_) => return OM_ERR_IO,
+    };
     let container = Box::new(OmContainer {
         state: Mutex::new(ContainerState {
+            data_dir: data_dir_canonical,
             view: None,
             callback: None,
             user_data: 0,
@@ -336,6 +367,8 @@ pub extern "C" fn om_container_create(
             engine: None,
             channel: Channel::new(),
             workers: Vec::new(),
+            storage: None,
+            storage_worker: None,
         }),
     });
     // SAFETY: out is valid for writes.
@@ -350,15 +383,20 @@ pub extern "C" fn om_container_destroy(container: *mut OmContainer) -> i32 {
     }
     // SAFETY: pointer is a live OmContainer from create and is consumed exactly once.
     let boxed = unsafe { Box::from_raw(container) };
-    let (callback, user_data) = match boxed.state.lock() {
+    let (callback, user_data, storage_worker) = match boxed.state.lock() {
         Ok(mut state) => {
             for worker in &mut state.workers {
                 let _ = worker.shutdown();
             }
-            (state.callback, state.user_data)
+            state.engine.take();
+            state.storage.take();
+            (state.callback, state.user_data, state.storage_worker.take())
         }
-        Err(_) => (None, 0),
+        Err(_) => (None, 0, None),
     };
+    if let Some(worker) = storage_worker {
+        let _ = worker.join();
+    }
     emit_raw(callback, user_data, OM_EVENT_DESTROYED, "destroyed");
     drop(boxed);
     OM_OK
@@ -444,10 +482,18 @@ pub extern "C" fn om_container_open(
             } else {
                 None
             };
+            let storage = match MobileStorage::new(
+                &verified.app_id,
+                verified.capabilities.clone(),
+                &state.data_dir,
+            ) {
+                Ok(storage) => Arc::new(storage),
+                Err(err) => {
+                    state.emit(OM_EVENT_ERROR, &format!("STORAGE_INIT_FAILED: {err}"));
+                    return OM_ERR_INTERNAL;
+                }
+            };
             let (storage_tx, storage_rx) = std::sync::mpsc::channel();
-            // Task 4.3 opens a boot-only bridge; host storage wiring lands with the
-            // channel/worker slice. Dropping the receiver makes storageGet return null.
-            drop(storage_rx);
             let mut engine = match create_engine(storage_tx) {
                 Ok(engine) => engine,
                 Err(err) => {
@@ -455,6 +501,7 @@ pub extern "C" fn om_container_open(
                     return OM_ERR_INTERNAL;
                 }
             };
+            let storage_worker = spawn_storage_worker(Arc::clone(&storage), storage_rx);
             let engine_result = match app_script {
                 Some(script) => {
                     if let Err(err) = engine.eval(JS_BOOTSTRAP) {
@@ -503,6 +550,8 @@ pub extern "C" fn om_container_open(
                 ready["engineResult"] = serde_json::json!(result);
             }
             state.engine = Some(engine);
+            state.storage = Some(storage);
+            state.storage_worker = storage_worker;
             state.package_open = true;
             state.emit(OM_EVENT_READY, &ready.to_string());
             OM_OK
@@ -600,4 +649,34 @@ pub extern "C" fn om_container_post_event(
         return OM_ERR_INTERNAL;
     }
     OM_OK
+}
+
+/// Rust-side storage bridge used by the thin Android JNI glue (not a C ABI export).
+pub fn mobile_storage_get(container: *mut OmContainer, key: &str) -> Result<Option<String>, String> {
+    if container.is_null() {
+        return Err("invalid container".into());
+    }
+    let state = lock_container(container).map_err(|_| "invalid container".to_string())?;
+    if !state.package_open {
+        return Err("package not open".into());
+    }
+    let storage = state.storage.as_ref().ok_or_else(|| "storage unavailable".to_string())?;
+    storage.get(key)
+}
+
+/// Rust-side storage bridge used by the thin Android JNI glue (not a C ABI export).
+pub fn mobile_storage_set(
+    container: *mut OmContainer,
+    key: &str,
+    value: &str,
+) -> Result<(), String> {
+    if container.is_null() {
+        return Err("invalid container".into());
+    }
+    let state = lock_container(container).map_err(|_| "invalid container".to_string())?;
+    if !state.package_open {
+        return Err("package not open".into());
+    }
+    let storage = state.storage.as_ref().ok_or_else(|| "storage unavailable".to_string())?;
+    storage.set(key, value)
 }

@@ -9,7 +9,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -27,7 +30,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class ContainerView extends FrameLayout {
@@ -38,8 +43,10 @@ public class ContainerView extends FrameLayout {
 
     private final WebView webView;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final List<String> pendingFrames = new ArrayList<>();
     private volatile long handle = 0L;
     private volatile String packageRoot = null;
+    private boolean pageReady = false;
 
     public ContainerView(Context context) {
         super(context);
@@ -53,6 +60,13 @@ public class ContainerView extends FrameLayout {
         settings.setDomStorageEnabled(true);
         webView.addJavascriptInterface(new Bridge(), "OmniLetBridge");
         webView.setWebViewClient(new ContainerWebViewClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage message) {
+                Log.i(TAG, "console " + message.message() + " @" + message.sourceId() + ":" + message.lineNumber());
+                return true;
+            }
+        });
         addView(webView);
     }
 
@@ -102,45 +116,114 @@ public class ContainerView extends FrameLayout {
                 String root = obj.getString("packageRoot");
                 String entry = obj.optString("entry", "index.html");
                 packageRoot = root;
+                pageReady = false;
                 webView.loadUrl("https://" + VIRTUAL_HOST + "/" + entry);
             } catch (Exception err) {
                 Log.e(TAG, "ready parse failed: " + err);
             }
         } else if (kind == EVENT_FRAME) {
-            String literal = JSONObject.quote(message);
-            webView.evaluateJavascript(
-                    "window.__omniletOnFrame && window.__omniletOnFrame(" + literal + ")", null);
+            if (!pageReady) {
+                pendingFrames.add(message);
+            } else {
+                dispatchFrame(message);
+            }
+        }
+    }
+
+    private void dispatchFrame(String message) {
+        String literal = JSONObject.quote(message);
+        webView.evaluateJavascript(
+                "window.__omniletOnFrame && window.__omniletOnFrame(" + literal + ")", null);
+    }
+
+    private void flushPendingFrames() {
+        if (!pageReady || pendingFrames.isEmpty()) {
+            return;
+        }
+        List<String> frames = new ArrayList<>(pendingFrames);
+        pendingFrames.clear();
+        for (String frame : frames) {
+            dispatchFrame(frame);
         }
     }
 
     private String extractPackage(Context context) {
         File dir = new File(context.getFilesDir(), "package");
+        deleteChildren(dir);
         if (!dir.exists() && !dir.mkdirs()) {
             Log.e(TAG, "cannot create package dir");
             return dir.getAbsolutePath();
         }
         try {
             AssetManager assets = context.getAssets();
-            String[] names = assets.list("");
-            if (names == null) {
-                return dir.getAbsolutePath();
-            }
-            for (String name : names) {
-                try (InputStream in = assets.open(name);
-                     OutputStream out = new FileOutputStream(new File(dir, name))) {
-                    byte[] buffer = new byte[8192];
-                    int n;
-                    while ((n = in.read(buffer)) > 0) {
-                        out.write(buffer, 0, n);
-                    }
-                } catch (IOException skip) {
-                    Log.w(TAG, "skip asset " + name + ": " + skip);
-                }
+            String[] packaged = assets.list("package");
+            if (packaged != null && packaged.length > 0) {
+                copyAssetTree(assets, "package", dir);
+            } else {
+                copyAssetTree(assets, "", dir);
             }
         } catch (IOException err) {
             Log.e(TAG, "package extract failed: " + err);
         }
         return dir.getAbsolutePath();
+    }
+
+    private void deleteChildren(File dir) {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File child : children) {
+            deleteRecursively(child);
+        }
+    }
+
+    private void deleteRecursively(File target) {
+        if (target.isDirectory()) {
+            File[] children = target.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteRecursively(child);
+                }
+            }
+        }
+        target.delete();
+    }
+
+    private void copyAssetTree(AssetManager assets, String prefix, File targetDir) throws IOException {
+        String[] names = assets.list(prefix);
+        if (names == null) {
+            return;
+        }
+        for (String name : names) {
+            String child = prefix.isEmpty() ? name : prefix + "/" + name;
+            String[] nested = assets.list(child);
+            if (nested != null && nested.length > 0) {
+                File subDir = new File(targetDir, name);
+                if (!subDir.exists() && !subDir.mkdirs()) {
+                    Log.w(TAG, "cannot create asset dir " + child);
+                    continue;
+                }
+                copyAssetTree(assets, child, subDir);
+                continue;
+            }
+            File dest = new File(targetDir, name);
+            File parent = dest.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                Log.w(TAG, "cannot create parent for " + child);
+                continue;
+            }
+            try (InputStream in = assets.open(child);
+                 OutputStream out = new FileOutputStream(dest)) {
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) > 0) {
+                    out.write(buffer, 0, n);
+                }
+            } catch (IOException skip) {
+                Log.w(TAG, "skip asset " + child + ": " + skip);
+            }
+        }
     }
 
     private WebResourceResponse textResponse(int status, String reason, String body) {
@@ -164,6 +247,7 @@ public class ContainerView extends FrameLayout {
     private WebResourceResponse servePackage(String path) {
         String root = packageRoot;
         if (root == null) {
+            Log.w(TAG, "servePackage not opened path=" + path);
             return textResponse(404, "Not Found", "package not opened");
         }
         try {
@@ -175,16 +259,20 @@ public class ContainerView extends FrameLayout {
             File target = new File(rootDir, rel).getCanonicalFile();
             String prefix = rootDir.getPath() + File.separator;
             if (!target.getPath().startsWith(prefix)) {
+                Log.w(TAG, "servePackage denied path=" + path);
                 return textResponse(403, "Forbidden", "path denied");
             }
             if (!target.isFile()) {
+                Log.w(TAG, "servePackage missing path=" + path + " target=" + target.getPath());
                 return textResponse(404, "Not Found", "missing file");
             }
             try (InputStream in = new FileInputStream(target)) {
+                byte[] data = in.readAllBytes();
                 return new WebResourceResponse(mimeFor(rel), "utf-8", 200, "OK",
-                        new HashMap<>(), in);
+                        new HashMap<>(), new ByteArrayInputStream(data));
             }
         } catch (IOException err) {
+            Log.w(TAG, "servePackage io error path=" + path + " err=" + err);
             return textResponse(500, "Internal Error", "io error");
         }
     }
@@ -207,6 +295,25 @@ public class ContainerView extends FrameLayout {
                 Log.i(TAG, "postEvent rc=" + rc);
             }
         }
+
+        @JavascriptInterface
+        public void storageSet(String key, String value) {
+            long current = handle;
+            if (current == 0L || key == null) {
+                return;
+            }
+            int rc = OmniLetJni.nativeStorageSet(current, key, value == null ? "" : value);
+            Log.i(TAG, "storageSet key=" + key + " rc=" + rc);
+        }
+
+        @JavascriptInterface
+        public String storageGet(String key) {
+            long current = handle;
+            if (current == 0L || key == null) {
+                return null;
+            }
+            return OmniLetJni.nativeStorageGet(current, key);
+        }
     }
 
     private final class ContainerWebViewClient extends WebViewClient {
@@ -227,18 +334,29 @@ public class ContainerView extends FrameLayout {
         public void onPageFinished(WebView view, String url) {
             Log.i(TAG, "page finished " + url);
             String runtime = readAsset("omnilet-runtime.js");
-            if (!runtime.isEmpty()) {
-                view.evaluateJavascript(runtime, null);
-            }
             String bridge = readAsset("omnilet-bridge.js");
-            if (!bridge.isEmpty()) {
-                view.evaluateJavascript(bridge, null);
-            }
+            String combined = runtime + "\n" + bridge;
+            view.evaluateJavascript(combined, ignored -> {
+                pageReady = true;
+                flushPendingFrames();
+            });
         }
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             Log.i(TAG, "page started " + url);
+            pageReady = false;
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+            Log.w(TAG, "page error url=" + request.getUrl() + " code=" + error.getErrorCode()
+                    + " desc=" + error.getDescription());
+        }
+
+        @Override
+        public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
+            Log.w(TAG, "http error url=" + request.getUrl() + " status=" + response.getStatusCode());
         }
     }
 }

@@ -170,9 +170,9 @@
   - T4 real-device sampling is recorded as pending (not ticked) in evidence.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add tests asserting `test-e2e-mobile` exists, android scenario fails before provider/host/alias wiring, ios/none return blocked non-zero, and a missing-adb or missing-license case returns `status: "blocked"` exit 3; add scenario assertion failures for wrong state/tap/storage/lifecycle.
-- [ ] **Step 2 (GREEN)**: Implement `mobile_e2e.py`, provider build/deploy/run/input/logcat/screenshot/reset, scenario and probe markers; wire `pixi.toml` aliases and planted-red existence test; keep the provider split small if it approaches 800 lines.
-- [ ] **Step 3**: Run `pixi run test-e2e-mobile --platform android`, `pixi run test-e2e-mobile --platform ios` (expected blocked on this host), and `pixi run ci-all`; record evidence in `docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log`.
+- [x] **Step 1 (RED)**: Add tests asserting `test-e2e-mobile` exists, android scenario fails before provider/host/alias wiring, ios/none return blocked non-zero, and a missing-adb or missing-license case returns `status: "blocked"` exit 3; add scenario assertion failures for wrong state/tap/storage/lifecycle.
+- [x] **Step 2 (GREEN)**: Implement `mobile_e2e.py`, provider build/deploy/run/input/logcat/screenshot/reset, scenario and probe markers; wire `pixi.toml` aliases and planted-red existence test; keep the provider split small if it approaches 800 lines.
+- [x] **Step 3**: Run `pixi run test-e2e-mobile --platform android`, `pixi run test-e2e-mobile --platform ios` (expected blocked on this host), and `pixi run ci-all`; record evidence in `docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log`.
 
 ## Task 4.6: iOS embedding, JSC glue, and TL-3 apple provider (macOS-gated)
 

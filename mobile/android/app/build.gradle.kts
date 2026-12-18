@@ -52,8 +52,27 @@ android {
         }
         into(runtimeAssetsDir)
     }
+    val fixturePackageDir = providers.gradleProperty("omniletPackageDir").orNull
+    val fixtureAssetsRoot = layout.buildDirectory.dir("generated/omniletFixtureAssets")
+    val stageFixturePackage = tasks.register("stageFixturePackage") {
+        doLast {
+            if (fixturePackageDir != null) {
+                val src = file(fixturePackageDir)
+                if (!src.isDirectory) {
+                    throw GradleException("omniletPackageDir not found: $src")
+                }
+                val dst = fixtureAssetsRoot.get().asFile.resolve("package")
+                dst.deleteRecursively()
+                copy {
+                    from(src)
+                    into(dst)
+                }
+            }
+        }
+    }
     sourceSets["main"].assets.srcDir(runtimeAssetsDir)
+    sourceSets["main"].assets.srcDir(fixtureAssetsRoot)
     tasks.named("preBuild") {
-        dependsOn(copyRuntimeAssets)
+        dependsOn(copyRuntimeAssets, stageFixturePackage)
     }
 }

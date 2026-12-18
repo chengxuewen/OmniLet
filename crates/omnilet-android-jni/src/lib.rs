@@ -5,7 +5,7 @@
 
 use jni::errors::{Result as JniResult, ThrowRuntimeExAndDefault};
 use jni::objects::{Global, JClass, JObject, JString, JValue};
-use jni::sys::{jint, jlong};
+use jni::sys::{jint, jlong, jstring};
 use jni::{jni_sig, jni_str, Env, EnvUnowned, JavaVM};
 use omnilet_abi::{
     OmAbiConfig, OmContainer, om_abi_version, om_container_attach_view, om_container_background,
@@ -210,6 +210,61 @@ pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeSetEventCallback<'
             }
             code as jint
         }))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+fn raw_container(handle: jlong) -> Option<*mut OmContainer> {
+    if handle == 0 {
+        return None;
+    }
+    // SAFETY: handle is a JniHandle pointer created by nativeCreate and live until nativeDestroy.
+    Some(unsafe { (*(handle as *mut JniHandle)).container })
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeStorageGet<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    key: JString<'local>,
+) -> jstring {
+    env.with_env(|env| -> JniResult<jstring> {
+        let key_text = string_arg(env, &key)?;
+        let value = match raw_container(handle) {
+            Some(container) => omnilet_abi::mobile_storage_get(container, &key_text)
+                .ok()
+                .flatten(),
+            None => None,
+        };
+        match value {
+            Some(text) => Ok(env.new_string(text)?.into_raw()),
+            None => Ok(std::ptr::null_mut()),
+        }
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeStorageSet<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    key: JString<'local>,
+    value: JString<'local>,
+) -> jint {
+    env.with_env(|env| -> JniResult<jint> {
+        let key_text = string_arg(env, &key)?;
+        let value_text = string_arg(env, &value)?;
+        let code = match raw_container(handle) {
+            Some(container) => match omnilet_abi::mobile_storage_set(container, &key_text, &value_text)
+            {
+                Ok(()) => omnilet_abi::OM_OK,
+                Err(_) => omnilet_abi::OM_ERR_INVALID_STATE,
+            },
+            None => omnilet_abi::OM_ERR_INVALID_ARG,
+        };
+        Ok(code as jint)
     })
     .resolve::<ThrowRuntimeExAndDefault>()
 }

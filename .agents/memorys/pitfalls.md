@@ -247,3 +247,11 @@
 - **Solution**: select mode via `BootOptions` before boot, set `windowless_rendering_enabled=false`, omit the three headless switches for windowed mode, use `WindowInfo { parent_window: 0, runtime_style: ALLOY }`, add `disable-lcd-text` for cross-X-server screenshot equality, call `host.was_resized()` in OSR resize, and always boot before creating host windows.
 - **Verification**: `docs/plans/mvp-roadmap/evidence/phase1/window-spike.md`, `task-1.1.log`, `e2e/report.json` (windowed open/click/close rc=0; :0 and :99 baselines changed_pixels=0).
 - **Forbidden**: appending headless/ozone switches unconditionally, assuming OSR invalidate resizes the viewport, or creating windows before CEF-01 boot.
+
+## PIT-25: WebResourceResponse stream closed by try-with-resources yields net::ERR_FAILED (2026-12-18, Phase 4 Task 4.5)
+
+- **Symptom**: Android WebView logs page started/finished but CDP shows `chrome-error://chromewebdata/` and `onReceivedError` reports `net::ERR_FAILED` for `https://appassets.androidplatform.net/index.html`.
+- **Root cause**: `servePackage` returned a `WebResourceResponse` backed by a `FileInputStream` inside try-with-resources; returning closed the stream before WebView read it.
+- **Solution**: read the file bytes into a `ByteArrayInputStream` inside the try block, close the file stream, and hand the in-memory stream to WebResourceResponse; recursive package asset extraction also precedes serving.
+- **Verification**: `pixi run test-e2e-mobile --platform android` -> status passed, probe=0/probe=1 texts, screenshots and logcat under `docs/plans/mvp-roadmap/evidence/phase4/e2e/android/`.
+- **Forbidden**: returning a WebResourceResponse whose InputStream is closed at return time; assuming a "page finished" logcat line proves the page loaded (assert DOM via CDP).

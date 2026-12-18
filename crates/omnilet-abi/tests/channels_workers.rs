@@ -118,6 +118,97 @@ fn frames_from_events(collected: &Collected) -> Vec<(u64, Patch)> {
         .collect()
 }
 
+fn write_storage_pkg(dir: &Path, app_id: &str, app_js: &str, declare_storage: bool) {
+    let html = b"<html><body>ok</body></html>";
+    let app = app_js.as_bytes();
+    let sidecar = if declare_storage {
+        br#"{"omniletManifestVersion":1,"capabilities":["storage"],"builtBy":"test"}"#.as_slice()
+    } else {
+        br#"{"omniletManifestVersion":1,"capabilities":[],"builtBy":"test"}"#.as_slice()
+    };
+    std::fs::write(dir.join("index.html"), html).unwrap();
+    std::fs::write(dir.join("app.js"), app).unwrap();
+    std::fs::write(dir.join("omnilet.manifest.json"), sidecar).unwrap();
+    let entries = format!(
+        "{{\"path\":\"app.js\",\"hash\":\"sha256:{}\",\"size\":{}}},{{\"path\":\"index.html\",\"hash\":\"sha256:{}\",\"size\":{}}},{{\"path\":\"omnilet.manifest.json\",\"hash\":\"sha256:{}\",\"size\":{}}}",
+        hex(ring::digest::digest(&ring::digest::SHA256, app).as_ref()),
+        app.len(),
+        hex(ring::digest::digest(&ring::digest::SHA256, html).as_ref()),
+        html.len(),
+        hex(ring::digest::digest(&ring::digest::SHA256, sidecar).as_ref()),
+        sidecar.len()
+    );
+    let manifest = format!(
+        "{{\"schemaVersion\":1,\"appId\":\"{app_id}\",\"minEngineVersion\":\"0.1.0\",\"packageVersion\":\"0.1.0\",\"files\":[{entries}]}}\n"
+    );
+    sign_manifest(dir, &manifest);
+}
+
+#[test]
+fn storage_bridge_uses_permission_lane_and_persists_per_app() {
+    let data_dir = temp_dir("storage-data");
+    let pkg = temp_dir("storage-pkg");
+    write_storage_pkg(
+        &pkg,
+        "dev.abi.storage",
+        "storageSet('k', 'v'); JSON.stringify({k: storageGet('k')});",
+        true,
+    );
+    let (ptr, _dir_c) = create(&data_dir);
+    let mut collected = Box::new(Collected::default());
+    assert_eq!(
+        om_container_set_event_callback(
+            ptr,
+            Some(on_event),
+            &mut *collected as *mut Collected as *mut c_void
+        ),
+        OM_OK
+    );
+    assert_eq!(om_container_attach_view(ptr, std::ptr::dangling_mut::<c_void>()), OM_OK);
+    let pkg_c = cstr(pkg.to_str().unwrap());
+    assert_eq!(om_container_open(ptr, pkg_c.as_ptr()), OM_OK);
+    let ready = collected.events.iter().find(|(k, _)| *k == OM_EVENT_READY).expect("READY");
+    let ready_json: serde_json::Value = serde_json::from_str(&ready.1).unwrap();
+    assert_eq!(ready_json["engineResult"], "{\"k\":\"v\"}");
+    assert_eq!(
+        omnilet_abi::mobile_storage_get(ptr, "k").unwrap().as_deref(),
+        Some("v")
+    );
+    assert!(data_dir.join("apps/dev.abi.storage/storage/store.json").is_file());
+    assert!(data_dir.join("apps/dev.abi.storage/audit.jsonl").is_file());
+    assert_eq!(om_container_destroy(ptr), OM_OK);
+
+    let deny_pkg = temp_dir("storage-deny-pkg");
+    write_storage_pkg(
+        &deny_pkg,
+        "dev.abi.denied",
+        "storageSet('k', 'v'); JSON.stringify({k: storageGet('k')});",
+        false,
+    );
+    let (ptr2, _dir_c2) = create(&data_dir);
+    let mut collected2 = Box::new(Collected::default());
+    assert_eq!(
+        om_container_set_event_callback(
+            ptr2,
+            Some(on_event),
+            &mut *collected2 as *mut Collected as *mut c_void
+        ),
+        OM_OK
+    );
+    assert_eq!(om_container_attach_view(ptr2, std::ptr::dangling_mut::<c_void>()), OM_OK);
+    let deny_c = cstr(deny_pkg.to_str().unwrap());
+    assert_eq!(om_container_open(ptr2, deny_c.as_ptr()), OM_OK);
+    let ready2 = collected2.events.iter().find(|(k, _)| *k == OM_EVENT_READY).expect("READY2");
+    let ready2_json: serde_json::Value = serde_json::from_str(&ready2.1).unwrap();
+    assert_eq!(ready2_json["engineResult"], "{\"k\":null}");
+    let err = omnilet_abi::mobile_storage_set(ptr2, "k", "v").expect_err("undeclared storage denied");
+    assert!(err.contains("CAPABILITY_DENIED"), "{err}");
+    assert_eq!(om_container_destroy(ptr2), OM_OK);
+    let _ = std::fs::remove_dir_all(data_dir);
+    let _ = std::fs::remove_dir_all(pkg);
+    let _ = std::fs::remove_dir_all(deny_pkg);
+}
+
 #[test]
 fn setdata_worker_and_post_event_route_through_abi() {
     let data_dir = temp_dir("data");

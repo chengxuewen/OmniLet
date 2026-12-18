@@ -17,4 +17,6 @@ final class OmniLetJni {
     static native int nativeBackground(long handle);
     static native int nativeSetEventCallback(long handle, ContainerView view);
     static native int nativePostEvent(long handle, String eventJson);
+    static native String nativeStorageGet(long handle, String key);
+    static native int nativeStorageSet(long handle, String key, String value);
 }

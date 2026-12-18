@@ -1,0 +1,162 @@
+{
+  "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/lite/debug/app-lite-debug.apk",
+  "apk_sha256": "2e577a74f2662d6e4332e993b83c956863bbe4e4ad2ebc36462a26c5c9de4968",
+  "avd": "omnilet_api35",
+  "engine": "rquickjs",
+  "fixture_package": {
+    "app_id": "dev.omnilet.counter",
+    "manifest_sha256": "8d4cbfa7ccf9811b3ccae0614ccbdf9ebcea309f5d5b237660d90acaf92a4654",
+    "package_version": "0.1.0"
+  },
+  "flavor": "lite",
+  "logcat": "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android/logcat.txt",
+  "manifest_sha256": "8d4cbfa7ccf9811b3ccae0614ccbdf9ebcea309f5d5b237660d90acaf92a4654",
+  "markers": {
+    "engine_storage_bridge": true,
+    "lifecycle_background": true,
+    "lifecycle_destroyed": true,
+    "lifecycle_foreground": true,
+    "probe=0": true,
+    "probe=1": true,
+    "ready": true,
+    "storage_bridge": true,
+    "worker_l1": true
+  },
+  "out_dir": "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android",
+  "package_manifest_sha256": "8d4cbfa7ccf9811b3ccae0614ccbdf9ebcea309f5d5b237660d90acaf92a4654",
+  "platform": "android-35",
+  "provider": "android-emulator",
+  "reason": null,
+  "scenario": "mobile-android",
+  "schema_version": 1,
+  "screenshots": [
+    "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android/screenshots/01-initial.png",
+    "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android/screenshots/02-tapped.png",
+    "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android/screenshots/03-foreground.png"
+  ],
+  "status": "passed",
+  "steps": [
+    {
+      "app_id": "dev.omnilet.counter",
+      "manifest_sha256": "8d4cbfa7ccf9811b3ccae0614ccbdf9ebcea309f5d5b237660d90acaf92a4654",
+      "ok": true,
+      "package_version": "0.1.0",
+      "step": "fixture_package"
+    },
+    {
+      "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/lite/debug/app-lite-debug.apk",
+      "apk_sha256": "2e577a74f2662d6e4332e993b83c956863bbe4e4ad2ebc36462a26c5c9de4968",
+      "flavor": "lite",
+      "ok": true,
+      "step": "build_apk"
+    },
+    {
+      "ok": true,
+      "step": "boot"
+    },
+    {
+      "detail": "Performing Streamed Install\nSuccess",
+      "ok": true,
+      "step": "install"
+    },
+    {
+      "detail": "Success",
+      "ok": true,
+      "step": "reset"
+    },
+    {
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.omnilet.demo/.MainActivity\nTotalTime: 1154\nWaitTime: 1223\nComplete\n",
+      "ok": true,
+      "step": "launch"
+    },
+    {
+      "ok": true,
+      "page": true,
+      "ready": true,
+      "step": "ready"
+    },
+    {
+      "ok": true,
+      "step": "cdp_connect"
+    },
+    {
+      "ok": true,
+      "step": "probe=0",
+      "texts": [
+        "0",
+        "a",
+        "b"
+      ],
+      "url": "https://appassets.androidplatform.net/index.html"
+    },
+    {
+      "ok": true,
+      "path": "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android/screenshots/01-initial.png",
+      "step": "screenshot_initial"
+    },
+    {
+      "ok": true,
+      "rect": {
+        "height": 21.428571701049805,
+        "width": 30.869049072265625,
+        "x": 28.434524536132812,
+        "y": 79.7142858505249
+      },
+      "step": "probe=1",
+      "texts": [
+        "1",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "ok": true,
+      "path": "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android/screenshots/02-tapped.png",
+      "step": "screenshot_tapped"
+    },
+    {
+      "error": null,
+      "ok": true,
+      "step": "worker_l1"
+    },
+    {
+      "ok": true,
+      "step": "engine_storage_bridge"
+    },
+    {
+      "key": "probe",
+      "ok": true,
+      "step": "storage_write_read"
+    },
+    {
+      "ok": true,
+      "step": "lifecycle_background"
+    },
+    {
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: dev.omnilet.demo/.MainActivity\nWaitTime: 481\nComplete\n",
+      "ok": true,
+      "relaunch": true,
+      "step": "lifecycle_foreground"
+    },
+    {
+      "key": "probe",
+      "ok": true,
+      "step": "storage_persisted"
+    },
+    {
+      "ok": true,
+      "path": "/home/ubuntu/Documents/OmniLet/docs/plans/mvp-roadmap/evidence/phase4/e2e/android/screenshots/03-foreground.png",
+      "step": "screenshot_foreground"
+    },
+    {
+      "ok": true,
+      "step": "lifecycle_destroyed"
+    },
+    {
+      "ok": true,
+      "step": "lifecycle_markers"
+    }
+  ],
+  "system_image": "system-images;android-35;google_apis;x86_64",
+  "t4_real_device": "pending"
+}

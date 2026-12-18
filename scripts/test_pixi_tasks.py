@@ -44,6 +44,11 @@ class PixiTasksTest(unittest.TestCase):
         self.assertIn("test-e2e-console", found)
         self.assertIn("console_e2e.py", found["test-e2e-console"])
 
+    def test_phase4_test_e2e_mobile_alias_exists(self):
+        found = tasks()
+        self.assertIn("test-e2e-mobile", found)
+        self.assertIn("mobile_e2e.py", found["test-e2e-mobile"])
+
     def test_testlab_acceptance_aliases_and_ci_membership(self):
         found = tasks()
         for name in ("testlab-accept", "gate-testlab"):
