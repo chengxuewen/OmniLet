@@ -1,0 +1,15 @@
+{
+  "name": "mobile-lite",
+  "provider": "android-emulator",
+  "kind": "install-smoke",
+  "avd": "omnilet_api35",
+  "flavor": "lite",
+  "activity": "dev.omnilet.demo/.MainActivity",
+  "expected_markers": ["lite-engine=ok"],
+  "timeouts": {
+    "boot_seconds": 180,
+    "ui_seconds": 30,
+    "shutdown_seconds": 15
+  },
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase4/mobile-lite"
+}

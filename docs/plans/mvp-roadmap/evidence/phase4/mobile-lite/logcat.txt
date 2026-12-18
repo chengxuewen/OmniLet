@@ -1,0 +1,11 @@
+--------- beginning of main
+12-18 13:24:02.544  4249  4249 I OmniLetDemo: abiVersion=1
+12-18 13:24:02.556  4249  4249 W OmniLetDemo: skip asset geoid_map: java.io.FileNotFoundException: geoid_map
+12-18 13:24:02.647  4249  4249 W OmniLetDemo: skip asset images: java.io.FileNotFoundException: images
+12-18 13:24:02.658  4249  4249 W OmniLetDemo: skip asset stored-locales: java.io.FileNotFoundException: stored-locales
+12-18 13:24:02.659  4249  4249 W OmniLetDemo: skip asset webkit: java.io.FileNotFoundException: webkit
+12-18 13:24:02.661  4249  4249 I OmniLetDemo: event kind=1 msg={"appId":"dev.omnilet.demo","engine":"rquickjs","engineResult":"lite-engine=ok","entry":"index.html","packageRoot":"/data/data/dev.omnilet.demo/files/package","version":"0.1.0"}
+12-18 13:24:02.675  4249  4249 I OmniLetDemo: attach=0 callback=0 open=0 pkg=/data/user/0/dev.omnilet.demo/files/package
+12-18 13:24:02.677  4249  4249 I OmniLetDemo: event kind=2 msg=foreground
+12-18 13:24:03.369  4249  4249 I OmniLetDemo: page started https://appassets.androidplatform.net/index.html
+12-18 13:24:03.369  4249  4249 I OmniLetDemo: page finished https://appassets.androidplatform.net/index.html

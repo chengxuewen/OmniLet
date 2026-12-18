@@ -1,0 +1,52 @@
+{
+  "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/lite/debug/app-lite-debug.apk",
+  "apk_sha256": "5295aa777854e3a06bb564196bf87208c180bf855ad97e41116ff2fdde35667f",
+  "flavor": "lite",
+  "logcat": "docs/plans/mvp-roadmap/evidence/phase4/mobile-lite/logcat.txt",
+  "markers": {
+    "abi": true,
+    "lite-engine=ok": true,
+    "open_ok": true,
+    "page": true,
+    "ready": true
+  },
+  "provider": "android-emulator",
+  "reason": null,
+  "scenario": "mobile-lite",
+  "schema_version": 1,
+  "screenshot": "docs/plans/mvp-roadmap/evidence/phase4/mobile-lite/install-smoke.png",
+  "status": "passed",
+  "steps": [
+    {
+      "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/lite/debug/app-lite-debug.apk",
+      "apk_sha256": "5295aa777854e3a06bb564196bf87208c180bf855ad97e41116ff2fdde35667f",
+      "ok": true,
+      "step": "build"
+    },
+    {
+      "ok": true,
+      "step": "boot"
+    },
+    {
+      "detail": "Performing Streamed Install\nSuccess",
+      "ok": true,
+      "step": "install"
+    },
+    {
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.omnilet.demo/.MainActivity\nTotalTime: 1496\nWaitTime: 1503\nComplete\n",
+      "ok": true,
+      "step": "launch"
+    },
+    {
+      "markers": {
+        "abi": true,
+        "lite-engine=ok": true,
+        "open_ok": true,
+        "page": true,
+        "ready": true
+      },
+      "ok": true,
+      "step": "markers"
+    }
+  ]
+}

@@ -5,10 +5,34 @@
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
 use omnilet_channel::StructuredChannel;
+use omnilet_jsengine::{JsEngineError, ScriptEngine, ScriptEngineFactory, StorageRequest};
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_void};
 use std::path::Path;
 use std::sync::Mutex;
+use std::sync::mpsc::Sender;
+
+#[cfg(all(feature = "v8", feature = "lite"))]
+compile_error!("features `v8` and `lite` are mutually exclusive; enable exactly one engine");
+
+#[cfg(not(any(feature = "v8", feature = "lite")))]
+compile_error!("one engine feature is required: `lite` (rquickjs) or `v8`");
+
+#[cfg(all(feature = "v8", not(feature = "lite")))]
+const ENGINE_NAME: &str = "v8";
+#[cfg(all(feature = "lite", not(feature = "v8")))]
+const ENGINE_NAME: &str = "rquickjs";
+
+fn create_engine(storage_tx: Sender<StorageRequest>) -> Result<Box<dyn ScriptEngine>, JsEngineError> {
+    #[cfg(all(feature = "v8", not(feature = "lite")))]
+    {
+        omnilet_jsengine_v8::V8Factory::new().create(storage_tx)
+    }
+    #[cfg(all(feature = "lite", not(feature = "v8")))]
+    {
+        omnilet_jsengine::RQuickJsFactory::new().create(storage_tx)
+    }
+}
 
 pub const OMNILET_ABI_VERSION: u32 = 1;
 pub const OM_OK: i32 = 0;
@@ -44,6 +68,7 @@ struct ContainerState {
     callback: OmEventCallback,
     user_data: usize,
     package_open: bool,
+    engine: Option<Box<dyn ScriptEngine>>,
 }
 
 fn emit_raw(callback: OmEventCallback, user_data: usize, kind: u32, message: &str) {
@@ -118,6 +143,7 @@ pub extern "C" fn om_container_create(
             callback: None,
             user_data: 0,
             package_open: false,
+            engine: None,
         }),
     });
     // SAFETY: out is valid for writes.
@@ -210,15 +236,51 @@ pub extern "C" fn om_container_open(
     };
     match omnilet_container::verify::verify_package(&package_root) {
         Ok(verified) => {
-            let msg = serde_json::json!({
+            let app_script = if verified.files.iter().any(|path| path == "app.js") {
+                match std::fs::read_to_string(package_root.join("app.js")) {
+                    Ok(script) => Some(script),
+                    Err(err) => {
+                        state.emit(OM_EVENT_ERROR, &format!("ENGINE_EVAL_FAILED: app.js unreadable: {err}"));
+                        return OM_ERR_IO;
+                    }
+                }
+            } else {
+                None
+            };
+            let (storage_tx, storage_rx) = std::sync::mpsc::channel();
+            // Task 4.3 opens a boot-only bridge; host storage wiring lands with the
+            // channel/worker slice. Dropping the receiver makes storageGet return null.
+            drop(storage_rx);
+            let mut engine = match create_engine(storage_tx) {
+                Ok(engine) => engine,
+                Err(err) => {
+                    state.emit(OM_EVENT_ERROR, &format!("ENGINE_BOOT_FAILED: {err}"));
+                    return OM_ERR_INTERNAL;
+                }
+            };
+            let engine_result = match app_script {
+                Some(script) => match engine.eval_to_string(&script) {
+                    Ok(result) => Some(result),
+                    Err(err) => {
+                        state.emit(OM_EVENT_ERROR, &format!("ENGINE_EVAL_FAILED: {err}"));
+                        return OM_ERR_INTERNAL;
+                    }
+                },
+                None => None,
+            };
+            let mut ready = serde_json::json!({
                 "packageRoot": package_root.to_string_lossy(),
                 "entry": "index.html",
                 "appId": verified.app_id,
                 "version": verified.version,
-            })
-            .to_string();
+                "engine": ENGINE_NAME,
+            });
+            if let Some(result) = engine_result {
+                ready["engineResult"] = serde_json::json!(result);
+            }
+            state.engine = Some(engine);
             state.package_open = true;
-            state.emit(OM_EVENT_READY, &msg);
+            state.emit(OM_EVENT_READY, &ready.to_string());
             OM_OK
         }
         Err(err) => {

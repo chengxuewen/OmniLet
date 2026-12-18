@@ -204,6 +204,98 @@ fn open_invalid_package_reports_error_and_valid_package_ready_lifecycle() {
 }
 
 #[test]
+fn open_executes_verified_app_js_in_compile_time_engine() {
+    let data_dir = temp_dir("engine-data");
+    let pkg = temp_dir("engine-pkg");
+    let html = b"<b>ok</b>";
+    let app_js = b"(function(){ return 'engine-' + 'ok'; })();";
+    for (name, bytes) in [("index.html", html.as_slice()), ("app.js", app_js.as_slice())] {
+        std::fs::write(pkg.join(name), bytes).unwrap();
+    }
+    let entries = format!(
+        "{{\"path\":\"app.js\",\"hash\":\"sha256:{}\",\"size\":{}}},{{\"path\":\"index.html\",\"hash\":\"sha256:{}\",\"size\":{}}}",
+        hex(ring::digest::digest(&ring::digest::SHA256, app_js).as_ref()),
+        app_js.len(),
+        hex(ring::digest::digest(&ring::digest::SHA256, html).as_ref()),
+        html.len()
+    );
+    let manifest = format!(
+        "{{\"schemaVersion\":1,\"appId\":\"dev.abi.engine\",\"minEngineVersion\":\"0.1.0\",\"packageVersion\":\"0.1.0\",\"files\":[{entries}]}}\n"
+    );
+    sign_manifest(&pkg, &manifest);
+
+    let (ptr, _dir_c) = create(&data_dir);
+    let mut collected = Box::new(Collected::default());
+    assert_eq!(
+        om_container_set_event_callback(ptr, Some(on_event), &mut *collected as *mut Collected as *mut c_void),
+        OM_OK
+    );
+    assert_eq!(om_container_attach_view(ptr, std::ptr::dangling_mut::<c_void>()), OM_OK);
+    let pkg_c = cstr(pkg.to_str().unwrap());
+    assert_eq!(om_container_open(ptr, pkg_c.as_ptr()), OM_OK);
+    let ready = collected.events.iter().find(|(k, _)| *k == OM_EVENT_READY).expect("READY");
+    let value: serde_json::Value = serde_json::from_str(&ready.1).unwrap();
+    #[cfg(feature = "v8")]
+    let expected_engine = "v8";
+    #[cfg(not(feature = "v8"))]
+    let expected_engine = "rquickjs";
+    assert_eq!(value["engine"], expected_engine);
+    assert_eq!(value["engineResult"], "engine-ok");
+    assert_eq!(om_container_destroy(ptr), OM_OK);
+    let _ = std::fs::remove_dir_all(data_dir);
+    let _ = std::fs::remove_dir_all(pkg);
+}
+
+#[test]
+fn open_ignores_unlisted_app_js_and_reports_script_failure() {
+    let data_dir = temp_dir("engine-unsafe-data");
+    let pkg = temp_dir("engine-unlisted");
+    write_signed_package(&pkg, "dev.abi.unlisted", "0.1.0");
+    std::fs::write(pkg.join("app.js"), "throw new Error('must not run')").unwrap();
+    let (ptr, _dir_c) = create(&data_dir);
+    let mut collected = Box::new(Collected::default());
+    assert_eq!(
+        om_container_set_event_callback(ptr, Some(on_event), &mut *collected as *mut Collected as *mut c_void),
+        OM_OK
+    );
+    assert_eq!(om_container_attach_view(ptr, std::ptr::dangling_mut::<c_void>()), OM_OK);
+    let pkg_c = cstr(pkg.to_str().unwrap());
+    assert_eq!(om_container_open(ptr, pkg_c.as_ptr()), OM_OK);
+    let ready = collected.events.iter().find(|(k, _)| *k == OM_EVENT_READY).expect("READY");
+    let value: serde_json::Value = serde_json::from_str(&ready.1).unwrap();
+    assert!(value.get("engineResult").is_none());
+    assert_eq!(om_container_destroy(ptr), OM_OK);
+
+    let broken = temp_dir("engine-broken");
+    let html = b"<b>ok</b>";
+    let app_js = b"throw new Error('boom');";
+    std::fs::write(broken.join("index.html"), html).unwrap();
+    std::fs::write(broken.join("app.js"), app_js).unwrap();
+    let manifest = format!(
+        "{{\"schemaVersion\":1,\"appId\":\"dev.abi.broken\",\"minEngineVersion\":\"0.1.0\",\"packageVersion\":\"0.1.0\",\"files\":[{{\"path\":\"app.js\",\"hash\":\"sha256:{}\",\"size\":{}}},{{\"path\":\"index.html\",\"hash\":\"sha256:{}\",\"size\":{}}}]}}\n",
+        hex(ring::digest::digest(&ring::digest::SHA256, app_js).as_ref()),
+        app_js.len(),
+        hex(ring::digest::digest(&ring::digest::SHA256, html).as_ref()),
+        html.len()
+    );
+    sign_manifest(&broken, &manifest);
+    let (ptr2, _dir_c2) = create(&data_dir);
+    let mut collected2 = Box::new(Collected::default());
+    assert_eq!(
+        om_container_set_event_callback(ptr2, Some(on_event), &mut *collected2 as *mut Collected as *mut c_void),
+        OM_OK
+    );
+    assert_eq!(om_container_attach_view(ptr2, std::ptr::dangling_mut::<c_void>()), OM_OK);
+    let broken_c = cstr(broken.to_str().unwrap());
+    assert_eq!(om_container_open(ptr2, broken_c.as_ptr()), omnilet_abi::OM_ERR_INTERNAL);
+    assert!(collected2.events.iter().any(|(k, msg)| *k == OM_EVENT_ERROR && msg.contains("ENGINE_EVAL_FAILED")));
+    assert_eq!(om_container_destroy(ptr2), OM_OK);
+    let _ = std::fs::remove_dir_all(data_dir);
+    let _ = std::fs::remove_dir_all(pkg);
+    let _ = std::fs::remove_dir_all(broken);
+}
+
+#[test]
 fn path_traversal_and_symlink_package_data_are_rejected() {
     let data_dir = temp_dir("unsafe-data");
     let traversal = temp_dir("traversal");

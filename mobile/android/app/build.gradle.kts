@@ -24,6 +24,18 @@ android {
         }
     }
 
+    flavorDimensions += "engine"
+    productFlavors {
+        create("standard") {
+            dimension = "engine"
+            versionNameSuffix = "-standard"
+        }
+        create("lite") {
+            dimension = "engine"
+            versionNameSuffix = "-lite"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

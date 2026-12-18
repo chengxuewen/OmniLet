@@ -57,6 +57,8 @@ pub struct VerifiedPackage {
     pub app_id: String,
     pub version: String,
     pub capabilities: Vec<String>,
+    /// Manifest file paths that passed signature/hash/size verification.
+    pub files: Vec<String>,
 }
 
 pub fn valid_app_id(id: &str) -> bool {
@@ -212,7 +214,8 @@ pub fn verify_with_key(dir: &Path, public_key: &[u8; 32]) -> Result<VerifiedPack
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(format!("omnilet.manifest.json unreadable: {e}")),
     };
-    Ok(VerifiedPackage { app_id: app_id.to_string(), version: manifest.package_version, capabilities })
+    let files = manifest.files.iter().map(|f| f.path.clone()).collect();
+    Ok(VerifiedPackage { app_id: app_id.to_string(), version: manifest.package_version, capabilities, files })
 }
 
 /// Verify a detached signature file (<path>.sig) over exact bytes (D30 F1 shape).

@@ -128,9 +128,9 @@
   - V8 prebuilt archive absence/unsupported target returns blocked/non-zero with named reason `V8_PREBUILT_UNAVAILABLE` instead of falling back to rquickjs on the standard flavor.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add trait tests for rquickjs factory and shared fixture equality; add V8 tests/fixture that fail while the V8 backend is missing; add provider test asserting standard flavor selects V8 and lite selects rquickjs; add a planted missing-engine case returning blocked.
-- [ ] **Step 2 (GREEN)**: Refactor engine trait/rquickjs backend, implement V8 backend and storage bridge, wire Cargo features/flavors, add fixture/expected JSON and lite scenario; if V8 prebuilt cannot be provisioned, stop with named blocked evidence rather than claiming Android standard.
-- [ ] **Step 3**: Run host `pixi run cargo test -p omnilet-jsengine -p omnilet-jsengine-v8`, `pixi run rustc --version`, Android `standard` build/launch smoke on AVD, and `mobile_lite` scenario on AVD; record results and the pinned `v8` version in `docs/plans/mvp-roadmap/evidence/phase4/task-4.3.log`.
+- [x] **Step 1 (RED)**: Add trait tests for rquickjs factory and shared fixture equality; add V8 tests/fixture that fail while the V8 backend is missing; add provider test asserting standard flavor selects V8 and lite selects rquickjs; add a planted missing-engine case returning blocked.
+- [x] **Step 2 (GREEN)**: Refactor engine trait/rquickjs backend, implement V8 backend and storage bridge, wire Cargo features/flavors, add fixture/expected JSON and lite scenario; if V8 prebuilt cannot be provisioned, stop with named blocked evidence rather than claiming Android standard.
+- [x] **Step 3**: Run host `pixi run cargo test -p omnilet-jsengine -p omnilet-jsengine-v8`, `pixi run rustc --version`, Android `standard` build/launch smoke on AVD, and `mobile_lite` scenario on AVD; record results and the pinned `v8` version in `docs/plans/mvp-roadmap/evidence/phase4/task-4.3.log`.
 
 ## Task 4.4: Dual channels, unified setData, and Worker L1/L2 contract
 

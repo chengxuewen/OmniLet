@@ -179,22 +179,42 @@ def prepare_env(root=ROOT, env=None):
     return env
 
 
-def build_apk(root=ROOT, env=None):
+def engine_feature(flavor):
+    if flavor == "standard":
+        return "v8"
+    if flavor == "lite":
+        return "lite"
+    raise ValueError(f"unknown android flavor: {flavor}")
+
+
+def build_apk(root=ROOT, env=None, flavor="standard"):
     env = prepare_env(root, env)
     versions = load_versions()
+    try:
+        engine_feature(flavor)
+    except ValueError as err:
+        return None, f"UNKNOWN_FLAVOR: {err}"
     jni_script = os.path.join(root, "scripts", "build_android_jni.sh")
     if not os.path.isfile(jni_script):
         return None, "BUILD_SCRIPT_MISSING"
-    jni = subprocess.run(["bash", jni_script], env=env, capture_output=True, text=True, timeout=600)
+    jni = subprocess.run(
+        ["bash", jni_script, "--flavor", flavor], env=env, capture_output=True, text=True, timeout=600)
     if jni.returncode != 0:
-        return None, "ANDROID_JNI_BUILD_FAILED: " + (jni.stderr or jni.stdout)[-2000:]
+        output = (jni.stderr or jni.stdout)[-2000:]
+        for marker in ("V8_PREBUILT_UNAVAILABLE", "RQUICKJS_ANDROID_BUILD_FAILED"):
+            if marker in output:
+                return None, f"{marker}: {output}"
+        return None, "ANDROID_JNI_BUILD_FAILED: " + output
     gradle = os.path.join(root, ".tools", f"gradle-{versions.get('GRADLE_VERSION', '8.9')}", "bin", "gradle")
     if not os.path.isfile(gradle):
         return None, f"GRADLE_MISSING: {gradle}"
+    task = f":app:assemble{flavor.capitalize()}Debug"
     proc = subprocess.run(
-        [gradle, "-p", os.path.join(root, "mobile", "android"), ":app:assembleDebug", "--no-daemon"],
+        [gradle, "-p", os.path.join(root, "mobile", "android"), task, "--no-daemon"],
         env=env, capture_output=True, text=True, timeout=600)
-    apk = os.path.join(root, "mobile", "android", "app", "build", "outputs", "apk", "debug", "app-debug.apk")
+    apk = os.path.join(
+        root, "mobile", "android", "app", "build", "outputs", "apk", flavor, "debug",
+        f"app-{flavor}-debug.apk")
     if proc.returncode != 0 or not os.path.isfile(apk):
         return None, "ANDROID_GRADLE_BUILD_FAILED: " + (proc.stderr or proc.stdout)[-2000:]
     return apk, ""
@@ -254,8 +274,16 @@ def _run_install_smoke(cfg, out_dir, env, root):
     env = prepare_env(root, env)
     os.makedirs(out_dir, exist_ok=True)
     steps = []
-    apk, err = build_apk(root=root, env=env)
+    flavor = cfg.get("flavor", "standard")
+    apk, err = build_apk(root=root, env=env, flavor=flavor)
     if not apk:
+        for marker in ("V8_PREBUILT_UNAVAILABLE", "RQUICKJS_ANDROID_BUILD_FAILED"):
+            if err.startswith(marker):
+                return {
+                    "schema_version": SCHEMA_VERSION, "status": "blocked",
+                    "provider": "android-emulator", "scenario": cfg.get("name", "android-install-smoke"),
+                    "reason": marker, "detail": err, "steps": steps,
+                }, 3
         return {
             "schema_version": SCHEMA_VERSION, "status": "failed",
             "provider": "android-emulator", "scenario": cfg.get("name", "android-install-smoke"),
@@ -293,6 +321,7 @@ def _run_install_smoke(cfg, out_dir, env, root):
         launch = _run_cmd([adb, "shell", "am", "start", "-W", "-n", activity], env, 30)
         started = launch.returncode == 0 and "Error" not in (launch.stdout + launch.stderr)
         steps.append({"step": "launch", "ok": started, "detail": (launch.stdout + launch.stderr)[-500:]})
+        expected_markers = cfg.get("expected_markers", [])
         markers = {}
         deadline = time.time() + cfg.get("timeouts", {}).get("ui_seconds", 30)
         while time.time() < deadline:
@@ -303,6 +332,8 @@ def _run_install_smoke(cfg, out_dir, env, root):
                 "ready": "event kind=1" in logcat,
                 "page": "page finished" in logcat,
             }
+            for marker in expected_markers:
+                markers[marker] = marker in logcat
             if all(markers.values()):
                 break
             time.sleep(1)
@@ -322,6 +353,7 @@ def _run_install_smoke(cfg, out_dir, env, root):
             "status": "passed" if passed else "failed",
             "provider": "android-emulator",
             "scenario": cfg.get("name", "android-install-smoke"),
+            "flavor": flavor,
             "reason": None if passed else "ANDROID_INSTALL_SMOKE_FAILED",
             "apk": apk, "apk_sha256": apk_sha, "steps": steps,
             "markers": markers, "logcat": logcat_path, "screenshot": shot_path,

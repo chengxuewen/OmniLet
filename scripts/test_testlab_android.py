@@ -267,6 +267,73 @@ class AndroidChecksumTest(unittest.TestCase):
         self.assertIn("android_checksum.py", Path(PROVISION).read_text(encoding="utf-8"))
 
 
+class AndroidEngineFlavorTest(unittest.TestCase):
+    def test_task_4_3_fixtures_and_mobile_lite_scenario_exist(self):
+        root = Path(ac.ROOT)
+        fixture = root / "scripts" / "testlab" / "fixtures" / "engine_matrix" / "business_api.js"
+        expected = root / "scripts" / "testlab" / "fixtures" / "engine_matrix" / "expected.json"
+        self.assertTrue(fixture.is_file())
+        self.assertTrue(expected.is_file())
+        self.assertEqual(expected.read_text(encoding="utf-8"), '{"counter":2,"echo":"ok","storage":"v"}')
+        self.assertIn("storageGet", fixture.read_text(encoding="utf-8"))
+        scenario = json.loads((root / "scripts" / "testlab" / "scenarios" / "mobile_lite.json").read_text(encoding="utf-8"))
+        self.assertEqual(scenario["provider"], "android-emulator")
+        self.assertEqual(scenario["kind"], "install-smoke")
+        self.assertEqual(scenario["flavor"], "lite")
+        self.assertIn("lite-engine=ok", scenario["expected_markers"])
+
+    def test_flavor_maps_to_compile_time_engine(self):
+        self.assertEqual(AE.engine_feature("standard"), "v8")
+        self.assertEqual(AE.engine_feature("lite"), "lite")
+        script = (Path(ac.ROOT) / "scripts" / "build_android_jni.sh").read_text(encoding="utf-8")
+        self.assertIn("V8_PREBUILT_UNAVAILABLE", script)
+        self.assertIn("RQUICKJS_ANDROID_BUILD_FAILED", script)
+        gradle = (Path(ac.ROOT) / "mobile" / "android" / "app" / "build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('create("standard")', gradle)
+        self.assertIn('create("lite")', gradle)
+
+    def test_build_apk_uses_flavor_specific_script_and_gradle_task(self):
+        from unittest import mock
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = root / "scripts" / "build_android_jni.sh"
+            script.parent.mkdir(parents=True)
+            script.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            gradle = root / ".tools" / "gradle-8.9" / "bin" / "gradle"
+            gradle.parent.mkdir(parents=True)
+            gradle.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            apk = root / "mobile" / "android" / "app" / "build" / "outputs" / "apk" / "lite" / "debug" / "app-lite-debug.apk"
+            apk.parent.mkdir(parents=True)
+            apk.write_bytes(b"apk")
+            calls = []
+
+            def fake_run(cmd, **kwargs):
+                calls.append(cmd)
+                return SimpleNamespace(returncode=0, stdout="ok", stderr="")
+
+            with mock.patch.object(AE, "prepare_env", return_value={}), \
+                    mock.patch.object(AE.subprocess, "run", side_effect=fake_run):
+                got, err = AE.build_apk(root=str(root), env={}, flavor="lite")
+            self.assertEqual(err, "")
+            self.assertEqual(got, str(apk))
+            self.assertIn("--flavor", calls[0])
+            self.assertIn("lite", calls[0])
+            self.assertIn(":app:assembleLiteDebug", calls[1])
+
+    def test_planted_missing_engine_returns_blocked(self):
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            for reason in ("V8_PREBUILT_UNAVAILABLE: no android prebuilt",
+                           "RQUICKJS_ANDROID_BUILD_FAILED: cargo failed"):
+                with mock.patch.object(AE, "build_apk", return_value=(None, reason)):
+                    report, code = AE._run_install_smoke(
+                        {"name": "mobile-lite", "flavor": "lite"}, tmp, {}, root=tmp)
+                self.assertEqual(code, 3)
+                self.assertEqual(report["status"], "blocked")
+                self.assertTrue(report["reason"].startswith(reason.split(":")[0]))
+
+
 class AndroidJavaTest(unittest.TestCase):
     def test_java_fallback_wired_for_sdkmanager_and_wrapper(self):
         provision = Path(PROVISION).read_text(encoding="utf-8")

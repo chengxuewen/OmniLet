@@ -5,8 +5,14 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-rquickjs = { version = "=0.11.0", features = ["loader"] }  # MSRV 1.85 (0.12+ needs 1.87; pixi rust pinned 1.85.x per D11)
+rquickjs = { version = "=0.11.0", features = ["loader"], optional = true }
 thiserror = "2"
+
+[features]
+default = ["rquickjs"]
+rquickjs = ["dep:rquickjs"]
+# Android has no shipped rquickjs-sys bindings; generate them with the NDK libclang.
+rquickjs-bindgen = ["rquickjs", "rquickjs/bindgen"]
 
 [lints]
 workspace = true
