@@ -31,40 +31,7 @@
 
 > Entries D24..D24 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-17 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
-## D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
-
-- **Scope**: bring the agent layer to parity with `.refinfo/MediaServo` (the lineage this repo's
-  toolchain came from), borrowing three mechanisms verified in `.refinfo/ms_rtc` (hub precedent) and
-  `.refinfo/PolyOrch` (build orchestrator). Documents: `.sisyphus/plans/agent-governance-parity/`.
-- **Method**: reference audit → gap register R1-R63 → 10 adjudication cards → five independent
-  read-only reviewers → two re-review rounds → 18 rulings. Every reviewer claim was re-verified
-  against disk before it entered a decision; three were wrong as written and kept as such in
-  `review-panel.md`.
-- **Card summary (ruled one by one)**:
-  - 1-A role layer: 9 roles + 5 team intents + quota, rendered to both agents faces
-  - 2-A config v2: `hosts[]` with surfaces, generated paths derived, readerless list deleted
-  - 3-A resident split: `edit-safety` 45.8k → 13.9k resident + 38.0k on-demand cases; three new
-    on-demand rules; always-on annex; budget gate
-  - 4-A six structural gates (docs links / numbering / promises / memory index / no-parent / scripts)
-  - 5-A skills: 17 ports (13 operative, 4 console-track inoperative), `repo-triage` merged
-  - 6-A tooling tests + ruff + watchdog
-  - 7-A independent from the submodule's layer (no inherit) + drift report + namespace doc
-  - 8-A commit-time gates: message shape + memory disposition
-  - 9-A MCP depth: real handshake probe + serena seat (playwright seat deferred by F4-A)
-  - 10-B env: Windows front door + supply chain; multi-platform manifest deferred to the winmac-wry slice
-- **Review forks**: F1-A cap on the instructions list only (18k/17k, the wider set was arithmetically
-  unreachable), F1b-A same scope confirmed, F2-B keep the `type(scope):` gate (it is this repo's own
-  written convention), F3-A split by irreversibility cost, F4-A playwright seat stays off with its
-  launcher fixed, F5-B rotation with thresholds that fire, F6-A keep all 17 skills,
-  card 18-B merge docs-links + promises into `gate-prose`.
-- **Landed measurements**: resident 24 228 → 17 010 tok; `ci` 5 → 16 members; skills 23 → 40;
-  roles 0 → 9; MCP enabled seats 1 → 2 (codegraph + serena, both answering a real `tools/call`);
-  unit tests 0 → 52. `cargo-deny`'s first run cleared four advisories by lock bumps, not exemptions.
-- **Deviations recorded rather than skipped**: T2.3 superseded (the digest gate already enforces it);
-  T4.1 model aliases omitted (not probe-verified); T9.3 re-scoped to a predicate (the ledger's
-  C-checks are not self-contained); `design-library` data payload deferred with the console slice.
-- **Consequence**: the governance layer is now the enforcement face (hook + `pixi run ci-all`), and
-  every gate carries a planted-red proof in the commit that introduced it.
+> Entries D25..D25 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-18 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
 ## D26: MCP seats trimmed to the three that are used; playwright seat switched ON (2026-12-14, user ruling)
 
@@ -468,3 +435,10 @@
 - **Context**: discussion of unifying emulator/VM/OVA/KVM environment provisioning, local/cloud cache, and CLI tooling; three options were presented (A extend `scripts/testlab`, B standalone VM platform, C wrap external Vagrant/Lima/Multipass); user chose A and requested a plan with automated tests, automated acceptance, `-h` help, and a user manual.
 - **Ruling**: option A - evolve `scripts/testlab` into the single CLI (`doctor`, `run`, `env list/show/config/provision`, `cache list/verify/gc`, `provider list/status/up/down`) driven by a JSON registry (`scripts/testlab/environments.json`), Python stdlib core, existing provisioning shell scripts kept as thin wrappers, `pixi` keeps the dev toolchain. Cloud cache and real `qemu-kvm`/`ova` lifecycle stay deferred with named triggers (second host or CI runner; Track T licensed Windows image); `qemu-kvm` and `ova` are declared `user-provided-only` and blocked (`PROVIDER_NOT_IMPLEMENTED`). Plan of record: `docs/plans/testlab-unified-cli/PLAN.md`.
 - **Consequences**: existing `testlab doctor` and `testlab run` CLI and report contract stay backward compatible; new unit tests, acceptance suite (`testlab-accept`), `-h` help contract, and user manual expand `docs/modules/testlab.md`; no auto-download of VM images and no license auto-accept; execution gate stays closed until the user says go.
+
+## D46: Phase 5 plan detail adjudications — B0 expert panel, eight cards all A (2026-12-18, user-adjudicated one by one)
+
+- **Context**: after Phase 4 delivery/archival, the 5-role sequential B0 expert-panel review checked `docs/plans/mvp-phase5/PLAN.md` against roadmap rev 14, D42, D44, and D45; it produced 8 findings (R3 baseline contract, G1 measurement protocol, R1 Linux-blocked expectation, accept-mvp id sync/root, release-gate membership/semantics, stale header, R2 evidence contract, yanked dependency detail). Each finding was walked one at a time with web-searched decision lenses and ruled by the user; all 8 ruled A.
+- **Rulings**: card 1 (A) R3 uses a new checked-in output baseline `compiler/tests/golden-output/counter-web-dev/` generated from the pinned `counter` web/dev compile; whitelist entries key relative path + sha256; existing `compiler/tests/golden/` stays rule-table fixtures. Card 2 (A) G1 lite uses a minimal `omnilet-perf-probe` built over the `omnilet-abi` lite feature and C ABI v1, release profile, fixed signed counter package, warmup 2 / runs 10 median cold start, wait4 peak RSS, logic first-frame, size delta against a minimal baseline stub; T3-sim remains reference-only. Card 3 (A) Linux records R1 as blocked (`JSC_REQUIRES_MACOS`, `r1: open`); release-gate and accept-mvp stay non-zero until a real macOS resource and Task 4.6 produce green three-engine evidence; skipping red-lines is forbidden. Card 4 (A) checklist leading `- [ ] <ID> ` / `- [x] <ID> ` tokens are the single machine sync source (21 unique ids) with `--root` on accept_mvp/release_gate for temporary fixtures. Card 5 (A) release_gate runs a fixed ordered suite list (test-unit, test-int, test-ui-web, test-e2e-container, test-e2e-console, mobile android/iOS, engine-consistency, check-signature, check-goldens, accept-mvp), emits `{name, command, exit_code, status, reason}`, exits 0 all pass, 1 any fail, 3 any blocked; missing suites never pass. Card 6 (A) Phase 5 header/authority refreshed to roadmap rev 14, D44/D45, and a 2026-12-18 baseline; no new doc-freshness gate. Card 7 (A) R2 uses `scripts/check_signature_fail_closed.py` (`check-signature` alias) verifying the required verify.rs cases exist and running them, writing structured `r2.json`. Card 8 (A) known-risk register requires concrete yanked dependency fields and the initial `owned_ttf_parser 0.25.1` entry tied to PIT-23 and `Cargo.lock:1790-1793`, enforced by tests.
+- **Consequences**: `docs/plans/mvp-phase5/PLAN.md` updated (Tasks 5.1-5.4, baseline, adjudication record; new aliases `check-signature` by Task 5.2); Phase 5 execution gate remains NOT opened until explicit user go; Phase 4 archive and D44 blocked list are unchanged.
+- **Plan of record**: `docs/plans/mvp-phase5/PLAN.md` and `docs/plans/mvp-roadmap/PLAN.md`.

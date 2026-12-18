@@ -16,6 +16,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
 
 - **Background**: the repo's .agents/.opencode/.omo were ported wholesale from the completed project VisiaEngine (Rust/wgpu rendering engine); ~2000 lines of old-project memory (785-line status.md, D1-D25 decisions, wgpu/render pitfalls, conventions C15-C24) would load into every session and mislead the new project. This repeats the exact situation the predecessor itself faced: VisiaEngine's own D1 (2026-09-03) was the identical surgery MediaServo to VisiaEngine.
@@ -354,3 +356,38 @@
 - The 2026-11-11 cause recorded here ("`/tmp` turned read-only") was wrong: the real causes were
   Playwright 1.52's ESM loader deadlock under a `type: module` package, a 1.3 MB stub Chromium, and
   two ESM-shaped constructs in the spec. The bisect is in `browser-tier-blocker.md`.
+
+## D25: Agent-governance parity — full toolchain port from the reference lineage (2026-12-14, user-adjudicated one by one; 18 cards)
+
+- **Scope**: bring the agent layer to parity with `.refinfo/MediaServo` (the lineage this repo's
+  toolchain came from), borrowing three mechanisms verified in `.refinfo/ms_rtc` (hub precedent) and
+  `.refinfo/PolyOrch` (build orchestrator). Documents: `.sisyphus/plans/agent-governance-parity/`.
+- **Method**: reference audit → gap register R1-R63 → 10 adjudication cards → five independent
+  read-only reviewers → two re-review rounds → 18 rulings. Every reviewer claim was re-verified
+  against disk before it entered a decision; three were wrong as written and kept as such in
+  `review-panel.md`.
+- **Card summary (ruled one by one)**:
+  - 1-A role layer: 9 roles + 5 team intents + quota, rendered to both agents faces
+  - 2-A config v2: `hosts[]` with surfaces, generated paths derived, readerless list deleted
+  - 3-A resident split: `edit-safety` 45.8k → 13.9k resident + 38.0k on-demand cases; three new
+    on-demand rules; always-on annex; budget gate
+  - 4-A six structural gates (docs links / numbering / promises / memory index / no-parent / scripts)
+  - 5-A skills: 17 ports (13 operative, 4 console-track inoperative), `repo-triage` merged
+  - 6-A tooling tests + ruff + watchdog
+  - 7-A independent from the submodule's layer (no inherit) + drift report + namespace doc
+  - 8-A commit-time gates: message shape + memory disposition
+  - 9-A MCP depth: real handshake probe + serena seat (playwright seat deferred by F4-A)
+  - 10-B env: Windows front door + supply chain; multi-platform manifest deferred to the winmac-wry slice
+- **Review forks**: F1-A cap on the instructions list only (18k/17k, the wider set was arithmetically
+  unreachable), F1b-A same scope confirmed, F2-B keep the `type(scope):` gate (it is this repo's own
+  written convention), F3-A split by irreversibility cost, F4-A playwright seat stays off with its
+  launcher fixed, F5-B rotation with thresholds that fire, F6-A keep all 17 skills,
+  card 18-B merge docs-links + promises into `gate-prose`.
+- **Landed measurements**: resident 24 228 → 17 010 tok; `ci` 5 → 16 members; skills 23 → 40;
+  roles 0 → 9; MCP enabled seats 1 → 2 (codegraph + serena, both answering a real `tools/call`);
+  unit tests 0 → 52. `cargo-deny`'s first run cleared four advisories by lock bumps, not exemptions.
+- **Deviations recorded rather than skipped**: T2.3 superseded (the digest gate already enforces it);
+  T4.1 model aliases omitted (not probe-verified); T9.3 re-scoped to a predicate (the ledger's
+  C-checks are not self-contained); `design-library` data payload deferred with the console slice.
+- **Consequence**: the governance layer is now the enforcement face (hook + `pixi run ci-all`), and
+  every gate carries a planted-red proof in the commit that introduced it.
