@@ -191,6 +191,16 @@ class AcceptanceCheckerTest(unittest.TestCase):
             ok, detail = TA.check_error_contracts(root2, env2, cli_argv=argv2)
             self.assertFalse(ok, detail)
 
+    def test_error_contracts_rejects_unknown_id_reason_format_drift(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = valid_map()
+            bad["env show missing"] = {"rc": 2, "stdout": json.dumps({
+                "schema_version": 1, "status": "error",
+                "reason": "UNKNOWN_ENVIRONMENT:missing"}), "stderr": ""}
+            root, env, argv = self._fixture(tmp, bad)
+            ok, detail = TA.check_error_contracts(root, env, cli_argv=argv)
+            self.assertFalse(ok, detail)
+
     def test_unit_suites_passes_and_bites(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, env, _argv = self._fixture(tmp)

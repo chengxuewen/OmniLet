@@ -1,0 +1,9 @@
+# Post-delivery code review adjudications (2026-12-18)
+
+| # | Decision | Ruling |
+|---|---|---|
+| 1 | Future VM image path configuration placement | B: keep current declared-only branch; migrate to environments.json at future VM lifecycle slice |
+| 2 | Acceptance fixed reason matching | A: exact match for fixed UNKNOWN_ENVIRONMENT: <id> / UNKNOWN_CACHE_ENTRY:<id>; contains only for dynamic unknown-provider message |
+
+- RED: `pixi run python3 -m unittest scripts/test_testlab_acceptance.py -k reason_format_drift` -> FAILED (contains matcher accepted format drift).
+- GREEN: tightened check_error_contracts fixed-reason assertions to exact match; focused test passes; full acceptance 6/6; testlab-accept --self-test passes; gate-agent-tests TOOLS-CHECK ✓; ci-all 0 red / 23 check tasks.

@@ -131,9 +131,9 @@ def _check_error_case(args, want_rc, reason=None, contains=False, root=ROOT,
 
 def check_error_contracts(root=ROOT, env=None, cli_argv=None):
     cases = [
-        (["env", "show", "missing"], 2, "UNKNOWN_ENVIRONMENT", True),
-        (["env", "config", "missing"], 2, "UNKNOWN_ENVIRONMENT", True),
-        (["cache", "verify", "--id", "missing"], 2, "UNKNOWN_CACHE_ENTRY", True),
+        (["env", "show", "missing"], 2, "UNKNOWN_ENVIRONMENT: missing", False),
+        (["env", "config", "missing"], 2, "UNKNOWN_ENVIRONMENT: missing", False),
+        (["cache", "verify", "--id", "missing"], 2, "UNKNOWN_CACHE_ENTRY:missing", False),
         (["run", "--provider", "no-such-provider", "--scenario", "container-smoke"],
          3, "no-such-provider", True),
         (["run", "--provider", "qemu-kvm", "--scenario", "android-smoke"],

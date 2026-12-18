@@ -203,6 +203,13 @@ Re-review dated 2026-12-18 (3 roles: Correctness, Evidence, Contract; sequential
 
 Re-review findings incorporated into this revision: all HIGH/MEDIUM/LOW items above are resolved by Tasks 3-6 and Task 5 interfaces.
 
+Post-delivery code review adjudications dated 2026-12-18 (user-adjudicated one by one):
+
+| # | Decision | Ruling |
+|---|---|---|
+| 1 | Future VM image path configuration placement | **B** (2026-12-18): keep the current declared-only implementation; move image env/policy into `environments.json` when the real VM/OVA lifecycle slice starts |
+| 2 | Acceptance fixed reason matching | **A** (2026-12-18): `error_contracts` asserts exact fixed reasons (`UNKNOWN_ENVIRONMENT: <id>`, `UNKNOWN_CACHE_ENTRY:<id>`); only the unknown-provider message with dynamic declared list keeps contains matching |
+
 Open items: none.
 
 ---
