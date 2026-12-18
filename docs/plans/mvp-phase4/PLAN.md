@@ -105,7 +105,7 @@
 **Files:**
 - Modify: `crates/omnilet-jsengine/src/lib.rs`, `crates/omnilet-jsengine/Cargo.toml`; create `crates/omnilet-jsengine/src/{engine.rs,rquickjs_backend.rs}`; keep existing rquickjs tests passing.
 - Modify: `crates/omnilet-abi/src/lib.rs` (compile-time engine factory selection and `om_container_open` executes the verified bundle `app.js` in that engine, emitting `OM_EVENT_READY` after engine boot; channel/worker wiring follows in Task 4.4).
-- Create: `crates/omnilet-jsengine-v8/Cargo.toml`, `crates/omnilet-jsengine-v8/src/lib.rs`, `crates/omnilet-jsengine-v8/tests/v8_basic.rs`; pin the `v8` crate (rusty_v8) to the newest version whose MSRV fits pixi Rust 1.85 and record the exact locked version in evidence.
+- Create: `crates/omnilet-jsengine-v8/Cargo.toml`, `crates/omnilet-jsengine-v8/src/lib.rs`, `crates/omnilet-jsengine-v8/tests/v8_basic.rs`; pin the `v8` crate (rusty_v8) to a version compatible with the locked pixi Rust toolchain (`pixi.toml`: `>=1.97,<1.98`; verify with `pixi run rustc --version`) and record the exact locked version in evidence.
 - Create: `scripts/testlab/fixtures/engine_matrix/business_api.js`, `scripts/testlab/fixtures/engine_matrix/expected.json`, `scripts/testlab/scenarios/mobile_lite.json`.
 - Modify: `crates/omnilet-abi/Cargo.toml` feature wiring (`v8` optional; Android standard default V8, lite feature rquickjs), `crates/omnilet-android-jni/Cargo.toml`, `mobile/android/app/build.gradle.kts` product flavors `standard` and `lite`, `scripts/testlab/providers/android_emulator.py` variant support; evidence `docs/plans/mvp-roadmap/evidence/phase4/task-4.3.log`.
 
@@ -130,7 +130,7 @@
 **Steps:**
 - [ ] **Step 1 (RED)**: Add trait tests for rquickjs factory and shared fixture equality; add V8 tests/fixture that fail while the V8 backend is missing; add provider test asserting standard flavor selects V8 and lite selects rquickjs; add a planted missing-engine case returning blocked.
 - [ ] **Step 2 (GREEN)**: Refactor engine trait/rquickjs backend, implement V8 backend and storage bridge, wire Cargo features/flavors, add fixture/expected JSON and lite scenario; if V8 prebuilt cannot be provisioned, stop with named blocked evidence rather than claiming Android standard.
-- [ ] **Step 3**: Run host `pixi run cargo test -p omnilet-jsengine -p omnilet-jsengine-v8`, Android `standard` build/launch smoke on AVD, and `mobile_lite` scenario on AVD; record results and the pinned `v8` version in `docs/plans/mvp-roadmap/evidence/phase4/task-4.3.log`.
+- [ ] **Step 3**: Run host `pixi run cargo test -p omnilet-jsengine -p omnilet-jsengine-v8`, `pixi run rustc --version`, Android `standard` build/launch smoke on AVD, and `mobile_lite` scenario on AVD; record results and the pinned `v8` version in `docs/plans/mvp-roadmap/evidence/phase4/task-4.3.log`.
 
 ## Task 4.4: Dual channels, unified setData, and Worker L1/L2 contract
 
@@ -189,9 +189,9 @@
   - `mobile-ios` scenario: build host with `xcodebuild`, boot simulator, install/launch app, open signed package, assert page text/state, tap, storage, lifecycle, capture screenshot/log; blocked on this Linux host with explicit reason.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add provider tests: Linux doctor reports apple-local not-applicable and apple-remote not-configured; `test-e2e-mobile --platform ios` returns blocked JSON exit 3 without a Mac; when a Mac provider is present, scenario asserts iOS fixture output matches shared business fixture; iOS host unit/smoke test fails before files exist.
+- [ ] **Step 1 (RED)**: Add provider tests: Linux doctor reports apple-local not-applicable and apple-remote not-configured; reuse Task 4.5's `test-e2e-mobile --platform ios` blocked JSON exit 3 contract without duplicating its assertions; when a Mac provider is present, scenario asserts iOS fixture output matches shared business fixture; iOS host unit/smoke test fails before files exist.
 - [ ] **Step 2 (GREEN)**: Add iOS demo host, WKWebView/JSC glue over the same C ABI, apple provider and mobile-ios scenario; keep Objective-C++ glue thin and engine-essential only (D5 exception).
-- [ ] **Step 3**: On a real macOS resource only: run `pixi run test-e2e-mobile --platform ios`, collect evidence, record T4 real-device sampling as pending. On this host without macOS resource: record blocked status and do not tick iOS/B1/B2/R1 boxes; if blocked, continue to Task 4.7 for Android/contract evidence and explicit blocked record.
+- [ ] **Step 3**: On a real macOS resource only: run `pixi run test-e2e-mobile --platform ios`, collect evidence, record T4 real-device sampling as pending. On this host without macOS resource: record blocked status and do not tick the D44 blocked set (B1/B2/B4/F2/R1 and iOS boxes); if blocked, continue to Task 4.7 for Android/contract evidence and explicit blocked record.
 
 ## Task 4.7: R1 engine consistency, F2 mapping, and Phase 4 closeout
 
@@ -210,7 +210,7 @@
 **Steps:**
 - [ ] **Step 1 (RED)**: Add engine consistency tests: three-engine diff empty on fixture; planted-bad probe exits non-zero; missing engine returns blocked; F2 test fails while Worker/R1 evidence files are absent.
 - [ ] **Step 2 (GREEN)**: Implement engine runner, consistency script, F2 mapping/check, module docs and checklist updates; keep all files under 800 lines.
-- [ ] **Step 3**: Run `pixi run ci-all`, `pixi run cargo test -p omnilet-container permission`, `pixi run testlab run --provider linux-host --scenario permissions`, `pixi run cargo test -p omnilet-worker`, engine consistency/planted-bad, `pixi run test-int`, and applicable Android/iOS E2E commands; record `task-4.7.log` and closeout record with explicit verified/blocked status.
+- [ ] **Step 3**: Run `pixi run ci-all`, `pixi run cargo test -p omnilet-container permission`, `pixi run testlab run --provider linux-host --scenario permissions`, `pixi run cargo test -p omnilet-worker`, engine consistency/planted-bad, `pixi run test-int` (compiler integration tests only; does not cover permission/R2 evidence), and applicable Android/iOS E2E commands; record `task-4.7.log` and closeout record with explicit verified/blocked status.
 
 ## Phase 4 Acceptance
 

@@ -54,7 +54,7 @@
 
 **Files:**
 - Create: `compiler/tests/golden-whitelist.json` (checked-in schema `{schemaVersion:1, entries:[{path, sha256, reason, approvedBy, approvedAt}]}`), `scripts/check_goldens.py`, `scripts/test_check_goldens.py`, `compiler/src/golden-whitelist.test.ts`
-- Modify: `pixi.toml` (add `check-goldens = "python3 scripts/check_goldens.py"` and `release-gate` wiring), `scripts/test_pixi_tasks.py`, `docs/contracts/test-matrix.md` (document R3 whitelist process)
+- Modify: `pixi.toml` (add `check-goldens = "python3 scripts/check_goldens.py"`), `scripts/test_pixi_tasks.py`, `docs/contracts/test-matrix.md` (document R3 whitelist process)
 - Evidence: `docs/plans/mvp-roadmap/evidence/phase5/redlines/{r1.json,r2.json,r3.json,task-5.2.log}`
 
 **Interfaces:**
@@ -62,11 +62,11 @@
 - Produces:
   - `scripts/check_goldens.py`: compiles/open fixture artifacts to a temporary directory, compares against golden baseline bytes, computes diff entries `{path, sha256}`; passes only when every diff matches a whitelist entry with exact path + sha256 + non-empty reason/approvedBy/approvedAt; fails on unwhitelisted diff, stale/duplicate entry, malformed whitelist or missing golden; prints named failures and exits non-zero.
   - Whitelist approval rule: edits require explicit user approval (recorded in the change/commit evidence); no environment-variable bypass or automatic update path.
-  - `release-gate` composition (owned by Task 5.3 alias): runs R1 engine consistency (`pixi run engine-consistency`), R2 signature fail-closed tests (`pixi run cargo test -p omnilet-container`/signature proof), R3 `pixi run check-goldens`; each red or blocked returns non-zero with named reason; bidirectional evidence saved for R1/R2/R3 (planted bad fails, good passes).
+  - R1/R2/R3 check commands and expected exit behavior consumed by Task 5.3's release gate: R1 engine consistency (`pixi run engine-consistency`), R2 signature fail-closed tests (`pixi run cargo test -p omnilet-container`/signature proof), R3 `pixi run check-goldens`; each red or blocked returns non-zero with named reason; bidirectional evidence saved for R1/R2/R3 (planted bad fails, good passes). Task 5.3 owns `release_gate.py`, the `release-gate` alias and composition.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add tests with temporary compiler diff fixtures: unwhitelisted diff exits non-zero; exact whitelisted diff passes; wrong hash/path/empty reason fails; env bypass attempt fails; planted-bad red and good green recorded for R3; release-gate composition fails when any red-line/blocked suite is missing.
-- [ ] **Step 2 (GREEN)**: Implement `check_goldens.py`, whitelist schema/test, documented approval process, and wire R1/R2/R3 checks into the release-gate implementation; no existing compiler golden is updated without a whitelist entry and approval record.
+- [ ] **Step 1 (RED)**: Add tests with temporary compiler diff fixtures: unwhitelisted diff exits non-zero; exact whitelisted diff passes; wrong hash/path/empty reason fails; env bypass attempt fails; planted-bad red and good green recorded for R3. Release-gate composition and missing/blocked check tests belong to Task 5.3.
+- [ ] **Step 2 (GREEN)**: Implement `check_goldens.py`, whitelist schema/test, documented approval process, and provide R1/R2/R3 check commands and expected exit behavior for Task 5.3's release-gate composition; no existing compiler golden is updated without a whitelist entry and approval record.
 - [ ] **Step 3**: Run `pixi run check-goldens` and R1/R2/R3 bidirectional evidence, record `r1.json`/`r2.json`/`r3.json` and `task-5.2.log`.
 
 ## Task 5.3: `accept-mvp` evidence manifest and output tests
@@ -78,7 +78,7 @@
 - Evidence: `docs/plans/mvp-roadmap/evidence/phase5/accept-mvp/{blocked.json,all-pass.json,task-5.3.log}`
 
 **Interfaces:**
-- Consumes: Task 5.2 release-gate pieces; existing task aliases `test-unit`, `test-int`, `test-ui-web`, `test-e2e-container`, `test-e2e-console`, `test-e2e-mobile` (blocked contract), `engine-consistency`.
+- Consumes: Task 5.2 R1/R2/R3 check commands and evidence; existing task aliases `test-unit`, `test-int`, `test-ui-web`, `test-e2e-container`, `test-e2e-console`, `test-e2e-mobile` (blocked contract), `engine-consistency`.
 - Produces:
   - `docs/acceptance/mvp-evidence.json`: `{schemaVersion:1, entries:{A1:{status, evidence:[...], note?}, ... G2:{...}}}` with exactly the 21 stable ids `A1..G2`; `status` in `pass|unverified|blocked`; every `pass` requires at least one evidence path that exists and resolves inside the repo; `unverified`/`blocked` require a non-empty note/reason.
   - `scripts/accept_mvp.py [--manifest <path>]`: validates manifest schema/coverage/status/evidence paths, prints one row per 21 ids with status and evidence pointers, and exits 0 printing `pass` only when all 21 are `pass`; otherwise exits non-zero, lists open/blocked entries with reasons, and never prints `pass`.
@@ -87,7 +87,7 @@
 
 **Steps:**
 - [ ] **Step 1 (RED)**: Add output tests: one `blocked`/`unverified` entry (or missing evidence path/wrong status/unknown id/duplicate/missing id) exits non-zero and never prints `pass`; all-21-pass fixture exits 0 and prints `pass`; checklist/manifest id mismatch fails; release-gate missing/blocked suite returns non-zero and does not claim pass.
-- [ ] **Step 2 (GREEN)**: Create initial evidence manifest with current honest statuses (existing evidence `pass`; gaps `unverified`/`blocked` with reasons), implement `accept_mvp.py`, `release_gate.py`, sync/check tests, aliases and existence tests; document manifest format in `docs/acceptance/mvp-checklist.md` or `docs/modules/` as appropriate.
+- [ ] **Step 2 (GREEN)**: Create initial evidence manifest with current honest statuses (existing evidence `pass`; gaps `unverified`/`blocked` with reasons), implement `accept_mvp.py`, `release_gate.py` (composing Task 5.2's R1/R2/R3 checks and the automated acceptance surface), sync/check tests, aliases and existence tests; document manifest format in `docs/acceptance/mvp-checklist.md` or `docs/modules/` as appropriate.
 - [ ] **Step 3**: Run `pixi run accept-mvp` (expected non-zero while any entry open/blocked), fixture output tests (`pixi run pnpm -r test` / `pixi run cargo test --workspace` as applicable), `pixi run release-gate` (expected blocked/non-zero until full evidence), record `task-5.3.log`.
 
 ## Task 5.4: Security review, known-risk register, manual gates runbook, and closeout
@@ -107,7 +107,7 @@
 **Steps:**
 - [ ] **Step 1 (RED)**: Add tests: known-risk register required fields/sections; manual acceptance entries missing execute/evidence fields fail; blocked/unverified checklist entry is never marked pass by closeout checks; secret-pattern scan bites a planted fake token in a temp fixture but finds none in repo evidence.
 - [ ] **Step 2 (GREEN)**: Run security-hardening review, write known-risk register and manual acceptance runbook, update checklist/status based only on evidence, fix any concrete findings within scope or register them as explicit risks.
-- [ ] **Step 3**: Run `pixi run ci-all`, `pixi run test-unit`, `pixi run test-int`, `pixi run test-ui-web` (as available), `pixi run test-e2e-container`, `pixi run release-gate` and `pixi run accept-mvp`; record actual outputs and blocked/unverified list in `task-5.4.log`; archive plan only when delivery record is complete.
+- [ ] **Step 3**: Run `pixi run ci-all`, `pixi run test-unit`, `pixi run test-int`, `pixi run test-ui-web` (as available), `pixi run test-e2e-container`, `pixi run release-gate` and `pixi run accept-mvp`; record actual outputs and blocked/unverified list in `task-5.4.log`; archive plan only when delivery record is complete and all 21 checklist entries pass with evidence; keep active with the blocked list while any open/blocked entry remains.
 
 ## Phase 5 Acceptance
 
