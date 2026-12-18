@@ -1,6 +1,6 @@
 # Phase 5 — Performance, red-lines, and MVP acceptance Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-17 | execution gate: **NOT opened** — nothing below runs until the user says go after Task B0 review and adjudications.
+> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-18) after B0 review and D46 adjudications.
 > Goal: turn Phase 4 features into measurable, release-gated MVP acceptance with honest blocked/unverified handling.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 14, D42-D46).
 > Rulings: D42 cards P5-1/P5-2/P5-3 (2026-12-17, all A); D44 Phase 4 blocked closeout; D45 unified testlab CLI; D46 Phase 5 plan detail adjudications (2026-12-18, eight cards all A); prior anchors D36, D37, D38, D39, D40, D41, D24, D33/C4.
@@ -48,7 +48,7 @@
 - Evidence: `docs/plans/mvp-roadmap/evidence/phase5/perf/{g1-lite.json,task-5.1.log}`
 
 **Interfaces:**
-- Consumes: existing Rust container/compiler build outputs; `omnilet-abi` lite/rquickjs C ABI; fixed fixture `compiler/tests/fixtures/counter` compiled with pinned args (`--target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`) and signed with the TEST-ONLY dev-1 key via `scripts/sign-package.mjs`; existing `pixi` task surface.
+- Consumes: existing Rust container/compiler build outputs; `omnilet-abi` lite/rquickjs C ABI; fixed fixture `compiler/tests/fixtures/counter` compiled with pinned args (`--target web --mode dev --app-id dev.omnilet.counter --package-version 0.1.0`) and signed with an ephemeral harness-only Ed25519 key via `scripts/sign-package.mjs` (same key passed to the release probe build through `OMNILET_RELEASE_KEY_ID`/`OMNILET_RELEASE_PUBLIC_KEY_FILE`, so the release probe never embeds dev-1); existing `pixi` task surface.
 - Produces:
   - `scripts/perf_baselines.json`: `{schemaVersion:1, thresholds:{g1:{coldStartMsMax:50,memoryMbMax:15,sizeDeltaMbMax:5}}}`; harness reads thresholds read-only and never writes them.
   - `crates/omnilet-perf-probe`: minimal release-profile lite probe built with `omnilet-abi` `lite` feature only (rquickjs), loading the fixed signed counter package through C ABI v1 (create, attach view, open, READY event, fixture triggers a `setData` frame, destroy). It is a measurement host only; functional host builds remain debug-profile.
@@ -154,7 +154,7 @@ B0 expert-panel review (5-role sequential) produced 8 findings; each was walked 
 | 7 | R2 check command and r2.json evidence contract vague | **A** | `check-signature` script verifies required verify cases exist and runs them, writing structured `r2.json` |
 | 8 | Known-risk yanked transitive warning too generic | **A** | Concrete required fields and initial `owned_ttf_parser 0.25.1` entry tied to PIT-23 and `Cargo.lock`; test-enforced |
 
-Open items: none. Phase 5 execution gate remains **NOT opened** until explicit user go.
+Open items: none. Phase 5 execution gate was **OPENED** by the user on 2026-12-18 (explicit start instruction after D46).
 
 ## Self-review (writing-plans)
 

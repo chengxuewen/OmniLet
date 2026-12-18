@@ -12,6 +12,7 @@ a module earns a page only when there is real behavior to document.
 | testlab (Track T unified env/cache/provider CLI and manual) | [testlab.md](testlab.md) | Unified CLI delivered (D45): registry/help/env/cache/provider + acceptance suite (`testlab-accept`/`gate-testlab`); manual and help contracts green |
 | channels + workers (JSON/ring envelopes, setData, Worker L1/L2/L3 boundary) | [channels-workers.md](channels-workers.md) | Task 4.4 landed: dual envelope semantic equality, unified setData, runtime TS helper, L1/L2 workers, ABI frame/event routing |
 | mobile (C ABI v1, Android embedding, engine runner, R1/F2 evidence) | [mobile.md](mobile.md) | Task 4.7 landed: engine consistency runner + R1 open on JSC, F2 mapping open, Android lite E2E; iOS/V8 Android blocked per D44 |
+| performance (G1 lite probe, frozen thresholds, blocked-aware G2) | [performance.md](performance.md) | Phase 5 Task 5.1: release lite probe protocol, env metadata, read-only thresholds, reference-only/G2 blocked contracts |
 
 ## Manual package signing
 

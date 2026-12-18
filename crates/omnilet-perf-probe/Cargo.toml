@@ -1,0 +1,11 @@
+[package]
+name = "omnilet-perf-probe"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+omnilet-abi = { path = "../omnilet-abi", version = "0.1.0", default-features = false, features = ["lite"] }
+
+[lints]
+workspace = true

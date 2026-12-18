@@ -54,6 +54,11 @@ class PixiTasksTest(unittest.TestCase):
         self.assertIn("engine-consistency", found)
         self.assertIn("engine_consistency.py", found["engine-consistency"])
 
+    def test_phase5_measure_perf_alias_exists(self):
+        found = tasks()
+        self.assertIn("measure-perf", found)
+        self.assertIn("perf_harness.py", found["measure-perf"])
+
     def test_testlab_acceptance_aliases_and_ci_membership(self):
         found = tasks()
         for name in ("testlab-accept", "gate-testlab"):

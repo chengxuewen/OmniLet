@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "thresholds": {
+    "g1": {
+      "coldStartMsMax": 50,
+      "memoryMbMax": 15,
+      "sizeDeltaMbMax": 5
+    }
+  }
+}

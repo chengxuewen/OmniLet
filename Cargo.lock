@@ -1739,6 +1739,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnilet-perf-probe"
+version = "0.1.0"
+dependencies = [
+ "omnilet-abi",
+]
+
+[[package]]
 name = "omnilet-protocol"
 version = "0.1.0"
 
