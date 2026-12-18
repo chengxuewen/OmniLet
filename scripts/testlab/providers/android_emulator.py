@@ -115,15 +115,29 @@ def avd_installed(avd_name, env=None):
     return os.path.isdir(os.path.join(avd_home(env), f"{avd_name}.avd"))
 
 
+def find_tool(name, root=ROOT, env=None, which=shutil.which):
+    env = dict(os.environ if env is None else env)
+    sdk = sdk_root(root, env)
+    candidates = []
+    if name == "adb":
+        candidates.append(os.path.join(sdk, "platform-tools", "adb"))
+    elif name == "emulator":
+        candidates.append(os.path.join(sdk, "emulator", "emulator"))
+    for candidate in candidates:
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    if which is shutil.which:
+        return shutil.which(name, path=env.get("PATH"))
+    return which(name)
+
+
 def provider_state(root=ROOT, env=None, which=shutil.which, kvm_ok=None):
     env = dict(os.environ if env is None else env)
     versions = load_versions()
     avd = versions.get("ANDROID_AVD_NAME", "omnilet_api35")
 
     def find(name):
-        if which is shutil.which:
-            return shutil.which(name, path=env.get("PATH"))
-        return which(name)
+        return find_tool(name, root=root, env=env, which=which)
 
     if kvm_ok is None:
         kvm_ok = os.path.exists("/dev/kvm") and os.access("/dev/kvm", os.R_OK | os.W_OK)
@@ -173,10 +187,13 @@ def _run_cmd(cmd, env, timeout):
     return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
 
 
-def _boot_emulator(cfg, state, out_dir, env):
+def _boot_emulator(cfg, state, out_dir, env, root=ROOT):
     steps = []
-    emulator = shutil.which("emulator", path=env.get("PATH"))
-    adb = shutil.which("adb", path=env.get("PATH"))
+    env = dict(env)
+    env.setdefault("ANDROID_SDK_ROOT", sdk_root(root, env))
+    env.setdefault("ANDROID_AVD_HOME", avd_home(env))
+    emulator = find_tool("emulator", root=root, env=env)
+    adb = find_tool("adb", root=root, env=env)
     if not emulator or not adb:
         return {
             "schema_version": SCHEMA_VERSION, "status": "blocked",
@@ -259,6 +276,6 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
         }
         _write_report(out_dir, report)
         return report, 3
-    report, code = _boot_emulator(cfg, state, out_dir, env)
+    report, code = _boot_emulator(cfg, state, out_dir, env, root=root)
     _write_report(out_dir, report)
     return report, code

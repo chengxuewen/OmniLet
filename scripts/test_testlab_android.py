@@ -67,8 +67,10 @@ class AndroidProviderTest(unittest.TestCase):
 
     def test_doctor_blocks_without_kvm_tools_avd_license(self):
         with tempfile.TemporaryDirectory() as tmp:
+            env = {"PATH": os.environ.get("PATH", ""), "HOME": tmp,
+                   "ANDROID_AVD_HOME": os.path.join(tmp, "avd")}
             report = MOD.collect_report(
-                which=lambda _name: None, kvm_ok=False, system="Linux", root=tmp, env={})
+                which=lambda _name: None, kvm_ok=False, system="Linux", root=tmp, env=env)
             entry = report["providers"]["android-emulator"]
             self.assertEqual(entry["status"], "blocked")
             text = " ".join(entry["blockers"]).lower()
@@ -96,6 +98,31 @@ class AndroidProviderTest(unittest.TestCase):
             entry = report["providers"]["android-emulator"]
             self.assertEqual(entry["status"], "available", entry)
             self.assertEqual(report["status"], "ready", report["blockers"])
+
+    def test_doctor_finds_adb_and_emulator_from_sdk_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk = _create_sdk_licenses(tmp)
+            avd_home = Path(tmp) / "avd"
+            (avd_home / f"{_versions()['ANDROID_AVD_NAME']}.avd").mkdir(parents=True)
+            for rel in ("platform-tools/adb", "emulator/emulator"):
+                path = sdk / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+                path.chmod(0o755)
+            env = {
+                "PATH": os.environ.get("PATH", ""),
+                "HOME": tmp,
+                "ANDROID_SDK_ROOT": str(sdk),
+                "ANDROID_AVD_HOME": str(avd_home),
+                "OMNILET_ROOT": tmp,
+                "OMNILET_LICENSE_ACCEPTED_BY": "Test Human",
+            }
+            rec = _run_script(RECORD, [], env)
+            self.assertEqual(rec.returncode, 0, rec.stderr + rec.stdout)
+            report = MOD.collect_report(
+                which=lambda _name: None, kvm_ok=True, system="Linux", root=tmp, env=env)
+            entry = report["providers"]["android-emulator"]
+            self.assertEqual(entry["status"], "available", entry)
 
     def test_missing_or_mismatched_license_gives_named_reason(self):
         with tempfile.TemporaryDirectory() as tmp:
