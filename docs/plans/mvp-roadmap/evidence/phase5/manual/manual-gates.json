@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-18",
+  "gates": {
+    "A1": {
+      "status": "unverified",
+      "executed": false,
+      "evidence": [],
+      "note": "WeChat DevTools human sign-off pending; runbook docs/contracts/manual-acceptance.md"
+    },
+    "A2": {
+      "status": "unverified",
+      "executed": false,
+      "evidence": [],
+      "note": "Chrome/Firefox/Safari/Edge and desktop/install matrix pending; Chromium Playwright evidence is partial only"
+    },
+    "T4": {
+      "status": "unverified",
+      "executed": false,
+      "evidence": [],
+      "note": "Real-device sampling template pending; simulator/emulator evidence never ticks T4"
+    }
+  },
+  "blockedPlatforms": [
+    "Windows TL-2 licensed image/runner absent (D41)",
+    "macOS/iOS Apple provider/resource absent (D41/D44)"
+  ]
+}

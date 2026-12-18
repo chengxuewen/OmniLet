@@ -1,6 +1,6 @@
 # Phase 5 — Performance, red-lines, and MVP acceptance Implementation Plan
 
-> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-18) after B0 review and D46 adjudications.
+> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-18) after B0 review and D46 adjudications | Tasks 5.1-5.4 landed; closeout blocked by open checklist entries (not archived).
 > Goal: turn Phase 4 features into measurable, release-gated MVP acceptance with honest blocked/unverified handling.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 14, D42-D46).
 > Rulings: D42 cards P5-1/P5-2/P5-3 (2026-12-17, all A); D44 Phase 4 blocked closeout; D45 unified testlab CLI; D46 Phase 5 plan detail adjudications (2026-12-18, eight cards all A); prior anchors D36, D37, D38, D39, D40, D41, D24, D33/C4.
@@ -26,7 +26,11 @@
 - Phase 4 is delivered and archived with the D44 blocked/unverified list at `docs/plans/_archive/mvp-phase4/PLAN.md`; evidence stays under `docs/plans/mvp-roadmap/evidence/phase4/`.
 - Android lite/rquickjs E2E passes on the AVD (21/21); Android standard V8 is blocked `V8_PREBUILT_UNAVAILABLE`; iOS/JSC/TL-3 is blocked `APPLE_PROVIDER_UNAVAILABLE`.
 - R1 and F2 are open: rquickjs and V8 match both shared fixtures and `--planted-bad` exits non-zero, but JSC returns `JSC_REQUIRES_MACOS`; permission unit 6/6, testlab permissions 4/4, and Worker 7/7 evidence are green.
-- Phase 5 execution gate remains NOT opened; no Phase 5 code or evidence exists yet.
+- Phase 5 execution gate OPENED by user 2026-12-18; Tasks 5.1-5.4 executed. The plan remains active (not archived) because 11 checklist entries are still open/blocked: A1/A2/B0/F1/G1 unverified; B1/B2/B4/F2/F3/G2 blocked; R1/JSC requires macOS, iOS provider unavailable, G1 lite memory 21.875MB exceeds 15MB, G2 standard profile blocked. Closure log: `docs/plans/mvp-roadmap/evidence/phase5/task-5.4.log`.
+
+## Closeout status (2026-12-18)
+
+Tasks 5.1-5.4 are executed with evidence under `docs/plans/mvp-roadmap/evidence/phase5/`. `accept-mvp` and `release-gate` exit 3 blocked on this host; no checklist entry without fresh evidence is marked pass. The plan is NOT archived per D44/D46 while the 11 open entries remain; see `docs/acceptance/mvp-evidence.json` and `docs/governance/known-risk-register.md`.
 
 ## Review Focus
 
@@ -125,9 +129,9 @@
   - Closeout checklist sync: only entries with fresh evidence become `pass`; blocked entries stay out of pass; plan archived by `git mv` only after delivery record (with blocked items explicitly listed), evidence moved under `docs/plans/mvp-roadmap/evidence/phase5/`, roadmap/status updated.
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add tests: known-risk register required fields/sections, including required concrete yanked fields and presence of the `owned_ttf_parser 0.25.1` entry; manual acceptance entries missing execute/evidence fields fail; blocked/unverified checklist entry is never marked pass by closeout checks; secret-pattern scan bites a planted fake token in a temp fixture but finds none in repo evidence.
-- [ ] **Step 2 (GREEN)**: Run security-hardening review, write known-risk register (including the concrete `owned_ttf_parser 0.25.1` entry) and manual acceptance runbook, update checklist/status based only on evidence, fix any concrete findings within scope or register them as explicit risks.
-- [ ] **Step 3**: Run `pixi run ci-all`, `pixi run test-unit`, `pixi run test-int`, `pixi run test-ui-web`, `pixi run test-e2e-container`, `pixi run release-gate` and `pixi run accept-mvp`; record actual outputs and blocked/unverified list in `task-5.4.log`; archive plan only when delivery record is complete and all 21 checklist entries pass with evidence; keep active with the blocked list while any open/blocked entry remains.
+- [x] **Step 1 (RED)**: Add tests: known-risk register required fields/sections, including required concrete yanked fields and presence of the `owned_ttf_parser 0.25.1` entry; manual acceptance entries missing execute/evidence fields fail; blocked/unverified checklist entry is never marked pass by closeout checks; secret-pattern scan bites a planted fake token in a temp fixture but finds none in repo evidence.
+- [x] **Step 2 (GREEN)**: Run security-hardening review, write known-risk register (including the concrete `owned_ttf_parser 0.25.1` entry) and manual acceptance runbook, update checklist/status based only on evidence, fix any concrete findings within scope or register them as explicit risks.
+- [x] **Step 3**: Run `pixi run ci-all`, `pixi run test-unit`, `pixi run test-int`, `pixi run test-ui-web`, `pixi run test-e2e-container`, `pixi run release-gate` and `pixi run accept-mvp`; record actual outputs and blocked/unverified list in `task-5.4.log`; archive plan only when delivery record is complete and all 21 checklist entries pass with evidence; keep active with the blocked list while any open/blocked entry remains.
 
 ## Phase 5 Acceptance
 

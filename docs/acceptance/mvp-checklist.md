@@ -17,7 +17,7 @@ a non-empty note. `pixi run accept-mvp` validates the 21-id coverage and prints
 one row per id, exiting 0 with `pass` only when all 21 are `pass`;
 `pixi run release-gate` composes the fixed release suite list including R1/R2/R3
 and `accept-mvp`. Checklist/manifest sync extracts only leading
-`- [ ] <ID> ` / `- [x] <ID> ` id tokens; checklist wording is never parsed.
+`- [ ] <ID> ` / `- [x] <ID> ` id tokens; checklist wording is never parsed. Human steps and record formats live in `docs/contracts/manual-acceptance.md`; known risks and yanked lock entries live in `docs/governance/known-risk-register.md`.
 
 ## Tier-1 acceptance entries (all ✅ = MVP done)
 

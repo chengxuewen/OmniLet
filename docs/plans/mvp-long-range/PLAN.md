@@ -12,7 +12,7 @@
 - Branch `master`, working tree clean; original baseline commit `4d99514` (before this plan landed; testlab acceptance exact fixed-reason matching), refreshed 2026-12-18 after Phase 4 Task 4.7 delivery.
 - Phase 0-3 delivered and archived; unified testlab CLI delivered (D45); `pixi run ci-all` 0 red / 23 check tasks; `pixi run testlab-accept` 6/6 passed.
 - Phase 4 delivered/archived 2026-12-18 (`docs/plans/_archive/mvp-phase4/PLAN.md`): Tasks 4.1-4.5 and 4.7 complete; Task 4.6 (iOS/JSC/TL-3) blocked with no macOS resource. Evidence: Android lite E2E 21/21, host rquickjs+V8 fixture parity, planted-bad probe fail, permissions 6/6 + scenario 4/4, Worker 7/7, `ci-all` 0 red / 23; R1 open because JSC blocked (`JSC_REQUIRES_MACOS`); F2 open; B3 ticked; B1/B2/B4/F2/R1 and iOS boxes unchecked per D44.
-- Phase 5: Tasks 5.1-5.4 planned in `docs/plans/mvp-phase5/PLAN.md`; B0 expert-panel review ran 2026-12-18 and 8 findings were adjudicated one by one all A (D46); plan updated; execution gate OPENED by user 2026-12-18; Phase 5 execution active.
+- Phase 5: Tasks 5.1-5.4 planned in `docs/plans/mvp-phase5/PLAN.md`; B0 expert-panel review ran 2026-12-18 and 8 findings were adjudicated one by one all A (D46); plan updated; execution gate OPENED by user 2026-12-18; Tasks 5.1-5.4 executed; Phase 5 stays active with blocked closeout.
 - External blockers: no real Mac or cloud Mac runner confirmed (D39 card 4 / D41 T2), so iOS Task 4.6, TL-3, JSC and full R1 are blocked; no licensed Windows image or Windows runner supplied (D41 T1), so Phase 1b and TL-2 are blocked; human gates A1/A2/T4 not executed; testlab real qemu-kvm/ova lifecycle and cloud cache deferred with triggers.
 
 ## Global Constraints
@@ -89,7 +89,7 @@ Phase A tasks map 1:1 to the remaining Phase 4 plan tasks. That plan owns exact 
 
 ---
 
-## Phase B — Phase 5 MVP acceptance (planned; gate closed; execution authority `docs/plans/mvp-phase5/PLAN.md`)
+## Phase B — Phase 5 MVP acceptance (gate opened 2026-12-18; Tasks 5.1-5.4 executed; blocked closeout active; execution authority `docs/plans/mvp-phase5/PLAN.md`)
 
 ### Task B0: Pre-gate review and user gate opening
 

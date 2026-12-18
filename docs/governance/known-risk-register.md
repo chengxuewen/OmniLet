@@ -1,0 +1,92 @@
+# OmniLet Known Risk Register
+
+**Date**: 2026-12-18 | **Owner**: Phase 5 Task 5.4 | **Status**: active, not release-ready
+
+This register records known blockers, accepted risks, yanked transitive lock
+entries, deferred rulings, and unverified platform/device rows. It does not
+mark any checklist entry pass; open evidence stays in
+`docs/acceptance/mvp-evidence.json`.
+
+## Release blockers
+
+- **R1 engine consistency blocked on JSC**: `pixi run engine-consistency` exits
+  3 with `JSC_REQUIRES_MACOS` and keeps `r1: open` on this Linux host. A real
+  macOS resource plus Task 4.6 is required before R1 can pass; this blocks F2/F3
+  and keeps `release-gate`/`accept-mvp` non-zero. Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json`.
+- **iOS/mobile platform evidence blocked**: `test-e2e-mobile --platform ios`
+  returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
+  B2, B4 stay unchecked. Android standard V8 remains blocked
+  `V8_PREBUILT_UNAVAILABLE`; only Android lite/rquickjs verified.
+- **G1 lite memory threshold not met**: measured lite baseline is cold start
+  1.085ms, peak memory 21.875MB (threshold `<15MB`), size delta 1797128B.
+  Thresholds were not moved and G1 stays unverified. Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`.
+- **G2 standard measurements blocked**: standard profile probe returns
+  `PLATFORM_RESOURCE_UNAVAILABLE`; no standard numbers are copied into the
+  `docs/tech-whitepaper.md` §9 standard column.
+- **Manual gates unverified**: A1 WeChat DevTools sign-off, A2 full browser and
+  desktop/install matrix, and T4 real-device sampling are not executed; steps
+  and record formats are in `docs/contracts/manual-acceptance.md`.
+- **Windows Phase 1b / TL-2 blocked**: no licensed Windows image or runner
+  supplied under D41; Windows-specific behavior remains unverified.
+
+## Accepted risks
+
+- **TEST-ONLY `dev-1` signing key pair**: tracked at `packages/keys/` and
+  labelled TEST-ONLY in `packages/keys/README.md` and
+  `crates/omnilet-container/src/verify.rs`. Debug builds pin it for tests and
+  demos; release builds refuse it via compile-time
+  `OMNILET_RELEASE_KEY_ID`/`OMNILET_RELEASE_PUBLIC_KEY_FILE` injection. No
+  release-profile key claim is made. Trigger to revisit: production release key
+  provisioning and rotation.
+- **Local single-node console/signing stack (D38)**: local accounts, sessions,
+  review/canary/audit, local filesystem object store, HTTP CDN test double and
+  sign-only service are accepted for the MVP. Mitigation: role/session tests,
+  signer isolation, no secrets in audit; trigger: production deployment,
+  cloud KMS/HSM, HTTPS CDN and HA requirements.
+- **Testlab evidence refresh side effect (PIT-27)**: running release-gate suites
+  writes fresh reports into historical tracked evidence paths. Mitigation:
+  restore incidental edits after local gate runs and keep gate report under the
+  active phase evidence directory.
+
+## Yanked transitive lock entries
+
+### CRT-YANK-1: owned_ttf_parser 0.25.1 (via ab_glyph 0.2.32)
+
+- `crate`: `owned_ttf_parser`
+- `version`: `0.25.1`
+- `warning_source`: `pixi run gate-cargo-deny` output: `warning[yanked]: detected yanked crate (try cargo update -p owned_ttf_parser)`
+- `dependency_chain`: `owned_ttf_parser 0.25.1 -> ab_glyph 0.2.32 -> sctk-adwaita 0.10.1 -> winit 0.30.13 -> omnilet-container 0.1.0 -> omnilet-abi 0.1.0 -> omnilet-android-jni 0.1.0`
+- `reason_retained`: `owned_ttf_parser 0.25.1` stays locked because `0.25.3` breaks `ab_glyph 0.2.32` compilation (PIT-23); reference at D46 ruling `Cargo.lock:1790-1793`, current lock after the Task 5.1 probe addition `Cargo.lock:1796-1803`.
+- `impact_mitigation`: yanked warning is documented and non-blocking; no new advisory, license or ban exemption is added; the desktop dependency path remains covered by workspace build and deny checks on lock changes.
+- `upgrade_trigger`: a compatible `ab_glyph` upgrade (or compatible `owned_ttf_parser` path) that removes yanked `0.25.1` without breaking compilation.
+- `recheck_command`: `pixi run cargo test --workspace && pixi run gate-cargo-deny`
+
+## Deferred items (D38/D39/D41)
+
+- **D38 deferred**: cloud KMS/HSM, dual-key rollover, HA/alerting, production
+  object storage/HTTPS CDN, and central audit bus. Current mitigation: local
+  signer, tested backup/restore, append-only local audit and test-double CDN;
+  trigger: production deployment or a new ruling.
+- **D39/D40 deferred**: L3 Worker isolation remains architecture-reserved;
+  native iOS Objective-C++ glue and real iOS device checks wait for a macOS/iOS
+  resource; L1/L2 contracts are verified on available engines. Trigger: real
+  iOS/TL-3 resource and any L3 implementation ruling.
+- **D41 deferred**: Windows requires a user-provided licensed image or runner
+  (no auto-download); macOS provider-neutral `apple-local`/`apple-remote` has
+  no provider committed (no Linux-VM macOS); Android SDK license acceptance is
+  human-recorded local. Trigger: user-supplied platform resources.
+
+## Unverified platform/device rows
+
+| Platform/device | Status | Why / trigger |
+|---|---|---|
+| Windows desktop (WebView2/V8) | blocked | TL-2 licensed image/runner absent (D41) |
+| macOS desktop (WKWebView/JSC) | blocked | no Apple provider/macOS resource (D41) |
+| iOS device/simulator | blocked | `APPLE_PROVIDER_UNAVAILABLE`, Task 4.6/TL-3 pending |
+| Android real device | unverified | only official AVD lite/rquickjs E2E run; vendor fragmentation sampling pending T4 |
+| Android standard V8 | blocked | `V8_PREBUILT_UNAVAILABLE` |
+| Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full A2/T4 matrix pending |
+| Web browser matrix | unverified | Chromium/Playwright only; Chrome/Firefox/Safari/Edge manual matrix pending A2 |
+| WeChat DevTools | unverified | A1 human-eye sign-off pending; runbook in `docs/contracts/manual-acceptance.md` |
