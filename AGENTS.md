@@ -219,6 +219,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D42: Phase 5 pre-phase adjudications — three cards, all A (2026-12-17, user-adjudicated one by one)
 - D43: Phase 4 plan detail adjudications — three cards, all A (2026-12-17, user-adjudicated one by one)
 - D44: Phase 4 closeout with explicit blocked/unverified iOS items (2026-12-17, user ruling A)
+- D45: Unified testlab environment/cache CLI - extend testlab instead of a new VM platform (2026-12-18, user ruling A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
