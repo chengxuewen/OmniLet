@@ -1,0 +1,58 @@
+{
+  "engines": [
+    "rquickjs",
+    "v8",
+    "jsc"
+  ],
+  "fixtures": {
+    "business_api.js": {
+      "diff": [],
+      "equal": true,
+      "expected": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
+      "results": {
+        "jsc": {
+          "reason": "JSC_REQUIRES_MACOS",
+          "status": "blocked"
+        },
+        "rquickjs": {
+          "matches_expected": true,
+          "output": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
+          "status": "ok"
+        },
+        "v8": {
+          "matches_expected": true,
+          "output": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
+          "status": "ok"
+        }
+      }
+    },
+    "worker_l1.js": {
+      "diff": [],
+      "equal": true,
+      "expected": "{\"sum\":3}",
+      "results": {
+        "jsc": {
+          "reason": "JSC_REQUIRES_MACOS",
+          "status": "blocked"
+        },
+        "rquickjs": {
+          "matches_expected": true,
+          "output": "{\"sum\":3}",
+          "status": "ok"
+        },
+        "v8": {
+          "matches_expected": true,
+          "output": "{\"sum\":3}",
+          "status": "ok"
+        }
+      }
+    }
+  },
+  "planted_bad": null,
+  "r1": "open",
+  "reasons": [
+    "JSC_REQUIRES_MACOS"
+  ],
+  "schema_version": 1,
+  "status": "blocked"
+}

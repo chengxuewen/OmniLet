@@ -1705,6 +1705,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnilet-engine-runner"
+version = "0.1.0"
+dependencies = [
+ "omnilet-jsengine",
+ "omnilet-jsengine-v8",
+ "serde_json",
+]
+
+[[package]]
 name = "omnilet-jsengine"
 version = "0.1.0"
 dependencies = [

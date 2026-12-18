@@ -1,0 +1,71 @@
+# Phase 4 Task 4.7 evidence (2026-12-18)
+
+- Engine runner: new crate `crates/omnilet-engine-runner` implements
+  `omnilet-engine-runner --engine <rquickjs|v8|jsc> --script <path>`, printing
+  canonical JSON on success (exit 0) or a JSON blocked envelope with a named
+  reason and exit 3 (`JSC_REQUIRES_MACOS` for JSC on this host,
+  `ENGINE_UNAVAILABLE` for unknown/unbuilt engines). Default features are
+  `rquickjs` + `v8`; feature wiring lives in `crates/omnilet-engine-runner/Cargo.toml`.
+- Consistency script: `scripts/engine_consistency.py` (alias `engine-consistency`)
+  runs `business_api.js` and `worker_l1.js` through rquickjs, V8, and JSC,
+  compares canonical JSON with `expected.json`/`expected_worker.json`, supports
+  `--planted-bad`, and writes JSON reports via `--out`. R1 requires all three
+  engines equal; blocked JSC keeps R1 open (exit 3).
+- Tests: `crates/omnilet-engine-runner/tests/runner_cli.rs` (4 tests: rquickjs
+  and V8 fixtures, JSC blocked reason, unknown engine unavailable);
+  `scripts/test_engine_consistency.py` (fake-runner three-engine equal/pass,
+  planted-bad fail + non-empty diff, missing engine blocked, F2 missing/open/pass
+  mapping); `scripts/test_pixi_tasks.py` alias existence test.
+- F2 mapping: `scripts/f2_mapping.py` requires permissions unit + permissions
+  scenario + Worker contract evidence green and R1 pass; with R1 open it reports
+  `f2: open` and exits 3.
+- Docs: `docs/modules/mobile.md` added and indexed in `docs/modules/README.md`;
+  SDD CEF-20 added for mobile bridge/storage lane and engine runner; checklist,
+  roadmap rev 14, plans index, status, and long-range baseline/graph refreshed;
+  `docs/plans/mvp-phase4` moved to `docs/plans/_archive/mvp-phase4` by `git mv`.
+
+## Commands and results
+
+- `pixi run cargo test -p omnilet-engine-runner` -> rc=0 (4 tests passed).
+- `pixi run engine-consistency --out docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json`
+  -> rc=3 expected, JSON `status: blocked`, `r1: open`, reasons
+  `["JSC_REQUIRES_MACOS"]`; both fixtures: rquickjs ok + matches_expected,
+  v8 ok + matches_expected, jsc blocked; `equal: true`, `diff: []`; output in
+  `r1/engine-consistency.log`.
+- `pixi run engine-consistency --planted-bad --out docs/plans/mvp-roadmap/evidence/phase4/r1/planted-bad.json`
+  -> rc=1 expected, JSON `status: fail`, `r1: open`, planted_bad
+  `{"engine":"rquickjs","fixture":"business_api.js"}`, non-empty diff for
+  `business_api.js`; output in `r1/planted-bad.log`.
+- `pixi run cargo test -p omnilet-container permission` -> rc=0, 6 tests passed
+  (`f2/permissions-unit.log`).
+- `pixi run testlab run --provider linux-host --scenario permissions --out-dir docs/plans/mvp-roadmap/evidence/phase4/f2/permissions`
+  -> rc=0, status `passed`, 4/4 cases passed (`f2/permissions/report.json`,
+  `f2/permissions-cli.log`).
+- `pixi run cargo test -p omnilet-worker` -> rc=0, 7 tests passed
+  (`f2/worker.log`).
+- `python3 scripts/f2_mapping.py` -> rc=3 expected, JSON `f2: open`:
+  permissions_unit pass, permissions_scenario pass, worker pass, r1 blocked
+  (`JSC_REQUIRES_MACOS`, r1 open); output `f2/mapping.json`.
+- `pixi run cargo test --workspace` -> rc=0; `pixi run cargo clippy --workspace --all-targets -- -D warnings`
+  -> rc=0; `pixi run test-int` -> rc=0 (24 compiler integration tests; does not
+  cover permissions/R2).
+- `pixi run test-e2e-mobile --platform android` -> rc=0, 21/21 steps passed
+  (lite/rquickjs AVD; fresh report/logcat/screenshots under `e2e/android/`,
+  `t4_real_device: pending`); `pixi run test-e2e-mobile --platform ios` ->
+  rc=3 blocked JSON `APPLE_PROVIDER_UNAVAILABLE`.
+- `pixi run ci-all` -> rc=0, 0 red / 23 check tasks.
+
+## Closeout status (D44)
+
+- Recorded complete: Android lite embedding/lifecycle + E2E, C ABI v1, engine
+  abstraction, dual channels/setData, Worker contracts, permissions and Worker
+  evidence, engine runner; checklist B3 ticked.
+- Blocked/unverified and unchecked: B1 (iOS blocked), B2 (Android standard V8
+  blocked `V8_PREBUILT_UNAVAILABLE`; iOS JSC blocked), B4 (full platform matrix
+  blocked), F2 (R1 open), R1 (JSC blocked `JSC_REQUIRES_MACOS`; rquickjs/V8
+  parity green), Task 4.6/TL-3/iOS checkboxes (`APPLE_PROVIDER_UNAVAILABLE`),
+  T4 real-device sampling pending. `accept-mvp` remains non-zero.
+- Android standard V8 still needs a provisioned Android V8 prebuilt or source
+  build. Host libclang18 for lite Android bindgen remains local/gitignored
+  `.tools/libclang`, not yet in `provision_android.sh`; missing libclang yields
+  blocked `RQUICKJS_ANDROID_BUILD_FAILED`.

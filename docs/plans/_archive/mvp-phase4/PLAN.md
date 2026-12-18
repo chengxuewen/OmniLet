@@ -1,6 +1,6 @@
 # Phase 4 — Mobile hosts, engine matrix, channels, and workers Implementation Plan
 
-> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-17)
+> Status: ✅ delivered 2026-12-18 (D44 blocked/unverified items recorded) | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-17)
 > Goal: deliver Android-first mobile container embedding, the three-engine matrix, dual channels with a unified setData API, and Worker L1/L2 boundaries per D39-D44.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 12, D39-D44).
 > Rulings: D39 cards 1-4 (2026-12-17, all A) + D40 ABI host-to-core event dispatch supplement (2026-12-17, A) + D41 Track T Windows provider/macOS resource policies (2026-12-17, A) + D43 plan detail cards P4-D1/D2/D3 (2026-12-17, all A) + D44 Phase 4 blocked/iOS closeout rule (2026-12-17, A); prior anchors D3, D5 addendum 1/2/3, D15, D29, D30, D37, D38, D33/C4.
@@ -208,9 +208,9 @@
   - Closeout (D44): update checklist B1-B4 and F2 only for criteria fully evidenced; any iOS-dependent/unverified entry remains open with blocked note; Phase 4 may close/archive with iOS-dependent items explicitly blocked/unverified after Android/contracts/Worker/Android E2E evidence is complete, but B1/B2/B4/F2/R1 and iOS boxes stay unchecked and `accept-mvp` stays non-zero until real Mac re-verification; update roadmap/status/modules, move plan to `docs/plans/_archive/mvp-phase4/PLAN.md` only after the delivery record lists every blocked/unverified item and reason; evidence stays under `docs/plans/mvp-roadmap/evidence/phase4/` (no second move).
 
 **Steps:**
-- [ ] **Step 1 (RED)**: Add engine consistency tests: three-engine diff empty on fixture; planted-bad probe exits non-zero; missing engine returns blocked; F2 test fails while Worker/R1 evidence files are absent.
-- [ ] **Step 2 (GREEN)**: Implement engine runner, consistency script, F2 mapping/check, module docs and checklist updates; keep all files under 800 lines.
-- [ ] **Step 3**: Run `pixi run ci-all`, `pixi run cargo test -p omnilet-container permission`, `pixi run testlab run --provider linux-host --scenario permissions`, `pixi run cargo test -p omnilet-worker`, engine consistency/planted-bad, `pixi run test-int` (compiler integration tests only; does not cover permission/R2 evidence), and applicable Android/iOS E2E commands; record `task-4.7.log` and closeout record with explicit verified/blocked status.
+- [x] **Step 1 (RED)**: Add engine consistency tests: three-engine diff empty on fixture; planted-bad probe exits non-zero; missing engine returns blocked; F2 test fails while Worker/R1 evidence files are absent.
+- [x] **Step 2 (GREEN)**: Implement engine runner, consistency script, F2 mapping/check, module docs and checklist updates; keep all files under 800 lines.
+- [x] **Step 3**: Run `pixi run ci-all`, `pixi run cargo test -p omnilet-container permission`, `pixi run testlab run --provider linux-host --scenario permissions`, `pixi run cargo test -p omnilet-worker`, engine consistency/planted-bad, `pixi run test-int` (compiler integration tests only; does not cover permission/R2 evidence), and applicable Android/iOS E2E commands; record `task-4.7.log` and closeout record with explicit verified/blocked status.
 
 ## Phase 4 Acceptance
 
@@ -245,3 +245,25 @@ Exit criteria: D39 cards 1-4 each map to passing tests/evidence; Task 4a Android
 - [x] Every task has a fail-first test step; verification commands are existing tasks or new aliases created by the owning task with an existence test (`test-e2e-mobile` by 4.5, `engine-consistency` by 4.7).
 - [x] Produces names are consumed by later tasks (provider -> host/E2E; ABI/core -> JNI/iOS; engine trait -> worker/R1; channel/worker -> E2E/R1).
 - [x] No placeholder steps; Global Constraints carry D39/D40/D5/D15/C2/C4 exact values; Review Focus lines pinned to owning tests. Expert-panel conflict C1 was resolved by D40 and reflected in the ABI block, tests and channel wiring.
+
+## Delivery record (2026-12-18, D44)
+
+Verified with tracked evidence under `docs/plans/mvp-roadmap/evidence/phase4/`:
+
+- **Task 4.7 tooling**: `crates/omnilet-engine-runner` (`--engine <rquickjs|v8|jsc> --script <path>`), `scripts/engine_consistency.py` (`pixi run engine-consistency`), `scripts/test_engine_consistency.py`, and frozen F2 mapping (`scripts/f2_mapping.py`). `pixi run engine-consistency` runs rquickjs and V8 to equal expected canonical JSON on both shared fixtures; JSC returns blocked `JSC_REQUIRES_MACOS`, so the command exits 3 with `status: blocked`, `r1: open`; `--planted-bad` exits 1 with `status: fail` and a non-empty diff. Evidence: `r1/r1.json`, `r1/planted-bad.json`, `r1/engine-consistency.log`, `r1/planted-bad.log`.
+- **F2 evidence map**: permission unit `cargo test -p omnilet-container permission` (6 passed), testlab `permissions` scenario (4/4 cases passed), Worker contract `cargo test -p omnilet-worker` (7 passed), and R1 (open due JSC blocked). Evidence: `f2/permissions-unit.log`, `f2/permissions/report.json`, `f2/worker.log`, `f2/mapping.json`, `r1/r1.json`; `scripts/f2_mapping.py` reports `f2: open` and exits 3.
+- **Gates and regression**: `pixi run cargo test --workspace` rc=0; `pixi run cargo clippy --workspace --all-targets -- -D warnings` rc=0; `pixi run test-int` rc=0 (24 tests, compiler integration only); `pixi run test-e2e-mobile --platform android` rc=0 (21/21 steps, lite/rquickjs on AVD, APK/manifest hashes in `e2e/android/report.json`); `pixi run test-e2e-mobile --platform ios` rc=3 blocked `APPLE_PROVIDER_UNAVAILABLE`; `pixi run ci-all` 0 red / 23 check tasks.
+- **Module docs**: `docs/modules/mobile.md` added and indexed in `docs/modules/README.md`; SDD CEF-20 records the mobile bridge/storage lane and engine runner status.
+- **Checklist (D44)**: B3 ticked (dual channel + unified setData evidenced by Task 4.4 and Android E2E frames); B1, B2, B4, F2, R1 and all iOS checkboxes remain unchecked with blocked notes below. B0 remains open (desktop dev shell item is outside Task 4.7; not claimed). `accept-mvp` remains non-zero (Task B3 will own the alias in Phase 5).
+
+### Blocked / unverified (D44 blocked set and related)
+
+- **B1 (iOS + Android SDK embedding)**: Android embedding/open/foreground-background/destroy verified on AVD lite; iOS demo app is blocked (no real Mac/cloud Mac resource, Task 4.6 blocked). Checkbox stays unchecked.
+- **B2 (engine matrix)**: host rquickjs + V8 parity verified; Android standard V8 is blocked `V8_PREBUILT_UNAVAILABLE` (no Android prebuilt in pinned v8 158.1.0); Android lite/rquickjs demo and E2E verified; iOS JSC is blocked. Checkbox stays unchecked.
+- **B4 (Worker three-tier)**: L1/L2 contract evidence is green on available engines (Task 4.4; Android E2E worker_l1 marker); full platform matrix requires V8 Android + JSC iOS and stays blocked per D44. Checkbox stays unchecked.
+- **F2**: permissions + Worker evidence green, R1 open because JSC is blocked (`JSC_REQUIRES_MACOS`); stays unchecked.
+- **R1**: three-engine diff is empty for rquickjs/V8; JSC missing so full three-engine green is not claimed; planted-bad probe proves the gate bites. Open until macOS re-verification.
+- **Task 4.6 / TL-3 / iOS checkboxes**: blocked `APPLE_PROVIDER_UNAVAILABLE`; no Linux-VM macOS path used; no iOS step ticked.
+- **T4 real-device sampling**: pending; AVD is T3-sim reference only.
+- **Android standard V8**: blocked `V8_PREBUILT_UNAVAILABLE`; requires a provisioned Android V8 prebuilt or source build before standard E2E.
+- **libclang18 for lite Android build**: host `.tools/libclang` is still local/gitignored, not yet provisioned by `provision_android.sh`; missing host libclang yields blocked `RQUICKJS_ANDROID_BUILD_FAILED`.

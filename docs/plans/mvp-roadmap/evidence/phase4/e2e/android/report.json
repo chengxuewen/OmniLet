@@ -65,7 +65,7 @@
       "step": "reset"
     },
     {
-      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.omnilet.demo/.MainActivity\nTotalTime: 1154\nWaitTime: 1223\nComplete\n",
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.omnilet.demo/.MainActivity\nTotalTime: 2207\nWaitTime: 2223\nComplete\n",
       "ok": true,
       "step": "launch"
     },
@@ -133,7 +133,7 @@
       "step": "lifecycle_background"
     },
     {
-      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: dev.omnilet.demo/.MainActivity\nWaitTime: 481\nComplete\n",
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: dev.omnilet.demo/.MainActivity\nWaitTime: 511\nComplete\n",
       "ok": true,
       "relaunch": true,
       "step": "lifecycle_foreground"

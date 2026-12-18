@@ -17,10 +17,10 @@
 
 ### B. Container SDK (D5 add1/2 + D3 + D9)
 - [ ] B0 desktop dev shell: the standard-mode host doubles as it (load unpacked dir + watch hot-reload + CDP debug port) — container-target dev iteration at second scale + T2/T3 container-layer automated test driver (D9 ruling 1)
-- [ ] B1 SDK embedded in **iOS + Android** demo apps; light app can open / foreground-background switch / destroy
-- [ ] B2 JS engine matrix in effect: iOS=JSC (OC glue bridge) / Android=V8; the lite flavor (rquickjs) is demoable on embedded targets
-- [ ] B3 dual channel in place: standard mode StructuredChannel / HMI mode SharedRingBuffer, with a unified upper-layer setData API
-- [ ] B4 Worker three-tier capability usable (L1 all platforms; L2 vtree-diff dual-mode; L3 architecture-reserved)
+- [ ] B1 SDK embedded in **iOS + Android** demo apps; light app can open / foreground-background switch / destroy — 2026-12-18 Task 4.7 closeout: Android embedding/lifecycle verified on AVD lite (`docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log`); iOS is blocked (no macOS resource) under D44, so this stays unchecked
+- [ ] B2 JS engine matrix in effect: iOS=JSC (OC glue bridge) / Android=V8; the lite flavor (rquickjs) is demoable on embedded targets — 2026-12-18 Task 4.7 closeout: host rquickjs/V8 parity green and Android lite/rquickjs E2E green (`.../phase4/r1/r1.json`, `.../phase4/e2e/android/report.json`); Android standard V8 blocked `V8_PREBUILT_UNAVAILABLE`, iOS JSC blocked; stays unchecked (D44)
+- [x] B3 dual channel in place: standard mode StructuredChannel / HMI mode SharedRingBuffer, with a unified upper-layer setData API — 2026-12-18 Task 4.4/4.5/4.7: both envelopes carry identical DownFrame semantics and apply to the same tree, unified setData + runtime TS helper landed, Android E2E applied frames (`docs/plans/mvp-roadmap/evidence/phase4/task-4.4.log`, `docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log`)
+- [ ] B4 Worker three-tier capability usable (L1 all platforms; L2 vtree-diff dual-mode; L3 architecture-reserved) — 2026-12-18 Task 4.7 closeout: L1/L2 contract and Worker evidence green on available engines (`.../phase4/task-4.4.log`, `.../phase4/f2/worker.log`, Android E2E worker_l1); full Android V8 + iOS JSC platform matrix is blocked under D44, so this stays unchecked
 
 ### C. Hot update (D5 add2-3)
 - [x] C1 offline package = manifest signature + directory-level diff format landed — signature half landed 2026-12-14 (D30: detached Ed25519 + per-file sha256, verified at the container entry); diff-format half = manifest `files[]` unit (D5 add2-3) applied by Task 2.2 directory diff/atomic switch (evidence: `docs/plans/mvp-roadmap/evidence/phase2/task-2.2.log`, testlab `update` 14/14)
@@ -37,7 +37,7 @@
 
 ### F. Testing & gates (D6-2)
 - [ ] F1 T1 unit tier CI in place (cargo test + vitest + rule-table golden samples) — 2026-12-17: local T1 commands exist (`cargo test --workspace`, `pnpm -r test`, wired as `test-unit` in Phase 0 Task 0.4), but `.github/workflows/ci.yml` has never run on a real runner; tick only after a real CI run or a ruling scoping local gates as CI
-- [ ] F2 T2 integration tier running: three-flavor engine consistency (R1) + permission three-tier matrix + Worker cases
+- [ ] F2 T2 integration tier running: three-flavor engine consistency (R1) + permission three-tier matrix + Worker cases — 2026-12-18 Task 4.7 mapping (`scripts/f2_mapping.py`, `.../phase4/task-4.7.log`): permission unit 6/6 + scenario 4/4 + Worker 7/7 green, R1 open because JSC is blocked `JSC_REQUIRES_MACOS`; stays unchecked (D44)
 - [ ] F3 the three release red-line mechanisms standing: any R1/R2/R3 red = no release (R3 whitelist process documented); each red-line delivered with bidirectional red/green verification records (bad sample must red + good sample should green — testing discipline: the gate must be able to bite)
 
 ### G. Performance metrics (tech-whitepaper §9 lite column [landed] / standard column [pending G2 measurement], D5 add1-② split-column system)

@@ -1,0 +1,107 @@
+# Mobile embedding, C ABI, and engine matrix (Tasks 4.2-4.7)
+
+Living module note for the mobile host layer, the frozen C ABI v1 surface, the
+Android embedding path, and the R1/F2 evidence mapping. Product scope and
+rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
+
+## C ABI v1 (D39 card 3 + D40)
+
+- Header: `crates/omnilet-abi/include/omnilet.h` (`OMNILET_ABI_VERSION 1`, ten
+  exports: `om_abi_version`, create/destroy, attach/detach view, open,
+  foreground/background, set event callback, and `om_container_post_event`).
+  `om_container_post_event` carries validated StructuredChannel up-events
+  (JSON) from the host view to the core; malformed JSON/schema fails closed
+  with `OM_ERR_INVALID_ARG`.
+- Lifecycle: create -> attach view -> open signed package -> foreground /
+  background -> destroy. Events delivered to the host callback are `READY`,
+  `FOREGROUND`, `BACKGROUND`, `DESTROYED`, `ERROR`, and `FRAME`; `READY`
+  carries `packageRoot`, `entry`, `engine`, and optional `engineResult`.
+- Engine selection is compile-time through `ScriptEngineFactory`; there is no
+  runtime engine switching. `omnilet-abi` defaults to V8 (`v8` feature) and
+  selects rquickjs with `--no-default-features --features lite`.
+- Callback threading rule: callbacks may arrive on a core thread; platform
+  glue marshals to the host main thread and does not re-enter
+  `om_container_*` synchronously.
+
+## Android embedding
+
+- Gradle product flavors: `standard` (V8) and `lite` (rquickjs). The
+  `standard` flavor currently fails closed with `V8_PREBUILT_UNAVAILABLE` on
+  Android (the pinned `v8 = 158.1.0` publishes no `x86_64-linux-android`
+  prebuilt); no silent fallback to rquickjs is allowed.
+- `crates/omnilet-android-jni` is thin JNI glue over the same C ABI, including
+  `nativeStorageGet`/`nativeStorageSet` forwarding to the shared ABI storage
+  helpers. `mobile/android` hosts a `View`-based `ContainerView` that serves
+  verified package assets through the virtual app origin, extracts packages
+  recursively, injects `omnilet-runtime.js` and `omnilet-bridge.js`, and
+  forwards host lifecycle/input events.
+- Storage: JS-engine `storageGet`/`storageSet` and WebView
+  `OmniLetBridge.storageGet`/`storageSet` both route through
+  `crates/omnilet-abi/src/mobile_storage.rs` on the shared `PermissionGate`
+  and per-app state root (`apps/<appId>/storage/store.json`, grants and
+  audit). Undeclared packages fail closed with `CAPABILITY_DENIED`; the
+  Android bridge does not bypass the shared permission/sandbox lane.
+- Android E2E (`pixi run test-e2e-mobile --platform android`) runs an explicit
+  `lite`/rquickjs flavor on the headless AVD with a signed counter fixture,
+  CDP DOM/tap assertions, Worker L1 frame, storage bridge persistence across
+  background/foreground, screenshots, and logcat. Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json` and
+  `task-4.5.log`.
+- iOS embedding, WKWebView/JSC glue, and the TL-3 apple provider are Task 4.6
+  work and remain blocked without a real Mac or configured cloud Mac runner
+  (`APPLE_PROVIDER_UNAVAILABLE`); no Linux-VM macOS path exists.
+
+## Engine consistency runner and R1
+
+- `crates/omnilet-engine-runner` provides
+  `omnilet-engine-runner --engine <rquickjs|v8|jsc> --script <path>`.
+  Success prints canonical JSON and exits 0; an unavailable engine prints a
+  JSON `status: "blocked"` envelope with a named reason and exits 3
+  (`JSC_REQUIRES_MACOS` for JSC on this host, `ENGINE_UNAVAILABLE` for an
+  unknown or unbuilt engine).
+- `scripts/engine_consistency.py` (pixi alias `engine-consistency`) runs
+  `business_api.js` and `worker_l1.js` from
+  `scripts/testlab/fixtures/engine_matrix/` through rquickjs, V8, and JSC,
+  compares canonical JSON with the expected files, records per-engine results
+  and diffs, and writes a JSON report with `--out`. `--planted-bad` injects a
+  divergent result and exits non-zero (status `fail`) to prove the check can
+  bite.
+- Current host result: rquickjs and V8 match both expected fixtures; JSC is
+  blocked with `JSC_REQUIRES_MACOS`, so `pixi run engine-consistency` exits 3
+  with `status: "blocked"`, `r1: "open"`. R1 becomes `pass` only when all
+  three engines (including JSC after Task 4.6) produce equal canonical
+  outputs. Evidence: `docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json` and
+  `r1/planted-bad.json`.
+
+## F2 evidence mapping
+
+- F2 requires three green sets: permission three-tier matrix, Worker contract
+  tests, and R1. `scripts/f2_mapping.py` reads the tracked evidence:
+  - permissions unit: `docs/plans/mvp-roadmap/evidence/phase4/f2/permissions-unit.log`
+    (`cargo test -p omnilet-container permission`, 6 tests passed)
+  - permissions scenario:
+    `docs/plans/mvp-roadmap/evidence/phase4/f2/permissions/report.json`
+    (`testlab run --provider linux-host --scenario permissions`, 4/4 cases
+    passed)
+  - Worker contract:
+    `docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log`
+    (`cargo test -p omnilet-worker`, 7 tests passed)
+  - R1: `docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json`
+- Permissions and Worker evidence are green; R1 is open because JSC is
+  blocked, so F2 stays **open** and the F2 checkbox stays unchecked (D44).
+  The checker exits 3 while F2 is open and exits 0 only when all checks pass.
+
+## Known limits
+
+- Android standard V8 launch is blocked (`V8_PREBUILT_UNAVAILABLE`); only the
+  lite/rquickjs flavor has emulator E2E evidence.
+- iOS/JSC and the full three-engine R1 gate are blocked until a macOS resource
+  and Task 4.6 are available; `test-e2e-mobile --platform ios` exits 3 with
+  `APPLE_PROVIDER_UNAVAILABLE`.
+- T4 real-device sampling is pending; AVD evidence is T3-sim reference only and
+  never ticks T4.
+- rquickjs Android bindgen needs host libclang18; `scripts/build_android_jni.sh`
+  auto-detects `.tools/libclang/lib` or an explicit `LIBCLANG_PATH` and fails
+  with `RQUICKJS_ANDROID_BUILD_FAILED` when missing.
+- Worker L2 stays a contract over the dual channels with test-double
+  consumers; L3 is architecture-reserved and has no public API.

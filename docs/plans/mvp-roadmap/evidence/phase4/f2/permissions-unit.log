@@ -1,0 +1,40 @@
+   Compiling wayland-client v0.31.15
+   Compiling ureq v3.4.2
+   Compiling serde_json v1.0.157
+   Compiling calloop v0.13.0
+   Compiling omnilet-jsengine v0.1.0 (/home/ubuntu/Documents/OmniLet/crates/omnilet-jsengine)
+   Compiling cargo_metadata v0.23.1
+   Compiling omnilet-patch v0.1.0 (/home/ubuntu/Documents/OmniLet/crates/omnilet-patch)
+   Compiling download-cef v3.0.0
+   Compiling omnilet-channel v0.1.0 (/home/ubuntu/Documents/OmniLet/crates/omnilet-channel)
+   Compiling wayland-protocols v0.32.13
+   Compiling calloop-wayland-source v0.3.0
+   Compiling wayland-cursor v0.31.14
+   Compiling cef-dll-sys v154.5.0+154.0.34
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling cef v154.5.0+154.0.34
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling sctk-adwaita v0.10.1
+   Compiling winit v0.30.13
+   Compiling omnilet-cef v0.1.0 (/home/ubuntu/Documents/OmniLet/crates/omnilet-cef)
+   Compiling omnilet-container v0.1.0 (/home/ubuntu/Documents/OmniLet/crates/omnilet-container)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.19s
+     Running unittests src/lib.rs (target/debug/deps/omnilet_container-47e9f8062ba16b82)
+
+running 6 tests
+test permission::tests::declared_low_sensitivity_grants_silently_and_audits ... ok
+test permission::tests::undeclared_capability_is_denied_fail_closed ... ok
+test permission::tests::high_sensitivity_calls_host_callback_and_persists_decision ... ok
+test permission::tests::different_app_ids_do_not_share_grants ... ok
+test permission::tests::grants_are_sticky_across_versions_and_revocation_persists ... ok
+test permission::tests::default_non_interactive_host_denies_high_and_allows_low ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/omnilet_container-8eb97859b1939db0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.00s
+

@@ -1,0 +1,28 @@
+   Compiling omnilet-jsengine v0.1.0 (/home/ubuntu/Documents/OmniLet/crates/omnilet-jsengine)
+   Compiling omnilet-worker v0.1.0 (/home/ubuntu/Documents/OmniLet/crates/omnilet-worker)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.93s
+     Running unittests src/lib.rs (target/debug/deps/omnilet_worker-ded7b718d6ccaaab)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/worker_contract.rs (target/debug/deps/worker_contract-563d46223a066c11)
+
+running 7 tests
+test l3_has_no_api_and_absent_from_abi_header ... ok
+test l1_spawn_failure_is_named ... ok
+test l2_diff_applies_to_identical_tree_through_json_and_ring ... ok
+test l1_runs_fixture_to_expected_json ... ok
+test l1_bounded_queue_returns_queue_full ... ok
+test l1_post_message_handles_onmessage_and_shutdown_rejects ... ok
+test l1_overreach_returns_named_capability_denied ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests omnilet_worker
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

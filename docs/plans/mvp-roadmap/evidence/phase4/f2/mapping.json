@@ -1,0 +1,24 @@
+{
+  "checks": {
+    "permissions_scenario": {
+      "ok": true,
+      "status": "pass"
+    },
+    "permissions_unit": {
+      "ok": true,
+      "status": "pass"
+    },
+    "r1": {
+      "ok": false,
+      "r1": "open",
+      "reason": "JSC_REQUIRES_MACOS",
+      "status": "blocked"
+    },
+    "worker": {
+      "ok": true,
+      "status": "pass"
+    }
+  },
+  "f2": "open",
+  "schema_version": 1
+}

@@ -1,0 +1,102 @@
+✨ [1mPixi task ([0m[32m[1mtestlab[0m in [35mdefault[0m[1m): [0m[34m[1mpython3 scripts/testlab/testlab.py[0m [34mrun --provider linux-host --scenario permissions --out-dir docs/plans/mvp-roadmap/evidence/phase4/f2/permissions[0m[33m[0m
+{
+  "binary": "/home/ubuntu/Documents/OmniLet/target/debug/omnilet-container",
+  "capabilities": {
+    "actions": [
+      "readiness",
+      "evaluate-state",
+      "click",
+      "screenshot",
+      "expected-error",
+      "teardown"
+    ],
+    "cdp": "direct-websocket",
+    "debug_port_loopback": true,
+    "failure_injection": [
+      "tampered",
+      "missing-manifest",
+      "missing-signature",
+      "bad-signature",
+      "engine-boot-failure",
+      "headless-fallback"
+    ],
+    "full_release_chain": true,
+    "headless_fallback": true,
+    "modes": [
+      "windowed",
+      "headless-fallback"
+    ],
+    "permission_contract": true,
+    "platform": "linux",
+    "sandbox_contract": true,
+    "screenshot_baseline": true,
+    "update_contract": true
+  },
+  "duration_seconds": 18.025,
+  "failed_cases": [],
+  "fixture": {
+    "cmd": [
+      "/home/ubuntu/Documents/OmniLet/.pixi/envs/default/bin/pnpm",
+      "--dir",
+      "compiler",
+      "exec",
+      "tsx",
+      "src/cli.ts",
+      "--dir",
+      "/home/ubuntu/Documents/OmniLet/compiler/tests/fixtures/counter",
+      "--out",
+      "/tmp/omnilet-testlab-or8pned9/pkg",
+      "--target",
+      "web",
+      "--mode",
+      "dev",
+      "--app-id",
+      "dev.omnilet.counter",
+      "--package-version",
+      "0.1.0"
+    ],
+    "manifest_sha256": "03a240c70644916e010319f350bb6f0713ff1c828d8d6512a7f4bc2012f360ef",
+    "rc": 0,
+    "sig_sha256": "30ad44630d104ea88985b2bf76509530a671242bee1f6b22dfb1d1fe1b7d492f",
+    "source": "compiler/tests/fixtures/counter",
+    "stderr": "",
+    "stdout": "OK \u2014 9 artifacts -> /tmp/omnilet-testlab-or8pned9/pkg\n  index.html\n  main.js\n  manifest.json\n  manifest.sig\n  omnilet-runtime.js\n  omnilet.d.ts\n  omnilet.manifest.json\n  pages/index/index.css\n  pages/index/index.js\n"
+  },
+  "permission_cases": [
+    {
+      "audit_lines": 1,
+      "case": "low-sensitivity-silent-grant",
+      "grants": {
+        "storage": "allow"
+      },
+      "ok": true,
+      "rc": 0,
+      "store_ok": true
+    },
+    {
+      "audit_lines": 49,
+      "case": "sticky-deny-fails-closed",
+      "ok": true,
+      "rc": 1,
+      "store_written": false
+    },
+    {
+      "camera_audit": 1,
+      "case": "high-sensitivity-default-deny",
+      "ok": true,
+      "rc": 0
+    },
+    {
+      "camera_audit": 1,
+      "case": "host-callback-allow",
+      "ok": true,
+      "rc": 0
+    }
+  ],
+  "provider": "linux-host",
+  "scenario": "permissions",
+  "schema_version": 1,
+  "started_at_unix": 1797575296.097,
+  "status": "passed",
+  "viewport": null
+}

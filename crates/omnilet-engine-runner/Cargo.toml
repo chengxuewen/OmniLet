@@ -1,0 +1,18 @@
+[package]
+name = "omnilet-engine-runner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0", default-features = false }
+omnilet-jsengine-v8 = { path = "../omnilet-jsengine-v8", version = "0.1.0", optional = true }
+serde_json = "1"
+
+[features]
+default = ["rquickjs", "v8"]
+rquickjs = ["omnilet-jsengine/rquickjs"]
+v8 = ["dep:omnilet-jsengine-v8"]
+
+[lints]
+workspace = true

@@ -281,3 +281,21 @@
   probe OK -> publish v2 -> update/probe -> console rollback -> update back to v1/probe OK) and
   testlab `full-release-chain` scenario; evidence under
   `docs/plans/mvp-roadmap/evidence/phase3/`.
+
+## CEF-20: mobile bridge note — C ABI, Android storage lane, and engine runner (2026-12-18, Phase 4 Task 4.7)
+
+- **Rule**: the Android host embeds the shared container through C ABI v1 over thin JNI glue;
+  `ContainerView` serves only the verified package root and injects `omnilet-runtime.js` and
+  `omnilet-bridge.js`. JS-engine `storageGet`/`storageSet` and Android WebView
+  `OmniLetBridge.storageGet`/`storageSet` both route through `crates/omnilet-abi/src/mobile_storage.rs`
+  on the shared `PermissionGate` and per-app state root (`storage/store.json`, grants, audit);
+  undeclared capabilities fail closed with `CAPABILITY_DENIED` (no bridge bypass).
+- **Engine runner**: `omnilet-engine-runner --engine <rquickjs|v8|jsc> --script <path>` prints
+  canonical JSON or a blocked envelope with a named reason; `scripts/engine_consistency.py`
+  (`pixi run engine-consistency`) compares the shared business/worker fixtures across engines
+  and supports `--planted-bad`. JSC remains blocked (`JSC_REQUIRES_MACOS`) while Task 4.6 is
+  blocked, so R1 stays open; rquickjs and V8 match on the host.
+- **Status per D44**: Android lite E2E, C ABI, engine abstraction, dual channels, Worker
+  contracts, permissions and Worker evidence are recorded; B1/B2/B4/F2/R1 and iOS boxes stay
+  unchecked, and `accept-mvp` stays non-zero until real macOS verification. See
+  `docs/modules/mobile.md` and `docs/plans/mvp-roadmap/evidence/phase4/task-4.7.log`.

@@ -1,0 +1,69 @@
+✨ [1mPixi task ([0m[32m[1mengine-consistency[0m in [35mdefault[0m[1m): [0m[34m[1mpython3 scripts/engine_consistency.py[0m [34m--planted-bad --out docs/plans/mvp-roadmap/evidence/phase4/r1/planted-bad.json[0m[33m[0m
+{
+  "engines": [
+    "rquickjs",
+    "v8",
+    "jsc"
+  ],
+  "fixtures": {
+    "business_api.js": {
+      "diff": [
+        {
+          "engine": "rquickjs",
+          "expected": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
+          "output": "{\"counter\":2,\"echo\":\"ok\",\"planted_bad\":true,\"storage\":\"v\"}"
+        }
+      ],
+      "equal": false,
+      "expected": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
+      "results": {
+        "jsc": {
+          "reason": "JSC_REQUIRES_MACOS",
+          "status": "blocked"
+        },
+        "rquickjs": {
+          "matches_expected": false,
+          "output": "{\"counter\":2,\"echo\":\"ok\",\"planted_bad\":true,\"storage\":\"v\"}",
+          "planted_bad": true,
+          "status": "ok"
+        },
+        "v8": {
+          "matches_expected": true,
+          "output": "{\"counter\":2,\"echo\":\"ok\",\"storage\":\"v\"}",
+          "status": "ok"
+        }
+      }
+    },
+    "worker_l1.js": {
+      "diff": [],
+      "equal": true,
+      "expected": "{\"sum\":3}",
+      "results": {
+        "jsc": {
+          "reason": "JSC_REQUIRES_MACOS",
+          "status": "blocked"
+        },
+        "rquickjs": {
+          "matches_expected": true,
+          "output": "{\"sum\":3}",
+          "status": "ok"
+        },
+        "v8": {
+          "matches_expected": true,
+          "output": "{\"sum\":3}",
+          "status": "ok"
+        }
+      }
+    }
+  },
+  "planted_bad": {
+    "engine": "rquickjs",
+    "fixture": "business_api.js"
+  },
+  "r1": "open",
+  "reasons": [
+    "JSC_REQUIRES_MACOS"
+  ],
+  "schema_version": 1,
+  "status": "fail"
+}

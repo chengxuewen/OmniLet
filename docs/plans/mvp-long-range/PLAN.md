@@ -1,19 +1,19 @@
 # MVP Remaining Program — Long-Range Multi-Phase Plan
 
 > Status: ⏳ planned | opened 2026-12-18
-> Goal: sequence the remaining MVP program and post-MVP track after Phase 4 Tasks 4.1-4.2 into explicit phases, tasks, gates, evidence and blocked-track triggers.
+> Goal: sequence the remaining MVP program and post-MVP track after Phase 4 delivery (Tasks 4.1-4.5 and 4.7 evidenced; Task 4.6 blocked under D44) into explicit phases, tasks, gates, evidence and blocked-track triggers.
 > Attachments: none — PLAN.md only
-> Rulings: D36, D39, D40, D41, D42, D43, D44, D45; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/mvp-phase4/PLAN.md` and `docs/plans/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan.
-> Execution gate: Phase A continues under the Phase 4 gate **OPENED** by the user on 2026-12-17. Phase B and Phase D are **NOT opened** — nothing in them runs until the user says go. Phase C tracks open only when their named external resource or user authorization exists.
+> Rulings: D36, D39, D40, D41, D42, D43, D44, D45; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan.
+> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B and Phase D are **NOT opened** — nothing in them runs until the user says go. Phase C tracks open only when their named external resource or user authorization exists.
 > Panel review: 2026-12-18, 5-role sequential; 10 findings + 1 conflict, all adjudicated one by one (see Adjudication record).
 
 ## Baseline (measured 2026-12-18)
 
-- Branch `master`, working tree clean, baseline commit `4d99514` (before this plan landed; testlab acceptance exact fixed-reason matching).
+- Branch `master`, working tree clean; original baseline commit `4d99514` (before this plan landed; testlab acceptance exact fixed-reason matching), refreshed 2026-12-18 after Phase 4 Task 4.7 delivery.
 - Phase 0-3 delivered and archived; unified testlab CLI delivered (D45); `pixi run ci-all` 0 red / 23 check tasks; `pixi run testlab-accept` 6/6 passed.
-- Phase 4: Task 4.1 (Android emulator provider + human license gate) and Task 4.2 (shared container core, C ABI v1 + D40 post_event, Android JNI glue, demo host) complete. Tasks 4.3-4.7 remain.
+- Phase 4 delivered/archived 2026-12-18 (`docs/plans/_archive/mvp-phase4/PLAN.md`): Tasks 4.1-4.5 and 4.7 complete; Task 4.6 (iOS/JSC/TL-3) blocked with no macOS resource. Evidence: Android lite E2E 21/21, host rquickjs+V8 fixture parity, planted-bad probe fail, permissions 6/6 + scenario 4/4, Worker 7/7, `ci-all` 0 red / 23; R1 open because JSC blocked (`JSC_REQUIRES_MACOS`); F2 open; B3 ticked; B1/B2/B4/F2/R1 and iOS boxes unchecked per D44.
 - Phase 5: Tasks 5.1-5.4 planned in `docs/plans/mvp-phase5/PLAN.md`; execution gate closed; no expert-panel review has run on that plan.
-- External blockers: no real Mac or cloud Mac runner confirmed (D39 card 4 / D41 T2), so iOS Task 4.6 and TL-3 are blocked; no licensed Windows image or Windows runner supplied (D41 T1), so Phase 1b and TL-2 are blocked; human gates A1/A2/T4 not executed; testlab real qemu-kvm/ova lifecycle and cloud cache deferred with triggers.
+- External blockers: no real Mac or cloud Mac runner confirmed (D39 card 4 / D41 T2), so iOS Task 4.6, TL-3, JSC and full R1 are blocked; no licensed Windows image or Windows runner supplied (D41 T1), so Phase 1b and TL-2 are blocked; human gates A1/A2/T4 not executed; testlab real qemu-kvm/ova lifecycle and cloud cache deferred with triggers.
 
 ## Global Constraints
 
@@ -37,11 +37,11 @@ Five failure modes this long-range sequence implies but individual tasks could m
 2. **Phase 5 gate opened by the agent or by momentum** - no Phase 5 task starts without the user's explicit go after Task B0 review. Pinned to Task B0's gate record check and header authority; any accidental start is a process defect recorded in closeout.
 3. **External-blocked tracks silently ticked or replaced by fake evidence** - iOS, Windows, human gates and real-device rows stay blocked/unverified without the named resource. Pinned to Task A3/Task 4.5 iOS blocked contract tests, Task A4/Task 4.6 macOS provider tests, Task B3 manifest status tests, Task B4 checklist checks, and Task C1-C3 blocked/evidence formats.
 4. **Acceptance marked pass from stale or missing evidence** - every closeout reads fresh command output and every evidence path exists and is tracked. Pinned to Task B3 output tests, Task B4 secret/evidence checks, and each closeout's fresh-run evidence log.
-5. **Engine matrix or Worker boundary degraded to a single engine or simulated pass** - V8 absence returns `V8_PREBUILT_UNAVAILABLE` instead of falling back; R1 diff must be empty with a planted-bad probe; Worker L1 must be real on supported engines, L2 contract-only. Pinned to Task A1/A2/A5 tests in `docs/plans/mvp-phase4/PLAN.md`.
+5. **Engine matrix or Worker boundary degraded to a single engine or simulated pass** - V8 absence returns `V8_PREBUILT_UNAVAILABLE` instead of falling back; R1 diff must be empty with a planted-bad probe; Worker L1 must be real on supported engines, L2 contract-only. Pinned to Task A1/A2/A5 tests in `docs/plans/_archive/mvp-phase4/PLAN.md`.
 
 ---
 
-## Phase A — Phase 4 completion (active; execution authority `docs/plans/mvp-phase4/PLAN.md`)
+## Phase A — Phase 4 completion (delivered/archived 2026-12-18 with D44 blocked set; execution authority `docs/plans/_archive/mvp-phase4/PLAN.md`)
 
 Phase A tasks map 1:1 to the remaining Phase 4 plan tasks. That plan owns exact file lists, interfaces and RED/GREEN steps.
 
@@ -211,9 +211,10 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 Task `Depends on` fields in this plan are authoritative; update this diagram whenever a dependency changes.
 
 ```text
-Phase A:
+Phase A (delivered/archived 2026-12-18; D44 blocked set recorded):
   Baseline (Phase 4 Tasks 4.1-4.2 + testlab D45 delivered) -> A1 -> A2 -> A3 -> A5
-  A3 -> C2 (uses the A3 alias) -> A4 (also needs A1-A3); A4 (verified or blocked per D44) -> A5
+  A3 -> C2 (uses the A3 alias) -> A4 (also needs A1-A3); A4 (blocked per D44) -> A5
+  Delivered: A1-A3, A5; blocked: A4 (iOS/JSC/TL-3), Android standard V8; R1/F2 open
 
 Phase B:
   A5 -> B0 -> B1 -> B3 -> B4 -> MVP acceptance (accept-mvp / release-gate)
