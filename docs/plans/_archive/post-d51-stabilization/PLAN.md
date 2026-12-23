@@ -1,6 +1,6 @@
 # Post-D51 stabilization, cleanup, and A1 renderer benchmark Implementation Plan
 
-> Status: ▶ active | opened 2026-12-23
+> Status: ✅ delivered | opened 2026-12-23 | delivered 2026-12-23
 > Goal: restore a green gate chain, complete the D51 compiler cleanup, and produce the renderer-level A1 benchmark evidence so the B/C/D direction is backed by measured proof.
 > Attachments: none — PLAN.md only
 > Rulings: D51 (2026-12-23: retire external mini-program targets, B performance foundation/C industrial HMI wedge/D one-runtime architecture, A1 repurposed to renderer-level benchmark); D47 (G2 logic-only baseline); D44/D48/D49/D50 (platform and gate context); D24/D28/D33/C4 (anchors, plan shape, English-only). Known-risk register entry for RUSTSEC-2026-0709 is the P0 trigger.
@@ -46,12 +46,12 @@
 - Consumes: current `ScriptEngine` / `ScriptEngineFactory` contract and `RQuickJsFactory` / `RQuickJsEngine` exports in `crates/omnilet-jsengine`.
 - Produces: `rquickjs = { version = "=0.15.0", features = ["loader"], optional = true }` in `crates/omnilet-jsengine/Cargo.toml`; `Cargo.lock` resolves `rquickjs`, `rquickjs-core`, `rquickjs-macro`, and `rquickjs-sys` at `0.15.0`; `gate-cargo-deny` advisories green; known-risk register moves RUSTSEC-2026-0709 from release blockers to resolved.
 
-- [ ] **Step 1: Observe the failing security gate**
+- [x] **Step 1: Observe the failing security gate**
 
 Run: `pixi run gate-cargo-deny`
 Expected: FAIL with `error[vulnerability]` for `RUSTSEC-2026-0709` on `rquickjs-sys 0.11.0` (fixed in `rquickjs-sys >= 0.15.0`). Save the advisory lines in the task log; do not edit `deny.toml`.
 
-- [ ] **Step 2: Upgrade the dependency and lockfile**
+- [x] **Step 2: Upgrade the dependency and lockfile**
 
 Change the `rquickjs` line in `crates/omnilet-jsengine/Cargo.toml` to `rquickjs = { version = "=0.15.0", features = ["loader"], optional = true }`, then run:
 
@@ -61,11 +61,11 @@ pixi run cargo update -p rquickjs --precise 0.15.0
 
 Expected: `Cargo.lock` contains `rquickjs 0.15.0` and `rquickjs-sys 0.15.0`; no other unrelated dependency upgrades.
 
-- [ ] **Step 3: Adapt only the rquickjs glue from upstream source**
+- [x] **Step 3: Adapt only the rquickjs glue from upstream source**
 
 Read the fetched `rquickjs-0.15.0` source in the local Cargo registry before editing (never write the API from memory). Adapt `crates/omnilet-jsengine/src/rquickjs_backend.rs` for any 0.15.0 API changes while preserving: `NullableString` conversion, `storageGet` / `storageSet` bridge behavior, `eval` error reporting, and the `ScriptEngine` / `ScriptEngineFactory` surface. If `rquickjs/bindgen` or Android bindgen flags change, update `scripts/build_android_jni.sh` only for that compatibility and record it in the task log.
 
-- [ ] **Step 4: Verify behavior and gates**
+- [x] **Step 4: Verify behavior and gates**
 
 Run:
 ```bash
@@ -76,7 +76,7 @@ pixi run ci-all
 ```
 Expected: tests pass; engine consistency reports all three engines matching both fixtures (`rquickjs`, `v8`, `jsc`); `gate-cargo-deny` exits 0 with `advisories ok`; `ci-all` 23/23 green. Then always rebuild the lite JNI artifact (`bash scripts/build_android_jni.sh --flavor lite`) and run `pixi run test-e2e-mobile --platform android` (the `mobile-android` lite AVD scenario), recording the result: the rquickjs-sys upgrade changes vendored QuickJS C sources, so host tests alone do not preserve the Android lite/B2/F2 evidence. If the Android NDK/AVD resource is unavailable, record a blocked result and do not claim Android verification; update `known-risk-register.md`/`status.md` accordingly.
 
-- [ ] **Step 5: Update the register and commit**
+- [x] **Step 5: Update the register and commit**
 
 Move the RUSTSEC-2026-0709 bullet in `docs/governance/known-risk-register.md` from Release blockers to Resolved during closeout with the fixed version and verification commands; update `.agents/memorys/status.md` item 8 to state the gate is green. Commit:
 ```bash
@@ -106,7 +106,7 @@ Expected: commit-msg hook passes; `git status --short` is clean.
   - No `miniprogram-compiler` or `miniprogram-simulate` dependency; no WeChat runtime/codegen/rule/golden files in the tree.
   - `pixi.toml` `test-int` becomes `pnpm --dir compiler exec vitest run tests/gates.test.ts src/structure.test.ts src/same-source.test.ts src/device-detach-web.test.ts` (no reference to deleted `src/behavior.test.ts`).
 
-- [ ] **Step 1: Write the failing D51 cleanup tests**
+- [x] **Step 1: Write the failing D51 cleanup tests**
 
 Create `compiler/src/d51-cleanup.test.ts` with these cases:
 ```ts
@@ -129,15 +129,15 @@ Match the existing `parseArgs`/`compileProject` import style used by `compiler/s
 Run: `pixi run pnpm --dir compiler exec vitest run src/d51-cleanup.test.ts`
 Expected: FAIL (current default is `wechat`, `--target wechat` is accepted, appId is optional for default).
 
-- [ ] **Step 2: Implement the Web-only compile contract**
+- [x] **Step 2: Implement the Web-only compile contract**
 
 In `compileProject.ts`: narrow `CompileTarget` to `'web'`; remove the WeChat imports/branches; always validate `appId` and `packageVersion`; always emit the Web package artifacts (`index.html`, `main.js` when `app.ts` exists, `omnilet.manifest.json`, `manifest.json`, `manifest.sig`, `omnilet.d.ts`, `omnilet-runtime.js`). In `cli.ts`: default target `web`, reject `--target wechat`, require `--app-id`, update usage line. In `ingest.ts`: `DEFAULT_PLATFORM = 'web'`. In `vendor.ts`: remove the target branch and WeChat vendor resolution.
 
-- [ ] **Step 3: Delete WeChat-only code, tests, goldens, and dependencies**
+- [x] **Step 3: Delete WeChat-only code, tests, goldens, and dependencies**
 
 Delete the files listed under Delete; migrate any retained Web assertions from `structure.test.ts`/`codegen.test.ts`/`ingest.test.ts`/`rewrite*.test.ts`/`primitives.test.ts`/`tables.test.ts` to `g-web-*` or inline expected Web values; keep `compiler/tests/golden-output/counter-web-dev/` intact (R3 baseline). Port the bare-context detach regression from `device-detach.test.ts` to the retained Web runtime bundle in `device-detach-web.test.ts` (same bare `node:vm` no-`window`/`document`/`process` discipline, using the Web vendor bundle from the compiled package), so removing WeChat coverage does not drop this guard. Remove `miniprogram-compiler` and `miniprogram-simulate` from `compiler/package.json`, then run `pixi run pnpm install --lockfile-only` and confirm `pnpm-lock.yaml` changes only for those removals. Do not remove Web behavior/browser coverage (`compiler/tests/browser/web-behavior.test.ts`, `dom-adapter.test.ts`, `web-expr.test.ts`, `storage.test.ts`).
 
-- [ ] **Step 4: Verify the retained chain**
+- [x] **Step 4: Verify the retained chain**
 
 Run:
 ```bash
@@ -152,7 +152,7 @@ pixi run ci-all
 ```
 Expected: D51 cleanup tests and Web detach regression pass; compiler/Web/container suites pass; `test-int` resolves its updated file list; `check-goldens` passes; `agent-sync` syncs any generated projection touched by the `pixi.toml` change; `ci-all` 23/23 green (possible only after Task 1). Record the new compiler test count in the task log; update any test-count references in `status.md`.
 
-- [ ] **Step 5: Sync docs and commit**
+- [x] **Step 5: Sync docs and commit**
 
 Update `compiler/README.md` (remove the WeChat runbook/history; document Web-only CLI), `test-matrix.md`/`devtools-spec.md`/`dsl-spec.md` (remove "cleanup pending" wording; keep retained syntax aliases documented), `mvp-checklist.md` A4 note (`D51 cleanup landed`), `known-risk-register.md` (remove the "WeChat code remains until cleanup" phrase), `modules/README.md` and `.agents/memorys/status.md`. Review `git status --short`, stage the intended files with `git add`, and commit:
 ```bash
@@ -183,7 +183,7 @@ Expected: `git status --short` clean; do not stage untracked scratch files or `c
   Metrics are raw sample arrays; `startupMs`/`firstPaintMs`/`frameMs` use median for startup/first-paint and p50/p95/max over 120 `requestAnimationFrame` intervals collected while the window is visible; `memoryPeakMb` is the max summed RSS over the process tree sampled every 100ms from process spawn through 2s after ready (record metric definition; not the GNU time wait4 peak-RSS protocol); `sizeDeltaBytes` (recorded as `size_delta_b`) is stripped release own-runtime host binary bytes minus a stripped minimal stub built with the same toolchain (record both paths/hashes).
 - `validate_payload(payload)` rejects missing environment/display fields, non-numeric metrics, empty raw sample arrays, missing baseline name/version, missing `size_delta_b`, missing gaps, and any payload that reports headless mode as pass; resource absence returns `{status: "blocked", reason: "RESOURCE_UNAVAILABLE"}` with exit code 3 and never `status: "pass"`. Record `gaps` including `HMI self-draw renderer not built; own runtime measured on standard CEF WebView path`.
 
-- [ ] **Step 1: Write the failing harness tests**
+- [x] **Step 1: Write the failing harness tests**
 
 Create `scripts/test_renderer_benchmark.py` with unittest cases:
 - `test_validate_payload_accepts_complete_payload` — a complete windowed payload with `size_delta_b` passes.
@@ -195,7 +195,7 @@ Create `scripts/test_renderer_benchmark.py` with unittest cases:
 Run: `pixi run python3 -m unittest scripts.test_renderer_benchmark -v`
 Expected: FAIL (module/script not found).
 
-- [ ] **Step 2: Create the deterministic fixture**
+- [x] **Step 2: Create the deterministic fixture**
 
 Create `compiler/tests/fixtures/perf-render/` matching the DSL file layout (`app.json`, `app.ts`, `pages/index/index.{html,ts,css,json}`), using only existing core components/directives (`view`, `text`, `v-for`, `:key`, `:style`, class/CSS subset). The TS state puts 1500 deterministic chart bar objects (`{id, label, heightPct}`) in reactive state; the HTML renders a large-data bar chart with labels (bars are `view` elements styled via `:style` height), and CSS defines the transform animation used by the CDP rAF probe. Verify the fixture compiles with the Web-only command:
 ```bash
@@ -203,7 +203,7 @@ pixi run pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/perf-rende
 ```
 Expected: exit 0 and package files written.
 
-- [ ] **Step 3: Implement the harness and tests**
+- [x] **Step 3: Implement the harness and tests**
 
 Implement `scripts/renderer_benchmark.py` with pure functions `validate_payload`, `summarize_samples`, `blocked_payload`, and `main`; implement `compiler/tests/browser/renderer-baseline.mjs`; add `measure-renderer` to `pixi.toml`; document the protocol and gaps in `docs/modules/performance.md` (do not change `scripts/perf_baselines.json` or G1/G2 thresholds). The own-runtime and baseline legs must both use the same compiled `index.html` package, the same windowed/Xvfb display, and the same injected measurement script:
 ```js
@@ -216,7 +216,7 @@ Implement `scripts/renderer_benchmark.py` with pure functions `validate_payload`
 ```
 First-paint is the rAF timestamp after the 1500+ chart-bar DOM marker is present and painted in the visible window; memory is max summed RSS sampled every 100ms from spawn through 2s after ready; if the display resolver can only provide headless fallback, stop with `HEADLESS_FALLBACK_NOT_ALLOWED` rather than collecting rAF data.
 
-- [ ] **Step 4: Verify harness tests and gates**
+- [x] **Step 4: Verify harness tests and gates**
 
 Run:
 ```bash
@@ -252,7 +252,7 @@ Expected: `git status --short` clean.
 - Consumes: `pixi run measure-renderer`, `docs/contracts/manual-acceptance.md` A1 record format, checklist id `A1`, `accept_mvp.evaluate`.
 - Produces: A1 status `pass` **only under Adjudication 1 ruling A (record-only pass)** with evidence paths `[a1-renderer-baseline.json, a1-renderer-baseline.md]`; pass note explicitly says evidence record complete, performance-superiority not claimed; `accept-mvp` still exits 3 blocked with open entries `B1/B2/B4`; `test_known_risks.py` assertions match the new truth.
 
-- [ ] **Step 1: Update the acceptance test expectation first**
+- [x] **Step 1: Update the acceptance test expectation first**
 
 In `scripts/test_known_risks.py` update `validate_manual_acceptance` to allow status `("unverified", "blocked", "pass")` (still requiring execute/evidence/record_format), and update `CloseoutTest.test_blocked_and_unverified_entries_never_count_as_pass` so open ids must include `B1/B2/B4`, `A1` must have status `pass` with evidence, and overall status remains `blocked`. Run:
 ```bash
@@ -260,7 +260,7 @@ pixi run python3 -m unittest scripts.test_known_risks -v
 ```
 Expected: FAIL while A1 is still `unverified` (ACL evidence/status mismatch).
 
-- [ ] **Step 2: Run the benchmark on the fixed Linux host**
+- [x] **Step 2: Run the benchmark on the fixed Linux host**
 
 Run:
 ```bash
@@ -269,11 +269,11 @@ pixi run measure-renderer -- --out docs/plans/mvp-roadmap/evidence/phase5/perf/a
 ```
 Expected: exit 0, JSON `status: "pass"` under the record-only criterion, full environment metadata incl. display mode/value, non-empty raw samples for both own runtime and Playwright Chromium baseline in windowed/Xvfb mode, `size_delta_b`, and explicit `gaps` naming the missing HMI self-draw path. Record the command, host, `chromiumVersion`, display mode, fixture sha256, raw medians/p95/max memory/frame numbers and `size_delta_b` in the Markdown record `a1-renderer-baseline.md` using the Gate A1 record format; mark `Result: pass` only as record-only evidence complete. If a resource is missing or headless fallback is the only display, stop at `status: "blocked"` and do not update A1; record the blocker instead.
 
-- [ ] **Step 3: Update acceptance docs and tests from fresh evidence**
+- [x] **Step 3: Update acceptance docs and tests from fresh evidence**
 
 Set `docs/acceptance/mvp-evidence.json` A1 to `status: "pass"` with the two evidence paths and a note stating: record-only pass per Adjudication 1 ruling A (evidence complete, not performance superiority), measured numbers, baseline, run count, `size_delta_b`, and gaps; change `docs/acceptance/mvp-checklist.md` A1 checkbox from `- [ ] A1` to `- [x] A1` and append the evidence summary (keep the leading id token); update `docs/contracts/manual-acceptance.md` Gate A1 status to `pass` and record path, and update the runbook intro/current-status prose to say A1 is an automated record-only benchmark gate while A2/T4 remain human gates; update `known-risk-register.md` (A1 no longer unverified; keep the B1/B2/B4 iOS blocker; keep HMI standard-path gap and note no performance-superiority claim); update `status.md`. At closeout mark the plan header delivered, `git mv docs/plans/post-d51-stabilization docs/plans/_archive/post-d51-stabilization`, and update the `docs/plans/README.md` row link/state.
 
-- [ ] **Step 4: Verify truthfulness and gates**
+- [x] **Step 4: Verify truthfulness and gates**
 
 Run:
 ```bash

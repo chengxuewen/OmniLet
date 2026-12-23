@@ -168,7 +168,10 @@ class AcceptMvpTest(unittest.TestCase):
     def test_repo_manifest_is_honest_non_pass_while_entries_open(self):
         proc = self._run(ROOT)
         self.assertNotEqual(proc.returncode, 0)
-        self.assertNotIn("pass", proc.stdout)
+        lines = [line for line in proc.stdout.splitlines() if line.strip()]
+        self.assertTrue(lines)
+        self.assertNotEqual(lines[-1].strip().lower(), "pass")
+        self.assertIn("blocked", lines[-1])
 
 
 if __name__ == "__main__":

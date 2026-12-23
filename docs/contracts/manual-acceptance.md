@@ -1,14 +1,15 @@
 # Manual Acceptance Runbook (A1 / A2 / T4)
 
-**Date**: 2026-12-23 | **Owner**: Phase 5 Task 5.4 (D51 update) | **Status**: unverified
+**Date**: 2026-12-23 | **Owner**: Phase 5 Task 5.4 (D51/Task 4 update) | **Status**: active (A1 record-only passed; A2 closed D50; T4 unverified)
 
-This runbook defines the human acceptance gates that automated tests cannot
-replace. Each gate stays `unverified` or `blocked` until a human executes it and
-records evidence at the named path. T3-sim/emulator results never tick a T4
-real-device gate. Checklist entries A1/T4 remain unverified in
-`docs/acceptance/mvp-evidence.json` until the records exist; A2 was closed for
-MVP by D50 ruling on automated matrix + documented unavailable hosts while this
-runbook keeps its human record path for future host expansion.
+This runbook defines acceptance gates that automated tests cannot fully replace.
+Each gate stays `unverified` or `blocked` until its evidence record exists: A1 is
+the automated record-only renderer benchmark (Adjudication 1 ruling A), while
+A2/T4 require human execution records. T3-sim/emulator results never tick a T4
+real-device gate. A1 is `pass` in `docs/acceptance/mvp-evidence.json` after the
+2026-12-23 benchmark record; T4 remains `unverified`; A2 was closed for MVP by
+D50 ruling on automated matrix + documented unavailable hosts while this runbook
+keeps its human record path for future host expansion.
 
 ## Gate A1 — renderer-level performance benchmark (D51 replacement)
 
@@ -17,18 +18,22 @@ runbook keeps its human record path for future host expansion.
   the renderer-level performance benchmark required before any performance
   positioning claim; the prebuilt WeChat artifact and old WeChat runbook remain
   historical evidence only and must not tick A1.
-- **Status**: unverified
+- **Adjudication 1 (2026-12-23, user ruled A)**: A1 is a **record-only pass** —
+  the benchmark record must be complete/reproducible with explicit gaps; pass
+  does not claim performance superiority, and a numeric threshold or superiority
+  claim needs a later ruling.
+- **Status**: pass
 - **Execute**: on the fixed Linux reference host, render the same unified
   DSL/TS sample on the own runtime and record startup, memory, frame time, and a
   large-data chart or 3D scenario against at least one WebView/CEF baseline
   (Flutter/Qt optional); state exact fixture, engine/flavor, renderer mode,
   host/build metadata, warmup/run counts and raw samples. Do not treat the D47
   V8 C-ABI logic probe as renderer-level evidence (it runs without renderer/CEF).
-- **Evidence**: write the benchmark record to the phase5 evidence directory
-  `docs/plans/mvp-roadmap/evidence/phase5/` (a new file named by the executing
-  round) with raw JSON/log pointers; only after the record exists and the
-  numbers are reproducible update A1 in `docs/acceptance/mvp-evidence.json` and
-  the checklist.
+- **Evidence**: recorded at
+  `docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.json` and
+  `docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.md`
+  (harness `scripts/renderer_benchmark.py`); A1 in
+  `docs/acceptance/mvp-evidence.json` and the checklist updated from that record.
 - **Record format**: `- Date: YYYY-MM-DD`, `- Operator:`, `- Host/Build:`,
   `- Fixture/Scenario:`, `- Renderer/Engine:`, `- Baseline:`,
   `- Metrics: startup_ms / peak_mb / frame_ms / size_delta_b`,
@@ -56,9 +61,9 @@ runbook keeps its human record path for future host expansion.
 
 ## Current status
 
-A1 (D51 renderer-level performance benchmark, replacing the retired WeChat
-DevTools sign-off) and T4 remain `unverified` on this Linux host; A2 was closed
-for MVP by D50 ruling A as recorded above. Existing automated evidence
-(Playwright Chromium/Chrome/Edge/Firefox/WebKit, CEF container, Android AVD
-lite/standard V8, Phase 1 windowed T4 record) remains partial evidence for the
-open manual gates.
+A1 is **pass (record-only, Adjudication 1 ruling A)** from the 2026-12-23
+renderer benchmark record (standard CEF path, explicit gaps recorded). T4
+real-device sampling remains `unverified` on this Linux host; A2 was closed for
+MVP by D50 ruling A as recorded above. Existing automated evidence (Playwright
+Chromium/Chrome/Edge/Firefox/WebKit, CEF container, Android AVD lite/standard V8,
+Phase 1 windowed T4 record) remains partial evidence for the open T4 gate.

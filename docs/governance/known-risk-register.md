@@ -13,11 +13,11 @@ mark any checklist entry pass; open evidence stays in
   returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
   B2, B4 stay unchecked. Android standard V8 E2E is green on the AVD via
   local V8 source build (21/21, engine v8); Android lite/rquickjs remains green.
-- **Manual gates unverified**: A1 (repurposed by D51 to the renderer-level
-  performance benchmark after the WeChat DevTools criterion was retired) and T4
-  real-device sampling are not executed; steps and record formats are in
-  `docs/contracts/manual-acceptance.md`. A2 was closed for MVP by D50 ruling A
-  on the automated browser matrix plus documented unavailable hosts.
+- **Manual gates unverified**: T4 real-device sampling is not executed; steps
+  and record formats are in `docs/contracts/manual-acceptance.md`. A1 closed as
+  record-only pass by Adjudication 1 ruling A (2026-12-23 benchmark record; not
+  a performance-superiority claim); A2 was closed for MVP by D50 ruling A on the
+  automated browser matrix plus documented unavailable hosts.
 - **Windows Phase 1b / TL-2 blocked**: no licensed Windows image or runner
   supplied under D41; Windows-specific behavior remains unverified.
 
@@ -29,10 +29,12 @@ mark any checklist entry pass; open evidence stays in
   D51 cleanup slice (2026-12-23) and are not a support promise. Re-entry for a paying
   customer requires new rules, goldens, tests, and WeChat DevTools verification.
   Trigger: paying customer requirement or new ruling.
-- **Performance positioning requires a renderer-level benchmark (D51)**: only
-  the logic-layer V8 C-ABI probe is measured (D47; no renderer/CEF); A1 stays
-  unverified until the own-runtime renderer benchmark against at least one
-  WebView/CEF baseline is recorded. Trigger: A1 evidence record.
+- **Performance positioning stays evidence-only (D51 + Adjudication 1 A)**: A1
+  record-only benchmark recorded (standard CEF path vs Playwright Chromium 136);
+  HMI self-draw renderer is not built, rAF/memory methodology gaps are recorded,
+  and no numeric threshold or superiority claim exists. Trigger: a later ruling
+  before any external performance-superiority claim or C-wedge customer promise;
+  include HMI self-draw path when Track H opens.
 - **Branded Safari and Windows/macOS desktop/install smoke unverified (D50)**:
   A2 is closed for MVP via automated Chromium/Chrome/Edge/Firefox/WebKit Linux
   runs plus Linux desktop evidence; branded macOS Safari, Windows/macOS desktop
@@ -112,10 +114,16 @@ mark any checklist entry pass; open evidence stays in
 | Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full T4 matrix pending |
 | Web browser matrix | closed for MVP via D50 | Automated Linux matrix green (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each); branded macOS Safari and Windows/macOS desktop/install smoke documented as unavailable limits |
 | WeChat DevTools | retired by D51 | external mini-program compilation retired; old A1 WeChat runbook is historical evidence only |
-| Renderer-level performance benchmark (A1) | unverified | only logic-layer V8 C-ABI probe measured (D47); needs own-runtime renderer benchmark vs WebView/CEF baseline (D51) |
+| Renderer-level performance benchmark (A1) | record-only pass (Adjudication 1 A) | standard CEF path vs Playwright Chromium 136 on 1500-bar chart recorded (`phase5/perf/a1-renderer-baseline.json`); HMI self-draw path not built; no superiority claim/threshold |
 
 ## Resolved during closeout
 
+- **A1 renderer-level benchmark record (Adjudication 1 ruling A, 2026-12-23)**:
+  own runtime standard CEF vs Playwright Chromium 136 on the 1500-bar chart,
+  5 runs + 2 warmup, windowed X11 display; startup median 213.1ms vs 349.2ms,
+  peak RSS 772.6MB vs 803.9MB, rAF p50 20.0ms both, size delta 3057072B;
+  record-only pass, explicit gaps recorded; evidence
+  `docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.{json,md}`.
 - **RUSTSEC-2026-0709 dependency advisory (2026-12-23)**: upgraded
   `rquickjs`/`rquickjs-core`/`rquickjs-macro`/`rquickjs-sys` from 0.11.0 to
   0.15.0 in `crates/omnilet-jsengine/Cargo.toml` and `Cargo.lock`;

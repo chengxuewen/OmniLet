@@ -2,9 +2,12 @@
   "schemaVersion": 1,
   "entries": {
     "A1": {
-      "status": "unverified",
-      "evidence": [],
-      "note": "D51 (2026-12-23) retired the WeChat DevTools sign-off criterion and repurposed A1 to the renderer-level performance benchmark (same fixture on the own runtime: startup/memory/frame time/large-data chart or 3D vs at least one WebView/CEF baseline); not yet executed; existing G2 V8 C-ABI probe (D47) is logic-layer only with no renderer/CEF measurement; old WeChat artifact/runbook are historical evidence only and cannot tick A1"
+      "status": "pass",
+      "evidence": [
+        "docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.json",
+        "docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.md"
+      ],
+      "note": "Record-only pass per Adjudication 1 ruling A (user 2026-12-23): evidence complete/reproducible, not a performance-superiority claim. Own runtime standard CEF vs Playwright Chromium 136 on 1500-bar chart, 5 runs + 2 warmup, windowed display :0; startup median 213.1ms vs 349.2ms, peak RSS 772.6MB vs 803.9MB, rAF p50 20.0ms both, size_delta 3057072B; gaps: HMI self-draw not built, rAF not paint-breakdown, memory not GNU wait4 peak RSS, baseline Chromium version may differ; numeric threshold/superiority needs later ruling"
     },
     "A2": {
       "status": "pass",

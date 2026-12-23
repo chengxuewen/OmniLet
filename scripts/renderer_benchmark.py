@@ -310,7 +310,6 @@ def resolve_chromium_bin(args, env):
     pnpm = shutil.which("pnpm", path=env.get("PATH"))
     if not pnpm:
         raise ResourceError("RESOURCE_UNAVAILABLE", "pnpm missing from PATH")
-    helper = os.path.join(ROOT, "compiler", "tests", "browser", "renderer-baseline.mjs")
     try:
         proc = subprocess.run(
             [pnpm, "--dir", "compiler", "exec", "node", "tests/browser/renderer-baseline.mjs"],
@@ -443,6 +442,29 @@ class _RssSampler(threading.Thread):
         return self.max_mb
 
 
+def _evaluate_with_retry(port, prefix, proc, expression, timeout=30.0):
+    deadline = time.time() + timeout
+    last = None
+    while time.time() < deadline:
+        try:
+            target = _wait_page(port, prefix, min(5.0, max(0.2, deadline - time.time())), proc)
+            ws_url = target.get("webSocketDebuggerUrl")
+            if not ws_url:
+                raise RuntimeError("page target missing webSocketDebuggerUrl")
+            client = cdp.CdpClient(ws_url, timeout=20)
+            try:
+                return client.evaluate(expression)
+            finally:
+                try:
+                    client.close()
+                except Exception:
+                    pass
+        except Exception as exc:
+            last = exc
+            time.sleep(0.2)
+    raise RuntimeError("CDP evaluate failed: %s" % last)
+
+
 def _run_leg(leg, binaries, display_env, pkg, work_root, url):
     port = _free_port()
     tmp = tempfile.mkdtemp(prefix="omnilet-render-%s-" % leg, dir=work_root)
@@ -470,18 +492,13 @@ def _run_leg(leg, binaries, display_env, pkg, work_root, url):
     proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=stdout_f, stderr=stderr_f, start_new_session=True)
     sampler = _RssSampler(proc.pid)
     sampler.start()
-    client = None
     try:
-        target = _wait_page(port, prefix, 30.0, proc)
+        _wait_page(port, prefix, 30.0, proc)
         startup_ms = (time.perf_counter() - spawn) * 1000.0
-        ws_url = target.get("webSocketDebuggerUrl")
-        if not ws_url:
-            raise RuntimeError("page target missing webSocketDebuggerUrl")
-        client = cdp.CdpClient(ws_url, timeout=20)
-        state = client.evaluate(FIRST_PAINT_JS)
+        state = _evaluate_with_retry(port, prefix, proc, "(" + FIRST_PAINT_JS + ")()", 30.0)
         first_paint_ms = (time.perf_counter() - spawn) * 1000.0
         ready_at = time.perf_counter()
-        intervals = client.evaluate(FRAME_JS)
+        intervals = _evaluate_with_retry(port, prefix, proc, "(" + FRAME_JS + ")()", 30.0)
         if not isinstance(intervals, list) or len(intervals) != FRAME_COUNT:
             raise RuntimeError("unexpected rAF sample shape: %r" % (intervals,))
         intervals = [float(v) for v in intervals]
@@ -497,11 +514,6 @@ def _run_leg(leg, binaries, display_env, pkg, work_root, url):
             "state": state,
         }
     finally:
-        try:
-            if client is not None:
-                client.close()
-        except Exception:
-            pass
         try:
             sampler.stop()
         except Exception:
