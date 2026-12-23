@@ -49,11 +49,12 @@ FRAME_JS = """
   const chart = document.querySelector('.omnilet-chart');
   const bars = document.querySelectorAll('.omnilet-bar').length;
   if (!chart || bars < %d) { reject(new Error('chart marker missing bars=' + bars)); return; }
-  const gaps = []; let last = performance.now(); let n = 0;
+  const gaps = []; let last = null; let n = 0;
   function frame(now) {
-    gaps.push(now - last); last = now; n++;
+    if (last !== null) gaps.push(now - last);
+    last = now; n++;
     chart.style.transform = 'translateX(' + (n %% 20) + 'px)';
-    if (n < %d) requestAnimationFrame(frame); else resolve(gaps);
+    if (gaps.length < %d) requestAnimationFrame(frame); else resolve(gaps);
   }
   requestAnimationFrame(frame);
 })
@@ -93,8 +94,8 @@ class ResourceError(RuntimeError):
 def summarize_samples(values):
     if not isinstance(values, list) or not values:
         raise ValidationError("sample list must be non-empty")
-    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in values):
-        raise ValidationError("samples must be finite numbers")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0 for v in values):
+        raise ValidationError("samples must be finite non-negative numbers")
     ordered = sorted(float(v) for v in values)
     p50 = statistics.median(ordered)
     p95 = ordered[min(len(ordered) - 1, max(0, math.ceil(0.95 * len(ordered)) - 1))]
@@ -105,8 +106,8 @@ def _numeric_list(value, field):
     if not isinstance(value, list) or not value:
         raise ValidationError("%s must be a non-empty list" % field)
     for item in value:
-        if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item):
-            raise ValidationError("%s must contain only finite numbers" % field)
+        if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item) or item < 0:
+            raise ValidationError("%s must contain only finite non-negative numbers" % field)
 
 
 def _frame_map(value, field):
@@ -114,8 +115,8 @@ def _frame_map(value, field):
         raise ValidationError("%s must be an object" % field)
     for key in ("p50", "p95", "max"):
         v = value.get(key)
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
-            raise ValidationError("%s.%s must be a finite number" % (field, key))
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+            raise ValidationError("%s.%s must be a finite non-negative number" % (field, key))
 
 
 def validate_payload(payload):
@@ -142,6 +143,7 @@ def validate_payload(payload):
     for key in (
         "os", "arch", "cpuModel", "cpuCount", "memoryBytes", "rustVersion",
         "nodeVersion", "chromiumVersion", "displayMode", "display", "commit",
+        "containerBin", "containerProfile", "harnessSha256",
     ):
         if key not in env or env[key] in ("", None):
             raise ValidationError("environment.%s is required" % key)
@@ -255,7 +257,10 @@ def _memory_bytes():
     return 0
 
 
-def collect_environment(env, display, display_mode, chromium_version):
+def collect_environment(env, display, display_mode, chromium_version, container_bin):
+    profile = "release" if os.sep + "release" + os.sep in os.path.abspath(container_bin) else "debug"
+    with open(os.path.abspath(__file__), "rb") as handle:
+        harness_sha = hashlib.sha256(handle.read()).hexdigest()
     return {
         "os": platform.platform(),
         "arch": platform.machine(),
@@ -268,6 +273,9 @@ def collect_environment(env, display, display_mode, chromium_version):
         "displayMode": display_mode,
         "display": display,
         "commit": _git_commit(),
+        "containerBin": os.path.relpath(container_bin, ROOT),
+        "containerProfile": profile,
+        "harnessSha256": harness_sha,
     }
 
 
@@ -664,13 +672,15 @@ def main(argv=None):
             "profile": PROFILE,
             "runs": args.runs,
             "warmup": args.warmup,
-            "environment": collect_environment(env, display, display_mode, chromium_version),
+            "environment": collect_environment(env, display, display_mode, chromium_version, own_bin),
             "fixture": fixture_meta,
             "ownRuntime": own,
             "baseline": base,
             "gaps": [
                 "HMI self-draw renderer not built; own runtime measured on standard CEF WebView path",
-                "frameMs is 120 rAF intervals while a CDP transform mutates the 1500-bar chart; not a paint-breakdown trace",
+                "own runtime performance leg uses the debug container host binary; size_delta_b uses the stripped release binary",
+                "frameMs is 120 rAF intervals while a CDP transform mutates the 1500-bar chart (no CSS keyframes); not a paint-breakdown trace",
+                "labels are hidden by fixture CSS for deterministic layout; firstPaintMs is spawn to the first rAF after the DOM marker + CDP round-trip, not a paint trace",
                 "memoryPeakMb is max summed process-tree RSS sampled every 100ms from spawn through 2s after ready (not GNU time wait4 peak RSS)",
                 "baseline Chromium version may differ from CEF Chromium version",
             ],

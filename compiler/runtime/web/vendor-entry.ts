@@ -1,6 +1,6 @@
-// Slice-2 Task 6: web vendor bundle entry — everything the emitted
-// require('<rel>omnilet-runtime.js') head binds (same shape as the wechat
-// entry; esbuild format=cjs populates module.exports — no manual shim).
+// Web vendor bundle entry — everything the emitted require('<rel>omnilet-runtime.js')
+// head binds; esbuild builds an iife + footer that populates module.exports for tests/vm
+// and window.require for the browser shell (see src/vendor.ts).
 //
 // createPage wrapper (plan Task 6): the author config has no template — the
 // compiler rides per-page template blocks in index.html (delivery seam (a)).

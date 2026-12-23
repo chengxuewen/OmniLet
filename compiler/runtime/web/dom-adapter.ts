@@ -2,7 +2,7 @@
 // flush scheduler (test-honesty F5), root event delegation (survives repaint),
 // detach test hook (browser tier freezes via window.omnilet.page.detach()).
 //
-// Reactivity wiring (mirrors runtime/wechat/adapter.ts, DOM-flavored): the vue
+// Reactivity wiring (DOM-flavored): the vue
 // effect body does a DRY template build — every evalExpr read through the
 // reactive state registers that path as a dependency — then queues the flush.
 // The microtask flush commits host.innerHTML (the whole-region repaint) and

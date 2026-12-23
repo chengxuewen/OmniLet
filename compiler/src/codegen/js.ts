@@ -15,7 +15,7 @@
 //        import { x[, y as z] } from 'omnilet'   ->  const { x, y: z, <factory> } =
 //                                                    require('<rel>omnilet-runtime.js')
 //        export default { ... }                  ->  <factory>({ ... })
-//     The facade contract — implemented at runtime/wechat/ (T11), bundled into
+//     The facade contract — implemented at runtime/web/ (Web-only after D51 cleanup), bundled into
 //     RUNTIME_VENDOR by src/vendor.ts:
 //        createPage(config) — registers Component({ properties: {}, data,
 //          methods, created, detached, ...hooks }) from { state, methods,
@@ -267,7 +267,7 @@ function parseErr(e: unknown, file: string, code: number, label: string): Diag {
 // ------------------------------------------------- web call-sites (slice-2 T3)
 // emitPageJsWeb: the web target's page emitter — same factory (createPage),
 // same relative-depth runtime path (T4's dispatch builds the package root the
-// same way); the only wechat-side difference lives in the TABLE, not here.
+// same way); the only target difference lives in the TABLE, not here.
 // One-line forward: emitModuleJs stays the single Babel resident.
 export function emitPageJsWeb(ts: string, pageName: string): JsResult {
   const dir = pageName.slice(0, pageName.lastIndexOf('/') + 1) // 'pages/index/'

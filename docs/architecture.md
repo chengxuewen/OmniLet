@@ -191,7 +191,7 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 | Fallback | system-native first (wry on Windows/macOS); Linux standard mode **bundles CEF** as the default kernel — the external-browser "Chrome --app=" tier is removed | D3+D12-add2+D16+D18 |
 | Linux distribution | standard mode = a shipped tree carrying the CEF runtime (deb/rpm dependency fields at the distribution slice) · **Flatpak demoted to an optional packaging form** (D16) · HMI mode = bare binary / lightweight AppImage | D16 / tech-whitepaper §8 |
 | Authoring language | unified DSL/TS (developer-facing; compiled to own runtime package / Web) | whitepaper v1.1 (D51) |
-| Compiler/package implementation | **table-driven + swappable kernel** (v1 Babel → rule-table assets → v2 SWC); target = own runtime/Web package; external mini-program targets retired by D51 (WeChat-target cleanup pending implementation slice) | ✅ D5 + D51 |
+| Compiler/package implementation | **table-driven + swappable kernel** (v1 Babel → rule-table assets → v2 SWC); target = own runtime/Web package; external mini-program targets retired by D51 (WeChat-target cleanup landed 2026-12-23) | ✅ D5 + D51 |
 | Management console stack | **TS full-stack**: Node (Hono/NestJS) + React + PostgreSQL (console/ joins the monorepo; package distribution goes over CDN, not through the console) | ✅ D6 |
 | Build/CI/repo layout | **Monorepo**: pnpm workspace + cargo workspace coexisting; path-filtered CI | ✅ D5 |
 | Testing | **four-tier pyramid + three red-lines** (docs/contracts/test-matrix.md; T4 all-platform: Win/Linux/macOS/iOS/Android/Web) | ✅ D6 |

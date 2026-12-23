@@ -31,6 +31,9 @@ def complete_payload():
             "displayMode": "xvfb-windowed",
             "display": ":99",
             "commit": "abc123",
+            "containerBin": "target/debug/omnilet-container",
+            "containerProfile": "debug",
+            "harnessSha256": "b" * 64,
         },
         "fixture": {"source": "compiler/tests/fixtures/perf-render", "sha256": "a" * 64, "target": "web", "mode": "prod"},
         "ownRuntime": {
@@ -71,6 +74,9 @@ class ValidatePayloadTest(unittest.TestCase):
             "empty gaps": lambda p: p.__setitem__("gaps", []),
             "headless as pass": lambda p: p["environment"].__setitem__("displayMode", "headless"),
             "missing rendererMode": lambda p: p["ownRuntime"].pop("rendererMode"),
+            "negative startup sample": lambda p: p["ownRuntime"].__setitem__("startupMs", [-1.0]),
+            "negative frame metric": lambda p: p["ownRuntime"]["frameMs"].__setitem__("max", -0.1),
+            "negative size delta": lambda p: p["ownRuntime"].__setitem__("sizeDeltaBytes", -5),
         }
         for label, mutate in mutations.items():
             with self.subTest(label=label):
@@ -87,6 +93,8 @@ class ValidatePayloadTest(unittest.TestCase):
         self.assertEqual(summary["max"], 5.0)
         with self.assertRaises(rb.ValidationError):
             rb.summarize_samples([])
+        with self.assertRaises(rb.ValidationError):
+            rb.summarize_samples([16.0, -0.1, 17.0])
 
 
 class MainBlockedTest(unittest.TestCase):
@@ -99,7 +107,7 @@ class MainBlockedTest(unittest.TestCase):
                 payload = json.load(handle)
             self.assertEqual(payload["status"], "blocked")
             self.assertEqual(payload["reason"], "RESOURCE_UNAVAILABLE")
-            self.assertNotIn("pass", json.dumps(payload).split('"status"')[0])
+            self.assertNotIn("pass", json.dumps(payload).lower())
 
     def test_headless_fallback_is_blocked(self):
         original = rb.resolve_display_or_raise
@@ -117,6 +125,7 @@ class MainBlockedTest(unittest.TestCase):
                     payload = json.load(handle)
                 self.assertEqual(payload["status"], "blocked")
                 self.assertEqual(payload["reason"], "HEADLESS_FALLBACK_NOT_ALLOWED")
+                self.assertNotIn("pass", json.dumps(payload).lower())
         finally:
             rb.resolve_display_or_raise = original
 

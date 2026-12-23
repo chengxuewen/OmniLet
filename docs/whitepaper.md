@@ -106,7 +106,7 @@ OmniLet compiles one codebase to the following targets:
 |---|---|---|
 | In-house container | Primary | runs OmniLet light apps directly, supports hot updates and signatures |
 | H5 / Web | Supported | outputs a standard Web build for browsers or WebViews; the same Web target package is consumed by the container runtime |
-| External mini-program platforms (WeChat/Alipay/Feishu/Quick App) | Retired by D51 | not part of product scope or roadmap; existing WeChat-target code in the tree is historical pending a cleanup slice |
+| External mini-program platforms (WeChat/Alipay/Feishu/Quick App) | Retired by D51 | not part of product scope or roadmap; WeChat-target code/rules/tests/deps were removed by the D51 cleanup slice (2026-12-23) |
 
 **Compilation capabilities**:
 
@@ -242,7 +242,7 @@ For designers and operations staff: drag-and-drop page assembly.
 - Unified DSL/TS and compiler/package pipeline targeting the own runtime and Web.
 - Container SDK (Linux/Android first; iOS blocked on real macOS resource) with base components and APIs.
 - Management console basics: app management, release, monitoring.
-- External mini-program targets are retired by D51; existing WeChat-target code cleanup is a follow-up slice.
+- External mini-program targets are retired by D51; WeChat-target code cleanup landed 2026-12-23 (Web-only compiler).
 
 **Phase 2: Performance and Vertical Expansion (6–12 months)**
 
@@ -272,4 +272,4 @@ OmniLet is a high-performance, embeddable light-app runtime. It resolves enterpr
 
 ---
 
-*Errata record: v1.0.1 (2026-10-16; D29 note added 2026-12-14 under §4.5) — per the user rulings in decisions.md D5 addendum 3/4: §2 designer gains a phase note (not in MVP; from Phase 2); §4.2 WebComponent embedding form gains a mechanism-clarification note. v1.1 (2026-12-23, D51) — external mini-program platform compilation targets retired; positioning revised to high-performance embeddable light-app runtime with industrial HMI/configuration as first vertical wedge; A1 repurposed to renderer-level performance benchmark; visual designer remains Phase 2 and HMI self-draw remains Track H post-MVP.*
+*Errata record: v1.0.1 (2026-10-16; D29 note added 2026-12-14 under §4.5) — per the user rulings in decisions.md D5 addendum 3/4: §2 designer gains a phase note (not in MVP; from Phase 2); §4.2 WebComponent embedding form gains a mechanism-clarification note. v1.1 (2026-12-23, D51) — external mini-program platform compilation targets retired; positioning revised to high-performance embeddable light-app runtime with industrial HMI/configuration as first vertical wedge; A1 repurposed to renderer-level performance benchmark; visual designer remains Phase 2 and HMI self-draw remains Track H post-MVP. D51 cleanup landed 2026-12-23 (Web-only compiler; WeChat code removed); A1 record-only benchmark recorded 2026-12-23.*

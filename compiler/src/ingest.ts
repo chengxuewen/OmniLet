@@ -53,7 +53,7 @@ export function ingest(root: string, options: IngestOptions = {}): IngestResult 
   const pages: PageUnit[] = []
 
   // Anchor on .html: page units are conventionally index.{html,ts,css,json};
-  // `*.wechat.html` is an override of an existing page, never a page of its own
+  // `*.web.html` is an override of an existing page, never a page of its own
   // (test: 'bare .wechat.html (no base) ... — no page'). Deep override semantics: T8.
   const pagesRoot = join(root, 'pages')
   if (existsSync(pagesRoot)) {

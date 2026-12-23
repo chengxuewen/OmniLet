@@ -1,4 +1,4 @@
-// Second rule table (slice-2 Task 2): Web/own-container target, spec §3.1
+// Web/own-container target rule table, spec §3.1 (now the only live target after D51)
 // (user-ruled: exactly WeChat-wide vocabulary, option 4A). Row shapes mirror
 // wechat.ts; golden namespace `g-web-gNNN` is disjoint from wechat `gNNN`
 // (LOW-11 isolation, probed in tests/gates.test.ts P5). Lifecycle notes are

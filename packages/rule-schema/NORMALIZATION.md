@@ -11,7 +11,7 @@ run before any golden comparison; a golden that fails it never reaches diff.
    `\r`). CRLF-authored files must be converted before landing.
 2. **Indentation: 2-space stepping.** Leading whitespace must be an even
    number of spaces; tabs are rejected. (Interior spacing is verbatim output.)
-3. **wxml attribute order: table-driven fixed order.** Attribute emission order
+3. **template attribute order: table-driven fixed order.** Attribute emission order
    is the row order of the owning `tagMap`/`directiveMap` table — never object
    key iteration order. Goldens therefore stay byte-stable across runtimes.
 4. **No absolute paths.** The regexes `/home/` and `/tmp/` are banned inside

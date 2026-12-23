@@ -27,12 +27,12 @@
     "forItem": {
       "type": "string",
       "minLength": 1,
-      "description": "v-for item-alias attr name (D22 Card 1): what splitDirective emits for the loop item alias. Absent = wechat literal `wx:for-item`."
+      "description": "v-for item-alias attr name (D22 Card 1): what splitDirective emits for the loop item alias. Absent = legacy literal `wx:for-item` (Web rows set explicit data-for-item)."
     },
     "forIndex": {
       "type": "string",
       "minLength": 1,
-      "description": "v-for index-alias attr name (D22 Card 1): what splitDirective emits for the loop index alias. Absent = wechat literal `wx:for-index`."
+      "description": "v-for index-alias attr name (D22 Card 1): what splitDirective emits for the loop index alias. Absent = legacy literal `wx:for-index` (Web rows set explicit data-for-index)."
     },
     "golden": {
       "type": "string",
