@@ -28,7 +28,7 @@
         "docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.json",
         "docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.md"
       ],
-      "note": "Record-only pass per Adjudication 1 ruling A (user 2026-12-23): evidence complete/reproducible, not a performance-superiority claim. Own runtime standard CEF vs Playwright Chromium 136 on 1500-bar chart, 5 runs + 2 warmup, windowed display :0; startup median 213.1ms vs 349.2ms, peak RSS 772.6MB vs 803.9MB, rAF p50 20.0ms both, size_delta 3057072B; gaps: HMI self-draw not built, rAF not paint-breakdown, memory not GNU wait4 peak RSS, baseline Chromium version may differ; numeric threshold/superiority needs later ruling",
+      "note": "Record-only pass per Adjudication 1 ruling A (user 2026-12-23): evidence complete/reproducible, not a performance-superiority claim. Own runtime standard CEF (debug host binary) vs Playwright Chromium 136 on 1500-bar chart, 5 runs + 2 warmup, windowed display :0; startup median 207.5ms vs 261.8ms, firstPaint median 293.9ms vs 621.1ms, peak RSS 774.8MB vs 809.5MB, rAF p50 20.0ms both, size_delta 3057072B; gaps: HMI self-draw not built, debug perf binary vs release size binary, rAF not paint-breakdown, memory not GNU wait4 peak RSS, baseline Chromium version may differ; numeric threshold/superiority needs later ruling",
       "status": "pass"
     },
     "A2": {

@@ -119,10 +119,11 @@ mark any checklist entry pass; open evidence stays in
 ## Resolved during closeout
 
 - **A1 renderer-level benchmark record (Adjudication 1 ruling A, 2026-12-23)**:
-  own runtime standard CEF vs Playwright Chromium 136 on the 1500-bar chart,
-  5 runs + 2 warmup, windowed X11 display; startup median 213.1ms vs 349.2ms,
-  peak RSS 772.6MB vs 803.9MB, rAF p50 20.0ms both, size delta 3057072B;
-  record-only pass, explicit gaps recorded; evidence
+  own runtime standard CEF (debug host binary) vs Playwright Chromium 136 on the
+  1500-bar chart, 5 runs + 2 warmup, windowed X11 display; startup median
+  207.5ms vs 261.8ms, firstPaint median 293.9ms vs 621.1ms, peak RSS 774.8MB vs
+  809.5MB, rAF p50 20.0ms both, size delta 3057072B; record-only pass, explicit
+  gaps recorded (no negative rAF samples); evidence
   `docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.{json,md}`.
 - **RUSTSEC-2026-0709 dependency advisory (2026-12-23)**: upgraded
   `rquickjs`/`rquickjs-core`/`rquickjs-macro`/`rquickjs-sys` from 0.11.0 to
