@@ -3,18 +3,16 @@
 // this file guarantees a representative EXISTS per family. Expected wording is
 // diffed byte-equal against renderExpect(id) — the T4 single source, never a
 // a second copy of the wording.
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildTemplateAst } from './ir'
-import { defaultGoldenRoot, loadTables, TableGateError } from './tables'
+import { loadTables, TableGateError } from './tables'
 import { classPrefix, rewrite, serializeAst } from './rewrite'
 import { NEGATIVE_ENTRIES, renderExpect } from './diag'
 import { checkCapabilities, CAPABILITY_UNREGISTERED } from './capabilities'
-import { assertNormalized, loadCapabilities } from '../../packages/rule-schema/src/index'
-import { wechatTables } from '../rules/wechat'
+import { loadCapabilities } from '../../packages/rule-schema/src/index'
+import { webTables } from '../rules/web'
 
-const tables = loadTables(wechatTables)
+const tables = loadTables(webTables)
 
 function compileFragment(html: string) {
   const { ast, diagnostics: parseDiags } = buildTemplateAst(html, 'negative-probe')
@@ -31,7 +29,7 @@ const rendered = (html: string): string[] =>
 describe('1xx form-negative representatives', () => {
   it('<view is="{{x}}"> -> 101 dynamic-component, attr dropped, element survives', () => {
     expect(rendered('<view is="{{x}}"></view>')).toEqual([renderExpect('dynamic-component')])
-    expect(serializeAst(compileFragment('<view is="{{x}}"></view>').outAst)).toBe('<view>\n</view>\n')
+    expect(serializeAst(compileFragment('<view is="{{x}}"></view>').outAst)).toBe('<div>\n</div>\n')
   })
 
   it('static is="plain-name" carries no concat — inert attr, zero diagnostics', () => {
@@ -82,7 +80,7 @@ describe('2xx whitelist-escape representatives (NEGATIVE ids drive wording byte-
   it('T9 refinement of class-obj: ONLY object/array literals reject; whitelist-legal exprs emit the target attr', () => {
     const legal = compileFragment('<view :class="box"></view>')
     expect(legal.diagnostics).toEqual([])
-    expect(serializeAst(legal.outAst)).toBe('<view class="{{box}}">\n</view>\n') // trimmed-verbatim, serializer style
+    expect(serializeAst(legal.outAst)).toBe('<div class="{{box}}">\n</div>\n') // trimmed-verbatim, serializer style
     expect(legal.paths).toEqual(['box'])
     expect(compileFragment('<view :style="ready ? a : b"></view>').diagnostics).toEqual([])
     // an off-whitelist expr on :class is the ORDINARY 209 escape, not class-obj wording
@@ -112,11 +110,11 @@ describe('2xx whitelist-escape representatives (NEGATIVE ids drive wording byte-
 
 describe('3xx table-gate representatives (full poisoned probes live in tables.test.ts — cross-ref, no duplication)', () => {
   it('the shipped wechat table clears all three gates (301/302/303 green baseline)', () => {
-    expect(() => loadTables(wechatTables)).not.toThrow()
+    expect(() => loadTables(webTables)).not.toThrow()
   })
 
   it('302 bites a capabilityRules row whose golden dir is missing (representative probe)', () => {
-    const bad = structuredClone(wechatTables)
+    const bad = structuredClone(webTables)
     bad.capabilityRules.push({ kind: 'capabilityRules', s: 'camera', golden: 'g999' })
     let err: TableGateError | null = null
     try {
@@ -153,15 +151,11 @@ describe('4xx capability family (manifest validator lands T10; check + codes nam
 
 // ------------------------------------------------ classPrefix same-source table
 
-describe('classPrefix — template/css same-source word table (g021 volume)', () => {
-  it('g021 in.html rewrites byte-for-byte to expected.out.txt', () => {
-    const root = defaultGoldenRoot()
-    const inHtml = readFileSync(join(root, 'g021', 'in.html'), 'utf8')
-    const stored = readFileSync(join(root, 'g021', 'expected.out.txt'), 'utf8')
-    expect(() => assertNormalized(stored)).not.toThrow()
-    const out = compileFragment(inHtml)
+describe('classPrefix — template/css same-source word table', () => {
+  it('static class prefixes through the shared styleRules row', () => {
+    const out = compileFragment('<view class="box"></view>')
     expect(out.diagnostics).toEqual([])
-    expect(serializeAst(out.outAst)).toBe(stored)
+    expect(serializeAst(out.outAst)).toBe('<div class="omnilet-box">\n</div>\n')
   })
 
   it('the exported function and the styleRules class row are ONE lookup — no second prefix constant', () => {
@@ -172,8 +166,8 @@ describe('classPrefix — template/css same-source word table (g021 volume)', ()
   })
 
   it('exempt-flagged styleRules word skips the prefix (table-driven, clone-probed)', () => {
-    const mutated = structuredClone(wechatTables)
-    mutated.styleRules.push({ kind: 'styleRules', s: 'safe-area', exempt: true, golden: 'g021' })
+    const mutated = structuredClone(webTables)
+    mutated.styleRules.push({ kind: 'styleRules', s: 'safe-area', exempt: true, golden: 'g-web-g021' })
     expect(classPrefix('safe-area box', loadTables(mutated))).toBe('safe-area omnilet-box')
   })
 })

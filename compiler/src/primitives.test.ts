@@ -11,10 +11,10 @@ import { buildTemplateAst } from './ir'
 import { loadTables, type RawTableSet } from './tables'
 import { PRIM_NAMES } from './types'
 import type { TableRow } from './types'
-import { wechatTables } from '../rules/wechat'
+import { webTables } from '../rules/web'
 
-const tables = loadTables(wechatTables)
-const whitelist = buildExprWhitelist(wechatTables.exprWhitelist)
+const tables = loadTables(webTables)
+const whitelist = buildExprWhitelist(webTables.exprWhitelist)
 
 const rowOf = (s: string): TableRow => {
   const all = [...tables.tagMap, ...tables.directiveMap, ...tables.eventMap, ...tables.exprWhitelist]
@@ -57,32 +57,32 @@ describe('passthrough — tagMap identity rows ("不在表里=不存在")', () =
   it('view row: tag kept, children walked end-to-end', () => {
     const out = run('<view><text>x</text></view>')
     expect(out.diagnostics).toEqual([])
-    expect(serializeAst(out.outAst)).toBe('<view>\n  <text>\n    text:x\n  </text>\n</view>\n')
+    expect(serializeAst(out.outAst)).toBe('<div>\n  <span>\n    text:x\n  </span>\n</div>\n')
   })
 
   it('word-level entry is identity: name -> same attr', () => {
     expect(PRIMITIVES.passthrough(job('x', { name: 'view' }), rowOf('view')).attrs).toEqual([
-      { k: 'view', v: 'x' },
+      { k: 'div', v: 'x' },
     ])
   })
 
   it('off-table tag is rejected whole-subtree (2xx tag-unknown, spec §3 白名单哲学)', () => {
     const out = run('<div><text>gone</text></div><view></view>')
     expect(out.diagnostics.map((d) => d.code)).toEqual([208])
-    expect(serializeAst(out.outAst)).toBe('<view>\n</view>\n')
+    expect(serializeAst(out.outAst)).toBe('<div>\n</div>\n')
   })
 })
 
-describe('rename — v-if -> wx:if (table token swap)', () => {
+describe('rename — v-if -> data-if (table token swap)', () => {
   it('direct: target name from row.t, value untouched when row has no wrap', () => {
     const row: TableRow = { kind: 'directiveMap', s: 'v-show', t: 'hidden', primitive: 'rename', golden: 'unused' }
     expect(PRIMITIVES.rename(job('ready'), row).attrs).toEqual([{ k: 'hidden', v: 'ready' }])
   })
 
-  it('end-to-end with the shipped wrap:true row: wx:if="{{ready}}" + path ready', () => {
+  it('end-to-end with the shipped wrap:true row: data-if="{{ready}}" + path ready', () => {
     const out = run('<view v-if="ready"></view>')
     expect(out.diagnostics).toEqual([])
-    expect(serializeAst(out.outAst)).toBe('<view wx:if="{{ready}}">\n</view>\n')
+    expect(serializeAst(out.outAst)).toBe('<div data-if="{{ready}}">\n</div>\n')
     expect(out.paths).toEqual(['ready'])
   })
 })
@@ -100,12 +100,12 @@ describe('wrapExpr — attribute-granular wrapping (D5 mixed mode)', () => {
 })
 
 describe('splitDirective — v-for header split (`:of`/3-tuple rejected, no invented variant)', () => {
-  it('direct: (item, idx) in list -> wx:for + wx:for-item + wx:for-index + alias scope', () => {
+  it('direct: (item, idx) in list -> data-for + data-for-item + data-for-index + alias scope', () => {
     const res = PRIMITIVES.splitDirective(job('(item, idx) in list'), rowOf('v-for'))
     expect(res.attrs).toEqual([
-      { k: 'wx:for', v: '{{list}}' },
-      { k: 'wx:for-item', v: 'item' },
-      { k: 'wx:for-index', v: 'idx' },
+      { k: 'data-for', v: '{{list}}' },
+      { k: 'data-for-item', v: 'item' },
+      { k: 'data-for-index', v: 'idx' },
     ])
     expect(res.scope).toEqual({ item: 'item', index: 'idx' })
     expect(res.paths).toEqual(['list'])
@@ -123,49 +123,49 @@ describe('splitDirective — v-for header split (`:of`/3-tuple rejected, no inve
     expect(res.diagnostics.map((d) => d.code)).toEqual([203])
   })
 
-  it('end-to-end: aliases are emitted explicitly (wx:for-item/wx:for-index always)', () => {
+  it('end-to-end: aliases are emitted explicitly (data-for-item/data-for-index always)', () => {
     const out = run('<view v-for="(row, i) in rows"><text>{{ i }}</text></view>')
     expect(out.diagnostics).toEqual([])
     expect(serializeAst(out.outAst)).toBe(
-      '<view wx:for="{{rows}}" wx:for-item="row" wx:for-index="i">\n  <text>\n    {{i}}\n  </text>\n</view>\n',
+      '<div data-for="{{rows}}" data-for-item="row" data-for-index="i">\n  <span>\n    {{i}}\n  </span>\n</div>\n',
     )
     expect(out.paths).toEqual(['rows']) // `i` is a loop alias, not a data path
   })
 })
 
-describe('keyTransform — :key -> wx:key (static string vs index-value rules)', () => {
+describe('keyTransform — :key -> data-key (static string vs index-value rules)', () => {
   const scope = { item: 'item', index: 'idx' }
   const key = (raw: string, sc: ForScope = scope) => PRIMITIVES.keyTransform(job(raw, { scope: sc }), rowOf(':key'))
 
   it('index alias -> "index"', () => {
-    expect(key('idx').attrs).toEqual([{ k: 'wx:key', v: 'index' }])
+    expect(key('idx').attrs).toEqual([{ k: 'data-key', v: 'index' }])
   })
   it('loop item itself -> "*this"', () => {
-    expect(key('item').attrs).toEqual([{ k: 'wx:key', v: '*this' }])
+    expect(key('item').attrs).toEqual([{ k: 'data-key', v: '*this' }])
   })
   it('item property -> property name', () => {
-    expect(key('item.id').attrs).toEqual([{ k: 'wx:key', v: 'id' }])
+    expect(key('item.id').attrs).toEqual([{ k: 'data-key', v: 'id' }])
   })
   it("static string literal -> its text", () => {
-    expect(key("'stable'").attrs).toEqual([{ k: 'wx:key', v: 'stable' }])
+    expect(key("'stable'").attrs).toEqual([{ k: 'data-key', v: 'stable' }])
   })
   it('bare identifier outside a loop -> treated as the property name', () => {
-    expect(key('id', null).attrs).toEqual([{ k: 'wx:key', v: 'id' }])
+    expect(key('id', null).attrs).toEqual([{ k: 'data-key', v: 'id' }])
   })
   it('nested member path -> 210 unsupported', () => {
     expect(key('item.address.city').diagnostics.map((d) => d.code)).toEqual([210])
   })
 })
 
-describe('valueMap — @tap -> bindtap, `.stop` -> catchtap (parameterised rename)', () => {
+describe('valueMap — @tap -> click, `.stop` -> click (parameterised rename)', () => {
   const ev = (raw: string, modifiers: string[] = []) =>
     PRIMITIVES.valueMap(job(raw, { modifiers }), rowOf('@tap'))
 
   it('direct: handler name passes through as the binding value', () => {
-    expect(ev('inc').attrs).toEqual([{ k: 'bindtap', v: 'inc' }])
+    expect(ev('inc').attrs).toEqual([{ k: 'click', v: 'inc' }])
   })
   it('direct: .stop switches bind -> catch', () => {
-    expect(ev('inc', ['stop']).attrs).toEqual([{ k: 'catchtap', v: 'inc' }])
+    expect(ev('inc', ['stop']).attrs).toEqual([{ k: 'click', v: 'inc' }])
   })
   it('direct: any other modifier -> 206', () => {
     expect(ev('inc', ['capture']).diagnostics.map((d) => d.code)).toEqual([206])
@@ -176,7 +176,7 @@ describe('valueMap — @tap -> bindtap, `.stop` -> catchtap (parameterised renam
   it('end-to-end: @tap.stop on a button', () => {
     const out = run('<button @tap.stop="inc">+1</button>')
     expect(out.diagnostics).toEqual([])
-    expect(serializeAst(out.outAst)).toBe('<button catchtap="inc">\n  text:+1\n</button>\n')
+    expect(serializeAst(out.outAst)).toBe('<button click="inc">\n  text:+1\n</button>\n')
   })
 })
 
@@ -196,30 +196,30 @@ describe('classPrefix / lifecyclePassthrough — T9 rows live', () => {
 })
 
 describe('attribute emission order is table-driven, not source-driven', () => {
-  it(':key written before v-for still emits wx:key after the wx:for family (row order)', () => {
+  it(':key written before v-for still emits data-key after the data-for family (row order)', () => {
     const out = run('<view :key="idx" v-for="(item, idx) in list"></view>')
     expect(out.diagnostics).toEqual([])
     expect(serializeAst(out.outAst)).toBe(
-      '<view wx:for="{{list}}" wx:for-item="item" wx:for-index="idx" wx:key="index">\n</view>\n',
+      '<div data-for="{{list}}" data-for-item="item" data-for-index="idx" data-key="index">\n</div>\n',
     )
   })
 
   it('mapped attrs precede plain attrs; plain attrs keep source order', () => {
     const out = run('<view id="a" v-if="ready" class="box"></view>')
-    expect(serializeAst(out.outAst)).toBe('<view wx:if="{{ready}}" id="a" class="omnilet-box">\n</view>\n')
+    expect(serializeAst(out.outAst)).toBe('<div data-if="{{ready}}" id="a" class="omnilet-box">\n</div>\n')
   })
 })
 
 describe('splitDirective row-field extension (D22 Card 1)', () => {
   const emptySet = (): RawTableSet => ({
     tagMap: [
-      { kind: 'tagMap', s: 'view', t: 'view', primitive: 'passthrough', golden: 'g001' },
-      { kind: 'tagMap', s: 'text', t: 'text', primitive: 'passthrough', golden: 'g002' },
+      { kind: 'tagMap', s: 'view', t: 'view', primitive: 'passthrough', golden: 'g-web-g001' },
+      { kind: 'tagMap', s: 'text', t: 'text', primitive: 'passthrough', golden: 'g-web-g002' },
     ],
     directiveMap: [],
     eventMap: [],
     lifecycleMap: [],
-    exprWhitelist: [{ kind: 'exprWhitelist', s: 'Identifier', golden: 'g008' }],
+    exprWhitelist: [{ kind: 'exprWhitelist', s: 'Identifier', golden: 'g-web-g008' }],
     styleRules: [],
     capabilityRules: [],
   })
@@ -229,7 +229,9 @@ describe('splitDirective row-field extension (D22 Card 1)', () => {
     t: 'data-for',
     primitive: 'splitDirective',
     wrap: true,
-    golden: 'g005',
+    forItem: 'data-for-item',
+    forIndex: 'data-for-index',
+    golden: 'g-web-g005',
     ...over,
   })
 
@@ -243,10 +245,10 @@ describe('splitDirective row-field extension (D22 Card 1)', () => {
     expect(r1.diagnostics).toEqual([])
     expect(serializeAst(r1.outAst)).toContain('data-for-item="item"')
     expect(serializeAst(r1.outAst)).toContain('data-for-index="idx"')
-    const t2 = loadTables({ ...emptySet(), directiveMap: [forRow({ golden: 'g005' })] })
+    const t2 = loadTables({ ...emptySet(), directiveMap: [forRow({ golden: 'g-web-g005' })] })
     const r2 = rewrite(buildTemplateAst(html, 'f').ast, t2)
     expect(r2.diagnostics).toEqual([])
-    expect(serializeAst(r2.outAst)).toContain('wx:for-item="item"')
-    expect(serializeAst(r2.outAst)).toContain('wx:for-index="idx"')
+    expect(serializeAst(r2.outAst)).toContain('data-for-item="item"')
+    expect(serializeAst(r2.outAst)).toContain('data-for-index="idx"')
   })
 })

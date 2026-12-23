@@ -1,10 +1,8 @@
-// Task 10 (compile-slice1): STRUCTURAL tier (spec §6 — file tree + ajv +
-// official wxml compiler parse + zero-#ifdef grep + manifest + TYPE-tier tsc
-// consumption of the emitted .d.ts + CLI exit-code shell). This is T2-tier in
-// test-matrix terms; running it inside the compiler package keeps slice-1 cheap.
+// D51 cleanup (Task 2): STRUCTURAL tier over the Web-only package — file tree +
+// manifest schema + signed envelope + zero-#ifdef grep + TYPE-tier tsc
+// consumption of the emitted .d.ts + CLI exit-code shell.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,15 +15,15 @@ const PKG = join(SRC, '..')
 const SCHEMA = join(PKG, '..', 'packages', 'rule-schema', 'schema')
 
 const EXPECTED_TREE = [
-  'app.js',
-  'app.json',
+  'index.html',
+  'main.js',
+  'manifest.json',
+  'manifest.sig',
   'omnilet-runtime.js',
   'omnilet.d.ts',
   'omnilet.manifest.json',
+  'pages/index/index.css',
   'pages/index/index.js',
-  'pages/index/index.json',
-  'pages/index/index.wxml',
-  'pages/index/index.wxss',
 ]
 
 function walk(dir: string, prefix = ''): string[] {
@@ -38,7 +36,11 @@ describe('structural tier over the counter build', () => {
   const out = mkdtempSync(join(tmpdir(), 'omnilet-struct-'))
 
   beforeAll(async () => {
-    const r = await compileProject({ root: join(PKG, 'tests', 'fixtures', 'counter'), outDir: out })
+    const r = await compileProject({
+      root: join(PKG, 'tests', 'fixtures', 'counter'),
+      outDir: out,
+      appId: 'dev.omnilet.counter',
+    })
     expect(r.ok).toBe(true)
   })
   afterAll(() => rmSync(out, { recursive: true, force: true }))
@@ -47,27 +49,26 @@ describe('structural tier over the counter build', () => {
     expect(walk(out).sort()).toEqual(EXPECTED_TREE)
   })
 
-  it('app.json + page json validate against the rule-schema structural schemas', () => {
+  it('manifest.json validates against manifest-v1 schema and manifest.sig is present', () => {
     const ajv = new Ajv2020({ allErrors: true })
-    const app = ajv.compile(JSON.parse(readFileSync(join(SCHEMA, 'app.schema.json'), 'utf8')))
-    const page = ajv.compile(JSON.parse(readFileSync(join(SCHEMA, 'page.schema.json'), 'utf8')))
-    expect(app(JSON.parse(readFileSync(join(out, 'app.json'), 'utf8')))).toBe(true)
-    expect(page(JSON.parse(readFileSync(join(out, 'pages', 'index', 'index.json'), 'utf8')))).toBe(true)
-    // bite probe: a merged app.json MUST have pages — schema rejects the author-only shape
-    expect(app({ window: {} })).toBe(false)
+    const validate = ajv.compile(JSON.parse(readFileSync(join(SCHEMA, 'manifest.schema.json'), 'utf8')))
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'))
+    expect(validate(manifest)).toBe(true)
+    expect(manifest.appId).toBe('dev.omnilet.counter')
+    expect(manifest.files.some((f: { path: string }) => f.path === 'index.html')).toBe(true)
+    expect(readFileSync(join(out, 'manifest.sig'), 'utf8').trim().length).toBeGreaterThan(0)
+    // bite probe: schema rejects an invalid appId
+    expect(validate({ ...manifest, appId: '../evil' })).toBe(false)
   })
 
-  it('official miniprogram-compiler parses the emitted wxml (throw-free)', () => {
-    const req = createRequire(join(PKG, 'noop.js'))
-    const mp = req('miniprogram-compiler') as { wxmlToJs(root: string): string }
-    expect(mp.wxmlToJs(out).length).toBeGreaterThan(1000) // compiled payload; parse-throw = fail
-    // bite probe (same tree, poisoned wxml): the parser DOES throw on broken markup
-    const bad = mkdtempSync(join(tmpdir(), 'omnilet-struct-bad-'))
-    try {
-      writeFileSync(join(bad, 'x.wxml'), '<view class="a"')
-      expect(() => mp.wxmlToJs(bad)).toThrow(/wxml/)
-    } finally {
-      rmSync(bad, { recursive: true, force: true })
+  it('index.html carries the compiled DOM template and artifacts contain zero WeChat file shapes', () => {
+    const html = readFileSync(join(out, 'index.html'), 'utf8')
+    expect(html).toContain('data-page="pages/index/index"')
+    expect(html).toContain('omnilet-')
+    for (const rel of EXPECTED_TREE) {
+      expect(rel.endsWith('.wxml')).toBe(false)
+      expect(rel.endsWith('.wxss')).toBe(false)
+      expect(rel.endsWith('.json') && rel.includes('pages/')).toBe(false)
     }
   })
 
@@ -122,13 +123,14 @@ describe('CLI thin shell (exit codes + diagnostic text)', () => {
   const tsx = join(PKG, 'node_modules', '.bin', 'tsx')
   const cli = join(SRC, 'cli.ts')
 
-  it('--dir/--out happy path exits 0 and lists artifacts', () => {
+  it('--dir/--out/--app-id happy path exits 0 and lists artifacts', () => {
     const out = mkdtempSync(join(tmpdir(), 'omnilet-cli-'))
     try {
-      const r = spawnSync(tsx, [cli, '--dir', join(PKG, 'tests', 'fixtures', 'counter'), '--out', out, '--mode', 'dev'], {
-        encoding: 'utf8',
-        cwd: PKG,
-      })
+      const r = spawnSync(
+        tsx,
+        [cli, '--dir', join(PKG, 'tests', 'fixtures', 'counter'), '--out', out, '--app-id', 'dev.omnilet.counter', '--mode', 'dev'],
+        { encoding: 'utf8', cwd: PKG },
+      )
       expect(r.status).toBe(0)
       expect(r.stdout).toContain('OK')
       expect(r.stdout).toContain('omnilet.manifest.json')
@@ -141,16 +143,17 @@ describe('CLI thin shell (exit codes + diagnostic text)', () => {
     const out = join(mkdtempSync(join(tmpdir(), 'omnilet-cli-bad-')), 'pkg')
     mkdirSync(dirname(out), { recursive: true })
     try {
-      const r = spawnSync(tsx, [cli, '--dir', join(PKG, 'tests', 'fixtures', 'badcap'), '--out', out], {
-        encoding: 'utf8',
-        cwd: PKG,
-      })
+      const r = spawnSync(
+        tsx,
+        [cli, '--dir', join(PKG, 'tests', 'fixtures', 'badcap'), '--out', out, '--app-id', 'dev.omnilet.badcap'],
+        { encoding: 'utf8', cwd: PKG },
+      )
       expect(r.status).toBe(1)
       expect(r.stderr).toContain('401')
       expect(r.stderr).toContain('hint:')
       expect(existsSync(out)).toBe(false)
     } finally {
-      rmSync(out, { recursive: true, force: true })
+      rmSync(dirname(out), { recursive: true, force: true })
     }
   })
 
@@ -160,15 +163,15 @@ describe('CLI thin shell (exit codes + diagnostic text)', () => {
     expect(r.stderr).toContain('usage:')
   })
 
-  it('web build without --app-id exits 1 with 110 and writes nothing', () => {
+  it('missing --app-id exits 1 with named error and writes nothing', () => {
     const out = join(mkdtempSync(join(tmpdir(), 'omnilet-cli-noid-')), 'pkg')
     try {
-      const r = spawnSync(tsx, [cli, '--dir', join(PKG, 'tests', 'fixtures', 'counter'), '--out', out, '--target', 'web'], {
+      const r = spawnSync(tsx, [cli, '--dir', join(PKG, 'tests', 'fixtures', 'counter'), '--out', out], {
         encoding: 'utf8',
         cwd: PKG,
       })
       expect(r.status).toBe(1)
-      expect(r.stderr).toContain('110')
+      expect(r.stderr).toContain('missing --app-id <id>')
       expect(existsSync(out)).toBe(false)
     } finally {
       rmSync(dirname(out), { recursive: true, force: true })

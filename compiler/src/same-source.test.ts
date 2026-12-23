@@ -1,11 +1,7 @@
-// Slice-2 Task 4: spec §5 red-lines 4+5 as NAMED tests (test-honesty F2/F4-minor).
-// Red-line 4: the SAME counter fixture compiles clean on BOTH targets in one
-// run, fixture bytes untouched between compiles — `--target` is the only delta
-// (causal proof, not narrative).
-// Red-line 5: compileProject's wechat dispatch region must not reference
-// webTables (cross-table isolation grep); the byte-level half (wechat output
-// identical with web tables present vs absent) is carried by the wechat g100
-// golden zero-drift.
+// D51 cleanup (Task 2): same-source determinism for the one live target.
+// The counter fixture compiles clean twice with the same appId; the fixture bytes
+// stay untouched and both compiles produce the same Web artifact names/content.
+// Red-line 5: compileProject has no WeChat dispatch/table reference left.
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -16,11 +12,11 @@ import { compileProject } from './compileProject'
 
 const SRC = dirname(fileURLToPath(import.meta.url))
 const fixture = join(SRC, '..', 'tests', 'fixtures', 'counter')
-const dirs = [mkdtempSync(join(tmpdir(), 'omnilet-same-wx-')), mkdtempSync(join(tmpdir(), 'omnilet-same-web-'))]
+const dirs = [mkdtempSync(join(tmpdir(), 'omnilet-same-a-')), mkdtempSync(join(tmpdir(), 'omnilet-same-b-'))]
 afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
 
-describe('red-line 4: same source compiles clean on BOTH targets, --target is the only delta', () => {
-  it('fixture hash unchanged between compiles; both ok', async () => {
+describe('D51 same-source: Web package compiles deterministically from one source', () => {
+  it('fixture hash unchanged between compiles; both ok and artifacts Web-only', async () => {
     const hash = () =>
       createHash('sha256')
         .update(
@@ -31,21 +27,24 @@ describe('red-line 4: same source compiles clean on BOTH targets, --target is th
         )
         .digest('hex')
     const before = hash()
-    const wx = await compileProject({ root: fixture, outDir: dirs[0]!, target: 'wechat' })
-    const web = await compileProject({ root: fixture, outDir: dirs[1]!, target: 'web', appId: 'dev.omnilet.counter' })
-    expect(wx.ok).toBe(true)
-    expect(web.ok).toBe(true)
+    const a = await compileProject({ root: fixture, outDir: dirs[0]!, appId: 'dev.omnilet.counter' })
+    const b = await compileProject({ root: fixture, outDir: dirs[1]!, appId: 'dev.omnilet.counter' })
+    expect(a.ok).toBe(true)
+    expect(b.ok).toBe(true)
     expect(hash()).toBe(before)
-    expect(web.artifacts).toContain('index.html')
-    expect(web.artifacts).toContain('manifest.json')
-    expect(web.artifacts).not.toContain('app.json')
+    expect(a.artifacts).toEqual(b.artifacts)
+    expect(a.artifacts).toContain('index.html')
+    expect(a.artifacts).toContain('manifest.json')
+    expect(a.artifacts).not.toContain('app.json')
+    expect(a.artifacts.some((p) => p.endsWith('.wxml') || p.endsWith('.wxss'))).toBe(false)
+    expect(readFileSync(join(dirs[0]!, 'index.html'), 'utf8')).toBe(readFileSync(join(dirs[1]!, 'index.html'), 'utf8'))
+    expect(readFileSync(join(dirs[0]!, 'manifest.json'), 'utf8')).toBe(readFileSync(join(dirs[1]!, 'manifest.json'), 'utf8'))
   })
 
-  it("red-line 5: wechat dispatch region does not reference webTables (source grep)", () => {
+  it('compileProject has no WeChat table/target reference after D51 cleanup', () => {
     const src = readFileSync(join(SRC, 'compileProject.ts'), 'utf8')
-    // wechat dispatch region = compileProject start .. first web-target literal;
-    // the web dispatch (tables/codegen) lives after that point in the file.
-    const wxRegion = src.slice(src.indexOf('function compileProject'), src.indexOf("target === 'web'"))
-    expect(wxRegion.includes('webTables')).toBe(false)
+    expect(src.includes('wechatTables')).toBe(false)
+    expect(src.includes("target === 'wechat'")).toBe(false)
+    expect(src.includes("'wechat'")).toBe(false)
   })
 })

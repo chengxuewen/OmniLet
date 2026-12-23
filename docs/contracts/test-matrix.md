@@ -2,7 +2,7 @@
 
 > English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
-**Version**: v1.2 | **Date**: 2026-12-23 (D51 scope sync; original 2026-10-16) | **Nature**: release-gate panorama table (user-adjudicated 2026-10-16, incl. the T4 platform fix; D51 scope sync 2026-12-23)
+**Version**: v1.3 | **Date**: 2026-12-23 (D51 cleanup landed; original 2026-10-16) | **Nature**: release-gate panorama table (user-adjudicated 2026-10-16, incl. the T4 platform fix; D51 scope sync and WeChat-target removal 2026-12-23)
 **Philosophy** (D1 distillation "testing-honesty"): reporting "pass" must carry the tier name; gates must prove they can bite (positive sample must red); no observable assertions on HashMap/iteration order.
 
 ## The four-tier pyramid
@@ -17,8 +17,8 @@
 ### T2 integration tier (every PR)
 | domain | content | source |
 |----|------|------|
-| Compiler pipeline | input sample library → own-runtime/Web package artifact snapshot diff (WeChat target retired by D51; legacy WeChat tests remain until the cleanup slice) | D5-3 + D51 |
-| Compiler artifacts (structure/behavior passes) | artifact file tree + manifest/app.json schema + zero-#ifdef grep; browser-tier Web behavior assertions; legacy WeChat wxml lint/miniprogram-simulate assertions remain until the D51 cleanup slice | D9 S-4 landing + compile-slice-1 spec §6 + D51 |
+| Compiler pipeline | input sample library → own-runtime/Web package artifact snapshot diff (D51 cleanup landed: Web-only target; WeChat target removed) | D5-3 + D51 |
+| Compiler artifacts (structure/behavior passes) | artifact file tree + manifest-v1 schema/signature + zero-#ifdef grep; browser-tier Web behavior assertions; bare-vm Web detach regression; WeChat wxml/miniprogram-simulate coverage removed by D51 | D9 S-4 landing + compile-slice-1 spec §6 + D51 |
 | Container SDK | sandbox / permission three-tier combination matrix / Worker three-tier capability / dataChannel partitions | D5 add2/3/5 |
 | **Engine consistency** | the same business-API test set × {standard-V8, standard-JSC, lite-QuickJS}; diff must be empty | D5 add1 detail ③ |
 | CSS/component mapping | omnilet- prefix isolation, DOM mapping consistency | D5 add3-1 |

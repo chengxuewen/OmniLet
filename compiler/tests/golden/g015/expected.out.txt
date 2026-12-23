@@ -1,3 +1,0 @@
-<text>
-  {{ok && ready}}
-</text>

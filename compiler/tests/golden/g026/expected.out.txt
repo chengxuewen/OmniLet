@@ -1,8 +1,0 @@
-const { reactive, createPage } = require('../../omnilet-runtime.js')
-const state = reactive({
-  a: 1
-});
-createPage({
-  state,
-  onLoad() {}
-});

@@ -3,22 +3,22 @@
 // watch/incremental/pretty-errors are §8 reopen items.
 //
 // Run (README usage; parameters not frozen — §8 trigger "CLI parameters freeze = once the pipeline is shaped"):
-//   pixi run pnpm --dir compiler exec tsx src/cli.ts --dir <src> --out <pkg> [--mode dev|prod] [--target wechat|web]
+//   pixi run pnpm --dir compiler exec tsx src/cli.ts --dir <src> --out <pkg> --app-id <id> [--mode dev|prod] [--target web]
 import { fileURLToPath } from 'node:url'
 import { realpathSync } from 'node:fs'
 import { compileProject, type CompileMode } from './compileProject'
 import { IngestError } from './ingest'
 import { TableGateError } from './tables'
 
-type CompileTarget = 'wechat' | 'web'
+type CompileTarget = 'web'
 
-type CliArgs = { dir: string; out: string; mode: CompileMode; target: CompileTarget; appId?: string; packageVersion?: string }
+type CliArgs = { dir: string; out: string; mode: CompileMode; target: CompileTarget; appId: string; packageVersion?: string }
 
 export function parseArgs(argv: readonly string[]): CliArgs | string {
   let dir: string | null = null
   let out: string | null = null
   let mode: CompileMode = 'dev'
-  let target: CompileTarget = 'wechat'
+  let target: CompileTarget = 'web'
   let appId: string | undefined
   let packageVersion: string | undefined
   for (let i = 0; i < argv.length; i++) {
@@ -38,7 +38,7 @@ export function parseArgs(argv: readonly string[]): CliArgs | string {
       i++
     } else if (a === '--target') {
       const v = argv[i + 1]
-      if (v !== 'wechat' && v !== 'web') return `--target takes wechat|web (got '${v ?? ''}')`
+      if (v !== 'web') return `--target takes web (got '${v ?? ''}')`
       target = v
       i++
     } else {
@@ -47,17 +47,18 @@ export function parseArgs(argv: readonly string[]): CliArgs | string {
   }
   if (!dir) return 'missing --dir <project-root>'
   if (!out) return 'missing --out <package-dir>'
-  return { dir, out, mode, target, ...(appId !== undefined ? { appId } : {}), ...(packageVersion !== undefined ? { packageVersion } : {}) }
+  if (!appId) return 'missing --app-id <id>'
+  return { dir, out, mode, target, appId, ...(packageVersion !== undefined ? { packageVersion } : {}) }
 }
 
 export function main(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv)
   if (typeof args === 'string') {
     console.error(`omnilet build: ${args}`)
-    console.error('usage: omnilet build --dir <project-root> --out <package-dir> [--mode dev|prod] [--target wechat|web] [--app-id <id>] [--package-version <x.y.z>]')
+    console.error('usage: omnilet build --dir <project-root> --out <package-dir> --app-id <id> [--mode dev|prod] [--target web] [--package-version <x.y.z>]')
     return Promise.resolve(1)
   }
-  return compileProject({ root: args.dir, outDir: args.out, target: args.target, mode: args.mode, ...(args.appId !== undefined ? { appId: args.appId } : {}), ...(args.packageVersion !== undefined ? { packageVersion: args.packageVersion } : {}) })
+  return compileProject({ root: args.dir, outDir: args.out, target: args.target, mode: args.mode, appId: args.appId, ...(args.packageVersion !== undefined ? { packageVersion: args.packageVersion } : {}) })
     .then((r) => {
       for (const d of r.diagnostics) {
         const where = d.loc ? ` @ ${d.loc.file}:${d.loc.line}:${d.loc.col}` : ''

@@ -1,1 +1,0 @@
-view { padding: 10rpx; }

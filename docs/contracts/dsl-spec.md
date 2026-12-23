@@ -3,7 +3,7 @@
 > English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
 > **Status**: skeleton (G3, landed at scaffold; content grows with the A1–A4 slices).
-> **D51 scope note (2026-12-23)**: external mini-program platforms are retired as targets. The current DSL keeps its Vue-like directives, WeChat-derived aliases/rpx/overrides until the compiler cleanup slice; they are compatibility details of the existing compiler, not a promised WeChat output.
+> **D51 scope note (2026-12-23)**: external mini-program platforms are retired as targets and the WeChat compiler target was removed by the D51 cleanup slice. The DSL keeps its Vue-like directives and inherited aliases/rpx/overrides as author-syntax compatibility; they are not a promised WeChat output.
 > **Ecosystem stance** (D9-2 ruling): **the MVP ships its own core component set (covering 80% of page scenarios); npm UI-component interop = Phase 2; pure-JS logic npm packages work from day one.**
 > **Negative-list format** (Lynx CSS-subset precedent): explicitly stating what is NOT supported is worth more engineering than enumerating what is — every restricted form gets a replacement.
 
@@ -23,14 +23,14 @@ app.json        page registry + manifest capability declarations (D17 words)
 **Word list** (2a mixed-borrowing ruling: borrow what can be borrowed, coin what cannot):
 - Directives = the Vue family `v-if` / `v-for` (D10-1 landing; the template parser reuses @vue/compiler outright — free); interpolation `{{ }}`.
 - Expressions = allowlisted operation enumeration (glass-easel's same-shape philosophy): data reads/operators/literals yes, **function calls no** — derived logic goes through script-layer computed. `?.` / `??` excluded for now (WeChat expression support *UNCERTAIN*, revisit after measuring).
-- Events = `@tap="inc"` as the primary word + `bindtap` as the alias (historical WeChat alias retained until the D51 cleanup slice; no external WeChat output promise).
+- Events = `@tap="inc"` as the primary word + `bindtap` as the inherited alias (author-syntax compatibility; no external WeChat output).
 - The `ol:` extension namespace accepts only concepts "no other platform has a word for" (capability declaration `ol:requires="storage"`, future per-end markers — D21 Card 2 reserved). **Anti-ugly discipline**: `ol:` and `v-` word lists never intersect; `ol:` does not invade the base-directive domain; a non-empty intersection = CI red.
 
 **Data flow** (2c, written down): one-way — logic-layer state changes → the compile-time path manifest drives one setData per tick; the template has no two-way sugar (`model:` is on the negative list) and no selectComponent-style node access.
 
 **Reactive facade** (D21 Card 1 socket): the word list is fixed as `reactive/ref/computed/watch` (imported from 'omnilet'); the engine implementation swaps in per the flavor compile matrix (standard = @vue/reactivity, lite = minimal signal set, later slices); **every tier's API-removal table must be written down and out-of-scope use fails at compile time — no silent amputation**.
 
-**Lifecycle** (3' ruling): the current names stay — `onLoad/onShow/onHide/onUnload` + app-level `onLaunch/onShow/onHide` (retained from the WeChat baseline; D51 cleanup may revisit) — positional matches for the dual-thread semantics; Vue words (onMounted) do not fit.
+**Lifecycle** (3' ruling): the current names stay — `onLoad/onShow/onHide/onUnload` + app-level `onLaunch/onShow/onHide` (inherited naming; author-syntax compatibility) — positional matches for the dual-thread semantics; Vue words (onMounted) do not fit.
 
 ## 2. Negative List (not supported, stated explicitly)
 
@@ -67,7 +67,7 @@ product output, not documentation prose).
 
 ## 5. File-Level Platform Overrides (D9 routing)
 
-Convention: `filename.<platform>.<suffix>` overrides the same-named file (e.g. `index.wechat.ts` overrides `index.ts`; same for html/css/json). **Zero `#ifdef` in artifacts** (invariant ②) — the override happens at the compile-time file-resolution layer, and in the IR stage **before** Babel lowering (D21 engineering red-line: dead-code elimination precedes lowering; the mpx regenerator pitfall is the cautionary tale).
+Convention: `filename.<platform>.<suffix>` overrides the same-named file (e.g. `index.web.ts` overrides `index.ts`; same for html/css/json). **Zero `#ifdef` in artifacts** (invariant ②) — the override happens at the compile-time file-resolution layer, and in the IR stage **before** Babel lowering (D21 engineering red-line: dead-code elimination precedes lowering; the mpx regenerator pitfall is the cautionary tale).
 
 ## 6. Types as Generated Artifacts (D9 adopted)
 

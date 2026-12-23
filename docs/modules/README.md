@@ -6,7 +6,7 @@ a module earns a page only when there is real behavior to document.
 | Module | Living doc | State |
 |---|---|---|
 | container (entry, package verification, CEF contracts) | [SDD](../../crates/omnilet-container/SDD.md) | landed (CEF-01..14) |
-| compiler (TS compile-side) | [README](../../compiler/README.md) | compile-slice1 landed; D51 retired external mini-program targets and repurposed A1 to renderer-level benchmark; WeChat-side cleanup slice pending |
+| compiler (TS compile-side) | [README](../../compiler/README.md) | compile-slice1 landed; D51 cleanup landed 2026-12-23: Web-only target, WeChat rules/codegen/vendor/deps/tests/goldens removed, 211 tests green; A1 repurposed to renderer-level benchmark |
 | console (TS management backend/auth/audit/ops) | [console.md](console.md) | Phase 3 delivered (D38) |
 | contract crates (render/webview/patch/channel/protocol/jsengine) | [crates/](../../crates/) | frozen skeleton surfaces; no module docs yet |
 | testlab (Track T unified env/cache/provider CLI and manual) | [testlab.md](testlab.md) | Unified CLI delivered (D45): registry/help/env/cache/provider + acceptance suite (`testlab-accept`/`gate-testlab`); manual and help contracts green |

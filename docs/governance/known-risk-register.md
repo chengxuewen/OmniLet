@@ -25,8 +25,8 @@ mark any checklist entry pass; open evidence stays in
 
 - **External mini-program compilation retired (D51, 2026-12-23)**: WeChat,
   Alipay, Feishu, and Quick App output are no longer product scope; existing
-  WeChat-target compiler rules/codegen/tests/dependencies remain in the tree
-  until the cleanup slice and are not a support promise. Re-entry for a paying
+  WeChat-target compiler rules/codegen/tests/dependencies were removed in the
+  D51 cleanup slice (2026-12-23) and are not a support promise. Re-entry for a paying
   customer requires new rules, goldens, tests, and WeChat DevTools verification.
   Trigger: paying customer requirement or new ruling.
 - **Performance positioning requires a renderer-level benchmark (D51)**: only
@@ -131,7 +131,8 @@ mark any checklist entry pass; open evidence stays in
   repurposed to renderer-level performance benchmark. Docs:
   `docs/whitepaper.md` v1.1, `docs/architecture.md` v0.3,
   `docs/acceptance/mvp-checklist.md` v1.1. Implementation cleanup (default
-  target web + WeChat-side removal) is a follow-up slice.
+  target web + WeChat-side removal) landed 2026-12-23 (Web-only compiler,
+  WeChat rules/codegen/vendor/deps/tests/goldens removed; 211 compiler tests).
 - **Android standard V8 source build + AVD E2E (2026-12-18 user-authorized
   local build)**: built V8 158.1.0 for `x86_64-linux-android` with local
   workarounds (documented in

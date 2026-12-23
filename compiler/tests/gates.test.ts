@@ -85,8 +85,8 @@ describe('gate P3: 词表交集 — vocab-overlap (table gate 303)', () => {
     const bad: RawTableSet = {
       ...emptySet(),
       directiveMap: [
-        { kind: 'directiveMap', s: 'v-slot', t: 'wx:slot', primitive: 'rename', golden: 'g001' },
-        { kind: 'directiveMap', s: 'ol:slot', t: 'ol-slot', primitive: 'rename', golden: 'g002' },
+        { kind: 'directiveMap', s: 'v-slot', t: 'wx:slot', primitive: 'rename', golden: 'g-web-g001' },
+        { kind: 'directiveMap', s: 'ol:slot', t: 'ol-slot', primitive: 'rename', golden: 'g-web-g002' },
       ],
     }
     const err = catchGate(() => loadTables(bad))
@@ -109,7 +109,7 @@ describe('gate P4: DCE 顺序 — dead-branch elimination precedes Babel lowerin
       join(pages, 'index.html'),
       '<view><text>{{ n }}</text><button @tap="inc">+1</button></view>\n',
     )
-    // DEAD branch: the base index.ts losing to index.wechat.ts (dsl-spec §5
+    // DEAD branch: the base index.ts losing to index.web.ts (dsl-spec §5
     // override resolution at the file-selection layer = this slice's DCE). Stuffed with
     // async/await + the sentinel: any leak past selection into (or through)
     // Babel shows as dead bytes or regenerator helpers in the artifact.
@@ -126,7 +126,7 @@ describe('gate P4: DCE 顺序 — dead-branch elimination precedes Babel lowerin
     )
     // LIVE branch: the platform override actually consumed by ingest.
     writeFileSync(
-      join(pages, 'index.wechat.ts'),
+      join(pages, 'index.web.ts'),
       [
         "import { reactive } from 'omnilet'",
         'const state = reactive({ n: 0 })',
@@ -134,7 +134,7 @@ describe('gate P4: DCE 顺序 — dead-branch elimination precedes Babel lowerin
         '',
       ].join('\n'),
     )
-    const r = await compileProject({ root, outDir: out })
+    const r = await compileProject({ root, outDir: out, appId: 'dev.omnilet.dce' })
     expect(r.diagnostics).toEqual([])
     expect(r.ok).toBe(true)
   })
@@ -174,25 +174,20 @@ function walk(dir: string): string[] {
   )
 }
 
-describe('gate P5: web golden namespace isolation (slice 2) — g-web-gNNN never collides with wechat gNNN', () => {
-  it('every web-table golden id carries the g-web- prefix; ids exist on disk and stay disjoint from wechat ids', async () => {
-    // data-file isolation probe (slice-2 brief): the wechat table owns gNNN ids,
-    // the web table owns g-web-gNNN ids — a shared dir would let either target's
-    // re-record clobber the other's golden bytes. Bites if a web row drops the prefix.
+describe('gate P5: web golden namespace isolation — only g-web-gNNN goldens remain after D51', () => {
+  it('every web-table golden id carries the g-web- prefix; ids exist on disk and only web goldens remain', async () => {
     const { webTables } = await import('../rules/web')
-    const { wechatTables } = await import('../rules/wechat')
     const { defaultGoldenRoot } = await import('../src/tables')
     const G = defaultGoldenRoot()
     const webIds = Object.values(webTables).flatMap((rows) => rows.map((r) => r.golden))
-    const wxIds = Object.values(wechatTables).flatMap((rows) => rows.map((r) => r.golden))
     expect(webIds.length).toBeGreaterThan(0)
-    for (const id of webIds) {
-      expect(id.startsWith('g-web-')).toBe(true)
-      expect(wxIds).not.toContain(id)
-    }
+    for (const id of webIds) expect(id.startsWith('g-web-')).toBe(true)
     // ids unique within the web table (each row owns its own volume)
     expect(new Set(webIds).size).toBe(webIds.length)
-    // and every web golden dir actually exists with both non-empty files (gate 302 positive proof)
+    // every golden dir on disk is web-owned and every web golden dir exists with both non-empty files
+    const dirs = readdirSync(G)
+    expect(dirs.length).toBeGreaterThan(0)
+    expect(dirs.every((d) => d.startsWith('g-web-'))).toBe(true)
     for (const id of webIds) {
       expect(readFileSync(join(G, id, 'in.html')).length).toBeGreaterThan(0)
       expect(readFileSync(join(G, id, 'expected.out.txt')).length).toBeGreaterThan(0)

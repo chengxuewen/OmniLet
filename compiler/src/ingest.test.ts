@@ -47,36 +47,36 @@ describe('ingest — fixture pairing (frozen tests/fixtures/counter)', () => {
 })
 
 describe('ingest — platform override selection (dsl-spec §5)', () => {
-  it('index.wechat.ts beats index.ts for platform=wechat (default)', () => {
+  it('index.web.ts beats index.ts for platform=web (default)', () => {
     const root = makeDir('ov1')
     makeDir('ov1/pages/index')
     const pg = 'ov1/pages/index'
     writeFileSync(join(work, `${pg}/index.html`), '<view></view>')
     writeFileSync(join(work, `${pg}/index.ts`), 'export default { base: true }')
-    writeFileSync(join(work, `${pg}/index.wechat.ts`), 'export default { wechat: true }')
+    writeFileSync(join(work, `${pg}/index.web.ts`), 'export default { web: true }')
     writeFileSync(join(work, `${pg}/index.css`), '.a{}')
-    writeFileSync(join(work, `${pg}/index.wechat.css`), '.b{}')
+    writeFileSync(join(work, `${pg}/index.web.css`), '.b{}')
     const { pages } = ingest(join(work, 'ov1'))
-    expect(pages[0].ts).toContain('wechat: true')
+    expect(pages[0].ts).toContain('web: true')
     expect(pages[0].css).toContain('.b') // html/css/json override alike, not just ts
   })
 
-  it('platform=web ignores .wechat files and keeps the base pair', () => {
-    const { pages } = ingest(join(work, 'ov1'), { platform: 'web' })
+  it('platform=other ignores .web files and keeps the base pair', () => {
+    const { pages } = ingest(join(work, 'ov1'), { platform: 'other' })
     expect(pages[0].ts).toContain('base: true')
     expect(pages[0].css).toContain('.a')
   })
 
-  it('html override parity: co-present index.wechat.html beats index.html (§5)', () => {
+  it('html override parity: co-present index.web.html beats index.html (§5)', () => {
     const root = makeDir('ovh')
     makeDir('ovh/pages/index')
     const pg = join(work, 'ovh/pages/index')
     writeFileSync(join(pg, 'index.html'), '<view ol:requires="storage">base</view>')
-    writeFileSync(join(pg, 'index.wechat.html'), '<view ol:requires="network">wechat</view>')
+    writeFileSync(join(pg, 'index.web.html'), '<view ol:requires="network">web</view>')
     writeFileSync(join(pg, 'index.ts'), 'x')
     const { pages } = ingest(join(work, 'ovh'))
     expect(pages).toHaveLength(1) // override shape never anchors a second page
-    expect(pages[0].html).toContain('wechat')
+    expect(pages[0].html).toContain('web')
     expect(pages[0].requires).toEqual(['network']) // requires collected from the WINNER
   })
 
@@ -87,16 +87,16 @@ describe('ingest — platform override selection (dsl-spec §5)', () => {
     writeFileSync(join(pg, 'index.html'), '<view>base</view>')
     writeFileSync(join(pg, 'index.Quick-App.html'), '<view>other-end</view>')
     writeFileSync(join(pg, 'index.ts'), 'x')
-    const { pages } = ingest(join(work, 'ovp'), { platform: 'wechat' })
+    const { pages } = ingest(join(work, 'ovp'))
     expect(pages).toHaveLength(1)
-    expect(pages[0].html).toContain('base') // not consumed, not an anchor, not picked for wechat
+    expect(pages[0].html).toContain('base') // not consumed, not an anchor
   })
 
-  it('bare .wechat.html (no base) is an override with nothing to override — no page', () => {
+  it('bare .web.html (no base) is an override with nothing to override — no page', () => {
     const root = makeDir('ov2')
     makeDir('ov2/pages/index')
-    writeFileSync(join(work, 'ov2/pages/index/index.wechat.html'), '<view></view>')
-    writeFileSync(join(work, 'ov2/pages/index/index.wechat.ts'), 'x')
+    writeFileSync(join(work, 'ov2/pages/index/index.web.html'), '<view></view>')
+    writeFileSync(join(work, 'ov2/pages/index/index.web.ts'), 'x')
     const { pages } = ingest(join(work, 'ov2'))
     expect(pages).toEqual([]) // anchors are .html only; documented in ingest.ts
   })

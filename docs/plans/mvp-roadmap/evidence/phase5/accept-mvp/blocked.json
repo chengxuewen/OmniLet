@@ -56,6 +56,7 @@
       "evidence": [
         "docs/plans/_archive/slice2-web-container/evidence/vitest-235-green.log"
       ],
+      "note": "D51 cleanup landed 2026-12-23: Web-only compiler target, WeChat rules/codegen/vendor/deps/tests/goldens removed; compiler suite 211 tests green; historical 235-test evidence retained",
       "status": "pass"
     },
     "B0": {

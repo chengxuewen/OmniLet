@@ -24,7 +24,7 @@ openjdk = "17.*"
 verify = { cmd = "rustc --version && cargo --version && node --version && pnpm --version" }
 test = { cmd = "cargo test --workspace && pnpm -r test" }
 test-unit = { cmd = "cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings && pnpm -r test" }
-test-int = { cmd = "pnpm --dir compiler exec vitest run tests/gates.test.ts src/structure.test.ts src/same-source.test.ts src/behavior.test.ts" }
+test-int = { cmd = "pnpm --dir compiler exec vitest run tests/gates.test.ts src/structure.test.ts src/same-source.test.ts src/device-detach-web.test.ts" }
 test-ui-web = { cmd = "pnpm --dir compiler exec playwright test" }
 test-linux-clean = { cmd = "bash scripts/test-linux-clean.sh" }
 testlab = { cmd = "python3 scripts/testlab/testlab.py" }

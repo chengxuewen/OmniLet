@@ -8,7 +8,7 @@ import {
   defaultGoldenRoot,
   type RawTableSet,
 } from './tables'
-import { wechatTables } from '../rules/wechat'
+import { webTables } from '../rules/web'
 import type { TableRow } from './types'
 
 // T5 contract: rule-table loader with three load-time gates, run in order
@@ -39,7 +39,7 @@ const withDir = (rows: RawTableSet['directiveMap']): RawTableSet => ({
 
 describe('loadTables happy path (real wechat table)', () => {
   it('loads the shipped wechat table without throwing; tagMap=3, directive=5, event=1, lifecycle=5, whitelist=10, style=5, capability=1', () => {
-    const set = loadTables(wechatTables)
+    const set = loadTables(webTables)
     expect(set.tagMap.map((r) => r.s)).toEqual(['view', 'text', 'button'])
     expect(set.directiveMap.map((r) => r.s)).toEqual(['v-if', 'v-for', ':key', ':class', ':style'])
     expect(set.eventMap.map((r) => r.s)).toEqual(['@tap'])
@@ -61,7 +61,7 @@ describe('loadTables happy path (real wechat table)', () => {
   })
 
   it('selectorWhitelist exposes the selector:* styleRules rows for css codegen (typed accessor, T10 consumer)', () => {
-    expect(selectorWhitelist(loadTables(wechatTables))).toEqual(['selector:class', 'selector:tag', 'selector:pseudo'])
+    expect(selectorWhitelist(loadTables(webTables))).toEqual(['selector:class', 'selector:tag', 'selector:pseudo'])
   })
 
   it('defaultGoldenRoot points at compiler/tests/golden (g001-g003 exist)', () => {
@@ -72,7 +72,7 @@ describe('loadTables happy path (real wechat table)', () => {
 describe('gate 1: schema (ajv) — code 301', () => {
   // Probe: a row whose primitive is outside the closed 8-value enum.
   it('rejects a row with an illegal primitive (poisoned probe — bites if gate removed)', () => {
-    const bad = withTag([poison({ kind: 'tagMap', s: 'view', primitive: 'wrapBlock', golden: 'g001' })])
+    const bad = withTag([poison({ kind: 'tagMap', s: 'view', primitive: 'wrapBlock', golden: 'g-web-g001' })])
     const err = catchGate(() => loadTables(bad))
     expect(err).toBeInstanceOf(TableGateError)
     expect(err.gate).toBe('schema')
@@ -115,8 +115,8 @@ describe('gate 2: golden existence — code 302', () => {
 describe('gate 3: v-/ol: vocabulary intersection — code 303', () => {
   it('rejects a table-declared collision (v-slot + ol:slot share base word, poisoned probe)', () => {
     const bad = withDir([
-      { kind: 'directiveMap', s: 'v-slot', golden: 'g001' },
-      { kind: 'directiveMap', s: 'ol:slot', golden: 'g001' },
+      { kind: 'directiveMap', s: 'v-slot', golden: 'g-web-g001' },
+      { kind: 'directiveMap', s: 'ol:slot', golden: 'g-web-g001' },
     ])
     const err = catchGate(() => loadTables(bad))
     expect(err.gate).toBe('vocab-overlap')
@@ -125,16 +125,16 @@ describe('gate 3: v-/ol: vocabulary intersection — code 303', () => {
   })
 
   it('rejects an ol: row invading the hardcoded base-directive domain (ol:show, "反丑纪律")', () => {
-    const bad = withDir([{ kind: 'directiveMap', s: 'ol:show', golden: 'g001' }])
+    const bad = withDir([{ kind: 'directiveMap', s: 'ol:show', golden: 'g-web-g001' }])
     expect(catchGate(() => loadTables(bad)).gate).toBe('vocab-overlap')
   })
 
   it('vocabOverlap() predicate runs directly over rows (check function exists + bites)', () => {
-    expect(vocabOverlap(withDir([{ kind: 'directiveMap', s: 'v-slot', golden: 'g001' }]).directiveMap)).toEqual([])
+    expect(vocabOverlap(withDir([{ kind: 'directiveMap', s: 'v-slot', golden: 'g-web-g001' }]).directiveMap)).toEqual([])
     expect(
       vocabOverlap([
-        { kind: 'directiveMap', s: 'v-slot', golden: 'g001' },
-        { kind: 'directiveMap', s: 'ol:slot', golden: 'g002' },
+        { kind: 'directiveMap', s: 'v-slot', golden: 'g-web-g001' },
+        { kind: 'directiveMap', s: 'ol:slot', golden: 'g-web-g002' },
       ]),
     ).toEqual(['slot'])
   })
@@ -144,7 +144,7 @@ describe('gate 3: v-/ol: vocabulary intersection — code 303', () => {
   })
 
   it('a tagMap row named "text" is NOT pulled into the vocab sets (prefix-classified only)', () => {
-    expect(vocabOverlap(wechatTables.tagMap)).toEqual([])
+    expect(vocabOverlap(webTables.tagMap)).toEqual([])
   })
 })
 

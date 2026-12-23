@@ -46,7 +46,7 @@ export type IngestOptions = {
   platform?: string
 }
 
-const DEFAULT_PLATFORM = 'wechat'
+const DEFAULT_PLATFORM = 'web'
 
 export function ingest(root: string, options: IngestOptions = {}): IngestResult {
   const platform = options.platform ?? DEFAULT_PLATFORM

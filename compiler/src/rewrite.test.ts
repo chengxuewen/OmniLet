@@ -9,12 +9,12 @@ import { buildTemplateAst } from './ir'
 import { defaultGoldenRoot, loadTables, type RawTableSet } from './tables'
 import { rewrite, serializeAst } from './rewrite'
 import type { TableRow } from './types'
-import { wechatTables } from '../rules/wechat'
+import { webTables } from '../rules/web'
 import { assertNormalized } from '../../packages/rule-schema/src/index'
 import { NEGATIVE_ENTRIES, renderExpect } from './diag'
 
 const GOLDEN = defaultGoldenRoot()
-const tables = loadTables(wechatTables)
+const tables = loadTables(webTables)
 
 function compileFragment(html: string) {
   const { ast, diagnostics: parseDiags } = buildTemplateAst(html, 'fragment')
@@ -64,26 +64,26 @@ describe('counter fixture template rewrites in one pass', () => {
     const out = compileFragment(fixtureHtml)
     expect(out.diagnostics).toEqual([])
     expect(serializeAst(out.outAst)).toBe(
-      '<view wx:if="{{ready}}" class="omnilet-box">\n' +
-        '  <text>\n' +
+      '<div data-if="{{ready}}" class="omnilet-box">\n' +
+        '  <span>\n' +
         '    {{count}}\n' +
-        '  </text>\n' +
-        '  <view wx:for="{{list}}" wx:for-item="item" wx:for-index="idx" wx:key="index">\n' +
-        '    <text>\n' +
+        '  </span>\n' +
+        '  <div data-for="{{list}}" data-for-item="item" data-for-index="idx" data-key="index">\n' +
+        '    <span>\n' +
         '      {{item}}\n' +
-        '    </text>\n' +
-        '  </view>\n' +
-        '  <button bindtap="inc">\n' +
+        '    </span>\n' +
+        '  </div>\n' +
+        '  <button click="inc">\n' +
         '    text:+1\n' +
         '  </button>\n' +
-        '</view>\n',
+        '</div>\n',
     )
     expect(out.paths).toEqual(['count', 'list', 'ready'])
   })
 
   it('ol:requires is consumed by ingest (T6) and never reaches WXML output', () => {
     const out = compileFragment('<view ol:requires="storage"></view>')
-    expect(serializeAst(out.outAst)).toBe('<view>\n</view>\n')
+    expect(serializeAst(out.outAst)).toBe('<div>\n</div>\n')
   })
 
   it('input AST is not mutated: serializing the source twice is stable', () => {
@@ -113,13 +113,13 @@ describe('expression whitelist rejects off-grammar shapes with 2xx (never throws
     const out = compileFragment(`<text>${html}</text>`)
     expect(out.diagnostics.map((d) => d.code)).toEqual([209])
     expect(out.diagnostics[0]!.message).toMatch(reasonRe)
-    expect(out.outAst).toEqual([{ kind: 'el', tag: 'text', attrs: [], children: [] }]) // interp not emitted
+    expect(out.outAst).toEqual([{ kind: 'el', tag: 'span', attrs: [], children: [] }]) // interp not emitted
   })
 
   it('a bad interpolation does not stop the walk: siblings and later errors keep coming', () => {
     const out = compileFragment('<text>{{ f() }}</text><text>{{ ok }}</text><div></div>')
     expect(out.diagnostics.map((d) => d.code)).toEqual([209, 208])
-    expect(serializeAst(out.outAst)).toBe('<text>\n</text>\n<text>\n  {{ok}}\n</text>\n')
+    expect(serializeAst(out.outAst)).toBe('<span>\n</span>\n<span>\n  {{ok}}\n</span>\n')
   })
 
   it('typeof/in/new stay out of the whitelist (conservative, spec §9 UNCERTAIN)', () => {
@@ -134,7 +134,7 @@ describe('expression whitelist rejects off-grammar shapes with 2xx (never throws
   it('directives carrying escaped expressions drop only their attr, element survives', () => {
     const out = compileFragment('<view v-if="cond()"></view>')
     expect(out.diagnostics.map((d) => d.code)).toEqual([209])
-    expect(serializeAst(out.outAst)).toBe('<view>\n</view>\n')
+    expect(serializeAst(out.outAst)).toBe('<div>\n</div>\n')
   })
 })
 
@@ -160,7 +160,7 @@ describe('NEGATIVE entries drive their codes through rewrite (话术单源)', ()
 
 // ------------------------------------------------------------------- kill probes
 
-const cloneTables = (): RawTableSet => structuredClone(wechatTables)
+const cloneTables = (): RawTableSet => structuredClone(webTables)
 
 describe('kill-probes: output is table-driven (mutate row -> output moves)', () => {
   it('tagMap view row t=probe-view-tag moves the g001 element line', () => {
@@ -176,7 +176,7 @@ describe('kill-probes: output is table-driven (mutate row -> output moves)', () 
     const mutated = cloneTables()
     mutated.directiveMap[0]!.t = 'probe-if'
     const probe = rewrite(buildTemplateAst('<view v-if="ready"></view>', 'probe').ast, loadTables(mutated))
-    expect(serializeAst(probe.outAst)).toBe('<view probe-if="{{ready}}">\n</view>\n')
+    expect(serializeAst(probe.outAst)).toBe('<div probe-if="{{ready}}">\n</div>\n')
   })
 
   it('eventMap @tap row t=probe-tap moves the g007 binding name', () => {
@@ -198,12 +198,12 @@ describe('kill-probes: output is table-driven (mutate row -> output moves)', () 
     const mutated = cloneTables()
     mutated.styleRules.find((r) => r.s === 'class')!.t = 'probe-'
     const probe = rewrite(buildTemplateAst('<view class="box wide"></view>', 'probe').ast, loadTables(mutated))
-    expect(serializeAst(probe.outAst)).toBe('<view class="probe-box probe-wide">\n</view>\n')
+    expect(serializeAst(probe.outAst)).toBe('<div class="probe-box probe-wide">\n</div>\n')
   })
 
   it('restored tables reproduce the shipped goldens byte-for-byte (probe is not permanent)', () => {
     const restored = loadTables(cloneTables())
     const out = rewrite(buildTemplateAst('<view v-if="ready"></view>', 'probe').ast, restored)
-    expect(serializeAst(out.outAst)).toBe(readFileSync(join(GOLDEN, 'g004', 'expected.out.txt'), 'utf8'))
+    expect(serializeAst(out.outAst)).toBe(readFileSync(join(GOLDEN, 'g-web-g004', 'expected.out.txt'), 'utf8'))
   })
 })
