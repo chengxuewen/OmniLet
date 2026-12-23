@@ -1,6 +1,6 @@
 # Manual Acceptance Runbook (A1 / A2 / T4)
 
-**Date**: 2026-12-18 | **Owner**: Phase 5 Task 5.4 | **Status**: unverified
+**Date**: 2026-12-23 | **Owner**: Phase 5 Task 5.4 (D51 update) | **Status**: unverified
 
 This runbook defines the human acceptance gates that automated tests cannot
 replace. Each gate stays `unverified` or `blocked` until a human executes it and
@@ -10,12 +10,29 @@ real-device gate. Checklist entries A1/T4 remain unverified in
 MVP by D50 ruling on automated matrix + documented unavailable hosts while this
 runbook keeps its human record path for future host expansion.
 
-## Gate A1 — WeChat DevTools sign-off
+## Gate A1 — renderer-level performance benchmark (D51 replacement)
 
+- **D51 note (2026-12-23)**: the former WeChat DevTools human sign-off criterion
+  is retired with external mini-program compilation targets. A1 is repurposed to
+  the renderer-level performance benchmark required before any performance
+  positioning claim; the prebuilt WeChat artifact and old WeChat runbook remain
+  historical evidence only and must not tick A1.
 - **Status**: unverified
-- **Execute**: from the repo root run `pixi run pnpm --dir compiler exec tsx src/cli.ts --dir tests/fixtures/counter --out /tmp/omnilet-a1-wechat --target wechat --mode dev`; import `/tmp/omnilet-a1-wechat` in WeChat DevTools with a test account; confirm initial text `0`, rows `a`/`b`, click `+1` three times to reach `3`, and check the console is clean. Record DevTools version, OS, operator, date and package artifact hash.
-- **Evidence**: write the signed human record to `docs/plans/mvp-roadmap/evidence/phase5/manual/A1-wechat-devtools.md` including screenshots or paths to screenshots; only after that update A1 in `docs/acceptance/mvp-evidence.json` and the checklist.
-- **Record format**: `- Date: YYYY-MM-DD`, `- Operator:`, `- DevTools/OS:`, `- Package sha256:`, `- Result: pass|fail`, `- Evidence:`, `- Notes:`.
+- **Execute**: on the fixed Linux reference host, render the same unified
+  DSL/TS sample on the own runtime and record startup, memory, frame time, and a
+  large-data chart or 3D scenario against at least one WebView/CEF baseline
+  (Flutter/Qt optional); state exact fixture, engine/flavor, renderer mode,
+  host/build metadata, warmup/run counts and raw samples. Do not treat the D47
+  V8 C-ABI logic probe as renderer-level evidence (it runs without renderer/CEF).
+- **Evidence**: write the benchmark record to the phase5 evidence directory
+  `docs/plans/mvp-roadmap/evidence/phase5/` (a new file named by the executing
+  round) with raw JSON/log pointers; only after the record exists and the
+  numbers are reproducible update A1 in `docs/acceptance/mvp-evidence.json` and
+  the checklist.
+- **Record format**: `- Date: YYYY-MM-DD`, `- Operator:`, `- Host/Build:`,
+  `- Fixture/Scenario:`, `- Renderer/Engine:`, `- Baseline:`,
+  `- Metrics: startup_ms / peak_mb / frame_ms / size_delta_b`,
+  `- Result: pass|fail`, `- Evidence:`, `- Notes:`.
 
 ## Gate A2 — Browser matrix and desktop/install smoke
 
@@ -39,7 +56,9 @@ runbook keeps its human record path for future host expansion.
 
 ## Current status
 
-A1 and T4 remain `unverified` on this Linux host; A2 was closed for MVP by
-D50 ruling A as recorded above. Existing automated evidence (Playwright
-Chromium/Chrome/Edge/Firefox/WebKit, CEF container, Android AVD lite, Phase 1
-windowed T4 record) remains partial evidence for the open manual gates.
+A1 (D51 renderer-level performance benchmark, replacing the retired WeChat
+DevTools sign-off) and T4 remain `unverified` on this Linux host; A2 was closed
+for MVP by D50 ruling A as recorded above. Existing automated evidence
+(Playwright Chromium/Chrome/Edge/Firefox/WebKit, CEF container, Android AVD
+lite/standard V8, Phase 1 windowed T4 record) remains partial evidence for the
+open manual gates.

@@ -2,13 +2,13 @@
 
 > English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
-**v0.2 | 2026-12-14** | Revision: §⑥-a/§⑥-b added (D8 trust chain + threat model, audit item A15); §⑦ Fallback / Linux-distribution / Render-base rows errata-swept (D12-add2/D16/D18). Supersedes **v0.1 | 2026-10-16**, the original baseline — Inputs: `docs/whitepaper.md` v1.0 + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
+**v0.3 | 2026-12-23** | Revision: D51 scope update — external mini-program compilation targets retired; own runtime/Web target active; B (performance foundation) / C (industrial HMI/configuration wedge) / D (one runtime across OS and hosts) positioning. Prior revision v0.2 (2026-12-14): §⑥-a/§⑥-b added (D8 trust chain + threat model, audit item A15); §⑦ Fallback / Linux-distribution / Render-base rows errata-swept (D12-add2/D16/D18). Supersedes **v0.1 | 2026-10-16**, the original baseline — Inputs: `docs/whitepaper.md` v1.1 (D51) + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
 Status: **design-goal baseline** (zero code). Every component in the diagrams is design intent, not implemented; the actual current state lives in `.agents/memorys/status.md`; decision evolution goes through `.agents/memorys/decisions.md` (D1 registered).
 
 ## Design Invariants (outrank all diagrams)
 
 1. **JS business code is isolated from the render engine**: light-app business runs on the JS engine; rendering runs in a separate engine process/thread, so a business crash cannot take rendering down, and the GPU context does not belong to the business sandbox (same rationale as the predecessor's "the main loop belongs to the host" — resource ownership determines the crash domain).
-2. **The platform-adapter layer is the only platform-API entry**: differences across compile targets (WeChat/Alipay/Feishu/Quick App/in-house container/H5) are injected only through the adapter layer; business code leaks zero `#ifdef` (the business side sees one unified API).
+2. **The platform-adapter layer is the only platform-API entry**: differences across runtime targets and hosts (own container, Web/H5, OS and host integration; external mini-program targets are retired by D51) are injected only through the adapter layer; business code leaks zero `#ifdef` (the business side sees one unified API).
 3. **One semantic source; backends only add, never alter**: the same component/DSL semantics behave identically across all render paths (WebView/native/self-drawn); no render backend may introduce new business-visible semantics (predecessor lesson: the tuition of Unity's three mutually-exclusive pipelines).
    > Reference-base evidence (reference/ research, 2026-10-16): Hippy 3.x lands the isomorphism discipline on multiple platforms via its Driver/DOM/Renderer three-layer split with pluggable renderers (Native/Flutter/Web behind one interface) → the wry standard mode and the wgpu HMI mode should be designed as **two implementations of one Renderer interface**, with layout kept in the shared element layer; Lynx's gfx/display_list (OpType enum + serialized Reader) proves a binary instruction stream is viable as that interface's exchange format.
 4. **The container SDK never hijacks the host main thread**: JS/render work inside the container runs on its own thread/process pools; the host app's main thread only receives event callbacks (the Flutter embedder ABI discipline, same shape).
@@ -24,12 +24,11 @@ Status: **design-goal baseline** (zero code). Every component in the diagrams is
 └───────────────┬─────────────────────────────────────────────┘
                 │  one unified source (business sees a single API)
 ┌───────────────▼─────────────────────────────────────────────┐
-│  multi-end compile engine    AST transform · conditional     │
-│    compile · per-platform injection · subpackage/delta       │
+│  compiler and packager      AST transform · conditional     │
+│    compile · target adapter · subpackage/delta · signing     │
 ├─────────────────────────────────────────────────────────────┤
-│  target platform outputs                                     │
-│   WeChat │ Alipay │ Feishu │ Quick App │ H5 │ own container  │
-│                                             (baseline target)│
+│  target outputs (D51: external mini-program targets retired) │
+│   own container runtime package (primary) │ H5 / Web         │
 └───────────────┬─────────────────────────────────────────────┘
                 │  offline packages + signatures (own-container path)
 ┌───────────────▼─────────────────────────────────────────────┐
@@ -55,7 +54,7 @@ Status: **design-goal baseline** (zero code). Every component in the diagrams is
 ## ② Module Dependency Directions
 
 ```text
-multi-end compile engine ──▶ platform adapter (one per target) ──▶ platform templates/runtime shims
+compiler and packager ──▶ target adapter (own runtime package / Web) ──▶ runtime shims
       │
       └──▶ unified component library (business API + per-platform impls) ──▶ platform difference tables
 
@@ -99,23 +98,24 @@ Key rulings (all adjudicated; numbers back-filled):
 - Offline-package format and delta algorithm → **D5 add2-3 directory-level delta** + **D8-1 manifest v1** (version field) + **D8-5 failure semantics**
 - Sandbox permission model → **D5 add5 three-layer model** (declaration / host policy / sensitivity grading) + **D8-3 allowlist enforcement** (single point: the native bridge)
 
-## ④ Multi-End Compilation Model
+## ④ Compilation Model (own runtime package / Web)
 
 ```text
 unified source (DSL/TS + component tree)
    │
    ├─ AST parse → intermediate representation (IR)
-   │     ├─ conditional compile: #ifdef platform markers resolve at the IR layer (never in artifacts)
-   │     ├─ API leveling: unified-API calls → adapter table lookup → platform-native implementations
-   │     └─ component polymorphism: one component name → one implementation map per platform
+   │     ├─ conditional compile: target markers resolve at the IR layer (never in artifacts)
+   │     ├─ API leveling: unified-API calls → adapter table lookup → runtime/host implementations
+   │     └─ component polymorphism: one component name → one implementation map per target
    │
-   ├─ platform codegen: WeChat (WXML/WXSS/JS) │ Alipay │ Feishu │ Quick App (.rpk) │ H5
+   ├─ target codegen: own runtime package (Web build consumed by the container) │ H5 / Web
    │
    └─ own-container target: emits the container runtime package + offline-package format + signatures directly
 ```
 
-Implementation anchor of invariant ②: platform differences appear only in the **compile-time adapter layer** (WeChat compile target / Alipay compile target …);
-the business IR carries no platform branches; runtime differences are absorbed by each platform's runtime shims.
+D51 (2026-12-23) retired external mini-program targets (WeChat/Alipay/Feishu/Quick App); current compiler cleanup treats the Web/own-runtime package as the only live target.
+Implementation anchor of invariant ②: target differences appear only in the **compile-time adapter layer**;
+the business IR carries no target branches; runtime differences are absorbed by the runtime shims and OS/host adapters.
 
 ## ⑤ Host Embedding Model
 
@@ -190,8 +190,8 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 | Host integration | C ABI boundary (cbindgen + opaque pointers); Qt=winId() · Flutter=PlatformView/ExternalTexture | D3 / tech-whitepaper §6 |
 | Fallback | system-native first (wry on Windows/macOS); Linux standard mode **bundles CEF** as the default kernel — the external-browser "Chrome --app=" tier is removed | D3+D12-add2+D16+D18 |
 | Linux distribution | standard mode = a shipped tree carrying the CEF runtime (deb/rpm dependency fields at the distribution slice) · **Flatpak demoted to an optional packaging form** (D16) · HMI mode = bare binary / lightweight AppImage | D16 / tech-whitepaper §8 |
-| Mini-program-side language | unified DSL/TS (developer-facing; compiled to each target) | whitepaper v1.0 |
-| Multi-end compile engine implementation | **table-driven + swappable kernel** (v1 Babel → rule-table assets → v2 SWC); MVP targets = WeChat/Web/own container | ✅ D5 |
+| Authoring language | unified DSL/TS (developer-facing; compiled to own runtime package / Web) | whitepaper v1.1 (D51) |
+| Compiler/package implementation | **table-driven + swappable kernel** (v1 Babel → rule-table assets → v2 SWC); target = own runtime/Web package; external mini-program targets retired by D51 (WeChat-target cleanup pending implementation slice) | ✅ D5 + D51 |
 | Management console stack | **TS full-stack**: Node (Hono/NestJS) + React + PostgreSQL (console/ joins the monorepo; package distribution goes over CDN, not through the console) | ✅ D6 |
 | Build/CI/repo layout | **Monorepo**: pnpm workspace + cargo workspace coexisting; path-filtered CI | ✅ D5 |
 | Testing | **four-tier pyramid + three red-lines** (docs/contracts/test-matrix.md; T4 all-platform: Win/Linux/macOS/iOS/Android/Web) | ✅ D6 |

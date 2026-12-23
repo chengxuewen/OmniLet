@@ -2,6 +2,13 @@
 
 Table-driven mini-app compiler (D5). Slice-1 target: WeChat.
 
+> **D51 scope note (2026-12-23)**: external mini-program compilation targets are
+> retired by D51. The own-runtime/Web package is the only live product target;
+> the WeChat target code and this WeChat runbook remain historical pending the
+> cleanup slice (default target `web`, remove WeChat rules/codegen/vendor/deps/
+> tests). A1 is repurposed to the renderer-level performance benchmark; the old
+> WeChat DevTools A1 runbook below is historical evidence only.
+
 ## Registry / connectivity probe (Task 0, measured 2026-10-21)
 
 `pixi run pnpm install --dir compiler` resolved all deps against the default
@@ -121,12 +128,16 @@ in the behavior tier); `onShow/onHide` ride the top-level options for the
 real-device framework — simulate has no navigation driver for them.
 
 
-## Human-review tier runbook (A1)
+## Human-review tier runbook (A1) — retired by D51 (historical)
+
+> D51 (2026-12-23): the WeChat DevTools A1 criterion is retired; A1 now tracks
+> the renderer-level performance benchmark (see
+> `docs/contracts/manual-acceptance.md`). Keep this runbook for history only.
 
 The three machine tiers (unit/golden, structural, behavior) are all green; the behavior
-tier is a simulate-fidelity claim, **not a real device**. A1's tier-1 box hangs on the
-manual measurement below (after it passes, tick tier-1 on the A1 row in
-`docs/acceptance/mvp-checklist.md` and record one line in `.agents/memorys/status.md`).
+tier is a simulate-fidelity claim, **not a real device**. D51 retired the WeChat
+DevTools A1 gate; the manual measurement below is historical only and must not
+be used to tick A1 (A1 now tracks the renderer-level performance benchmark).
 
 ```bash
 # 1. Build the counter fixture into a fixed dir (the output is a package WeChat DevTools can import directly)
@@ -142,8 +153,8 @@ pixi run pnpm --dir compiler exec tsx src/cli.ts \
    - one `+1` button
 3. Click `+1` three times -> the count goes `0 -> 3` (rapid clicks in one tick must coalesce
    into a single setData; the page errors nothing and the console stays clean).
-4. On a pass: tick tier-1 on A1 in `docs/acceptance/mvp-checklist.md` and record
-   "human-review tier measured pass <date>" in status.
+4. Historical only: do not tick A1 under D51; record any future re-open under a
+   new decision and evidence record.
 
 Output shape (`tests/out/`): `app.json`/`app.js` + `pages/index/index.{wxml,js,wxss,json}` +
 the package-root `omnilet-runtime.js` (vendor shim); `omnilet.d.ts`/`omnilet.manifest.json`

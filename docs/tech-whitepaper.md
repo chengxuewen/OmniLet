@@ -2,7 +2,9 @@
 
 > English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
-**Document version**: V4.0.1 (errata: §3.2/§9/§10 engine matrix and metric split aligned, 2026-10-16 doc-audit)
+> **D51 product-scope note (2026-12-23)**: external mini-program compilation targets are retired; OmniLet focuses on its own high-performance embeddable runtime and industrial HMI/configuration. The engine/container architecture below (Rust dual-mode, JSC/V8/rquickjs matrix, self-draw HMI) remains the technical baseline; references to mini-program platforms and "multi-end" wording are background/competitor context, not product promises.
+
+**Document version**: V4.0.1 (errata: §3.2/§9/§10 engine matrix and metric split aligned, 2026-10-16 doc-audit; D51 scope note 2026-12-23)
 **Audience**: system architects, client-side engineers, HMI/IVI developers, technical decision makers
 **Core tech stack**: Rust, WRY, Skia/WGPU, QuickJS/V8, WebView2/WebKitGTK/WPE
 

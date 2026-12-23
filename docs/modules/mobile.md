@@ -26,9 +26,11 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
 ## Android embedding
 
 - Gradle product flavors: `standard` (V8) and `lite` (rquickjs). The
-  `standard` flavor currently fails closed with `V8_PREBUILT_UNAVAILABLE` on
-  Android (the pinned `v8 = 158.1.0` publishes no `x86_64-linux-android`
-  prebuilt); no silent fallback to rquickjs is allowed.
+  `standard` flavor was unblocked by a local V8 158.1.0 source build for
+  `x86_64-linux-android` (workarounds documented in
+  `docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md`) and its
+  AVD E2E is green (`mobile-android-standard` 21/21, engine v8); no silent
+  fallback to rquickjs is allowed.
 - `crates/omnilet-android-jni` is thin JNI glue over the same C ABI, including
   `nativeStorageGet`/`nativeStorageSet` forwarding to the shared ABI storage
   helpers. `mobile/android` hosts a `View`-based `ContainerView` that serves
@@ -87,17 +89,20 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
     `docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log`
     (`cargo test -p omnilet-worker`, 7 tests passed)
   - R1: `docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json`
-- Permissions and Worker evidence are green; R1 is open because JSC is
-  blocked, so F2 stays **open** and the F2 checkbox stays unchecked (D44).
-  The checker exits 3 while F2 is open and exits 0 only when all checks pass.
+- Permissions and Worker evidence are green; D49 added a host Linux JSC C-API
+  backend so R1/F2/F3 are green for engine semantics (three engines match,
+  planted-bad exits 1). iOS Objective-C glue/platform evidence remains blocked
+  under D44; the checker exits 0 only when its checks pass.
 
 ## Known limits
 
-- Android standard V8 launch is blocked (`V8_PREBUILT_UNAVAILABLE`); only the
-  lite/rquickjs flavor has emulator E2E evidence.
-- iOS/JSC and the full three-engine R1 gate are blocked until a macOS resource
-  and Task 4.6 are available; `test-e2e-mobile --platform ios` exits 3 with
-  `APPLE_PROVIDER_UNAVAILABLE`.
+- Android standard V8 is verified on the x86_64 AVD via local source build
+  (`mobile-android-standard` 21/21, engine v8); real-device T4 sampling is
+  still pending, and the source-build workarounds are local, not automated.
+- iOS/JSC platform evidence is blocked until a macOS resource and Task 4.6 are
+  available; `test-e2e-mobile --platform ios` exits 3 with
+  `APPLE_PROVIDER_UNAVAILABLE`; host Linux JSC (D49) is engine-semantics
+  evidence only.
 - T4 real-device sampling is pending; AVD evidence is T3-sim reference only and
   never ticks T4.
 - rquickjs Android bindgen needs host libclang18; `scripts/build_android_jni.sh`

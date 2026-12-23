@@ -1,6 +1,6 @@
 # OmniLet Known Risk Register
 
-**Date**: 2026-12-18 | **Owner**: Phase 5 Task 5.4 | **Status**: active, not release-ready
+**Date**: 2026-12-23 (D51 update; original 2026-12-18) | **Owner**: Phase 5 Task 5.4 | **Status**: active, not release-ready
 
 This register records known blockers, accepted risks, yanked transitive lock
 entries, deferred rulings, and unverified platform/device rows. It does not
@@ -13,15 +13,32 @@ mark any checklist entry pass; open evidence stays in
   returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
   B2, B4 stay unchecked. Android standard V8 E2E is green on the AVD via
   local V8 source build (21/21, engine v8); Android lite/rquickjs remains green.
-- **Manual gates unverified**: A1 WeChat DevTools sign-off and T4 real-device
-  sampling are not executed; steps and record formats are in
+- **Manual gates unverified**: A1 (repurposed by D51 to the renderer-level
+  performance benchmark after the WeChat DevTools criterion was retired) and T4
+  real-device sampling are not executed; steps and record formats are in
   `docs/contracts/manual-acceptance.md`. A2 was closed for MVP by D50 ruling A
   on the automated browser matrix plus documented unavailable hosts.
 - **Windows Phase 1b / TL-2 blocked**: no licensed Windows image or runner
   supplied under D41; Windows-specific behavior remains unverified.
+- **Dependency advisory RUSTSEC-2026-0709 (discovered 2026-12-23)**:
+  `pixi run gate-cargo-deny` fails advisories because `rquickjs-sys 0.11.0`
+  (via pinned `rquickjs 0.11.0` in `omnilet-jsengine`) vendors a quickjs-ng
+  snapshot with use-after-free bugs; fixed in `rquickjs-sys >= 0.15.0`.
+  Requires a dependency upgrade decision and fresh tests; unrelated to the
+  D51 doc sync but blocks `ci-all` until resolved. The gate is not waived.
 
 ## Accepted risks
 
+- **External mini-program compilation retired (D51, 2026-12-23)**: WeChat,
+  Alipay, Feishu, and Quick App output are no longer product scope; existing
+  WeChat-target compiler rules/codegen/tests/dependencies remain in the tree
+  until the cleanup slice and are not a support promise. Re-entry for a paying
+  customer requires new rules, goldens, tests, and WeChat DevTools verification.
+  Trigger: paying customer requirement or new ruling.
+- **Performance positioning requires a renderer-level benchmark (D51)**: only
+  the logic-layer V8 C-ABI probe is measured (D47; no renderer/CEF); A1 stays
+  unverified until the own-runtime renderer benchmark against at least one
+  WebView/CEF baseline is recorded. Trigger: A1 evidence record.
 - **Branded Safari and Windows/macOS desktop/install smoke unverified (D50)**:
   A2 is closed for MVP via automated Chromium/Chrome/Edge/Firefox/WebKit Linux
   runs plus Linux desktop evidence; branded macOS Safari, Windows/macOS desktop
@@ -100,10 +117,21 @@ mark any checklist entry pass; open evidence stays in
 | Android standard V8 | verified on AVD, T4 pending | `mobile-android-standard` E2E green 21/21 with engine v8 via local source build (`phase5/android-v8/`); real-device sampling pending T4 |
 | Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full T4 matrix pending |
 | Web browser matrix | closed for MVP via D50 | Automated Linux matrix green (Chromium 136, Chrome for Testing 159, Edge 159, Firefox 137, WebKit 18.4; 6/6 each); branded macOS Safari and Windows/macOS desktop/install smoke documented as unavailable limits |
-| WeChat DevTools | unverified | A1 human-eye sign-off pending; runbook in `docs/contracts/manual-acceptance.md` |
+| WeChat DevTools | retired by D51 | external mini-program compilation retired; old A1 WeChat runbook is historical evidence only |
+| Renderer-level performance benchmark (A1) | unverified | only logic-layer V8 C-ABI probe measured (D47); needs own-runtime renderer benchmark vs WebView/CEF baseline (D51) |
 
 ## Resolved during closeout
 
+- **External mini-program target retirement and B/C/D positioning (D51,
+  2026-12-23)**: user ruling after strategy discussion retired external
+  mini-program platform compilation (WeChat/Alipay/Feishu/Quick App), kept the
+  in-house light-app runtime and unified DSL/Web target, set B (performance
+  runtime) as foundation, C (industrial HMI/configuration) as first vertical
+  wedge, and D (one runtime across OS/hosts) as architecture principle; A1
+  repurposed to renderer-level performance benchmark. Docs:
+  `docs/whitepaper.md` v1.1, `docs/architecture.md` v0.3,
+  `docs/acceptance/mvp-checklist.md` v1.1. Implementation cleanup (default
+  target web + WeChat-side removal) is a follow-up slice.
 - **Android standard V8 source build + AVD E2E (2026-12-18 user-authorized
   local build)**: built V8 158.1.0 for `x86_64-linux-android` with local
   workarounds (documented in

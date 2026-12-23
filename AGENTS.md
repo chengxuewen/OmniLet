@@ -222,6 +222,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D48: F1 local T1 gates scoped as CI (2026-12-18, user ruling A)
 - D49: Linux JSC backend for R1/F2/F3 engine-semantics evidence (2026-12-18, user ruling A)
 - D50: A2 scoped to automated browser matrix plus documented unavailable hosts (2026-12-18, user ruling A)
+- D51: Positioning revision — retire external mini-program platform adaptation; B/C/D focus (2026-12-23, user ruling after strategy discussion)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

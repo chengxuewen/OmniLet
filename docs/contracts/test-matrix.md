@@ -2,7 +2,7 @@
 
 > English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
-**Version**: v1.1 | **Date**: 2026-10-16 | **Nature**: release-gate panorama table (user-adjudicated 2026-10-16, incl. the T4 platform fix)
+**Version**: v1.2 | **Date**: 2026-12-23 (D51 scope sync; original 2026-10-16) | **Nature**: release-gate panorama table (user-adjudicated 2026-10-16, incl. the T4 platform fix; D51 scope sync 2026-12-23)
 **Philosophy** (D1 distillation "testing-honesty"): reporting "pass" must carry the tier name; gates must prove they can bite (positive sample must red); no observable assertions on HashMap/iteration order.
 
 ## The four-tier pyramid
@@ -17,8 +17,8 @@
 ### T2 integration tier (every PR)
 | domain | content | source |
 |----|------|------|
-| Compiler pipeline | input sample library → three-target (WeChat/Web/in-house container) artifact snapshot diff | D5-3 |
-| Compiler artifacts (structure/behavior passes) | artifact file tree + app.json ajv + wxml syntax lint (miniprogram-compiler) + zero-#ifdef grep; miniprogram-simulate Component behavior assertions | D9 S-4 landing + compile-slice-1 spec §6 (2026-10-21 joint review ruling) |
+| Compiler pipeline | input sample library → own-runtime/Web package artifact snapshot diff (WeChat target retired by D51; legacy WeChat tests remain until the cleanup slice) | D5-3 + D51 |
+| Compiler artifacts (structure/behavior passes) | artifact file tree + manifest/app.json schema + zero-#ifdef grep; browser-tier Web behavior assertions; legacy WeChat wxml lint/miniprogram-simulate assertions remain until the D51 cleanup slice | D9 S-4 landing + compile-slice-1 spec §6 + D51 |
 | Container SDK | sandbox / permission three-tier combination matrix / Worker three-tier capability / dataChannel partitions | D5 add2/3/5 |
 | **Engine consistency** | the same business-API test set × {standard-V8, standard-JSC, lite-QuickJS}; diff must be empty | D5 add1 detail ③ |
 | CSS/component mapping | omnilet- prefix isolation, DOM mapping consistency | D5 add3-1 |
@@ -41,7 +41,7 @@ Simulation evidence produced by Track T providers (QEMU/KVM Linux/Windows VMs, A
 | **macOS/iOS** | real-device smoke (WKWebView + JSC; zero size-delta verification) | |
 | **Android** | real-device smoke (WebView + V8, vendor-fragmentation sampling) | |
 | **Web target** | mainstream browser matrix (Chrome/Firefox/Safari/Edge) manual checklist | acceptance of the compiled-to-web artifacts |
-| **WeChat DevTools** | one human-eye acceptance pass of the compiled artifacts (the A1 tier-1 checkbox hangs here; not executable on this Linux box → manual sign-off recorded pending) | compile-slice-1 spec §6 human-eye pass |
+| **Renderer-level performance benchmark (A1, repurposed by D51)** | same fixture rendered on the own runtime: startup/memory/frame time/large-data chart or 3D vs at least one WebView/CEF baseline; evidence record required before any performance claim | D51; replaces the retired WeChat DevTools human-eye gate |
 | HMI hardware-in-the-loop | vehicle/industrial targets | from Phase 2 |
 
 ## Release red-lines (any red = no release)

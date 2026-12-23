@@ -6,7 +6,7 @@ OmniLet's single source of product/engineering truth; the only project content u
 
 | Task | Location | Notes |
 |------|----------|-------|
-| Product definition / scope | `whitepaper.md` | v1.0.1; English-only since 2026-12-15 (D33); content edits only via decision |
+| Product definition / scope | `whitepaper.md` | v1.1 (D51: external mini-program targets retired; high-performance embeddable runtime + industrial HMI/configuration); English-only since 2026-12-15 (D33); content edits only via decision |
 | Engine/container tech | `tech-whitepaper.md` | V4.0.1, user ruling (D3+D5): Rust dual-mode render, three-engine matrix, flavor-split metrics |
 | Architecture invariants (6) | `architecture.md` header | outrank all diagrams; ③ carries reference-library evidence |
 | Technology selections | `architecture.md` §⑦ | table complete (D3/D5/D6/D12–D14); D12-add2/D16/D18 errata applied 2026-12-14 — never cite the pre-errata rows |

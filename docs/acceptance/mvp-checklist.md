@@ -2,8 +2,8 @@
 
 > English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
-**Version**: v1.0 (final, user-adjudicated 2026-10-16) | **Date**: 2026-10-16
-**Nature**: definition of MVP done (tier-1 entries are stable; changing an entry = a new decision entry, guarding against scope creep)
+**Version**: v1.1 (D51 entry amendment, 2026-12-23; original v1.0 user-adjudicated 2026-10-16) | **Date**: 2026-12-23
+**Nature**: definition of MVP done (tier-1 entries are stable; changing an entry = a new decision entry, guarding against scope creep). D51 retired external mini-program adaptation and repurposed A1 to the renderer-level performance benchmark.
 **Source**: aggregation of all rulings D2/D3/D5-series/D6 in decisions.md — this file creates no new decisions.
 **Tier-2 expansion**: the scaffold phase expands tier-1 entries into executable task sequences (plans); checkbox state rolls forward with implementation.
 
@@ -21,11 +21,11 @@ and `accept-mvp`. Checklist/manifest sync extracts only leading
 
 ## Tier-1 acceptance entries (all ✅ = MVP done)
 
-### A. Multi-end compilation (D5 main body)
-- [ ] A1 unified DSL/TS sample project → **WeChat mini-program package** runnable in WeChat DevTools — tier-2 first block done (compile-slice1 machine three-tier all green + four gate probes permanentized) / tier-1 pending the human-eye pass (runbook: compiler/README.md); 2026-12-18 prebuilt WeChat artifact (9 artifacts + hashes, `docs/plans/mvp-roadmap/evidence/phase5/a1/pre-human-artifact.log`) and fixed runbook path `--dir tests/fixtures/counter`; still needs WeChat DevTools human sign-off
+### A. Compilation and own-runtime package (D5 main body; re-scoped by D51)
+- [ ] A1 unified DSL/TS sample project → own-runtime package: **renderer-level performance benchmark** (startup/memory/frame time/large-data chart or 3D on the same fixture vs at least one WebView/CEF baseline) — repurposed by D51 (2026-12-23) from the retired WeChat DevTools sign-off; external mini-program targets (WeChat/Alipay/Feishu/Quick App) are retired; not yet executed (currently only the logic-layer V8 C-ABI probe per D47; no renderer/CEF measurement). Old WeChat prebuilt artifact/manual runbook (`docs/plans/mvp-roadmap/evidence/phase5/a1/pre-human-artifact.log`, `docs/contracts/manual-acceptance.md`) remain historical evidence only and cannot tick A1
 - [x] A2 same sample → **Web artifact** runnable in Chrome/Firefox/Safari/Edge (component→DOM mapping + omnilet- prefix) — 2026-12-18 D50 ruling A: automated matrix green 6/6 each in Chromium 136 / Chrome for Testing 159 / Microsoft Edge 159 / Firefox 137 / WebKit 18.4 (`docs/plans/mvp-roadmap/evidence/phase5/a2/browser-matrix.log`, `acceptance-record.md`) plus Linux signed-package window/click phase1 task-1.1 + T4 visual record; branded macOS Safari and Windows/macOS desktop/install smoke documented as unavailable-host limitations (not a fake human signature)
 - [x] A3 same sample → **in-house container package** runnable inside the container SDK — 2026-12-17: compiled counter package loaded in CEF container with `LOADED painted served probe=OK` (Playwright container closed-loop leg; `docs/plans/_archive/slice2-web-container/evidence/browser-tier-green.log`); windowed host evidence follows in Phase 1 B0
-- [x] A4 compiler = table-driven architecture (rule tables independent of the kernel); Babel v1 kernel drives the three-target pipeline — 2026-12-17: table-driven rules `compiler/rules/wechat.ts` + `compiler/rules/web.ts`, schema/golden/gate tests green in compiler 235/235
+- [x] A4 compiler = table-driven architecture (rule tables independent of the kernel); Babel v1 kernel drives the own-runtime/Web package pipeline — 2026-12-17 evidence: table-driven rules (`compiler/rules/wechat.ts` + `compiler/rules/web.ts` at that time), schema/golden/gate tests green in compiler 235/235; D51 retired external mini-program targets and repurposed A1; WeChat-side cleanup remains a follow-up implementation slice
 
 ### B. Container SDK (D5 add1/2 + D3 + D9)
 - [x] B0 desktop dev shell: the standard-mode host doubles as it (load unpacked dir + watch hot-reload + CDP debug port) — container-target dev iteration at second scale + T2/T3 container-layer automated test driver (D9 ruling 1) — 2026-12-18 fresh verification: unsigned `--dev-unpacked` load, CDP port connected, watch reload 432.4ms (`docs/plans/mvp-roadmap/evidence/phase5/b0/devshell.log`; testlab driver `phase1/task-1.2.log`)

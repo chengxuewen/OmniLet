@@ -1,7 +1,8 @@
 # compile-slice-1 (WeChat end-to-end thin slice) Implementation Plan
 
 > Translation note (2026-12-15): English rendering of the Chinese record written 2026-10-21; counts, paths and decisions are as of that date.
-> Status: ▶ active (machine tiers green; A1 human-review tier open).
+> Status: ▶ active (machine tiers green; A1 human-review tier retired by D51).
+> D51 update (2026-12-23): external mini-program targets are retired; the WeChat target and the A1 WeChat DevTools human-review tier are retired/historical (A1 repurposed to the renderer-level performance benchmark); machine-tier results remain as recorded. Do not run or tick the WeChat A1 tier under D51.
 > **For agentic workers:** REQUIRED SUB-SKILL: Use parallel-subagent-delivery (recommended) or executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `compileProject()` compiles an extremely thin counter sample into a package the WeChat DevTools can open; all three machine tiers green + four gate-bite probes each red once.

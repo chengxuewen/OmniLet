@@ -18,10 +18,10 @@
 ## 2. Dev loop (target shape)
 
 ```text
-omnilet dev [--target wechat|web|container]
-  ├── wechat:    artifact dir + watch → open in WeChat DevTools (external tool; this shell does not overstep)
+omnilet dev [--target web|container]
   ├── web:       artifact dir + watch → local static server + browser (HMR-grade experience)
   └── container: this shell loads it directly (load-unpacked + watch + CDP all on)
+  (the former wechat target is retired by D51; the compiler flag cleanup lands with the WeChat-target removal slice)
 ```
 
 ## 3. Automator driver contract (T2/T3 test dependency)
@@ -35,5 +35,5 @@ Modeled on WeChat miniprogram-automator (launch → page → element → tap ful
 ## 4. Non-goals (this shell does not)
 
 - no full IDE (editing stays in the developer's own editor)
-- no WeChat-target simulation (previewing WeChat artifacts is WeChat DevTools' job; we only produce artifacts + watch)
+- no external mini-program target simulation; external mini-program compilation is retired by D51 (WeChat-target cleanup pending the implementation slice)
 - no visual panels (Phase-2 evaluation item, same family as D5 add4)
