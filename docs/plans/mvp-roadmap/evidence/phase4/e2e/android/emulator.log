@@ -12,7 +12,7 @@ INFO         |      Ok: Hardware GPU compatibility checks are not required
 INFO         |   Checking: hasSufficientSystem
 INFO         |      Ok: System requirements to run avd: `omnilet_api35` are met
 WARNING      | Feature QuickbootFileBacked is disabled due to stability issues, if you really want that, the environment variable ANDROID_EMU_FORCE_QUICKBOOT_FILE_BACKED need to set to 1
-INFO         | Storing crashdata in: /tmp/android-ubuntu/emu-crash-37.3.10.db, detection is enabled for process: 1636025
+INFO         | Storing crashdata in: /tmp/android-ubuntu/emu-crash-37.3.10.db, detection is enabled for process: 56915
 INFO         | Initializing gfxstream backend
 INFO         | startOpenglesRendererImpl: gpu info
 INFO         | 
@@ -150,17 +150,17 @@ INFO         |   androidboot.vbmeta.digest=b3271ba499104f4631ae3723913d5c12574e0
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6720
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f93e0c9b000 as it is in the protected range from 0x7f93e0c9b000 to 0x7f9480e9b000
-WARNING: cannnot unmap ptr 0x7f9480e01000 as it is in the protected range from 0x7f93e0c9b000 to 0x7f9480e9b000
+WARNING: cannnot unmap ptr 0x7f1cf8a08000 as it is in the protected range from 0x7f1cf8a08000 to 0x7f1d98c08000
+WARNING: cannnot unmap ptr 0x7f1d98c01000 as it is in the protected range from 0x7f1cf8a08000 to 0x7f1d98c08000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /home/ubuntu/Documents/OmniLet/.tools/android-sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1000/avd/running/1636025/jwks/dc5d5ccd-1396-48ef-b1e2-3fb044510673/active.jwk
-INFO         | Scanning /run/user/1000/avd/running/1636025/jwks/dc5d5ccd-1396-48ef-b1e2-3fb044510673 for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1000/avd/running/56915/jwks/1bd19136-1d91-442a-9a20-72106445b73d/active.jwk
+INFO         | Scanning /run/user/1000/avd/running/56915/jwks/1bd19136-1d91-442a-9a20-72106445b73d for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1000/avd/running/pid_1636025.ini
-INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Advertising in: /run/user/1000/avd/running/pid_56915.ini
 INFO         | Successfully initialized netsim WiFi
+INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1080x1920, dpi: 420x420 
 INFO         | setDisplayActiveConfig: id:0, 1080x1920
 INFO         | emulatorSetupEnvironment: Environment scene is not required
@@ -174,13 +174,13 @@ WARNING      | Failed to create process resource for puid 6.
 WARNING      | Failed to create process resource for puid 8.
 WARNING      | Failed to create process resource for puid 7.
 WARNING      | Failed to create process resource for puid 10.
-WARNING      | Failed to create process resource for puid 27.
-INFO         | Successfully loaded snapshot 'default_boot' using 2675 ms
-INFO         | Wait for emulator (pid 1636025) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+WARNING      | Failed to create process resource for puid 47.
+INFO         | Successfully loaded snapshot 'default_boot' using 11751 ms
+INFO         | Wait for emulator (pid 56915) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
 
 /buildbot/src/googleplex-android/emu-37-3-release/hardware/google/gfxstream/host/gl/glestranslator/gles_v2/gles_v2_imp.cpp:glFinish:1692 error null ctx
 INFO         | Saving with gfxstream=1
-INFO         | Saving snapshot 'default_boot' took 2582 ms
+INFO         | Saving snapshot 'default_boot' took 11019 ms
 INFO         | removeAll
-WARNING      | Netsim Wifi dns:///localhost:41081 is gone due to Stream removed (CANCELLED)
-INFO         | ipv6:%5B::1%5D:41081: Got goaway [2] err=UNAVAILABLE:GOAWAY received; Error code: 2; Debug Text: Cancelling all calls {http2_error:2}
+WARNING      | Netsim Wifi dns:///localhost:40635 is gone due to Stream removed (CANCELLED)
+INFO         | ipv6:%5B::1%5D:40635: Got goaway [2] err=UNAVAILABLE:GOAWAY received; Error code: 2; Debug Text: Cancelling all calls {http2_error:2}

@@ -1,6 +1,6 @@
 {
   "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/lite/debug/app-lite-debug.apk",
-  "apk_sha256": "2e577a74f2662d6e4332e993b83c956863bbe4e4ad2ebc36462a26c5c9de4968",
+  "apk_sha256": "7b8e37be20959cd69cac90c301e6bb7811c8291d5a605fa914f6a86dc9e1f9d0",
   "avd": "omnilet_api35",
   "engine": "rquickjs",
   "fixture_package": {
@@ -45,7 +45,7 @@
     },
     {
       "apk": "/home/ubuntu/Documents/OmniLet/mobile/android/app/build/outputs/apk/lite/debug/app-lite-debug.apk",
-      "apk_sha256": "2e577a74f2662d6e4332e993b83c956863bbe4e4ad2ebc36462a26c5c9de4968",
+      "apk_sha256": "7b8e37be20959cd69cac90c301e6bb7811c8291d5a605fa914f6a86dc9e1f9d0",
       "flavor": "lite",
       "ok": true,
       "step": "build_apk"
@@ -65,7 +65,7 @@
       "step": "reset"
     },
     {
-      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.omnilet.demo/.MainActivity\nTotalTime: 2207\nWaitTime: 2223\nComplete\n",
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nStatus: ok\nLaunchState: COLD\nActivity: dev.omnilet.demo/.MainActivity\nTotalTime: 1590\nWaitTime: 1605\nComplete\n",
       "ok": true,
       "step": "launch"
     },
@@ -133,7 +133,7 @@
       "step": "lifecycle_background"
     },
     {
-      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: dev.omnilet.demo/.MainActivity\nWaitTime: 511\nComplete\n",
+      "detail": "Starting: Intent { cmp=dev.omnilet.demo/.MainActivity }\nWarning: Activity not started, its current task has been brought to the front\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: dev.omnilet.demo/.MainActivity\nWaitTime: 517\nComplete\n",
       "ok": true,
       "relaunch": true,
       "step": "lifecycle_foreground"

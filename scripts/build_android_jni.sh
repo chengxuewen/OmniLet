@@ -70,7 +70,7 @@ export CC_x86_64_linux_android="${TOOLCHAIN}/x86_64-linux-android26-clang"
 export CXX_x86_64_linux_android="${TOOLCHAIN}/x86_64-linux-android26-clang++"
 export AR_x86_64_linux_android="${TOOLCHAIN}/llvm-ar"
 export RANLIB_x86_64_linux_android="${TOOLCHAIN}/llvm-ranlib"
-# rquickjs-sys 0.11 ships no x86_64-linux-android bindings; bindgen needs a host libclang.
+# rquickjs-sys ships no x86_64-linux-android bindings; bindgen needs a host libclang.
 # Prefer an explicit LIBCLANG_PATH, then the local .tools/libclang install (gitignored).
 if [[ -z "${LIBCLANG_PATH:-}" ]]; then
   for candidate in "${REPO_ROOT}/.tools/libclang/lib" /usr/lib/llvm-*/lib /usr/lib/x86_64-linux-gnu; do

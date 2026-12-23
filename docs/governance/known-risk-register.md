@@ -20,12 +20,6 @@ mark any checklist entry pass; open evidence stays in
   on the automated browser matrix plus documented unavailable hosts.
 - **Windows Phase 1b / TL-2 blocked**: no licensed Windows image or runner
   supplied under D41; Windows-specific behavior remains unverified.
-- **Dependency advisory RUSTSEC-2026-0709 (discovered 2026-12-23)**:
-  `pixi run gate-cargo-deny` fails advisories because `rquickjs-sys 0.11.0`
-  (via pinned `rquickjs 0.11.0` in `omnilet-jsengine`) vendors a quickjs-ng
-  snapshot with use-after-free bugs; fixed in `rquickjs-sys >= 0.15.0`.
-  Requires a dependency upgrade decision and fresh tests; unrelated to the
-  D51 doc sync but blocks `ci-all` until resolved. The gate is not waived.
 
 ## Accepted risks
 
@@ -122,6 +116,12 @@ mark any checklist entry pass; open evidence stays in
 
 ## Resolved during closeout
 
+- **RUSTSEC-2026-0709 dependency advisory (2026-12-23)**: upgraded
+  `rquickjs`/`rquickjs-core`/`rquickjs-macro`/`rquickjs-sys` from 0.11.0 to
+  0.15.0 in `crates/omnilet-jsengine/Cargo.toml` and `Cargo.lock`;
+  `pixi run gate-cargo-deny` now reports advisories ok, `engine-consistency`
+  is green, and Android lite JNI + `test-e2e-mobile --platform android`
+  revalidated (APK sha256 `7b8e37be...f9d0`). Gate was not waived.
 - **External mini-program target retirement and B/C/D positioning (D51,
   2026-12-23)**: user ruling after strategy discussion retired external
   mini-program platform compilation (WeChat/Alipay/Feishu/Quick App), kept the

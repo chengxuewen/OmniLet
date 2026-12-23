@@ -1,10 +1,10 @@
 # Post-D51 stabilization, cleanup, and A1 renderer benchmark Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-23
+> Status: ▶ active | opened 2026-12-23
 > Goal: restore a green gate chain, complete the D51 compiler cleanup, and produce the renderer-level A1 benchmark evidence so the B/C/D direction is backed by measured proof.
 > Attachments: none — PLAN.md only
 > Rulings: D51 (2026-12-23: retire external mini-program targets, B performance foundation/C industrial HMI wedge/D one-runtime architecture, A1 repurposed to renderer-level benchmark); D47 (G2 logic-only baseline); D44/D48/D49/D50 (platform and gate context); D24/D28/D33/C4 (anchors, plan shape, English-only). Known-risk register entry for RUSTSEC-2026-0709 is the P0 trigger.
-> Execution gate: **NOT opened** — nothing below runs until the user says go.
+> Execution gate: **OPENED** by user 2026-12-23 (explicit user go: "start execution"); execute Tasks 1-4 sequentially.
 > Revision: rev 2 (2026-12-23) — expert-panel review fixes F1-F9 applied; Adjudication 1 (A1 pass criterion) ruled A by the user (see Adjudication record).
 
 ## Global Constraints

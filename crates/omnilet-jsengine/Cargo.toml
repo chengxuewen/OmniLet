@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-rquickjs = { version = "=0.11.0", features = ["loader"], optional = true }
+rquickjs = { version = "=0.15.0", features = ["loader"], optional = true }
 thiserror = "2"
 
 [features]
