@@ -1,0 +1,3 @@
+<view v-if="ready" class="chart">
+<view v-for="(bar, idx) in bars" :key="idx" class="bar" :style="'height:' + bar.h + 'px'"><text class="label">{{ bar.label }}</text></view>
+</view>

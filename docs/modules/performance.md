@@ -64,6 +64,35 @@ baseline (2026-12-18): cold start 6.319ms, memory 17.223MB, size delta
 `--reference-sim`, which sets `referenceOnly: true` and cannot produce a pass.
 G2 numbers are backfilled into `docs/tech-whitepaper.md` §9 via D47.
 
+## A1 renderer-level benchmark (D51 + Adjudication 1 ruling A)
+
+`pixi run measure-renderer -- --out <json> [--runs 5] [--warmup 2]` measures the
+**renderer-level** path separately from the G1/G2 C-ABI probes:
+
+- Fixture: `compiler/tests/fixtures/perf-render` (1500-bar large-data chart from
+  core DSL vocabulary, compiled prod Web package, signed with the dev key).
+- Display contract: windowed only. The harness reuses the `linux-host` Xvfb
+  resolution; if no windowed display is available it returns blocked
+  `HEADLESS_FALLBACK_NOT_ALLOWED` (exit 3), never headless rAF numbers.
+- Legs: own runtime = Linux CEF container (`--window --dir pkg --debug-port`);
+  baseline = pinned Playwright Chromium executable resolved by
+  `compiler/tests/browser/renderer-baseline.mjs`, launched windowed under the
+  same Xvfb display; both measured over CDP with the same 1500-bar marker and
+  120 rAF intervals while a CDP transform mutates the chart.
+- Metrics: `startupMs` (spawn to CDP page target), `firstPaintMs` (spawn to first
+  rAF after chart marker), `frameMs` p50/p95/max over raw intervals,
+  `memoryPeakMb` max summed process-tree RSS sampled every 100ms from spawn
+  through 2s after ready, `size_delta_b` = stripped release container binary
+  minus stripped minimal Rust stub (same toolchain; record hashes).
+- Adjudication 1 (2026-12-23, user ruled A): **record-only pass** — A1 passes
+  when this record is complete/reproducible with explicit gaps; it does not
+  claim performance superiority. A numeric threshold or superiority claim needs
+  a later ruling. Gaps recorded in the JSON include: HMI self-draw renderer not
+  built (standard CEF WebView path measured), rAF method not a paint-breakdown
+  trace, memory not GNU time wait4 peak RSS, baseline Chromium version may
+  differ from CEF Chromium version.
+- Evidence: `docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.{json,md}`.
+
 ## Evidence
 
 - `docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`
