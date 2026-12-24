@@ -84,10 +84,24 @@ def main(argv=None):
                                   err), indent=2, sort_keys=True))
         return 3
     if platform == "ios":
-        print(json.dumps(_blocked("ios", "APPLE_PROVIDER_UNAVAILABLE",
-                                  "Task 4.6 macOS resource/provider is not available on this host"),
-                         indent=2, sort_keys=True))
-        return 3
+        from providers import apple_local
+        state = apple_local.provider_state(root=ROOT, env=os.environ)
+        if state.get("status") != "available":
+            print(json.dumps(_blocked("ios", state.get("reason") or "APPLE_PROVIDER_UNAVAILABLE",
+                                      state.get("detail")),
+                             indent=2, sort_keys=True))
+            return 3
+        cmd = [
+            sys.executable,
+            os.path.join(HERE, "testlab.py"),
+            "run",
+            "--provider",
+            "apple-local",
+            "--scenario",
+            "mobile-ios",
+        ]
+        proc = subprocess.run(cmd, cwd=ROOT, env=dict(os.environ))
+        return proc.returncode
     if platform != "android":
         print(json.dumps(_blocked(platform, "MOBILE_PLATFORM_UNSUPPORTED",
                                   "unknown mobile platform: " + str(platform)),
@@ -156,6 +170,7 @@ def build_signed_package(root, env, fixture, work_dir):
     if not os.path.isfile(worker_path):
         raise E2EAssertionError("worker fixture missing: " + worker_path)
     worker_code = open(worker_path, encoding="utf-8").read()
+    mobile_marker = str(fixture.get("mobile", "android"))
     app_js = (
         "(function () {\n"
         "  storageSet('engine_probe', 'bridge-ok');\n"
@@ -163,7 +178,7 @@ def build_signed_package(root, env, fixture, work_dir):
         "  omnilet.setData('/engineStorage', engineStorage);\n"
         "  omnilet.onWorkerMessage = function (id, message) { omnilet.setData('/worker', message); };\n"
         "  omnilet.createWorker(" + json.dumps(worker_code) + ", 'L1');\n"
-        "  return JSON.stringify({ mobile: 'android', worker: 'L1', engineStorage: engineStorage.after });\n"
+        "  return JSON.stringify({ mobile: " + json.dumps(mobile_marker) + ", worker: 'L1', engineStorage: engineStorage.after });\n"
         "})();\n"
     )
     with open(os.path.join(pkg, "app.js"), "w", encoding="utf-8") as handle:
@@ -212,7 +227,8 @@ def assert_initial_state(state, expect):
     state = parse_page_state(state)
     if not state:
         raise E2EAssertionError("page state missing")
-    if "appassets.androidplatform.net" not in str(state.get("url", "")):
+    origin = expect.get("origin", "https://appassets.androidplatform.net")
+    if origin not in str(state.get("url", "")):
         raise E2EAssertionError("wrong page origin: " + str(state.get("url")))
     if state.get("ready") != "complete":
         raise E2EAssertionError("page not complete: " + str(state.get("ready")))

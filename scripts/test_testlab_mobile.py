@@ -1,4 +1,6 @@
 """Phase 4 Task 4.5: Android mobile E2E CLI, provider wiring, and assertion tests."""
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -16,6 +18,7 @@ sys.path.insert(0, TESTLAB_DIR)
 
 import mobile_e2e as ME  # noqa: E402
 import providers.android_emulator as AE  # noqa: E402
+import providers.apple_local as AL  # noqa: E402
 
 CLI = os.path.join(TESTLAB_DIR, "mobile_e2e.py")
 SCENARIO = os.path.join(TESTLAB_DIR, "scenarios", "mobile_android.json")
@@ -54,9 +57,8 @@ def _expect():
 
 
 class MobileE2eCliTest(unittest.TestCase):
-    def test_ios_and_missing_or_unknown_platform_return_blocked_exit_3(self):
+    def test_missing_or_unknown_platform_return_blocked_exit_3(self):
         for args, platform in (
-            (["--platform", "ios"], "ios"),
             ([], None),
             (["--platform", "windows"], "windows"),
         ):
@@ -71,6 +73,37 @@ class MobileE2eCliTest(unittest.TestCase):
             report = json.loads(proc.stdout)
             self.assertEqual(report["status"], "blocked")
             self.assertEqual(report.get("platform"), platform)
+
+    def test_ios_blocked_without_apple_tooling(self):
+        blocked = {"status": "blocked", "reason": "APPLE_PROVIDER_UNAVAILABLE"}
+        buf = io.StringIO()
+        with mock.patch.object(AL, "provider_state", return_value=blocked):
+            with contextlib.redirect_stdout(buf):
+                rc = ME.main(["--platform", "ios"])
+        self.assertEqual(rc, 3)
+        report = json.loads(buf.getvalue())
+        self.assertEqual(report["status"], "blocked")
+        self.assertEqual(report["platform"], "ios")
+        self.assertEqual(report["reason"], "APPLE_PROVIDER_UNAVAILABLE")
+
+    def test_ios_delegates_when_provider_available(self):
+        available = {
+            "status": "available", "reason": None, "blockers": [],
+            "device_udid": "UDID-1", "runtime": "iOS-18-3",
+        }
+        captured = {}
+
+        def fake_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            return subprocess.CompletedProcess(cmd, 0)
+
+        with mock.patch.object(AL, "provider_state", return_value=available):
+            with mock.patch.object(ME.subprocess, "run", side_effect=fake_run):
+                rc = ME.main(["--platform", "ios"])
+        self.assertEqual(rc, 0)
+        cmd = captured["cmd"]
+        self.assertEqual(cmd[cmd.index("--provider") + 1], "apple-local")
+        self.assertEqual(cmd[cmd.index("--scenario") + 1], "mobile-ios")
 
     def test_android_blocked_when_sdk_missing_never_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -94,7 +127,88 @@ class MobileE2eCliTest(unittest.TestCase):
             self.assertEqual(report["provider"], "android-emulator")
 
 
+class AppleProviderTest(unittest.TestCase):
+    def _devices_json(self, devices):
+        return json.dumps({"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-18-3": devices}})
+
+    def test_apple_local_provider_state_blocked_on_non_darwin(self):
+        state = AL.provider_state(system="Linux")
+        self.assertEqual(state["status"], "blocked")
+        self.assertEqual(state["reason"], "APPLE_PROVIDER_UNAVAILABLE")
+
+    def test_available_with_darwin_tools(self):
+        devices = [{"name": "iPhone 16", "udid": "UDID-16", "isAvailable": True, "state": "Shutdown"}]
+        fake = subprocess.CompletedProcess([], 0, stdout=self._devices_json(devices), stderr="")
+        with mock.patch.object(AL.subprocess, "run", return_value=fake):
+            state = AL.provider_state(
+                system="Darwin",
+                which=lambda name, path=None: "/usr/bin/" + name,
+                preferred_device="iPhone 16",
+                preferred_runtime="iOS-18-3",
+            )
+        self.assertEqual(state["status"], "available")
+        self.assertEqual(state["device_udid"], "UDID-16")
+        self.assertEqual(state["runtime"], "iOS-18-3")
+
+    def test_apple_local_provider_state_blocks_missing_simulator(self):
+        fake = subprocess.CompletedProcess([], 0, stdout=self._devices_json([]), stderr="")
+        with mock.patch.object(AL.subprocess, "run", return_value=fake):
+            state = AL.provider_state(
+                system="Darwin",
+                which=lambda name, path=None: "/usr/bin/" + name,
+                preferred_device="iPhone 16",
+                preferred_runtime="iOS-18-3",
+            )
+        self.assertEqual(state["status"], "blocked")
+        self.assertEqual(state["reason"], "APPLE_SIMULATOR_MISSING")
+
+    def test_device_log_renders_android_marker_text(self):
+        lines = [
+            json.dumps({"type": "event", "kind": 6, "message": '{"path":"/worker","data":{"sum":3}}'}),
+            json.dumps({"type": "lifecycle", "marker": "foreground"}),
+            json.dumps({"type": "lifecycle", "marker": "background"}),
+            json.dumps({"type": "lifecycle", "marker": "destroyed"}),
+        ]
+        text = AL.device_log(lines)
+        self.assertIn("event kind=6", text)
+        self.assertIn("/worker", text)
+        self.assertIn("event kind=2 msg=foreground", text)
+        self.assertIn("event kind=3 msg=background", text)
+        self.assertIn("event kind=4 msg=destroyed", text)
+
+    def test_origin_parameterized_for_ios(self):
+        state = {
+            "url": "omnilet://appassets/index.html",
+            "ready": "complete",
+            "texts": ["0", "a", "b"],
+            "hasButton": True,
+            "state": {},
+            "bridge": True,
+            "unifiedRuntime": True,
+        }
+        expect = {"origin": "omnilet://appassets", "initial_texts": ["0", "a", "b"]}
+        self.assertTrue(ME.assert_initial_state(state, expect))
+        with self.assertRaises(ME.E2EAssertionError):
+            ME.assert_initial_state(state, {"initial_texts": ["0", "a", "b"]})
+
+
 class MobileScenarioWiringTest(unittest.TestCase):
+    def test_mobile_ios_scenario_registered(self):
+        scenario = os.path.join(TESTLAB_DIR, "scenarios", "mobile-ios.json")
+        cfg = json.loads(Path(scenario).read_text(encoding="utf-8"))
+        self.assertEqual(cfg["provider"], "apple-local")
+        self.assertEqual(cfg["kind"], "mobile-e2e")
+        self.assertEqual(cfg["engine"], "jsc")
+        self.assertEqual(cfg["fixture"]["mobile"], "ios")
+        self.assertEqual(cfg["expect"]["origin"], "omnilet://appassets")
+        self.assertEqual(cfg["expect"]["initial_texts"], ["0", "a", "b"])
+        self.assertEqual(cfg["expect"]["tapped_texts"], ["1", "a", "b"])
+        self.assertEqual(cfg["fixture"]["source"], "compiler/tests/fixtures/counter")
+        self.assertIn("apple-local", json.loads(
+            Path(os.path.join(TESTLAB_DIR, "environments.json")).read_text(encoding="utf-8"))
+            and [e["provider"] for e in json.loads(
+                Path(os.path.join(TESTLAB_DIR, "environments.json")).read_text(encoding="utf-8"))["environments"]])
+
     def test_mobile_android_scenario_exists_and_contract_is_complete(self):
         cfg = json.loads(Path(SCENARIO).read_text(encoding="utf-8"))
         self.assertEqual(cfg["provider"], "android-emulator")

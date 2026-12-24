@@ -92,8 +92,12 @@ def collect_report(which=shutil.which, kvm_path="/dev/kvm", kvm_ok=None,
 
     put("qemu-windows", "not-configured", note="optional provider; bring-your-own licensed image (TL-2)")
     put("windows-runner", "not-configured", note="optional provider; native/cloud Windows runner (TL-2)")
-    put("apple-local", "not-applicable" if system != "Darwin" else "available",
-        note="requires Apple hardware/Xcode; no Linux-QEMU macOS path")
+    from providers import apple_local as apple_provider
+    apple_state = apple_provider.provider_state(root=root, env=env, system=system, which=which)
+    put("apple-local", apple_state["status"], apple_state.get("blockers"),
+        "requires Apple hardware/Xcode; no Linux-QEMU macOS path")
+    if apple_state.get("reason"):
+        providers_report["apple-local"]["reason"] = apple_state["reason"]
     put("apple-remote", "not-configured", note="optional provider; SSH/cloud Mac runner (TL-3)")
 
     blockers = []

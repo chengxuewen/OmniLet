@@ -1,0 +1,32 @@
+{
+  "name": "mobile-ios",
+  "provider": "apple-local",
+  "kind": "mobile-e2e",
+  "device": "iPhone 16",
+  "runtime": "iOS-18-3",
+  "flavor": "standard",
+  "engine": "jsc",
+  "fixture": {
+    "source": "compiler/tests/fixtures/counter",
+    "target": "web",
+    "mode": "dev",
+    "appId": "dev.omnilet.counter",
+    "packageVersion": "0.1.0",
+    "mobile": "ios",
+    "workerFixture": "scripts/testlab/fixtures/engine_matrix/worker_l1.js"
+  },
+  "expect": {
+    "origin": "omnilet://appassets",
+    "initial_texts": ["0", "a", "b"],
+    "tapped_texts": ["1", "a", "b"],
+    "storage_key": "probe",
+    "storage_value": "persist"
+  },
+  "timeouts": {
+    "boot_seconds": 180,
+    "ui_seconds": 30,
+    "test_seconds": 300,
+    "shutdown_seconds": 15
+  },
+  "evidence_dir": "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios"
+}

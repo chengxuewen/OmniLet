@@ -1,6 +1,5 @@
 """Testlab providers."""
-
-IMPLEMENTED_PROVIDERS = ("linux-host", "android-emulator")
+IMPLEMENTED_PROVIDERS = ("linux-host", "android-emulator", "apple-local")
 
 
 def get_provider(name):
@@ -10,4 +9,7 @@ def get_provider(name):
     if name == "android-emulator":
         from . import android_emulator
         return android_emulator
+    if name == "apple-local":
+        from . import apple_local
+        return apple_local
     return None

@@ -18,6 +18,12 @@
       "actions": ["build", "deploy", "run", "screenshot", "device-log", "reset"]
     },
     {
+      "id": "apple-local",
+      "provider": "apple-local",
+      "kind": "simulator",
+      "actions": ["build", "deploy", "run", "input", "screenshot", "device-log", "reset"]
+    },
+    {
       "id": "linux-host",
       "provider": "linux-host",
       "kind": "host",
