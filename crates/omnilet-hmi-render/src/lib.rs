@@ -1,6 +1,7 @@
 //! Track H D1 headless HMI renderer: layout, DisplayList submission, and input hit testing.
 
 pub mod layout;
+pub mod renderer;
 
 // The skia-safe 0.159.0 prebuilt Linux archive references glibc's
 // __libc_single_threaded (introduced in glibc 2.32); this fixed Ubuntu 20.04
