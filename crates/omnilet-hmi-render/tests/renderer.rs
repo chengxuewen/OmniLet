@@ -82,6 +82,38 @@ fn malformed_display_list_returns_commands_rejected() {
 }
 
 #[test]
+fn decode_rejected_payloads_return_commands_rejected() {
+    let raw_header = || {
+        let mut raw = Vec::new();
+        raw.extend_from_slice(b"OMDL");
+        raw.extend_from_slice(&1u16.to_le_bytes());
+        raw.extend_from_slice(&64u32.to_le_bytes());
+        raw.extend_from_slice(&48u32.to_le_bytes());
+        raw.extend_from_slice(&1u32.to_le_bytes());
+        raw
+    };
+    let mut pop = raw_header();
+    pop.push(5);
+    let mut non_finite = raw_header();
+    non_finite.push(2);
+    for value in [f32::NAN, 0.0f32, 1.0, 1.0] {
+        non_finite.extend_from_slice(&value.to_le_bytes());
+    }
+    non_finite.extend_from_slice(&[0, 0, 0, 255]);
+
+    let mut r = HeadlessRenderer::new();
+    r.attach(SurfaceHandle(Box::new(HeadlessSurface { width: 64, height: 48 }))).unwrap();
+    assert!(matches!(
+        r.submit(RenderCommands { payload: &pop }),
+        Err(RenderError::CommandsRejected(_))
+    ));
+    assert!(matches!(
+        r.submit(RenderCommands { payload: &non_finite }),
+        Err(RenderError::CommandsRejected(_))
+    ));
+}
+
+#[test]
 fn dimension_mismatch_rejected() {
     let mut r = HeadlessRenderer::new();
     r.attach(SurfaceHandle(Box::new(HeadlessSurface { width: 32, height: 32 }))).unwrap();

@@ -163,3 +163,23 @@ fn emits_stroke_after_fill_and_preserves_parent_paint_order() {
     assert_eq!(out.hits[0].id, 1);
     assert_eq!(out.hits[1].id, 2);
 }
+
+#[test]
+fn rejects_stroke_wider_than_computed_auto_container_rect() {
+    let child = leaf(Some(2), Some(2.0), Some(2.0), Some(color(0, 255, 0)));
+    let root = LayoutNode {
+        id: Some(1),
+        direction: Direction::Row,
+        width: Some(20.0),
+        height: None,
+        padding: 0.0,
+        gap: 0.0,
+        fill: None,
+        stroke: Some((color(0, 0, 0), 100.0)),
+        children: vec![child],
+    };
+    assert_eq!(
+        layout_tree(&root, Size { width: 32, height: 32 }, color(255, 255, 255)),
+        Err(LayoutError::LayoutOverflow)
+    );
+}

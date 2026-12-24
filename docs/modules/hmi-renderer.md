@@ -87,8 +87,8 @@ pixi run test-unit
 pixi run ci-all
 ```
 
-Expected: displaylist 11 tests, hmi-render 13 tests (preflight 1, layout 3,
-renderer 6, input 3), clippy clean, `ci-all` 23/23.
+Expected: displaylist 12 tests, hmi-render 16 tests (preflight 1, layout 4,
+renderer 7, frozen_renderer 1, input 3), clippy clean, `ci-all` 23/23.
 
 ## D1 gaps / non-goals (D55)
 

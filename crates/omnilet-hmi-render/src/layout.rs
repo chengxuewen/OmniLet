@@ -1,7 +1,7 @@
 //! Minimal flex layout tree (taffy) converted to DisplayList v1 commands and
 //! pointer hit regions.
 
-use omnilet_displaylist::{Color, DisplayList, MAX_DIMENSION, Op, Rect};
+use omnilet_displaylist::{Color, DisplayList, MAX_DIMENSION, MAX_OPS, Op, Rect};
 use taffy::prelude::{
     AvailableSpace, Dimension, FlexDirection, LengthPercentage, NodeId, Style, TaffyAuto, TaffyTree,
 };
@@ -136,6 +136,14 @@ fn build<'a>(tree: &mut TaffyTree<()>, node: &'a LayoutNode) -> Result<Built<'a>
     Ok(Built { node, id, children })
 }
 
+fn push_op(ops: &mut Vec<Op>, op: Op) -> Result<(), LayoutError> {
+    if ops.len() as u64 >= MAX_OPS as u64 {
+        return Err(LayoutError::LayoutOverflow);
+    }
+    ops.push(op);
+    Ok(())
+}
+
 fn emit(
     tree: &TaffyTree<()>,
     built: &Built<'_>,
@@ -154,10 +162,13 @@ fn emit(
     }
     let rect = Rect { x, y, width, height };
     if let Some(color) = built.node.fill {
-        ops.push(Op::FillRect { rect, color });
+        push_op(ops, Op::FillRect { rect, color })?;
     }
     if let Some((color, stroke_width)) = built.node.stroke {
-        ops.push(Op::StrokeRect { rect, color, width: stroke_width });
+        if !stroke_width.is_finite() || stroke_width <= 0.0 || stroke_width > width.min(height) {
+            return Err(LayoutError::LayoutOverflow);
+        }
+        push_op(ops, Op::StrokeRect { rect, color, width: stroke_width })?;
     }
     if let Some(id) = built.node.id {
         hits.push(HitRegion { id, rect });
@@ -189,7 +200,8 @@ pub fn layout_tree(root: &LayoutNode, viewport: Size, clear: Color) -> Result<La
         },
     )
     .map_err(|_| LayoutError::LayoutOverflow)?;
-    let mut ops = vec![Op::Clear { color: clear }];
+    let mut ops = Vec::new();
+    push_op(&mut ops, Op::Clear { color: clear })?;
     let mut hits = Vec::new();
     emit(&tree, &built, 0.0, 0.0, &mut ops, &mut hits)?;
     Ok(LayoutOutput {

@@ -184,12 +184,12 @@ impl<'a> Reader<'a> {
 
     fn u32(&mut self) -> Result<u32, DisplayListError> {
         let raw = self.take(4)?;
-        Ok(u32::from_le_bytes(raw.try_into().expect("4 bytes")))
+        Ok(u32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]))
     }
 
     fn f32(&mut self) -> Result<f32, DisplayListError> {
         let raw = self.take(4)?;
-        Ok(f32::from_le_bytes(raw.try_into().expect("4 bytes")))
+        Ok(f32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]))
     }
 
     fn color(&mut self) -> Result<Color, DisplayListError> {
@@ -214,7 +214,7 @@ pub fn decode(bytes: &[u8]) -> Result<DisplayList, DisplayListError> {
     if bytes[..4] != MAGIC {
         return Err(DisplayListError::BadMagic);
     }
-    let version = u16::from_le_bytes(bytes[4..6].try_into().expect("2 bytes"));
+    let version = u16::from_le_bytes([bytes[4], bytes[5]]);
     if version != VERSION {
         return Err(DisplayListError::UnsupportedVersion(version));
     }

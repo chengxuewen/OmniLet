@@ -23,3 +23,11 @@
 - `pixi run ci-all` -> 0 red / 23 check tasks (language-gate 649 files scanned).
 - Golden PNG: `crates/omnilet-hmi-render/tests/golden/d1-headless.png`, sha256 `c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b`.
 - Toolchain: rustc/cargo 1.97.1; taffy 0.17.0; skia-safe 0.159.0 (prebuilt binary-cache asset); Ubuntu 20.04 glibc 2.31 with documented Linux-gnu compatibility static.
+
+## Final review follow-up (2026-12-24)
+
+- Review finding 1 fixed: layout emit re-checks stroke width against computed rect and op cap before emitting; test `rejects_stroke_wider_than_computed_auto_container_rect` added.
+- Review findings 2-3 fixed: added `tests/frozen_renderer.rs` Box<dyn Renderer> path; decode-side MAX_OPS/MAX_DIMENSION claims tests; renderer malformed decode payload tests.
+- Review finding 5 fixed: removed expect() from displaylist production decode paths.
+- Fresh verification: `pixi run cargo test -p omnilet-displaylist -p omnilet-hmi-render` -> displaylist 12 passed, hmi-render 16 passed (preflight 1, layout 4, renderer 7, frozen_renderer 1, input 3); `pixi run cargo clippy --workspace --all-targets -- -D warnings` -> exit 0.
+- Review finding 4/7 carry-forward: libc shim documented; 8192x8192 surface allocation bound noted for D3 untrusted input.

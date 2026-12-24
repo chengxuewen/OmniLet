@@ -193,6 +193,25 @@ fn encode_rejects_oversized_dimension_and_too_many_ops() {
 }
 
 #[test]
+fn decode_rejects_oversized_header_claims_before_allocation() {
+    let mut header = Vec::new();
+    header.extend_from_slice(b"OMDL");
+    header.extend_from_slice(&1u16.to_le_bytes());
+    header.extend_from_slice(&(MAX_DIMENSION + 1).to_le_bytes());
+    header.extend_from_slice(&1u32.to_le_bytes());
+    header.extend_from_slice(&0u32.to_le_bytes());
+    assert_eq!(decode(&header), Err(DisplayListError::InvalidBounds));
+
+    let mut too_many = Vec::new();
+    too_many.extend_from_slice(b"OMDL");
+    too_many.extend_from_slice(&1u16.to_le_bytes());
+    too_many.extend_from_slice(&1u32.to_le_bytes());
+    too_many.extend_from_slice(&1u32.to_le_bytes());
+    too_many.extend_from_slice(&(MAX_OPS + 1).to_le_bytes());
+    assert_eq!(decode(&too_many), Err(DisplayListError::TooManyOps));
+}
+
+#[test]
 fn encode_rejects_stroke_width_outside_rect() {
     let zero = DisplayList {
         width: 8,
