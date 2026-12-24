@@ -106,13 +106,13 @@ fn create_engine(
             }
         }
         "jsc" => {
-            #[cfg(all(feature = "jsc", target_os = "linux"))]
+            #[cfg(all(feature = "jsc", any(target_os = "linux", target_os = "macos")))]
             {
                 omnilet_jsengine_jsc::JscFactory::new()
                     .create(storage_tx)
                     .map_err(|_| "ENGINE_UNAVAILABLE")
             }
-            #[cfg(not(all(feature = "jsc", target_os = "linux")))]
+            #[cfg(not(all(feature = "jsc", any(target_os = "linux", target_os = "macos"))))]
             {
                 let _ = storage_tx;
                 Err("JSC_REQUIRES_MACOS")

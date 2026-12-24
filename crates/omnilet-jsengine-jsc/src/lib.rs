@@ -42,7 +42,8 @@ type JsObjectCallAsFunctionCallback = Option<
     ) -> JsValueRef,
 >;
 
-#[link(name = "javascriptcoregtk-4.0")]
+#[cfg_attr(target_os = "linux", link(name = "javascriptcoregtk-4.0"))]
+#[cfg_attr(target_vendor = "apple", link(name = "JavaScriptCore", kind = "framework"))]
 unsafe extern "C" {
     fn JSGlobalContextCreate(global_object_class: *const c_void) -> JsGlobalContextRef;
     fn JSGlobalContextRelease(ctx: JsGlobalContextRef);
