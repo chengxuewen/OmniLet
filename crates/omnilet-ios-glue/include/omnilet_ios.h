@@ -9,6 +9,7 @@ extern "C" {
 
 typedef void (*omnilet_ios_event_cb)(void *user_data, uint32_t kind, const char *message);
 
+uint32_t omnilet_ios_abi_version(void);
 void *omnilet_ios_create(const char *data_dir, omnilet_ios_event_cb cb, void *user_data);
 int32_t omnilet_ios_open(void *handle, const char *package_dir);
 int32_t omnilet_ios_attach_view(void *handle, void *native_view);

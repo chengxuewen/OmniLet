@@ -5,10 +5,9 @@
 //! `omnilet-abi` (or its Rust-side mobile storage helpers).
 use omnilet_abi::{
     OmAbiConfig, OmContainer, OmEventCallback, OM_ERR_INVALID_ARG, OM_ERR_INVALID_STATE, OM_OK,
-    mobile_storage_get,
-    mobile_storage_set, om_container_attach_view, om_container_background, om_container_create,
-    om_container_destroy, om_container_foreground, om_container_open, om_container_post_event,
-    om_container_set_event_callback,
+    mobile_storage_get, mobile_storage_set, om_abi_version, om_container_attach_view,
+    om_container_background, om_container_create, om_container_destroy, om_container_foreground,
+    om_container_open, om_container_post_event, om_container_set_event_callback,
 };
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_void};
@@ -35,6 +34,11 @@ fn c_arg(ptr: *const c_char) -> Option<CString> {
     // SAFETY: caller passes a NUL-terminated C string for the call duration.
     let text = unsafe { CStr::from_ptr(ptr) }.to_str().ok()?;
     CString::new(text).ok()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_abi_version() -> u32 {
+    om_abi_version()
 }
 
 #[unsafe(no_mangle)]

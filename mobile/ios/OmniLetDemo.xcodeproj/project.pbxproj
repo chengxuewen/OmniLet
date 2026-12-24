@@ -1,0 +1,526 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0D614A44748A0AAAC7066237 /* omnilet-runtime.js in Resources */ = {isa = PBXBuildFile; fileRef = 8A1049E59E712CE8209DDAD2 /* omnilet-runtime.js */; };
+		18E837DCA9703E8B11E447CF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ADB6B4B59C328D9691DCFFD1 /* Foundation.framework */; };
+		1F955276C69C4285492628A8 /* package in Resources */ = {isa = PBXBuildFile; fileRef = C31093113E2839C60E6CF2A6 /* package */; };
+		2A0A565A04AA4F81723B6558 /* ContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E466BE6D5E9D4455882E5AE /* ContainerView.swift */; };
+		70E4E1D82317B34F851BF663 /* OmniLetBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E63D72D3BF6B6F67F6237CF /* OmniLetBridgeTests.swift */; };
+		87363E7D0AFBE100BBEBE1BB /* omnilet-bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = DCEDC44096891049FD50BDF9 /* omnilet-bridge.js */; };
+		BA909869A0D927907E21F58F /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = ADB6B4B59C328D9691DCFFD1 /* Foundation.framework */; };
+		C5F2F6938626A9362F585075 /* OmniLetBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = F9032D099F69F7639BDDF587 /* OmniLetBridge.mm */; };
+		C9F103FE1569F65DA3D17337 /* PackageSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 846A027F6F9B797454653288 /* PackageSchemeHandler.swift */; };
+		F8D0D1982C61A1C29E1F290E /* PackageSchemeHandlerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253F326B7373ACD4D21C340D /* PackageSchemeHandlerTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		6B99C33EC64128CD4C0AD3FD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5650E00627D5CFBE92E2A876 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D555406295A78CDC21FAA414;
+			remoteInfo = OmniLetDemo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0066FE38CCCA6F817505AF7A /* OmniLetDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OmniLetDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		253F326B7373ACD4D21C340D /* PackageSchemeHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PackageSchemeHandlerTests.swift; sourceTree = "<group>"; };
+		3E466BE6D5E9D4455882E5AE /* ContainerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContainerView.swift; sourceTree = "<group>"; };
+		5370E4C2BD464DC30784F823 /* OmniLetDemo-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "OmniLetDemo-Bridging-Header.h"; sourceTree = "<group>"; };
+		5E63D72D3BF6B6F67F6237CF /* OmniLetBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmniLetBridgeTests.swift; sourceTree = "<group>"; };
+		846A027F6F9B797454653288 /* PackageSchemeHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PackageSchemeHandler.swift; sourceTree = "<group>"; };
+		8A1049E59E712CE8209DDAD2 /* omnilet-runtime.js */ = {isa = PBXFileReference; includeInIndex = 1; path = "omnilet-runtime.js"; sourceTree = "<group>"; };
+		AC945FBFEAD5F3C91CE51498 /* OmniLetDemoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OmniLetDemoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		ADB6B4B59C328D9691DCFFD1 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		B64D7F617FAB4E6C7908009F /* OmniLetBridge.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = OmniLetBridge.h; sourceTree = "<group>"; };
+		C154E8058DFE085E10F50BAA /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C31093113E2839C60E6CF2A6 /* package */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = package; sourceTree = "<group>"; };
+		DCEDC44096891049FD50BDF9 /* omnilet-bridge.js */ = {isa = PBXFileReference; includeInIndex = 1; path = "omnilet-bridge.js"; sourceTree = "<group>"; };
+		F9032D099F69F7639BDDF587 /* OmniLetBridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = OmniLetBridge.mm; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		27E7A059BE67DF2394B0E067 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BA909869A0D927907E21F58F /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C77A8059D424D841ACE41698 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				18E837DCA9703E8B11E447CF /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		285528227B1362D361EB63C7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0066FE38CCCA6F817505AF7A /* OmniLetDemo.app */,
+				AC945FBFEAD5F3C91CE51498 /* OmniLetDemoTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		44EB5792C690243AF99262AC /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				DCEDC44096891049FD50BDF9 /* omnilet-bridge.js */,
+				8A1049E59E712CE8209DDAD2 /* omnilet-runtime.js */,
+				C31093113E2839C60E6CF2A6 /* package */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		7E0E0CA9F3AEE32675C757BE /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				C1D033DD80144E52A37B79B9 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		8CAA8B0C9F53D40B9840B4B4 = {
+			isa = PBXGroup;
+			children = (
+				285528227B1362D361EB63C7 /* Products */,
+				7E0E0CA9F3AEE32675C757BE /* Frameworks */,
+				B2C9E898CABBDF2FA3EFE51E /* OmniLetDemo */,
+				DC8E78697768A02DECD46E63 /* OmniLetDemoTests */,
+			);
+			sourceTree = "<group>";
+		};
+		B2C9E898CABBDF2FA3EFE51E /* OmniLetDemo */ = {
+			isa = PBXGroup;
+			children = (
+				44EB5792C690243AF99262AC /* Resources */,
+				3E466BE6D5E9D4455882E5AE /* ContainerView.swift */,
+				846A027F6F9B797454653288 /* PackageSchemeHandler.swift */,
+				F9032D099F69F7639BDDF587 /* OmniLetBridge.mm */,
+				B64D7F617FAB4E6C7908009F /* OmniLetBridge.h */,
+				5370E4C2BD464DC30784F823 /* OmniLetDemo-Bridging-Header.h */,
+				C154E8058DFE085E10F50BAA /* Info.plist */,
+			);
+			name = OmniLetDemo;
+			path = OmniLetDemo;
+			sourceTree = "<group>";
+		};
+		C1D033DD80144E52A37B79B9 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				ADB6B4B59C328D9691DCFFD1 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		DC8E78697768A02DECD46E63 /* OmniLetDemoTests */ = {
+			isa = PBXGroup;
+			children = (
+				5E63D72D3BF6B6F67F6237CF /* OmniLetBridgeTests.swift */,
+				253F326B7373ACD4D21C340D /* PackageSchemeHandlerTests.swift */,
+			);
+			name = OmniLetDemoTests;
+			path = OmniLetDemoTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CC6CADBAC1E555E1CE461679 /* OmniLetDemoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8845FB62609B02945C033698 /* Build configuration list for PBXNativeTarget "OmniLetDemoTests" */;
+			buildPhases = (
+				C797F345088037673388D55E /* Sources */,
+				C77A8059D424D841ACE41698 /* Frameworks */,
+				DF7F3A76C889212D909AE8F4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5F3C96FD8F11D15E8F1C963E /* PBXTargetDependency */,
+			);
+			name = OmniLetDemoTests;
+			productName = OmniLetDemoTests;
+			productReference = AC945FBFEAD5F3C91CE51498 /* OmniLetDemoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D555406295A78CDC21FAA414 /* OmniLetDemo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A38DB62F7B2E0A812D850C3F /* Build configuration list for PBXNativeTarget "OmniLetDemo" */;
+			buildPhases = (
+				EB7560B32619ECA59C188C76 /* Sources */,
+				27E7A059BE67DF2394B0E067 /* Frameworks */,
+				3B6695BDD90AC8BA608727DB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OmniLetDemo;
+			productName = OmniLetDemo;
+			productReference = 0066FE38CCCA6F817505AF7A /* OmniLetDemo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5650E00627D5CFBE92E2A876 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 2650;
+			};
+			buildConfigurationList = E187508B61DBA8199409D153 /* Build configuration list for PBXProject "OmniLetDemo" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 8CAA8B0C9F53D40B9840B4B4;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 285528227B1362D361EB63C7 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D555406295A78CDC21FAA414 /* OmniLetDemo */,
+				CC6CADBAC1E555E1CE461679 /* OmniLetDemoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3B6695BDD90AC8BA608727DB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87363E7D0AFBE100BBEBE1BB /* omnilet-bridge.js in Resources */,
+				0D614A44748A0AAAC7066237 /* omnilet-runtime.js in Resources */,
+				1F955276C69C4285492628A8 /* package in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF7F3A76C889212D909AE8F4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C797F345088037673388D55E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				70E4E1D82317B34F851BF663 /* OmniLetBridgeTests.swift in Sources */,
+				F8D0D1982C61A1C29E1F290E /* PackageSchemeHandlerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EB7560B32619ECA59C188C76 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2A0A565A04AA4F81723B6558 /* ContainerView.swift in Sources */,
+				C9F103FE1569F65DA3D17337 /* PackageSchemeHandler.swift in Sources */,
+				C5F2F6938626A9362F585075 /* OmniLetBridge.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5F3C96FD8F11D15E8F1C963E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = OmniLetDemo;
+			target = D555406295A78CDC21FAA414 /* OmniLetDemo */;
+			targetProxy = 6B99C33EC64128CD4C0AD3FD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		19B37F09E28B4A9CA854C27A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		3834B11F032DBAF1075719B9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../crates/omnilet-ios-glue/include",
+				);
+				INFOPLIST_FILE = OmniLetDemo/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../target/x86_64-apple-ios/debug",
+					"$(SRCROOT)/../../target/x86_64-apple-ios/release",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lomnilet_ios_glue",
+					"-framework",
+					JavaScriptCore,
+					"-framework",
+					Security,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.omnilet.demo;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		49FF3ABDD6EA90BC738C90C5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../crates/omnilet-ios-glue/include",
+				);
+				INFOPLIST_FILE = OmniLetDemo/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../target/x86_64-apple-ios/debug",
+					"$(SRCROOT)/../../target/x86_64-apple-ios/release",
+				);
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lomnilet_ios_glue",
+					"-framework",
+					JavaScriptCore,
+					"-framework",
+					Security,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.omnilet.demo;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AD414287076CF75CDAAF3787 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		DBDC8AC7F1F25F262D90D710 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../crates/omnilet-ios-glue/include",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.omnilet.demo.tests;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OmniLetDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OmniLetDemo";
+			};
+			name = Debug;
+		};
+		E1F3F17B792ECE0C7098EAEE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../../crates/omnilet-ios-glue/include",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.omnilet.demo.tests;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OmniLetDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OmniLetDemo";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8845FB62609B02945C033698 /* Build configuration list for PBXNativeTarget "OmniLetDemoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E1F3F17B792ECE0C7098EAEE /* Release */,
+				DBDC8AC7F1F25F262D90D710 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A38DB62F7B2E0A812D850C3F /* Build configuration list for PBXNativeTarget "OmniLetDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3834B11F032DBAF1075719B9 /* Release */,
+				49FF3ABDD6EA90BC738C90C5 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E187508B61DBA8199409D153 /* Build configuration list for PBXProject "OmniLetDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD414287076CF75CDAAF3787 /* Debug */,
+				19B37F09E28B4A9CA854C27A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 5650E00627D5CFBE92E2A876 /* Project object */;
+}
