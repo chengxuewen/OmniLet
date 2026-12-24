@@ -1,0 +1,26 @@
+[package]
+name = "omnilet-ios-glue"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "omnilet_ios_glue"
+path = "src/lib.rs"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+omnilet-abi = { path = "../omnilet-abi", version = "0.1.0", default-features = false }
+
+[features]
+default = ["standard"]
+standard = ["omnilet-abi/v8"]
+jsc = ["omnilet-abi/jsc"]
+
+[dev-dependencies]
+base64 = "0.23"
+ring = "0.17"
+serde_json = "1"
+
+[lints]
+workspace = true
