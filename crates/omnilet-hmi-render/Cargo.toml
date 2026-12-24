@@ -1,0 +1,12 @@
+[package]
+name = "omnilet-hmi-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+skia-safe = "=0.159.0"
+taffy = { version = "=0.17.0", features = ["flexbox"] }
+
+[lints]
+workspace = true

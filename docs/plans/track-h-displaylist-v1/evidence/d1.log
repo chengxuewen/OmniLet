@@ -1,0 +1,15 @@
+# Track H D1 evidence log
+
+## Task 0 dependency preflight (2026-12-24)
+
+- Host: Ubuntu 20.04 x86_64, glibc 2.31, rustc/cargo 1.97.1 (pixi env).
+- Pinned versions: `taffy = "=0.17.0"` (features `flexbox`), `skia-safe = "=0.159.0"` (default features, prebuilt asset `skia-binaries-3efd44b091e3bab76a56-x86_64-unknown-linux-gnu-jpegd-jpege-pdf.tar.gz`).
+- Source lookup: crates.io sparse index via rsproxy mirror; fetched crate sources under `~/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/{taffy-0.17.0,skia-safe-0.159.0,skia-bindings-0.159.0}`.
+- API confirmations from fetched sources:
+  - `taffy::TaffyTree<()>::new()`, `new_leaf(Style::DEFAULT)`, `total_node_count()` compile and pass.
+  - `skia_safe::surface::Surface::new_raster_n32_premul(size: impl Into<ISize>)` takes a tuple (not `Option`); it is deprecated in 0.159.0 in favor of `skia_safe::surfaces::raster_n32_premul(size)`.
+- Environment deviation: the 0.159.0 prebuilt Linux archive references glibc 2.32's `__libc_single_threaded`, absent on this glibc 2.31 host (`undefined symbol: __libc_single_threaded` from `SkSLProgram.o`). A Linux-gnu-only compatibility static (`__libc_single_threaded: u8 = 0`, multi-thread-safe path) lives in `crates/omnilet-hmi-render/src/lib.rs` and is documented there. Source build from the crates.io tarball is broken because GitHub codeload lacks `third_party/externals` submodules.
+- Commands and results:
+  - `pixi run cargo test -p omnilet-hmi-render dependency_probe` -> exit 0, 1 passed.
+  - `pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings` -> exit 0.
+  - `pixi run gate-cargo-deny` -> exit 0, `advisories ok, bans ok, licenses ok, sources ok`.
