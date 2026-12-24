@@ -5,10 +5,10 @@
       "exit_code": 0,
       "name": "test-e2e-mobile --platform ios",
       "report": "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json",
-      "report_sha256": "d25ffa54d61990e1ca85d43b026ff3b8fa663b1baf7b3a7e257dfcbcb45ca1b4",
+      "report_sha256": "30d530683dd95f4a2585539e09787c48bcd284535313dbc00b48583372590e71",
       "status": "pass"
     }
   ],
-  "run_commit": "1cc039c48f87bfaa3e49721b6509d08512fdaff7",
+  "run_commit": "57cc927fb78d52e84c3b8a08678bcc4cc85bdba6",
   "schema_version": 1
 }
