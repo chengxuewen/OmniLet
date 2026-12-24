@@ -5,6 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+omnilet-displaylist = { path = "../omnilet-displaylist", version = "0.1.0" }
+omnilet-render = { path = "../omnilet-render", version = "0.1.0" }
 skia-safe = "=0.159.0"
 taffy = { version = "=0.17.0", features = ["flexbox"] }
 

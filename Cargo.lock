@@ -1723,6 +1723,8 @@ dependencies = [
 name = "omnilet-hmi-render"
 version = "0.1.0"
 dependencies = [
+ "omnilet-displaylist",
+ "omnilet-render",
  "skia-safe",
  "taffy",
 ]
