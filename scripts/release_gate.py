@@ -6,6 +6,7 @@ reports every member as a result envelope. Any fail exits 1; any blocked or
 missing suite/command exits 3 when no fail exists; all pass exits 0.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -149,9 +150,147 @@ def run_suite(root, tasks, display_name, task_name, extra_args):
                      reason or "EXIT_CODE_%d" % proc.returncode)
 
 
+def _git(root, *args):
+    try:
+        return subprocess.run(
+            ["git", "-C", root, *args],
+            capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def _inside_root(root_real, path):
+    try:
+        common = os.path.commonpath([root_real, os.path.realpath(path)])
+    except ValueError:
+        return False
+    return common == root_real
+
+
+def _dirty_code_paths(root):
+    proc = _git(root, "status", "--porcelain")
+    if proc is None or proc.returncode != 0:
+        return None
+    dirty = []
+    for line in proc.stdout.splitlines():
+        if not line.strip():
+            continue
+        path = line[3:]
+        if " -> " in path:
+            path = path.split(" -> ", 1)[1]
+        path = path.strip().strip('"')
+        if not (path.startswith("docs/") or path.startswith(".agents/")):
+            dirty.append(path)
+    return dirty
+
+
+def _validate_external_record(root, root_real, record, envelope):
+    if not isinstance(record, dict):
+        return "EXTERNAL_EVIDENCE_INVALID"
+    if record.get("name") != envelope["name"] or record.get("command") != envelope["command"]:
+        return "EXTERNAL_EVIDENCE_STALE"
+    if record.get("status") != "pass" or record.get("exit_code") != 0:
+        return "EXTERNAL_EVIDENCE_STALE"
+    run_commit = record.get("run_commit")
+    if not isinstance(run_commit, str) or not re.fullmatch(r"[0-9a-f]{40}", run_commit):
+        return "EXTERNAL_EVIDENCE_INVALID"
+    head = _git(root, "rev-parse", "HEAD")
+    verify = _git(root, "rev-parse", "--verify", run_commit + "^{commit}")
+    if head is None or head.returncode != 0 or verify is None or verify.returncode != 0:
+        return "EXTERNAL_EVIDENCE_INVALID"
+    if head.stdout.strip() != run_commit:
+        ancestor = _git(root, "merge-base", "--is-ancestor", run_commit, "HEAD")
+        if ancestor is None or ancestor.returncode != 0:
+            return "EXTERNAL_EVIDENCE_STALE"
+        diff = _git(root, "diff", "--name-only", run_commit, "HEAD")
+        if diff is None or diff.returncode != 0:
+            return "EXTERNAL_EVIDENCE_INVALID"
+        for path in diff.stdout.splitlines():
+            if path and not (path.startswith("docs/") or path.startswith(".agents/")):
+                return "EXTERNAL_EVIDENCE_STALE"
+    report = record.get("report")
+    digest = record.get("report_sha256")
+    if not isinstance(report, str) or not report or report.startswith("/") or ".." in report.split("/"):
+        return "EXTERNAL_EVIDENCE_INVALID"
+    report_path = os.path.join(root_real, report)
+    if not _inside_root(root_real, report_path) or not os.path.isfile(report_path):
+        return "EXTERNAL_EVIDENCE_INVALID"
+    actual = hashlib.sha256(open(report_path, "rb").read()).hexdigest()
+    if not isinstance(digest, str) or actual != digest:
+        return "EXTERNAL_EVIDENCE_INVALID"
+    try:
+        payload = json.load(open(report_path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return "EXTERNAL_EVIDENCE_INVALID"
+    if not isinstance(payload, dict) or payload.get("status") not in ("passed", "pass"):
+        return "EXTERNAL_EVIDENCE_STALE"
+    return None
+
+
+def load_external_evidence(root, evidence_path):
+    if not evidence_path:
+        return {}, {}
+    root_real = os.path.realpath(root)
+    candidate = evidence_path if os.path.isabs(evidence_path) else os.path.join(root, evidence_path)
+    if not _inside_root(root_real, candidate) or not os.path.isfile(candidate):
+        return {}, "EXTERNAL_EVIDENCE_INVALID"
+    rel = os.path.relpath(os.path.realpath(candidate), root_real).replace(os.sep, "/")
+    tracked = _git(root, "ls-files", "--error-unmatch", "--", rel)
+    if tracked is None or tracked.returncode != 0:
+        return {}, "EXTERNAL_EVIDENCE_INVALID"
+    dirty = _dirty_code_paths(root)
+    if dirty is None:
+        return {}, "EXTERNAL_EVIDENCE_INVALID"
+    if dirty:
+        return {}, "EXTERNAL_EVIDENCE_DIRTY_WORKTREE"
+    try:
+        data = json.load(open(candidate, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}, "EXTERNAL_EVIDENCE_INVALID"
+    if not isinstance(data, dict) or data.get("schema_version") != 1:
+        return {}, "EXTERNAL_EVIDENCE_INVALID"
+    results = data.get("results")
+    if not isinstance(results, list):
+        return {}, "EXTERNAL_EVIDENCE_INVALID"
+    records = {}
+    run_commit = data.get("run_commit")
+    for record in results:
+        if isinstance(record, dict) and isinstance(record.get("name"), str):
+            merged = dict(record)
+            merged["run_commit"] = run_commit
+            records[record["name"]] = merged
+    return records, None
+
+
+def apply_external_evidence(root, results, evidence_path):
+    if not evidence_path:
+        return results
+    records, load_error = load_external_evidence(root, evidence_path)
+    root_real = os.path.realpath(root)
+    for envelope in results:
+        if envelope["status"] != "blocked":
+            continue
+        if load_error:
+            envelope["reason"] = load_error
+            continue
+        record = records.get(envelope["name"])
+        if record is None:
+            continue
+        error = _validate_external_record(root, root_real, record, envelope)
+        if error is None:
+            envelope["status"] = "pass"
+            envelope["exit_code"] = 0
+            envelope["reason"] = "EXTERNAL_EVIDENCE:" + evidence_path
+        else:
+            envelope["reason"] = error
+    return results
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="MVP release-gate composition")
     parser.add_argument("--root", default=ROOT)
+    parser.add_argument("--evidence", default=None)
     args = parser.parse_args(argv)
     root = os.path.abspath(args.root)
     tasks = load_tasks(root)
@@ -159,6 +298,7 @@ def main(argv=None):
         run_suite(root, tasks, display, task, extra)
         for display, task, extra in SUITES
     ]
+    results = apply_external_evidence(root, results, args.evidence)
     statuses = [item["status"] for item in results]
     if "fail" in statuses:
         overall, exit_code = "fail", 1

@@ -78,12 +78,207 @@ class ReleaseGateTest(unittest.TestCase):
             handle.write("\n".join(lines) + "\n")
         return tmp
 
-    def _run(self, root):
+    def _run(self, root, evidence=None):
+        cmd = [sys.executable, GATE, "--root", root]
+        if evidence is not None:
+            cmd.extend(["--evidence", evidence])
         proc = subprocess.run(
-            [sys.executable, GATE, "--root", root],
-            cwd=ROOT, capture_output=True, text=True, timeout=60,
+            cmd, cwd=ROOT, capture_output=True, text=True, timeout=60,
         )
         return proc, json.loads(proc.stdout)
+
+    def _git(self, root, *args):
+        env = dict(os.environ)
+        env.update({
+            "GIT_AUTHOR_NAME": "OmniLet Test",
+            "GIT_AUTHOR_EMAIL": "test@omnilet.invalid",
+            "GIT_COMMITTER_NAME": "OmniLet Test",
+            "GIT_COMMITTER_EMAIL": "test@omnilet.invalid",
+        })
+        return subprocess.run(
+            ["git", "-C", root, *args],
+            capture_output=True, text=True, env=env, timeout=60,
+        )
+
+    def _evidence_fixture(self, overrides=None):
+        import hashlib
+        root = self._root(overrides=overrides)
+        assert self._git(root, "init", "-q").returncode == 0
+        assert self._git(root, "add", ".").returncode == 0
+        assert self._git(root, "commit", "-q", "-m", "fixture").returncode == 0
+        run_commit = self._git(root, "rev-parse", "HEAD").stdout.strip()
+        report_rel = "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json"
+        report_abs = os.path.join(root, report_rel)
+        os.makedirs(os.path.dirname(report_abs), exist_ok=True)
+        report_body = b'{"schema_version": 1, "status": "passed", "engine": "jsc"}\n'
+        with open(report_abs, "wb") as handle:
+            handle.write(report_body)
+        record = {
+            "schema_version": 1,
+            "run_commit": run_commit,
+            "results": [{
+                "name": "test-e2e-mobile --platform ios",
+                "command": "sh mobile.sh --platform ios",
+                "status": "pass",
+                "exit_code": 0,
+                "report": report_rel,
+                "report_sha256": hashlib.sha256(report_body).hexdigest(),
+            }],
+        }
+        evidence_rel = "docs/plans/mvp-roadmap/evidence/phase5/release-gate/apple-ios-suite.json"
+        evidence_abs = os.path.join(root, evidence_rel)
+        os.makedirs(os.path.dirname(evidence_abs), exist_ok=True)
+        with open(evidence_abs, "w", encoding="utf-8") as handle:
+            json.dump(record, handle)
+        return root, run_commit, record, report_rel, evidence_rel, evidence_abs
+
+    def _commit_docs(self, root):
+        assert self._git(root, "add", "docs").returncode == 0
+        assert self._git(root, "commit", "-q", "-m", "docs evidence").returncode == 0
+
+    def test_external_evidence_adopts_blocked_ios_suite_and_exits_zero(self):
+        root, _, _, _, evidence_rel, _ = self._evidence_fixture()
+        self._commit_docs(root)
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["status"], "pass")
+        self.assertTrue(by_name["test-e2e-mobile --platform ios"]["reason"].startswith(
+            "EXTERNAL_EVIDENCE:"))
+
+    def test_external_evidence_rejected_when_code_changed_since_run_commit(self):
+        root, run_commit, record, report_rel, evidence_rel, evidence_abs = self._evidence_fixture()
+        os.makedirs(os.path.join(root, "crates"), exist_ok=True)
+        with open(os.path.join(root, "crates", "example.rs"), "w", encoding="utf-8") as handle:
+            handle.write("// code changed\n")
+        assert self._git(root, "add", "crates/example.rs").returncode == 0
+        assert self._git(root, "commit", "-q", "-m", "code").returncode == 0
+        record["run_commit"] = run_commit
+        with open(evidence_abs, "w", encoding="utf-8") as handle:
+            json.dump(record, handle)
+        self._commit_docs(root)
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["status"], "blocked")
+
+    def test_external_evidence_adopts_after_docs_only_change(self):
+        root, _, _, _, evidence_rel, _ = self._evidence_fixture()
+        self._commit_docs(root)
+        with open(os.path.join(root, "docs", "note.md"), "w", encoding="utf-8") as handle:
+            handle.write("docs-only follow-up\n")
+        self._commit_docs(root)
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_external_evidence_rejects_untracked_evidence_file(self):
+        root, _, _, _, evidence_rel, _ = self._evidence_fixture()
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["status"], "blocked")
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["reason"],
+                         "EXTERNAL_EVIDENCE_INVALID")
+
+    def test_external_evidence_rejects_evidence_path_outside_root(self):
+        root, _, _, _, _, _ = self._evidence_fixture()
+        self._commit_docs(root)
+        outside = os.path.join(tempfile.gettempdir(), "omnilet-outside-evidence.json")
+        with open(outside, "w", encoding="utf-8") as handle:
+            handle.write("{}")
+        proc, payload = self._run(root, outside)
+        self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["status"], "blocked")
+
+    def test_external_evidence_rejects_dirty_code(self):
+        root, _, _, _, evidence_rel, _ = self._evidence_fixture()
+        self._commit_docs(root)
+        os.makedirs(os.path.join(root, "crates"), exist_ok=True)
+        with open(os.path.join(root, "crates", "dirty.rs"), "w", encoding="utf-8") as handle:
+            handle.write("// dirty\n")
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["reason"],
+                         "EXTERNAL_EVIDENCE_DIRTY_WORKTREE")
+
+    def test_external_evidence_allows_dirty_docs(self):
+        root, _, _, _, evidence_rel, _ = self._evidence_fixture()
+        self._commit_docs(root)
+        with open(os.path.join(root, "docs", "note.md"), "w", encoding="utf-8") as handle:
+            handle.write("dirty docs\n")
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_local_fail_never_overridden_by_external_pass(self):
+        root, _, record, _, evidence_rel, evidence_abs = self._evidence_fixture(overrides={
+            "check-signature": "sh fail.sh",
+            "accept-mvp": "sh ok.sh",
+        })
+        # add a second record for the locally failing suite
+        report_rel = "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json"
+        import hashlib
+        digest = hashlib.sha256(open(os.path.join(root, report_rel), "rb").read()).hexdigest()
+        record["results"].append({
+            "name": "check-signature",
+            "command": "sh fail.sh",
+            "status": "pass",
+            "exit_code": 0,
+            "report": report_rel,
+            "report_sha256": digest,
+        })
+        with open(evidence_abs, "w", encoding="utf-8") as handle:
+            json.dump(record, handle)
+        self._commit_docs(root)
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["check-signature"]["status"], "fail")
+
+    def test_external_evidence_rejects_name_command_hash_mismatch(self):
+        for field, value in (("name", "other"), ("command", "sh other"), ("report_sha256", "0" * 64)):
+            root, _, record, _, evidence_rel, evidence_abs = self._evidence_fixture()
+            record["results"][0][field] = value
+            with open(evidence_abs, "w", encoding="utf-8") as handle:
+                json.dump(record, handle)
+            self._commit_docs(root)
+            proc, payload = self._run(root, evidence_rel)
+            self.assertEqual(proc.returncode, 3, (field, proc.stdout + proc.stderr))
+            by_name = {item["name"]: item for item in payload["results"]}
+            self.assertEqual(by_name["test-e2e-mobile --platform ios"]["status"], "blocked")
+
+    def test_external_evidence_rejects_missing_or_traversal_report(self):
+        for bad in ("docs/missing.json", "../outside.json"):
+            root, _, record, _, evidence_rel, evidence_abs = self._evidence_fixture()
+            record["results"][0]["report"] = bad
+            with open(evidence_abs, "w", encoding="utf-8") as handle:
+                json.dump(record, handle)
+            self._commit_docs(root)
+            proc, payload = self._run(root, evidence_rel)
+            self.assertEqual(proc.returncode, 3, (bad, proc.stdout + proc.stderr))
+            by_name = {item["name"]: item for item in payload["results"]}
+            self.assertEqual(by_name["test-e2e-mobile --platform ios"]["status"], "blocked")
+
+    def test_external_evidence_invalid_schema_leaves_blocked(self):
+        root, _, _, _, evidence_rel, evidence_abs = self._evidence_fixture()
+        with open(evidence_abs, "w", encoding="utf-8") as handle:
+            handle.write("{not json")
+        self._commit_docs(root)
+        proc, payload = self._run(root, evidence_rel)
+        self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["status"], "blocked")
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["reason"],
+                         "EXTERNAL_EVIDENCE_INVALID")
+
+    def test_default_without_evidence_unchanged(self):
+        root = self._root()
+        proc, payload = self._run(root)
+        self.assertEqual(proc.returncode, 3, proc.stdout + proc.stderr)
+        by_name = {item["name"]: item for item in payload["results"]}
+        self.assertEqual(by_name["test-e2e-mobile --platform ios"]["reason"],
+                         "APPLE_PROVIDER_UNAVAILABLE")
 
     def test_all_pass_fixture_reports_fixed_list_and_exits_zero(self):
         proc, payload = self._run(self._root(overrides={
