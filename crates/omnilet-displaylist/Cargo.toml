@@ -1,0 +1,11 @@
+[package]
+name = "omnilet-displaylist"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# intentionally EMPTY — DisplayList is a backend-agnostic wire contract (D55).
+
+[lints]
+workspace = true

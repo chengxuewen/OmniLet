@@ -1706,6 +1706,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnilet-displaylist"
+version = "0.1.0"
+
+[[package]]
 name = "omnilet-engine-runner"
 version = "0.1.0"
 dependencies = [

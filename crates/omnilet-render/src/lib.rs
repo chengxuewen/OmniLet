@@ -18,8 +18,8 @@ use std::any::Any;
 /// Opaque host window surface handle (platform-specific payload; backends downcast).
 pub struct SurfaceHandle(pub Box<dyn Any>);
 
-/// One frame's render-command stream (DisplayList bytes per D3; schema lands with the
-/// compiler slice that first emits it — this trait carries it opaque on purpose).
+/// One frame's render-command stream (DisplayList bytes per D3; the schema lives in
+/// the `omnilet-displaylist` v1 crate, D55 — this trait carries it opaque on purpose).
 pub struct RenderCommands<'a> {
     pub payload: &'a [u8],
 }
