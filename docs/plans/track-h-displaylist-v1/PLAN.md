@@ -1,6 +1,6 @@
 # Track H D1 — DisplayList v1 and Deterministic Headless Renderer Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-24 | execution gate: **NOT opened** — nothing below runs until the user says go.
+> Status: ⏳ planned | opened 2026-12-24 | execution gate: **NOT opened** — nothing below runs until the user says go; Task 0 dependency preflight runs first, Tasks 1-5 only after Task 0 passes (Adjudication 1 A).
 > Goal: open Track H with Task D1 only: an append-only binary DisplayList v1 contract plus a deterministic headless renderer proof (taffy layout, skia-safe CPU raster, golden PNG, pointer hit-testing) behind the frozen three-op `omnilet-render::Renderer` trait.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: open Track H for Task D1 only; new zero-backend `omnilet-displaylist` contract crate; `omnilet-hmi-render` with taffy + skia-safe CPU raster implements frozen `Renderer`; text shaping, wgpu presentation, and Renderer lifecycle extension slots stay out of D1); anchors D3 (dual mode / DisplayList), D5 (lite flavor), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning), D12-add4 (frozen contract discipline).
@@ -20,6 +20,8 @@
 - Golden PNGs are checked-in artifacts; tests compare bytes and never auto-rewrite goldens.
 - Plan state authority is the header line plus the `docs/plans/README.md` row (D28), never checkbox counts.
 - T4 real-device sampling stays pending/unverified; D1 changes no MVP checklist entry or `accept-mvp` manifest status.
+- `decisions.md` was 59,994 / 60,000 chars on 2026-12-24; before appending any new D entry run the memory rotation (`pixi run memory-rotate -- --apply`) and record the result (gate-memory-ledger limit).
+- Dependency preflight (Adjudication 1 A): pin exact `taffy` and `skia-safe` versions, confirm the APIs from the fetched crate sources, and pass `pixi run gate-cargo-deny` before Task 1 starts; on failure stop and report blocked instead of changing D55.
 
 ## Review Focus
 
@@ -31,12 +33,67 @@
 
 ---
 
+### Task 0: Dependency preflight (gate-opening prerequisite, Adjudication 1 A)
+
+**Files:**
+- Create: `crates/omnilet-hmi-render/Cargo.toml`
+- Create: `crates/omnilet-hmi-render/src/lib.rs`
+- Create: `crates/omnilet-hmi-render/tests/preflight.rs`
+- Create: `docs/plans/track-h-displaylist-v1/evidence/d1.log`
+
+**Interfaces:**
+- Consumes: nothing (third-party crates only).
+- Produces: exact pinned `taffy = "=x.y.z"` and `skia-safe = "=x.y.z"` entries in `crates/omnilet-hmi-render/Cargo.toml` and `Cargo.lock`; a `dependency_probe` test that constructs a `taffy::TaffyTree` and a `skia_safe::Surface` raster surface; a preflight section in `evidence/d1.log` recording exact versions, source URLs, confirmed API signatures, and build/clippy/deny outputs.
+
+Rules: resolve exact crate versions from crates.io during preflight and pin them with `=`; commit `Cargo.lock`; do not edit `deny.toml` or waive a gate; record whether prebuilt Skia binaries were downloaded or a source build ran (rust-skia README: source build needs LLVM, Python 3, Ninja); if any command fails, stop and report the exact error as blocked instead of changing D55 unilaterally.
+
+- [ ] **Step 1: Write the failing dependency probe**
+
+```rust
+#[test]
+fn dependency_probe_builds_taffy_tree_and_skia_raster_surface() {
+    let mut tree: taffy::TaffyTree<()> = taffy::TaffyTree::new();
+    let _leaf = tree.new_leaf(taffy::Style::DEFAULT).expect("taffy leaf");
+    assert_eq!(tree.total_node_count(), 1);
+    let surface = skia_safe::Surface::new_raster_n32_premul(Some((8, 8)))
+        .expect("skia raster surface");
+    assert_eq!((surface.width(), surface.height()), (8, 8));
+}
+```
+
+Run: `pixi run cargo test -p omnilet-hmi-render dependency_probe`
+Expected: FAIL — package `omnilet-hmi-render` and its crate dependencies do not exist yet.
+
+- [ ] **Step 2: Pin dependencies and verify APIs from fetched sources**
+
+With the preflight start instruction, pin the exact versions in `crates/omnilet-hmi-render/Cargo.toml` (`taffy = "=..."`, `skia-safe = "=..."`), run `pixi run cargo test -p omnilet-hmi-render dependency_probe` to fetch sources, and read the fetched crate sources/docs before adjusting any API name in `tests/preflight.rs` (source-driven-development). Record the chosen versions and source URLs (crates.io/docs.rs/rust-skia README) in `evidence/d1.log`.
+
+- [ ] **Step 3: Run build, clippy, and dependency policy gates**
+
+Run:
+```bash
+pixi run cargo test -p omnilet-hmi-render dependency_probe
+pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings
+pixi run gate-cargo-deny
+```
+Expected: all exit 0 with the probe passing; record exact outputs/versions in `evidence/d1.log`. If build or license/ban policy fails, stop and report blocked with the exact error; do not proceed to Task 1.
+
+- [ ] **Step 4: Commit preflight**
+
+```bash
+git add crates/omnilet-hmi-render docs/plans/track-h-displaylist-v1/evidence/d1.log Cargo.lock
+git commit -m "feat(hmi): preflight pinned taffy and skia-safe dependencies"
+```
+
+---
+
 ### Task 1: `omnilet-displaylist` v1 contract crate
 
 **Files:**
 - Create: `crates/omnilet-displaylist/Cargo.toml`
 - Create: `crates/omnilet-displaylist/src/lib.rs`
 - Create: `crates/omnilet-displaylist/tests/contract.rs`
+- Modify: `crates/omnilet-render/src/lib.rs` (comment only: schema wording now points at DisplayList v1 per D55)
 
 **Interfaces:**
 - Consumes: nothing (zero dependencies).
@@ -53,7 +110,7 @@
   - `pub fn encode(list: &DisplayList) -> Result<Vec<u8>, DisplayListError>`
   - `pub fn decode(bytes: &[u8]) -> Result<DisplayList, DisplayListError>`
 
-Wire layout: header = magic 4 bytes + version `u16` LE + width `u32` LE + height `u32` LE + op count `u32` LE; op tags `Clear=1`, `FillRect=2`, `StrokeRect=3`, `PushClip=4`, `PopClip=5`; each op payload is fixed little-endian fields in enum order (`f32` as `to_bits().to_le_bytes()`); `PopClip` has an empty payload. Validation (both encode and decode): `width`/`height` in `1..=MAX_DIMENSION`, op count `<= MAX_OPS`, finite rect/width values, non-negative rect sizes, positive stroke width, clip push/pop balanced with no pop at depth zero.
+Wire layout: header = magic 4 bytes + version `u16` LE + width `u32` LE + height `u32` LE + op count `u32` LE; op tags `Clear=1`, `FillRect=2`, `StrokeRect=3`, `PushClip=4`, `PopClip=5`; each op payload is fixed little-endian fields in enum order (`f32` as `to_bits().to_le_bytes()`); `PopClip` has an empty payload. Validation (both encode and decode): `width`/`height` in `1..=MAX_DIMENSION`, op count `<= MAX_OPS`, finite rect/width values, non-negative rect sizes, stroke width in `(0, min(rect.width, rect.height)]` (otherwise `InvalidBounds`), clip push/pop balanced with no pop at depth zero.
 
 - [ ] **Step 1: Write the failing contract tests**
 
@@ -84,7 +141,7 @@ fn encode_header_and_ops_exact_bytes() {
 }
 ```
 
-Also add tests: `decode_rejects_bad_magic`, `decode_rejects_version_2`, `decode_rejects_every_truncation`, `decode_rejects_trailing_bytes`, `decode_rejects_unknown_op_tag`, `decode_rejects_non_finite_and_negative_rect`, `decode_rejects_unbalanced_clip`, `encode_rejects_oversized_dimension_and_too_many_ops`.
+Also add tests: `decode_rejects_bad_magic`, `decode_rejects_version_2`, `decode_rejects_every_truncation`, `decode_rejects_trailing_bytes`, `decode_rejects_unknown_op_tag`, `decode_rejects_non_finite_and_negative_rect`, `decode_rejects_unbalanced_clip`, `encode_rejects_oversized_dimension_and_too_many_ops`, `encode_rejects_stroke_width_outside_rect`.
 
 ```rust
 #[test]
@@ -101,7 +158,7 @@ Expected: FAIL — package/crate and functions do not exist.
 
 - [ ] **Step 3: Implement the wire format and validator**
 
-Implement the header/op encoding as an explicit immutable byte buffer (`Vec::with_capacity`), a bounds-checked reader with a cursor that never borrows past the slice, and a shared `validate(&DisplayList)` used by both `encode` and `decode`.
+Implement the header/op encoding as an explicit immutable byte buffer (`Vec::with_capacity`), a bounds-checked reader with a cursor that never borrows past the slice, and a shared `validate(&DisplayList)` used by both `encode` and `decode`. Update the `RenderCommands` comment in `crates/omnilet-render/src/lib.rs` to name `omnilet-displaylist` v1 (D55) instead of “schema lands with the compiler slice”.
 
 - [ ] **Step 4: Run it and watch it pass**
 
@@ -120,8 +177,8 @@ git commit -m "feat(displaylist): add binary DisplayList v1 contract crate"
 ### Task 2: taffy layout to DisplayList and hit regions
 
 **Files:**
-- Create: `crates/omnilet-hmi-render/Cargo.toml`
-- Create: `crates/omnilet-hmi-render/src/lib.rs`
+- Modify: `crates/omnilet-hmi-render/Cargo.toml` (add path dependencies; keep Task 0 pinned taffy/skia-safe versions)
+- Modify: `crates/omnilet-hmi-render/src/lib.rs` (re-export layout)
 - Create: `crates/omnilet-hmi-render/src/layout.rs`
 - Create: `crates/omnilet-hmi-render/tests/layout.rs`
 
@@ -136,7 +193,7 @@ git commit -m "feat(displaylist): add binary DisplayList v1 contract crate"
   - `pub enum LayoutError { InvalidViewport, InvalidNode, LayoutOverflow }`
   - `pub fn layout_tree(root: &LayoutNode, viewport: Size, clear: Color) -> Result<LayoutOutput, LayoutError>`
 
-Rules: reject zero/oversized viewport (`MAX_DIMENSION`), negative padding/gap/size, zero stroke width; map each node to a taffy style with `Display::Flex`, `FlexDirection::Row/Column`, `Size` from `Some` dimensions and `auto()` for `None`, `padding` on all four edges, and taffy `gap` for the main axis; compute layout at the viewport with taffy; emit `Clear { color: clear }` first; walk nodes pre-order to emit `FillRect` then `StrokeRect` (if configured) using taffy absolute location plus size, and push `HitRegion` for nodes with `id: Some(id)` in the same pre-order; all returned rects/sizes must be finite and non-negative (otherwise `LayoutOverflow`).
+Rules: reject zero/oversized viewport (`MAX_DIMENSION`), negative padding/gap/size, non-positive (`<= 0`) stroke width, and a leaf node (empty `children`) whose `width` or `height` is `None` (`InvalidNode`); for a container, `None` dimensions use taffy `auto()`, while the fixture gives every leaf fixed dimensions. Map each node to a taffy style with `Display::Flex`, `FlexDirection::Row/Column`, `Size` from `Some` dimensions and `auto()` for container `None`, `padding` on all four edges, and taffy `gap` for the main axis; compute layout at the viewport with taffy; emit `Clear { color: clear }` first; walk nodes pre-order to emit `FillRect` then `StrokeRect` (if configured) using taffy layout location plus size, accumulating parent offsets so nested children get absolute coordinates, and push `HitRegion` for nodes with `id: Some(id)` in the same pre-order; all returned rects/sizes must be finite and non-negative (otherwise `LayoutOverflow`).
 
 - [ ] **Step 1: Write the failing layout tests**
 
@@ -213,7 +270,7 @@ fn column_row_fixture_matches_taffy_geometry_and_paint_order() {
 }
 ```
 
-Also add `rejects_invalid_viewport_node_and_stroke` and `emits_stroke_after_fill_and_clips_parent_paint_order`.
+Also add `rejects_invalid_viewport_node_and_stroke` (covering negative stroke width and a leaf with `None` dimensions) and `emits_stroke_after_fill_and_clips_parent_paint_order`.
 
 - [ ] **Step 2: Run it and watch it fail**
 
@@ -222,7 +279,7 @@ Expected: FAIL — crate and `layout_tree` do not exist.
 
 - [ ] **Step 3: Implement the layout crate**
 
-Add pinned dependencies with `pixi run cargo add -p omnilet-hmi-render omnilet-displaylist --path crates/omnilet-displaylist`, `pixi run cargo add -p omnilet-hmi-render omnilet-render --path crates/omnilet-render`, `pixi run cargo add -p omnilet-hmi-render taffy skia-safe`; read the fetched taffy/skia-safe source docs before coding their APIs (source-driven-development), commit `Cargo.lock`. Implement `layout_tree` using taffy `TaffyTree::new()`, `new_leaf_with_context`/`new_with_children`, `compute_layout`, and absolute `Layout::location`/`size` converted to `f32` rects. Keep `display_list` and `hits` derived from one pre-order walk; do not mutate taffy nodes after layout.
+Add only the path dependencies `pixi run cargo add -p omnilet-hmi-render omnilet-displaylist --path crates/omnilet-displaylist` and `pixi run cargo add -p omnilet-hmi-render omnilet-render --path crates/omnilet-render`; keep the exact `taffy` and `skia-safe` versions pinned by Task 0, and commit `Cargo.lock`. Use the taffy and skia-safe APIs confirmed during Task 0 (source-driven-development); implement `layout_tree` using the taffy tree/leaf/children creation and layout calls recorded there, accumulating parent locations into absolute `f32` rects. Keep `display_list` and `hits` derived from one pre-order walk; do not mutate taffy nodes after layout.
 
 - [ ] **Step 4: Run it and watch it pass**
 
@@ -242,7 +299,7 @@ git commit -m "feat(hmi): lay out style tree with taffy into DisplayList and hit
 
 **Files:**
 - Create: `crates/omnilet-hmi-render/src/renderer.rs`
-- Create: `crates/omnilet-hmi-render/src/lib.rs` (re-exports `layout` + `renderer`)
+- Modify: `crates/omnilet-hmi-render/src/lib.rs` (re-exports `layout` + `renderer`)
 - Create: `crates/omnilet-hmi-render/tests/renderer.rs`
 - Create: `crates/omnilet-hmi-render/tests/golden/d1-headless.png`
 
@@ -251,13 +308,13 @@ git commit -m "feat(hmi): lay out style tree with taffy into DisplayList and hit
 - Produces:
   - `pub struct HeadlessSurface { pub width: u32, pub height: u32 }`
   - `pub struct Frame { pub width: u32, pub height: u32, pub rgba: Vec<u8>, pub png: Vec<u8> }`
-  - `pub struct HeadlessRenderer { /* private */ }` with `pub fn new() -> Self`, `pub fn frame(&self) -> Option<&Frame>`, `pub fn full_redraw(&self) -> bool`
+  - `pub struct HeadlessRenderer { surface: Option<HeadlessSurface>, frame: Option<Frame>, full_redraw: bool }` (private fields; ordinary data only, no Skia objects retained across calls) with `pub fn new() -> Self`, `pub fn frame(&self) -> Option<&Frame>`, `pub fn full_redraw(&self) -> bool`; a compile-time test `fn assert_send<T: Send>() {}` applied to `HeadlessRenderer`
   - `impl Renderer for HeadlessRenderer`:
     - `attach`: downcasts `SurfaceHandle.0` to `HeadlessSurface`; width/height must be `1..=MAX_DIMENSION`; second attach returns `Err(RenderError::AttachFailed("already attached"))`; wrong payload returns `AttachFailed("headless surface required")`.
     - `submit`: unattached -> `AttachFailed("attach before submit")`; decode failure or dimension mismatch with attached surface -> `CommandsRejected(...)`; renders to a fresh skia-safe raster surface each frame, then stores `Frame` (`rgba` = N32 premultiplied converted to RGBA8 bytes; `png` = skia-safe PNG encoding).
     - `report_damage`: sets `full_redraw = damage.full_redraw` (D1 always accepts full redraw; rect damage belongs to D3).
 
-Rendering contract: `Clear` fills the whole surface with `Src` blend; `FillRect` and `StrokeRect` draw in op order with anti-aliasing disabled for deterministic pixels; `PushClip` intersects/clips with the clip stack and `PopClip` restores the previous clip; `StrokeRect` draws a stroked border of the given width inside the rect extents; no text ops in v1.
+Rendering contract: `Clear` fills the whole surface with `Src` blend; `FillRect` and `StrokeRect` draw in op order with anti-aliasing disabled for deterministic pixels; `PushClip` intersects/clips with the clip stack and `PopClip` restores the previous clip; `StrokeRect` keeps its stroke entirely inside the rect by stroking the inset rect `(x + width/2, y + width/2, rect.width - width, rect.height - width)` with a centre stroke of the given width (validation already guarantees non-negative inset sides); no text ops in v1.
 
 - [ ] **Step 1: Write the failing renderer tests**
 
@@ -286,7 +343,7 @@ fn renderer_renders_encoded_layout_to_golden_png_and_repeats_identically() {
 }
 ```
 
-Add tests: `submit_before_attach_and_wrong_surface_fail`, `malformed_display_list_returns_commands_rejected`, `clip_does_not_leak_across_frames`, `dimension_mismatch_rejected`.
+Add tests: `submit_before_attach_and_wrong_surface_fail`, `malformed_display_list_returns_commands_rejected`, `clip_does_not_leak_across_frames`, `dimension_mismatch_rejected`, `headless_renderer_is_send` (compile-time `assert_send::<HeadlessRenderer>()` plus `assert_send::<Box<dyn Renderer>>()`).
 
 - [ ] **Step 2: Run it and watch it fail**
 
@@ -295,7 +352,7 @@ Expected: FAIL — `HeadlessRenderer` and golden file do not exist.
 
 - [ ] **Step 3: Implement the headless renderer**
 
-Add `omnilet-render` dependency if Task 2 did not already add it. Use `skia_safe::Surface::new_raster_n32_premul(Some((w, h)))`, `skia_safe::Canvas::{clear, draw_rect, save, restore, clip_rect}`, `skia_safe::Paint` with anti-alias off, `skia_safe::Rect::from_xywh`, `skia_safe::Color4f` (premultiplied when `a < 255`), `skia_safe::EncodedImageFormat::Png`; convert the raster `Pixmap` to RGBA bytes by reading `rgba_unpremul` / `read_pixels` per skia-safe API. Keep all rendering state local to a `submit` call so frames cannot leak.
+Use the taffy and skia-safe APIs and versions confirmed in Task 0 (`omnilet-render` is already a Task 2 path dependency). Use `skia_safe::Surface::new_raster_n32_premul(Some((w, h)))`, `skia_safe::Canvas::{clear, draw_rect, save, restore, clip_rect}`, `skia_safe::Paint` with anti-alias off, `skia_safe::Rect::from_xywh`, `skia_safe::Color4f` (premultiplied when `a < 255`), `skia_safe::EncodedImageFormat::Png`; convert the raster `Pixmap` to RGBA bytes by reading `rgba_unpremul` / `read_pixels` per skia-safe API. Create and drop every Skia object inside `submit`; `HeadlessRenderer` retains only `HeadlessSurface`, `Frame`, and `full_redraw` so frames cannot leak and `Send` holds without unsafe code.
 
 - [ ] **Step 4: Run it, generate the golden once, and confirm it passes**
 
@@ -429,9 +486,24 @@ git commit -m "docs(hmi): close Track H D1 DisplayList headless renderer round"
 ## Self-review
 
 - [x] Every D55/D1 requirement maps to a task: contract -> Task 1; taffy layout -> Task 2; skia-safe headless + golden -> Task 3; input injection -> Task 4; evidence/docs/closeout -> Task 5; text/wgpu/lifecycle extension explicitly non-goals.
-- [x] Every task has a failing test/step before code: Task 1 contract tests; Task 2 layout test; Task 3 renderer/golden tests; Task 4 input tests; Task 5 evidence/gates.
+- [x] Tasks 0-4 each have a failing test/step before code: Task 0 dependency probe; Task 1 contract tests; Task 2 layout test; Task 3 renderer/golden tests; Task 4 input tests. Task 5 is evidence/docs/gates verification only.
 - [x] Every Produces name is consumed by a later task: displaylist types -> Tasks 2-3; layout output/hit regions -> Tasks 3-4; module APIs -> Task 5 docs.
 - [x] Every verification command is a real task or `pixi run <cargo>` command used elsewhere in this repo (`pixi run test-unit`, `pixi run ci-all`, `pixi run accept-mvp`).
 - [x] No step decides nothing: wire format, op tags, validation, APIs, error variants, fixture geometry, golden path, and hit-test rules are fixed above.
 - [x] Global Constraints carry exact values: edition 2024, zero-dependency displaylist, frozen Renderer ops, MAX_DIMENSION/MAX_OPS, little-endian/f32 bits, 800-line cap, clippy `-D warnings`, C4/D28/D55.
 - [x] Review Focus lines each name an owning test: 1 -> contract.rs/frozen_renderer.rs; 2 -> layout.rs; 3 -> renderer.rs; 4 -> input.rs; 5 -> frozen_renderer.rs.
+
+## Adjudication record (2026-12-24, user-adjudicated one by one)
+
+| # | Decision | Key note |
+|---|---|---|
+| 1 | A | Add Task 0 dependency preflight before Task 1: pin exact `taffy` and `skia-safe` versions, confirm APIs from fetched sources, pass `gate-cargo-deny`, record versions/URLs/commands in `evidence/d1.log`; failure stops and reports blocked rather than changing D55. |
+| 2 | A | `HeadlessRenderer` stores only ordinary data (`HeadlessSurface`, `Frame`, `full_redraw`); Skia surfaces are created and dropped inside each `submit`; add compile-time `Send` assertions; frozen `Renderer` ops unchanged. |
+
+Adjudication card sources (accessed 2026-12-24):
+
+- Web search `Rust Cargo.lock commit dependency versions reproducible builds Cargo book` -> opened <https://doc.rust-lang.org/cargo/guide/cargo-toml-vs-cargo-lock.html> (applications commit the lockfile; exact dependency versions pinned). Evidence caliber: upstream source read.
+- Web search `skia-safe Rust build requirements prebuilt binary Linux skia-bindings` -> opened <https://github.com/rust-skia/rust-skia> (Building: prebuilt binary where available; otherwise builds Skia from source with LLVM, Python 3, Ninja) and <https://docs.rs/skia-safe/latest/skia_safe/> (skia-bindings builds from source or downloads prebuilt binary). Evidence caliber: upstream source read.
+- Web search `skia-safe Surface Send Sync Rust thread safety raw pointer` -> <https://docs.rs/skia-safe/latest/skia_safe/> lists the `unsafe_send_sync` macro; the macro page <https://docs.rs/skia-safe/latest/skia_safe/macro.unsafe_send_sync.html> was not opened, and raw-pointer Send/Sync notes are search-result snippets. Evidence caliber: documented, not read.
+
+Open items from this walk: none deferred; all panel findings were either folded into Tasks 0-5 above or listed as non-goals.
