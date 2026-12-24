@@ -6,6 +6,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## PIT-1: CEF Response mime_type carrying a "; charset=..." parameter → text/plain fallback (2026-10-20)
 - **Symptom**: omnilet:// page load_end=200, all bytes delivered (read n=82), but rendered as a single-line 649px blob of tiny black text (HTML source shown as text), no background or styles
 - **Root cause**: the `cef_response.mime_type` field accepts a bare type only (`text/html`); stuffing in `text/html; charset=utf-8` breaks MIME parsing and Chromium falls back to text/plain
@@ -40,3 +42,55 @@
 - **Solution**: environment-independent critical paths (vendor load, lifecycle hooks) get a **bare node:vm leg**: load in a global environment with no window/document/process and run created→detached once; assert missing globals via `typeof === 'undefined'` FIRST, then test behavior (see `compiler/tests/device-detach.test.ts`, dual legs dev+prod)
 - **Verification**: `pixi run pnpm --dir compiler test device-detach` green + bite-probe: replaying the old bundle (the git object containing the zombie line) must go red (`ReferenceError: stop is not defined`)
 - **Forbidden**: claiming an artifact "runs on real devices" with only jsdom/browser-host legs; before the human-review tier, every environment assertion must name its host environment
+
+## PIT-6: Editor save-failure ghost errors — reported failure is unreliable (landed OR truly failed); verify on disk before any retry (2026-11-06, agent-governance session, three faces)
+- **Symptom**: Write/SearchReplace returns failure while the write state is UNRELIABLE — two error faces ("save file failed, reason: unknown" and "the model made no changed to the file"), and "failed" may mean landed OR truly failed. Three faces in one session: proposal.md Write (reported failed, landed), decisions.md D23 + status.md batch (reported failed, landed), design.md Write (first call truly failed; retry landed but reported "no changed"). BATCH-2 ESCALATION (2026-11-06, tasks.md card checkoff): a "failed" multi-line replace landed ASYNCHRONOUSLY — the immediate follow-up grep saw the PRE-write state (both cards still unchecked), the write then materialized in full PLUS a leftover duplicate of one replaced line; so even on-disk grep right after a failure is not conclusive (delayed-write window), and a landed-but-partial replace can leave residual lines.
+- **Root cause**: unknown tooling-layer glitch — the error return path fires even though the write succeeds. Not deterministic (same tools succeed on retry/elsewhere in the same session).
+- **Solution**: on ANY save-failure report, FIRST verify on-disk state (grep the expected content, check mtime) BEFORE retrying; retry only when content is truly absent; NEVER blind-retry an append to an append-only ledger (duplicate-entry risk). Batch-2 amendment: because landing can be DELAYED past a first grep, the retry decision needs a Read of the target region (not grep alone), and any "failed" multi-line replace must be diff-reviewed for residual/duplicate lines once it turns out to have landed.
+- **Verification**: this session — after each reported-failure call, on-disk grep confirmed truth: D23 present in decisions.md, agent-governance line at status.md L34, proposal.md 8.6KB present, design.md absent after face-1 (true fail) then present after retry ("no changed" face).
+- **Forbidden**: blind-retrying a failed append without checking the file; reporting "not written" to the user without grep proof.
+
+## PIT-7: pnpm .bin shims are shell scripts, not node entries — `node <shim>` crashes (2026-11-06, agent-governance batch 1, mcp-cli port)
+- **Symptom**: ported tool ran `node node_modules/.bin/codegraph status` → SyntaxError at line 2 of the bin file (`# Resolve $0 through symlinks...`).
+- **Root cause**: package-manager environment difference between repos — npm writes node_modules/.bin entries as symlinks to the JS entry (so `node <bin>` works), pnpm writes a `#!/bin/sh` shim wrapper; node reading a shell script is a syntax error. The blueprint repo used npm; this repo is a pnpm workspace.
+- **Solution**: exec the .bin entry directly (`[binary, *args]`) — the shim carries its own shebang and is executable; Windows `.cmd` variants also exec fine via CreateProcess. Fixed in scripts/mcp-cli.py (status + index paths).
+- **Verification**: `python3 scripts/mcp-cli.py status` now reports the server table (pin vs installed) and codegraph status cleanly, exit 0.
+- **Forbidden**: assuming node_modules/.bin entries are node-readable across package managers; probe the shim form when porting node-adjacent tooling between repos.
+
+## PIT-8: CMake MATCHES silently rejects POSIX character classes — `[[:space:]]` never matches (2026-11-06, agent-governance batch 2, CMake version single-source)
+- **Symptom**: `if(_sec MATCHES "version[[:space:]]*=")` MISSed on text that plainly contained `version = ` — while the bare word `version` HIT and `"([^"]+)"` HIT in the same string.
+- **Root cause**: cmake's bundled regex engine (cmsys::RegularExpression) does not implement POSIX bracket classes; `[[:space:]]` is parsed as a plain character class and never matches a real space. Measured on cmake 3.31.12 via a decomposed probe (bare / +class / `[ \t]` variants) — a modern version, so this is engine nature, not an old-version artifact. The failure is SILENT in one direction only: a never-matching class turns `MATCHES` guards into permanent false-branch paths (here: the FATAL guard would have fired on every configure, caught only because the verify pass ran).
+- **Solution**: spell whitespace explicitly — `[ \t]` (quoted-argument `\t` unescapes to a real tab inside CMake strings); avoid `[[:alpha:]]`/`[[:digit:]]` family in MATCHES entirely.
+- **Verification**: probe matrix on 3.31.12: `version[[:space:]]*=` MISS / `version[[:space:]]` MISS / `[[:space:]]` alone MISS / `version *=` HIT / `version[ \t]*=` HIT; repo guard rewritten to `[ \t]` with an inline NOTE, then configure green + perturbation proof (both directions: forward 0.2.0 propagates to CMAKE_PROJECT_VERSION, negative version-line-delete FATALs with the guard message).
+- **Forbidden**: copying POSIX-class regexes from other tools' idioms into CMakeLists MATCHES without a live HIT probe; trusting a MATCHES-based FATAL guard that has only ever been seen failing (green-path proof is not enough — the CMake version card's first configure caught this only because verification ran both directions).
+
+## PIT-9: A check that greps translatable prose goes red on a defect-free artifact — anchor machine checks on stable ids and structure (2026-11-11, batch 5.3 fallout, D24)
+
+- **Bug class**: documentation prose carried three jobs at once — human description, machine anchor, and the product's user-facing copy source. Translating the doc (agent-governance batch 5.3) moved all three simultaneously and two compiler tests went red while the artifact itself was correct.
+- **Root cause**: `compiler/src/diag.test.ts` derived canonical ids by testing whether the spec table's first cell *contained* the entry's Chinese `form`, and asserted the compiler's Chinese `message` was verbatim-equal to a spec cell; the header row was skipped by comparing against a Chinese literal. Nothing in the governance chain runs compiler tests, and the CI job that would has no executor (D24 card 2) — so the breakage reached a commit unobserved.
+- **Fix pattern**: split the roles — a language-neutral `Id` column is the only doc↔data anchor; row parsing keys off structure (data starts after the separator row, never off wording); user-facing copy is authored in code where it is consumed. Then breakage-probe the re-anchored check (rename one id → red naming that row; restore → green).
+- **Reusable lesson (boundary: any batch that edits prose in a file a check reads)**: before committing a prose translation/rewrite, `git grep` that file's name across executable bodies (tests, gates, CI, hooks) and re-anchor in the **same** commit; "the language gate is green" is not evidence the file is not machine-read, and a check that greps nothing passes vacuously (PIT-43 family / edit-safety #28, #34, #35).
+
+## PIT-10: `git check-ignore` hides the very state a "tracked XOR ignored" gate must catch (2026-12-14, GOV-PARITY T0.4)
+
+- **Symptom**: a generated-projection gate that asks `git check-ignore -q <path>` reports "not ignored" the moment a tracked file exists under that path — so the failure mode it was built for (a projection both tracked and ignored, where a later `git rm --cached` silently drops it) reads GREEN. Caught only because the planted-red proof was run: forcing one file into an ignored directory left the gate at rc=0.
+- **Root cause**: `check-ignore` answers "would this path be ignored *as a candidate*"; tracked content is never a candidate, and the query is index-aware. Upstream's gate looked correct on paper and passes if you only ever run it on clean trees.
+- **Solution**: query the ignore *rule* instead of the index: `git check-ignore --no-index -q <path>` (matches the pattern regardless of tracking), then compare with the tracked set (`git ls-files <path>` being non-empty). Fail on both directions: ignored+tracked, and neither-tracked-nor-ignored. Guard an empty derived path set with exit 2.
+- **Verification**: planted red A `git add -f .qoder/rules/common-security/RULE.mdc` → rc=1 naming the file; planted red B `git rm --cached CONSTRAINTS.md` → rc=1 naming the path; restore → rc=0 with per-path state printed.
+- **Forbidden**: shipping a tracked-XOR-ignored (or any "is this path ignored") gate without a forced-add negative proof; using plain `check-ignore` where tracked files may exist under the path.
+
+## PIT-11: A PATH-dependent MCP launcher passes every local probe and dies in the host (2026-12-14, GOV-PARITY T6.1)
+
+- **Symptom**: the serena seat probed `fail` with "no initialize response within 60s" while `pixi run -e serena serena --version` answered instantly. The launcher was `exec serena …`, i.e. it relied on `serena` being on PATH.
+- **Root cause**: a pixi environment only puts its `bin/` on PATH for processes *it* starts. An MCP host spawns the launcher with the GUI-inherited PATH, where `.pixi/envs/<env>/bin` is absent — so `exec serena` fails inside the child that nobody is watching. Locally it works whenever the shell happens to have the env activated, which is exactly why it survives review.
+- **Solution**: address the binary by absolute path in the launcher (`$ROOT/.pixi/envs/<env>/bin/<tool>`), and exit 2 with the install remedy when it is missing, so the caller can classify `environment-blocked` instead of `fail`.
+- **Verification**: probe passes with a real `tools/call` (`initial_instructions`); the same launcher fails only when the env is genuinely uninstalled (exit 2, printed as blocked).
+- **Forbidden**: shipping an MCP launcher that resolves its binary through PATH, or accepting "it works when I run it by hand" as evidence that it works under the host.
+
+## PIT-12: A path predicate that reaches into a submodule reds every fresh clone (2026-12-14, GOV-PARITY T10.2)
+
+- **Symptom**: the clean-clone acceptance leg failed on a defect-free tree: `[path] .agents/shell/entry.md:10 -> PolyOrch/scripts/gate.sh`. The dev tree passed because the submodule happened to be checked out.
+- **Root cause**: `git clone` without `--recursive` leaves the submodule directory empty. A gate that verifies "cited in-repo paths exist" therefore depends on a *setup step*, not on the repo's own contents — the tree is correct and the gate is wrong.
+- **Solution**: submodule paths (`PolyOrch/**`) are a declared relation, exempt from the path predicate. If a workflow needs them verified, that is `git submodule update --init` + a separate check, not this gate.
+- **Verification**: fresh clone (`git clone --no-hardlinks .`) + `pixi run agent-sync` + `pixi run ci` green after the exemption; the dev tree stays green.
+- **Forbidden**: shipping a path/link predicate without running it once on a fresh clone. A dev tree with submodules and local artifacts checked out hides exactly this class.
