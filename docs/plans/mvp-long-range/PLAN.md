@@ -189,7 +189,7 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 
 ### Task D1: DisplayList v1 and deterministic headless renderer proof
 
-- **Status (2026-12-24, D55)**: planned in `docs/plans/track-h-displaylist-v1/PLAN.md`; execution gate NOT opened; D1 uses skia-safe CPU raster for deterministic headless golden proof, wgpu presentation deferred to D3; text/shaping and Renderer lifecycle extension slots stay out of D1.
+- **Status (2026-12-24, D55)**: delivered and archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; Tasks 0-5 delivered (dependency preflight, DisplayList v1 11 tests, taffy layout, skia-safe CPU headless golden proof, pointer hit-test; hmi-render 13 tests); ci-all 23/23, accept-mvp pass; wgpu presentation, text/shaping and Renderer lifecycle extension slots remain D3/later.
 - **Depends on**: explicit Track H opening decision (D55 satisfied).
 - **Deliverables**: minimal-op DisplayList v1 contract; deterministic headless renderer proof using layout via taffy and wgpu/skia-safe backend (D1: skia-safe CPU raster); golden PNG comparison; input-injection tests.
 - **Verification**: owning round plan tests; deterministic repeat-run screenshot proof; headless renderer golden verification.

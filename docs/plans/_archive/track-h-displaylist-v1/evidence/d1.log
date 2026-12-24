@@ -13,3 +13,13 @@
   - `pixi run cargo test -p omnilet-hmi-render dependency_probe` -> exit 0, 1 passed.
   - `pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings` -> exit 0.
   - `pixi run gate-cargo-deny` -> exit 0, `advisories ok, bans ok, licenses ok, sources ok`.
+
+## Task 5 final verification (2026-12-24)
+
+- `pixi run cargo test -p omnilet-displaylist` -> exit 0, 11 passed.
+- `pixi run cargo test -p omnilet-hmi-render` -> exit 0, 13 passed (preflight 1, layout 3, renderer 6, input 3).
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings` -> exit 0.
+- `pixi run test-unit` -> exit 0 (workspace cargo tests + compiler 211 + console 22 + rule-schema/runtime suites).
+- `pixi run ci-all` -> 0 red / 23 check tasks (language-gate 649 files scanned).
+- Golden PNG: `crates/omnilet-hmi-render/tests/golden/d1-headless.png`, sha256 `c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b`.
+- Toolchain: rustc/cargo 1.97.1; taffy 0.17.0; skia-safe 0.159.0 (prebuilt binary-cache asset); Ubuntu 20.04 glibc 2.31 with documented Linux-gnu compatibility static.
