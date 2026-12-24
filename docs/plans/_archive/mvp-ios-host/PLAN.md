@@ -1,6 +1,6 @@
 # MVP iOS Host, JSC Glue, and TL-3 Apple Provider Implementation Plan
 
-> Status: ▶ active | opened 2026-12-24 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-24) | Tasks 0-7 delivered and Task 8 evidence/docs landed on macOS 2026-12-24; Linux `pixi run ci-all` and `release-gate --evidence` re-verification pending before archive.
+> Status: ✅ delivered 2026-12-24 | opened 2026-12-24 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-24) | Tasks 0-8 delivered: macOS Simulator evidence at `57cc927`, Linux `ci-all` 23/23, `accept-mvp` pass, `release-gate --evidence` pass; archived.
 > Goal: unblock MVP acceptance entries B1/B2/B4 by embedding omnilet-abi in an iOS demo host with Apple JavaScriptCore on a real MacBook simulator, wiring the `apple-local` TL-3 provider and `mobile-ios` scenario, and letting the release gate accept validated cross-host suite evidence.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md`; original task authority: archived `mvp-phase4` Task 4.6 and `mvp-long-range` Task C2, reopened as a new round by D52.
 > Rulings: D52 cards 1-5 (2026-12-24, user-adjudicated one by one, all A); D53 follow-up cards 1-4 (2026-12-24, user-adjudicated one by one, all A); D54 re-review cards 1-2 (2026-12-24, user-adjudicated one by one, all A); anchors D3, D11, D28, D33/C4, D39 card 3, D40, D41 T2, D44, D49, D50.
@@ -412,24 +412,24 @@ git commit -m "feat(release-gate): accept validated cross-host suite evidence"
 - Consumes: Task 1-7 artifacts; report from `python3 scripts/testlab/mobile_e2e.py --platform ios`; Linux suite results.
 - Produces: tracked evidence with provenance (provider `apple-local`, simulator UDID, runtime version, Xcode version, commit); release-gate record binding the Mac iOS run to `run_commit`; updated 21-entry manifest where all entries are `pass`.
 
-- [ ] **Step 1: Produce macOS evidence from a clean tree**
+- [x] **Step 1: Produce macOS evidence from a clean tree**
 
 On the Mac (host commands, D52 card 1): commit code first (Task 6 final commit), confirm `git status --porcelain` is clean, note `run_commit=$(git rev-parse HEAD)`, then run `python3 scripts/testlab/mobile_e2e.py --platform ios` and confirm report/screenshots under `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/`. Write `apple-ios-suite.json` with `run_commit` set to that code commit, exact suite name/command from `release_gate.py` (`test-e2e-mobile --platform ios` / `python3 scripts/testlab/mobile_e2e.py --platform ios`), report path, and `report_sha256` computed with `shasum -a 256 docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json` (macOS has no GNU `sha256sum`).
 
-- [ ] **Step 2: Update manifest and docs**
+- [x] **Step 2: Update manifest and docs**
 
 Set B1/B2/B4 status `pass`; add evidence paths; notes must state iOS Simulator evidence (`apple-local`, T3-sim) and `T4 real-device sampling remains pending/unverified`; tick checklist boxes; update `docs/modules/mobile.md` (including the Task 4.6 command equivalence per D52 card 1), risk register, roadmap, and status. Keep all docs English-only. Commit the evidence report, evidence record, manifest, checklist, and docs in one docs-only commit so the evidence file is git-tracked and the worktree is clean before running the Linux gate.
 
-- [ ] **Step 3: Run the gates**
+- [x] **Step 3: Run the gates**
 
 Mac: `cargo test -p omnilet-jsengine-jsc`, `cargo test -p omnilet-ios-glue --no-default-features --features jsc`, `bash scripts/check_ios_release_hygiene.sh --device-udid <UDID> --package-dir <dir>`, `(cd scripts && python3 -m unittest test_testlab_mobile test_testlab test_testlab_acceptance test_release_gate -q)`, `python3 scripts/testlab/mobile_e2e.py --platform ios`, `python3 scripts/accept_mvp.py` if python >=3.10 is available.
 Linux (after the docs-only commit, clean worktree): `pixi run accept-mvp` -> pass; `pixi run ci-all` -> 23/23 checks green; `pixi run release-gate --evidence docs/plans/mvp-roadmap/evidence/phase5/release-gate/apple-ios-suite.json` -> exit 0, `status: "pass"` with iOS suite satisfied by `EXTERNAL_EVIDENCE:` and all other suites local pass.
 
-- [ ] **Step 4: Closeout and archive**
+- [x] **Step 4: Closeout and archive**
 
 Update `docs/plans/README.md` (mvp-ios-host delivered row; mvp-phase5 closed), `git mv` delivered plans to `docs/plans/_archive/` per D28, update `docs/plans/mvp-long-range/PLAN.md` status lines and `.agents/memorys/status.md`; after archiving run `pixi run accept-mvp` and `pixi run release-gate --evidence docs/plans/mvp-roadmap/evidence/phase5/release-gate/apple-ios-suite.json` again only if archive submission remains a docs-only commit; verify `git status` clean after commit.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/acceptance docs/plans docs/modules docs/governance .agents/memorys

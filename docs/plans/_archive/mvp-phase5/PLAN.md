@@ -1,6 +1,6 @@
 # Phase 5 — Performance, red-lines, and MVP acceptance Implementation Plan
 
-> Status: ▶ active | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-18) after B0 review and D46 adjudications | Tasks 5.1-5.4 landed; closeout blocked by open checklist entries (not archived).
+> Status: ✅ delivered 2026-12-24 | opened 2026-12-17 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-18) after B0 review and D46 adjudications | Tasks 5.1-5.4 landed; Phase 5 closed 2026-12-24 with all 21 MVP checklist entries `pass` (iOS Simulator evidence via D52-D54; T4 real-device sampling pending/unverified); Linux `ci-all` 23/23, `accept-mvp` pass, `release-gate --evidence` pass; archived.
 > Goal: turn Phase 4 features into measurable, release-gated MVP acceptance with honest blocked/unverified handling.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md` (rev 22, D42-D51).
 > Rulings: D42 cards P5-1/P5-2/P5-3 (2026-12-17, all A); D44 Phase 4 blocked closeout; D45 unified testlab CLI; D46 Phase 5 plan detail adjudications (2026-12-18, eight cards all A); D51 positioning revision (2026-12-23: external mini-program targets retired; A1 repurposed to renderer-level performance benchmark); prior anchors D36, D37, D39, D40, D41, D47-D50, D24, D33/C4.

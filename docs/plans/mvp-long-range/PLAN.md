@@ -3,7 +3,7 @@
 > Status: ⏳ planned | opened 2026-12-18
 > Goal: sequence the remaining MVP program and post-MVP track after Phase 4 delivery (Tasks 4.1-4.5 and 4.7 evidenced; Task 4.6 blocked under D44) into explicit phases, tasks, gates, evidence and blocked-track triggers.
 > Attachments: none — PLAN.md only
-> Rulings: D36, D39, D40, D41, D42, D43, D44, D45, D51; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan. D51 (2026-12-23) revised positioning: external mini-program targets retired; B performance runtime foundation, C industrial HMI/configuration wedge, D one runtime across OS/hosts; A1 repurposed to renderer-level benchmark.
+> Rulings: D36, D39, D40, D41, D42, D43, D44, D45, D51; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/_archive/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan. D51 (2026-12-23) revised positioning: external mini-program targets retired; B performance runtime foundation, C industrial HMI/configuration wedge, D one runtime across OS/hosts; A1 repurposed to renderer-level benchmark.
 > Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B and Phase D are **NOT opened** — nothing in them runs until the user says go. Phase C tracks open only when their named external resource or user authorization exists.
 > Panel review: 2026-12-18, 5-role sequential; 10 findings + 1 conflict, all adjudicated one by one (see Adjudication record).
 
@@ -12,7 +12,7 @@
 - Branch `master`, working tree clean; original baseline commit `4d99514` (before this plan landed; testlab acceptance exact fixed-reason matching), refreshed 2026-12-18 after Phase 4 Task 4.7 delivery.
 - Phase 0-3 delivered and archived; unified testlab CLI delivered (D45); `pixi run ci-all` 0 red / 23 check tasks; `pixi run testlab-accept` 6/6 passed.
 - Phase 4 delivered/archived 2026-12-18 (`docs/plans/_archive/mvp-phase4/PLAN.md`): Tasks 4.1-4.5 and 4.7 complete; Task 4.6 (iOS/JSC/TL-3) blocked with no macOS resource. Evidence: Android lite E2E 21/21, host rquickjs+V8 fixture parity, planted-bad probe fail, permissions 6/6 + scenario 4/4, Worker 7/7, `ci-all` 0 red / 23; R1/F2 initially open because JSC was blocked; D49 later ran R1/F2/F3 green with host Linux JSC engine semantics; B3 ticked; B1/B2/B4 and iOS boxes still unchecked per D44.
-- Phase 5: Tasks 5.1-5.4 planned in `docs/plans/mvp-phase5/PLAN.md`; B0 expert-panel review ran 2026-12-18 and 8 findings were adjudicated one by one all A (D46); plan updated; execution gate OPENED by user 2026-12-18; Tasks 5.1-5.4 executed; Phase 5 stays active with blocked closeout. D51 (2026-12-23) retired external mini-program targets and repurposed A1 to the renderer-level performance benchmark.
+- Phase 5: Tasks 5.1-5.4 planned in `docs/plans/_archive/mvp-phase5/PLAN.md`; B0 expert-panel review ran 2026-12-18 and 8 findings were adjudicated one by one all A (D46); plan updated; execution gate OPENED by user 2026-12-18; Tasks 5.1-5.4 executed; Phase 5 delivered/archived 2026-12-24 with all 21 MVP checklist entries pass (iOS Simulator evidence via D52-D54; T4 real-device pending/unverified). D51 (2026-12-23) retired external mini-program targets and repurposed A1 to the renderer-level performance benchmark.
 - External blockers: no real Mac or cloud Mac runner confirmed (D39 card 4 / D41 T2), so iOS Task 4.6, TL-3 and iOS JSC platform glue are blocked; D49 resolved host R1/F2/F3 engine semantics via Linux JSC; no licensed Windows image or Windows runner supplied (D41 T1), so Phase 1b and TL-2 are blocked; A1 renderer-level benchmark evidence is open (WeChat DevTools gate retired by D51), T4 real-device sampling is not executed (A2 closed for MVP by D50 ruling on automated matrix + documented unavailable hosts); testlab real qemu-kvm/ova lifecycle and cloud cache deferred with triggers. Android standard V8 source build + AVD E2E is green (`docs/plans/mvp-roadmap/evidence/phase5/android-v8/`).
 
 ## Global Constraints
@@ -79,7 +79,7 @@ Phase A tasks map 1:1 to the remaining Phase 4 plan tasks. That plan owns exact 
 - **Verification**: on Linux `pixi run test-e2e-mobile --platform ios` returns blocked non-zero (Task A3 contract); on macOS `pixi run test-e2e-mobile --platform ios` green with evidence.
 - **Blocked contract**: without a Mac resource this task stays blocked/unverified; the D44 blocked set (Global Constraints) stays unticked; do not use a Linux-VM macOS path.
 - **Exit**: macOS verification evidence, or explicit blocked record that continues to Task A5 under D44.
-- **Outcome (2026-12-24, D52-D54)**: delivered as `docs/plans/mvp-ios-host/PLAN.md`; `apple-local` + `mobile-ios` green on iPhone 16 / iOS 18.3 Simulator with engine jsc; evidence `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json`; native macOS equivalent command `python3 scripts/testlab/mobile_e2e.py --platform ios` per D52 card 1; T4 real-device sampling remains pending.
+- **Outcome (2026-12-24, D52-D54)**: delivered as `docs/plans/_archive/mvp-ios-host/PLAN.md`; `apple-local` + `mobile-ios` green on iPhone 16 / iOS 18.3 Simulator with engine jsc; evidence `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json`; native macOS equivalent command `python3 scripts/testlab/mobile_e2e.py --platform ios` per D52 card 1; T4 real-device sampling remains pending.
 
 ### Task A5: R1 engine consistency, F2 mapping, and Phase 4 closeout
 
@@ -91,14 +91,14 @@ Phase A tasks map 1:1 to the remaining Phase 4 plan tasks. That plan owns exact 
 
 ---
 
-## Phase B — Phase 5 MVP acceptance (gate opened 2026-12-18; Tasks 5.1-5.4 executed; blocked closeout active; execution authority `docs/plans/mvp-phase5/PLAN.md`)
+## Phase B — Phase 5 MVP acceptance (gate opened 2026-12-18; Tasks 5.1-5.4 executed; delivered/archived 2026-12-24; execution authority `docs/plans/_archive/mvp-phase5/PLAN.md`)
 
 ### Task B0: Pre-gate review and user gate opening
 
 - **Status (2026-12-18)**: review and one-by-one adjudication complete (8 cards all A, D46); plan header/authority/content updated; execution gate OPENED by user on 2026-12-18 (explicit start instruction).
-- **Authority**: D42, roadmap Phase 5 gate, and `docs/plans/mvp-phase5/PLAN.md`.
+- **Authority**: D42, roadmap Phase 5 gate, and `docs/plans/_archive/mvp-phase5/PLAN.md`.
 - **Depends on**: Task A5 (or explicit Phase 4 closeout state) and user instruction.
-- **Deliverables**: independent expert-panel review of `docs/plans/mvp-phase5/PLAN.md` against the roadmap and D42; one-by-one adjudication of any findings; plan header/authority updated; user explicitly opens the Phase 5 execution gate.
+- **Deliverables**: independent expert-panel review of `docs/plans/_archive/mvp-phase5/PLAN.md` against the roadmap and D42; one-by-one adjudication of any findings; plan header/authority updated; user explicitly opens the Phase 5 execution gate.
 - **Verification**: review record in the plan; header execution-gate line updated only on explicit user go; `docs/plans/README.md` row synced.
 - **Exit**: every review finding is adjudicated or explicitly accepted and recorded (with any required plan edits landed), the plan header/authority and index row are updated, and the user explicitly opens the Phase 5 execution gate; otherwise the gate stays NOT opened.
 - **Blocked contract**: no Phase 5 task starts while the gate reads NOT opened, even if Phase 4 closes early.
@@ -279,7 +279,7 @@ Open items: none.
 | Check | Result | Confirmation |
 |---|---|---|
 | Every spec requirement maps to a task or is named in a non-goal | Pass with program-level note | Remaining roadmap Phases 4/5 map 1:1 to Tasks A1-A5/B1-B4; conditional tracks map to C1-C6; post-MVP Track H maps to D1-D3 and Out of scope states the boundaries. |
-| Every task has a test that fails first | Pass with program-level note | This is a sequencing document; A/B tasks inherit exact RED/GREEN steps from `mvp-phase4/PLAN.md` and `mvp-phase5/PLAN.md`, and each task lists verification commands plus a blocked/failure condition; B0 has a review/gate check. |
+| Every task has a test that fails first | Pass with program-level note | This is a sequencing document; A/B tasks inherit exact RED/GREEN steps from archived `mvp-phase4/PLAN.md` and `mvp-phase5/PLAN.md`, and each task lists verification commands plus a blocked/failure condition; B0 has a review/gate check. |
 | Every Produces name appears in a later Consumes | Pass | Task dependencies and Dependency graph name A1 -> A2 -> A3 -> A5 -> B0 -> B1/B2 -> B3 -> B4; A3 -> C2 -> A4 -> A5; B4 -> C3; C4/C5/C6 and D1-D3 note triggers. |
 | Every command in a verification step is a real task in `pixi.toml` (or created by its owning task with an existence test) | Pass with explicit staging | Existing commands: `ci-all`, `cargo test`, `cargo clippy`, `pnpm -r test`, `testlab-accept`, `testlab run`, `testlab provider`, `test-int`, `test-unit`, `test-ui-web`, `test-e2e-container`. Future aliases (`engine-consistency`, `measure-perf`, `check-goldens`, `accept-mvp`, `release-gate`, `test-e2e-mobile`) are marked created by their owning tasks with existence tests per Global Constraints. |
 | No step decides nothing; plan does not write code | Pass | Each task cites its owning phase plan and states deliverables, verification, blocked contract, exit; no implementation bodies. |
