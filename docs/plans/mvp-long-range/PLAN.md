@@ -185,12 +185,13 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 
 ## Phase D — Post-MVP Track H: HMI self-draw renderer (requires new decision / gate)
 
-Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. Track H opening still waits for MVP closeout or an explicit new decision/gate.
+Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: round plan `docs/plans/track-h-displaylist-v1/PLAN.md`, execution gate NOT opened yet; D2/D3 remain later rounds after D1 exit.
 
 ### Task D1: DisplayList v1 and deterministic headless renderer proof
 
-- **Depends on**: MVP release candidate or explicit Track H opening decision.
-- **Deliverables**: minimal-op DisplayList v1 contract; deterministic headless renderer proof using layout via taffy and wgpu/skia-safe backend; golden PNG comparison; input-injection tests.
+- **Status (2026-12-24, D55)**: planned in `docs/plans/track-h-displaylist-v1/PLAN.md`; execution gate NOT opened; D1 uses skia-safe CPU raster for deterministic headless golden proof, wgpu presentation deferred to D3; text/shaping and Renderer lifecycle extension slots stay out of D1.
+- **Depends on**: explicit Track H opening decision (D55 satisfied).
+- **Deliverables**: minimal-op DisplayList v1 contract; deterministic headless renderer proof using layout via taffy and wgpu/skia-safe backend (D1: skia-safe CPU raster); golden PNG comparison; input-injection tests.
 - **Verification**: owning round plan tests; deterministic repeat-run screenshot proof; headless renderer golden verification.
 - **Exit**: contract and headless renderer proven on fixed fixtures.
 

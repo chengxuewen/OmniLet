@@ -200,8 +200,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 1 older entry omitted (read the full file)
-- D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
+- ... 2 older entries omitted (read the full file)
 - D31: Skill tree aligned with the OpenDIADS donor — 10 ported, 6 retired, 22 hardened (2026-12-15, user-adjudicated one by one; 8 cards)
 - D32: D31 follow-up — active-plan dead pointers fixed, brainstorming visual + spec self-review restored (2026-12-15, user-adjudicated one by one; 2 cards)
 - D33: Docs tree English-only and reference-repo shaped (2026-12-15, user ruling)
@@ -226,6 +225,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D52: iOS host, Apple JSC glue, and TL-3 apple-local adjudications — five cards, all A (2026-12-24, user-adjudicated one by one)
 - D53: mvp-ios-host plan review follow-up — four cards, all A (2026-12-24, user-adjudicated one by one)
 - D54: mvp-ios-host re-review residual — two cards, all A (2026-12-24, user-adjudicated one by one)
+- D55: Track H opening — DisplayList v1 and deterministic headless renderer first round (2026-12-24, user ruling)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

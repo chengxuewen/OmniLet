@@ -343,3 +343,10 @@
 - **Rulings**: card 1 (A) storage-write/storage-read use `callAsyncJavaScript` with `await window.OmniLetBridge.storageSet/Get` and record resolved value or error; storage-read must resolve to `"persist"` or fail `IOS_E2E_ASSERTION_FAILED`. card 2 (A) probe state adds `buttonRect` from `getBoundingClientRect()`; XCUITest prefers `app.webViews.buttons["+1"]` and falls back to coordinate tap from `buttonRect` converted to window coordinates.
 - **Consequences**: plan Task 5 updated with explicit async/rect interfaces and failing assertions; LOW wording for Task 2 test helper reuse fixed; execution gate remains NOT opened.
 - **Plan of record**: `docs/plans/mvp-ios-host/PLAN.md` (adjudication record rows 10-11).
+
+## D55: Track H opening — DisplayList v1 and deterministic headless renderer first round (2026-12-24, user ruling)
+
+- **Context**: Phase 5 delivered/archived 2026-12-24; D51 makes HMI self-draw the B foundation/C prerequisite; long-range Phase D required a new decision/gate; T4 real-device sampling stays pending/unverified.
+- **Ruling**: open Track H with Task D1 only in `docs/plans/track-h-displaylist-v1/PLAN.md` (execution gate NOT opened): new zero-backend-dependency `omnilet-displaylist` crate defines append-only binary DisplayList v1 minimal ops; new `omnilet-hmi-render` crate implements the frozen three-op `omnilet-render::Renderer` through taffy layout plus skia-safe CPU raster headless rendering with deterministic golden PNG proofs and pointer hit-test injection. Text shaping, wgpu GPU presentation, and Renderer lifecycle extension slots (resize/detach/device_lost/rect damage) stay out of D1; D2 compiler HMI target and D3 host surface/OSR remain separate rounds after D1 exit.
+- **Consequences**: frozen Renderer ops unchanged; no product/performance claim; T4 remains pending.
+- **Plan of record**: `docs/plans/track-h-displaylist-v1/PLAN.md`, `docs/plans/README.md`, `docs/plans/mvp-long-range/PLAN.md`, `.agents/memorys/status.md`.
