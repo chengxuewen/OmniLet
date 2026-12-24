@@ -18,4 +18,9 @@ final class OmniLetBridgeTests: XCTestCase {
         let bridge = try OmniLetBridge(dataDir: dir.path)
         XCTAssertEqual(bridge.destroy(), 0)
     }
+
+    func testProbeScriptIncludesButtonRect() {
+        XCTAssertTrue(E2ERuntime.pageStateJS.contains("buttonRect"))
+        XCTAssertTrue(E2ERuntime.pageStateJS.contains("getBoundingClientRect"))
+    }
 }

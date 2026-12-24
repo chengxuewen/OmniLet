@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D555406295A78CDC21FAA414"
+               BlueprintIdentifier = "377D50B4171F5AC8D8D3CAE1"
                BuildableName = "OmniLetDemo.app"
                BlueprintName = "OmniLetDemo"
                ReferencedContainer = "container:OmniLetDemo.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D555406295A78CDC21FAA414"
+            BlueprintIdentifier = "377D50B4171F5AC8D8D3CAE1"
             BuildableName = "OmniLetDemo.app"
             BlueprintName = "OmniLetDemo"
             ReferencedContainer = "container:OmniLetDemo.xcodeproj">
@@ -41,9 +41,19 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "CC6CADBAC1E555E1CE461679"
+               BlueprintIdentifier = "FFDC0CC8DC4C597BC6717640"
                BuildableName = "OmniLetDemoTests.xctest"
                BlueprintName = "OmniLetDemoTests"
+               ReferencedContainer = "container:OmniLetDemo.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "8CABC72647322DFE16B37D1D"
+               BuildableName = "OmniLetDemoUITests.xctest"
+               BlueprintName = "OmniLetDemoUITests"
                ReferencedContainer = "container:OmniLetDemo.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -63,7 +73,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D555406295A78CDC21FAA414"
+            BlueprintIdentifier = "377D50B4171F5AC8D8D3CAE1"
             BuildableName = "OmniLetDemo.app"
             BlueprintName = "OmniLetDemo"
             ReferencedContainer = "container:OmniLetDemo.xcodeproj">
@@ -80,7 +90,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D555406295A78CDC21FAA414"
+            BlueprintIdentifier = "377D50B4171F5AC8D8D3CAE1"
             BuildableName = "OmniLetDemo.app"
             BlueprintName = "OmniLetDemo"
             ReferencedContainer = "container:OmniLetDemo.xcodeproj">

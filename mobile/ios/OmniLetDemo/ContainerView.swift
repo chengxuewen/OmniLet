@@ -4,6 +4,7 @@ import WebKit
 final class ContainerViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
     private var webView: WKWebView!
     private var bridge: OmniLetBridge?
+    private var e2e: E2ERuntime?
     private var schemeHandler: PackageSchemeHandler?
     private var pendingFrames: [String] = []
     private var pageReady = false
@@ -15,12 +16,20 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         view.backgroundColor = .white
         let configuration = WKWebViewConfiguration()
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "omniletBridge")
+        let dirs = prepareDirectories()
+        if let dirs = dirs {
+            let handler = PackageSchemeHandler(packageRoot: dirs.package)
+            schemeHandler = handler
+            configuration.setURLSchemeHandler(handler, forURLScheme: PackageSchemeHandler.scheme)
+        }
         webView = WKWebView(frame: view.bounds, configuration: configuration)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
         view.addSubview(webView)
         injectScripts(into: configuration.userContentController)
-        startContainer()
+        if let dirs = dirs {
+            startContainer(dataDir: dirs.data, packageDir: dirs.package)
+        }
         observeLifecycle()
     }
 
@@ -34,10 +43,10 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         }
     }
 
-    private func startContainer() {
+    private func prepareDirectories() -> (data: URL, package: URL)? {
         let fm = FileManager.default
         guard let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            return
+            return nil
         }
         let appDir = support.appendingPathComponent("omnilet", isDirectory: true)
         let dataDir = appDir.appendingPathComponent("data", isDirectory: true)
@@ -53,15 +62,16 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
             }
         } catch {
             NSLog("OMNILET_START_ERROR %@", error.localizedDescription)
-            return
+            return nil
         }
         guard fm.fileExists(atPath: packageDir.appendingPathComponent("manifest.json").path) else {
             NSLog("OMNILET_PACKAGE_MISSING %@", packageDir.path)
-            return
+            return nil
         }
-        let handler = PackageSchemeHandler(packageRoot: packageDir)
-        schemeHandler = handler
-        webView.configuration.setURLSchemeHandler(handler, forURLScheme: PackageSchemeHandler.scheme)
+        return (dataDir, packageDir)
+    }
+
+    private func startContainer(dataDir: URL, packageDir: URL) {
         let bridge: OmniLetBridge
         do {
             bridge = try OmniLetBridge(dataDir: dataDir.path)
@@ -73,6 +83,13 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         bridge.setEventHandler { [weak self] kind, message in
             self?.handleEvent(kind: kind, message: message)
         }
+        #if DEBUG
+        if E2ERuntime.isEnabled {
+            let runtime = E2ERuntime(webView: webView, bridge: bridge)
+            runtime?.install(in: view)
+            e2e = runtime
+        }
+        #endif
         _ = bridge.attachView(Unmanaged.passUnretained(webView).toOpaque())
         packageRoot = packageDir
         let code = bridge.openPackage(packageDir.path)
@@ -83,17 +100,28 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             _ = self?.bridge?.background()
+            #if DEBUG
+            self?.e2e?.recordLifecycle("background")
+            #endif
         })
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
             _ = self?.bridge?.foreground()
+            #if DEBUG
+            self?.e2e?.recordLifecycle("foreground")
+            #endif
         })
         observers.append(center.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             _ = self?.bridge?.destroy()
+            #if DEBUG
+            self?.e2e?.recordLifecycle("destroyed")
+            #endif
         })
     }
 
     private func handleEvent(kind: UInt32, message: String) {
-        NSLog("OMNILET_E2E event kind=%u msg=%@", kind, message)
+        #if DEBUG
+        e2e?.recordEvent(kind: kind, message: message)
+        #endif
         if kind == 1 {
             guard let data = message.data(using: .utf8),
                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
