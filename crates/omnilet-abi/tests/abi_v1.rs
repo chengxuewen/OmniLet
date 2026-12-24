@@ -237,7 +237,9 @@ fn open_executes_verified_app_js_in_compile_time_engine() {
     let value: serde_json::Value = serde_json::from_str(&ready.1).unwrap();
     #[cfg(feature = "v8")]
     let expected_engine = "v8";
-    #[cfg(not(feature = "v8"))]
+    #[cfg(all(not(feature = "v8"), feature = "jsc"))]
+    let expected_engine = "jsc";
+    #[cfg(all(not(feature = "v8"), not(feature = "jsc")))]
     let expected_engine = "rquickjs";
     assert_eq!(value["engine"], expected_engine);
     assert_eq!(value["engineResult"], "engine-ok");

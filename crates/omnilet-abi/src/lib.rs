@@ -20,25 +20,35 @@ use std::time::Duration;
 mod mobile_storage;
 use mobile_storage::MobileStorage;
 
-#[cfg(all(feature = "v8", feature = "lite"))]
-compile_error!("features `v8` and `lite` are mutually exclusive; enable exactly one engine");
+#[cfg(any(
+    all(feature = "v8", feature = "lite"),
+    all(feature = "v8", feature = "jsc"),
+    all(feature = "lite", feature = "jsc")
+))]
+compile_error!("engine features are mutually exclusive; enable exactly one of `v8`, `lite`, `jsc`");
 
-#[cfg(not(any(feature = "v8", feature = "lite")))]
-compile_error!("one engine feature is required: `lite` (rquickjs) or `v8`");
+#[cfg(not(any(feature = "v8", feature = "lite", feature = "jsc")))]
+compile_error!("one engine feature is required: `lite` (rquickjs), `v8`, or `jsc`");
 
-#[cfg(all(feature = "v8", not(feature = "lite")))]
+#[cfg(all(feature = "v8", not(feature = "lite"), not(feature = "jsc")))]
 const ENGINE_NAME: &str = "v8";
-#[cfg(all(feature = "lite", not(feature = "v8")))]
+#[cfg(all(feature = "lite", not(feature = "v8"), not(feature = "jsc")))]
 const ENGINE_NAME: &str = "rquickjs";
+#[cfg(all(feature = "jsc", not(feature = "v8"), not(feature = "lite")))]
+const ENGINE_NAME: &str = "jsc";
 
 fn engine_factory() -> Arc<dyn ScriptEngineFactory> {
-    #[cfg(all(feature = "v8", not(feature = "lite")))]
+    #[cfg(all(feature = "v8", not(feature = "lite"), not(feature = "jsc")))]
     {
         Arc::new(omnilet_jsengine_v8::V8Factory::new())
     }
-    #[cfg(all(feature = "lite", not(feature = "v8")))]
+    #[cfg(all(feature = "lite", not(feature = "v8"), not(feature = "jsc")))]
     {
         Arc::new(omnilet_jsengine::RQuickJsFactory::new())
+    }
+    #[cfg(all(feature = "jsc", not(feature = "v8"), not(feature = "lite")))]
+    {
+        Arc::new(omnilet_jsengine_jsc::JscFactory::new())
     }
 }
 

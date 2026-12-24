@@ -1630,6 +1630,7 @@ dependencies = [
  "omnilet-channel",
  "omnilet-container",
  "omnilet-jsengine",
+ "omnilet-jsengine-jsc",
  "omnilet-jsengine-v8",
  "omnilet-patch",
  "omnilet-worker",
