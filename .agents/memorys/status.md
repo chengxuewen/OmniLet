@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-23 | Phase 5 active with blocked closeout (3 open entries) + Android standard V8 source build/AVD E2E green; D51 landed | Branch: master
+**Generated**: 2026-12-24 | Phase 5 active with blocked closeout (3 open entries) + Android standard V8 source build/AVD E2E green; D51 landed; D52 walked and `mvp-ios-host` plan opened (gate NOT opened) | Branch: master
 
 ## Overview
 
@@ -37,6 +37,7 @@
 6. **testlab unified CLI delivered 2026-12-18** (D45; archived plan `docs/plans/_archive/testlab-unified-cli/PLAN.md`): registry + `-h` help + `env`/`cache`/`provider` commands + `testlab-accept`/`gate-testlab`; 6/6 acceptance checks incl. manual consistency and planted-defect self-test; `ci` 23 checks, ci-all green; qemu-kvm/ova declared user-provided-only blocked, cloud cache deferred.
 7. **Delivered governance records (details in decisions.md + archives)**: agent-governance D23/D25/D27 + GOV-PARITY fresh-clone green (D25; 52 governance tests; browser tier green 2026-12-14); language boundary D27; doc-audit + panel 2026-12-14; docs tree D28; package signing D30 (MVP C3); skills D31/D32 (44 skills); docs English-only D33; hardening D34/D35 (memory rotation, gates). **Not verified, declared**: Windows front door (syntax only) and `ci.yml` (never run on a runner); open deviations: model aliases unprobed (T4.1), `design-library` deferred with console slice.
 8. **Security gate green (2026-12-23)**: rquickjs 0.15.0 fixed RUSTSEC-2026-0709; Android lite E2E revalidated; ci-all 23/23 green.
+9. **D52/D53/D54 iOS plan ready (2026-12-24)**: D52 five adjudications + 5-role panel review (12 findings) + D53 four follow-up cards + targeted re-review closing 12/12 + D54 two residual cards (async storage await, buttonRect fallback) folded into `docs/plans/mvp-ios-host/PLAN.md`; plan is ▶ active and execution gate was OPENED by the user on 2026-12-24.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 
