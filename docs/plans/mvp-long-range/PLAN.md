@@ -197,6 +197,7 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 
 ### Task D2: Compiler HMI target
 
+- **Status (2026-12-24)**: planning round opened as `docs/plans/track-h-d2-compiler-hmi-target/PLAN.md` (status planned; execution gate NOT opened; proposed DisplayList v2/text, static-only target and semantic parity decisions await adjudication).
 - **Depends on**: Task D1.
 - **Deliverables**: compiler target emitting DisplayList and the shared semantic test set against standard mode.
 - **Verification**: semantic fixture parity with standard-mode outputs; owning round plan tests.
