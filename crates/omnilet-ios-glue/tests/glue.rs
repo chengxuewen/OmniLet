@@ -116,7 +116,11 @@ fn test_ready_reports_jsc_engine_and_lifecycle_events() {
         .iter()
         .find(|(kind, _)| *kind == 1)
         .expect("READY event missing");
-    assert!(ready.1.contains("\"engine\":\"jsc\""), "{}", ready.1);
+    #[cfg(feature = "jsc")]
+    let expected_engine = "\"engine\":\"jsc\"";
+    #[cfg(not(feature = "jsc"))]
+    let expected_engine = "\"engine\":\"v8\"";
+    assert!(ready.1.contains(expected_engine), "{}", ready.1);
     assert_eq!(omnilet_ios_foreground(handle), 0);
     assert_eq!(omnilet_ios_background(handle), 0);
     assert_eq!(omnilet_ios_destroy(handle), 0);

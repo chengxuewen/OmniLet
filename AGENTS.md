@@ -200,7 +200,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- D29: Permission granularity is the capability word; a hot update's new capability prompts on first use (2026-12-14, user ruling; audit item A19)
+- ... 1 older entry omitted (read the full file)
 - D30: Package signing — detached signature over the shipped bytes, ring, and a labelled dev key (2026-12-14, user-adjudicated one by one; cards 6-7)
 - D31: Skill tree aligned with the OpenDIADS donor — 10 ported, 6 retired, 22 hardened (2026-12-15, user-adjudicated one by one; 8 cards)
 - D32: D31 follow-up — active-plan dead pointers fixed, brainstorming visual + spec self-review restored (2026-12-15, user-adjudicated one by one; 2 cards)
@@ -223,6 +223,9 @@ file. Read the source file before acting on a rule you are unsure about.
 - D49: Linux JSC backend for R1/F2/F3 engine-semantics evidence (2026-12-18, user ruling A)
 - D50: A2 scoped to automated browser matrix plus documented unavailable hosts (2026-12-18, user ruling A)
 - D51: Positioning revision — retire external mini-program platform adaptation; B/C/D focus (2026-12-23, user ruling after strategy discussion)
+- D52: iOS host, Apple JSC glue, and TL-3 apple-local adjudications — five cards, all A (2026-12-24, user-adjudicated one by one)
+- D53: mvp-ios-host plan review follow-up — four cards, all A (2026-12-24, user-adjudicated one by one)
+- D54: mvp-ios-host re-review residual — two cards, all A (2026-12-24, user-adjudicated one by one)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

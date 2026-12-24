@@ -205,20 +205,18 @@ class ManualAcceptanceTest(unittest.TestCase):
 
 
 class CloseoutTest(unittest.TestCase):
-    def test_blocked_and_unverified_entries_never_count_as_pass(self):
+    def test_repo_entries_all_pass_with_evidence_after_ios(self):
         payload, code = accept_mvp.evaluate(ROOT)
-        self.assertNotEqual(code, 0)
-        self.assertNotEqual(payload["status"], "pass")
-        open_ids = {entry["id"] for entry in payload["open_entries"]}
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["status"], "pass")
+        self.assertEqual(payload["open_entries"], [])
         for item in ("B1", "B2", "B4"):
-            self.assertIn(item, open_ids)
-            self.assertNotEqual(payload["entries"][item]["status"], "pass")
-            self.assertEqual(payload["entries"][item]["status"], "blocked")
+            self.assertEqual(payload["entries"][item]["status"], "pass")
+            self.assertTrue(payload["entries"][item]["evidence"])
         self.assertEqual(payload["entries"]["A1"]["status"], "pass")
         self.assertTrue(payload["entries"]["A1"]["evidence"])
         for item in ("A1", "A2", "F1", "F2", "F3", "G1", "G2", "B0"):
             self.assertEqual(payload["entries"][item]["status"], "pass")
-        self.assertIn("blocked", payload["status"])
 
     def test_synthetic_blocked_entry_is_not_pass(self):
         with tempfile.TemporaryDirectory() as tmp:

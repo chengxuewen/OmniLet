@@ -9,6 +9,8 @@ import unittest
 
 SCRIPTS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(SCRIPTS)
+sys.path.insert(0, SCRIPTS)
+import accept_mvp  # noqa: E402
 ACCEPT = os.path.join(SCRIPTS, "accept_mvp.py")
 IDS = [
     "A1", "A2", "A3", "A4",
@@ -165,13 +167,19 @@ class AcceptMvpTest(unittest.TestCase):
                 self.assertNotEqual(proc.returncode, 0, label)
                 self.assertNotIn("pass", proc.stdout, label)
 
-    def test_repo_manifest_is_honest_non_pass_while_entries_open(self):
+    def test_repo_manifest_passes_after_ios_evidence(self):
         proc = self._run(ROOT)
-        self.assertNotEqual(proc.returncode, 0)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
         lines = [line for line in proc.stdout.splitlines() if line.strip()]
         self.assertTrue(lines)
-        self.assertNotEqual(lines[-1].strip().lower(), "pass")
-        self.assertIn("blocked", lines[-1])
+        self.assertEqual(lines[-1].strip().lower(), "pass")
+        payload, code = accept_mvp.evaluate(ROOT)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["status"], "pass")
+        self.assertEqual(payload["open_entries"], [])
+        for item in ("B1", "B2", "B4"):
+            self.assertEqual(payload["entries"][item]["status"], "pass")
+            self.assertTrue(payload["entries"][item]["evidence"])
 
 
 if __name__ == "__main__":

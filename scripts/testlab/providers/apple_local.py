@@ -7,7 +7,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTLAB_DIR = os.path.dirname(HERE)
@@ -298,9 +297,24 @@ def run_scenario(scenario, root=ROOT, out_dir=None, env=None, update_baselines=F
                 raise ME.E2EAssertionError("storage get result missing")
             ME.assert_storage_value(storage_values[-1], expect.get("storage_value", "persist"))
             record("storage_write_read", True, key=expect.get("storage_key", "probe"))
-            record("storage_persisted", True, key=expect.get("storage_key", "probe"))
         except Exception as exc:  # noqa: BLE001
             record("storage_write_read", False, error=str(exc))
+            return _finish(out_dir, report, "failed", "IOS_E2E_ASSERTION_FAILED", 1, steps, str(exc))
+        try:
+            foreground_index = max(
+                (i for i, item in enumerate(items)
+                 if item.get("type") == "lifecycle" and item.get("marker") == "foreground"),
+                default=-1,
+            )
+            persisted = [item.get("value") for i, item in enumerate(items)
+                         if i > foreground_index and item.get("type") == "storage"
+                         and item.get("op") == "get"]
+            if not persisted:
+                raise ME.E2EAssertionError("storage read after foreground missing")
+            ME.assert_storage_value(persisted[-1], expect.get("storage_value", "persist"))
+            record("storage_persisted", True, key=expect.get("storage_key", "probe"))
+        except Exception as exc:  # noqa: BLE001
+            record("storage_persisted", False, error=str(exc))
             return _finish(out_dir, report, "failed", "IOS_E2E_ASSERTION_FAILED", 1, steps, str(exc))
         try:
             ME.assert_lifecycle(log_text)

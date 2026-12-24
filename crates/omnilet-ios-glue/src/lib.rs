@@ -3,6 +3,7 @@
 //! Mirrors `omnilet-android-jni`: no package verification, storage, or update
 //! logic lives here; every call translates pointers/strings and forwards to
 //! `omnilet-abi` (or its Rust-side mobile storage helpers).
+#![allow(clippy::not_unsafe_ptr_arg_deref)]
 use omnilet_abi::{
     OmAbiConfig, OmContainer, OmEventCallback, OM_ERR_INVALID_ARG, OM_ERR_INVALID_STATE, OM_OK,
     mobile_storage_get, mobile_storage_set, om_abi_version, om_container_attach_view,
@@ -171,6 +172,5 @@ pub extern "C" fn omnilet_ios_destroy(handle: *mut c_void) -> i32 {
     }
     // SAFETY: handle is consumed exactly once here.
     let boxed = unsafe { Box::from_raw(handle as *mut GlueHandle) };
-    let code = om_container_destroy(boxed.container);
-    code
+    om_container_destroy(boxed.container)
 }

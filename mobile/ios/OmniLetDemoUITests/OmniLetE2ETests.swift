@@ -58,6 +58,9 @@ final class OmniLetE2ETests: XCTestCase {
         app.activate()
         XCTAssertTrue(probe.waitForExistence(timeout: 15))
         probe.tap()
+        XCTAssertTrue(read.waitForExistence(timeout: 10))
+        read.tap()
+        Thread.sleep(forTimeInterval: 0.5)
 
         let destroy = app.buttons["omnilet-e2e-destroy"]
         XCTAssertTrue(destroy.waitForExistence(timeout: 10))
