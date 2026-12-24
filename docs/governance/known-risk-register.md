@@ -9,10 +9,13 @@ mark any checklist entry pass; open evidence stays in
 
 ## Release blockers
 
-- **iOS/mobile platform evidence blocked**: `test-e2e-mobile --platform ios`
-  returns `APPLE_PROVIDER_UNAVAILABLE` (D41/D44) and iOS checklist entries B1,
-  B2, B4 stay unchecked. Android standard V8 E2E is green on the AVD via
-  local V8 source build (21/21, engine v8); Android lite/rquickjs remains green.
+- **iOS/mobile platform evidence is simulator-only**: `apple-local` TL-3
+  provider and `mobile-ios` XCUITest scenario are green on iPhone 16 / iOS 18.3
+  Simulator (Xcode 26.5, engine jsc); B1/B2/B4 moved to pass with the iOS
+  report at `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json`. T4
+  real-device sampling remains pending/unverified; Android standard V8 E2E is
+  green on the AVD via local V8 source build (21/21, engine v8); Android
+  lite/rquickjs remains green.
 - **Manual gates unverified**: T4 real-device sampling is not executed; steps
   and record formats are in `docs/contracts/manual-acceptance.md`. A1 closed as
   record-only pass by Adjudication 1 ruling A (2026-12-23 benchmark record; not
@@ -94,13 +97,15 @@ mark any checklist entry pass; open evidence stays in
   signer, tested backup/restore, append-only local audit and test-double CDN;
   trigger: production deployment or a new ruling.
 - **D39/D40 deferred**: L3 Worker isolation remains architecture-reserved;
-  native iOS Objective-C++ glue and real iOS device checks wait for a macOS/iOS
-  resource; L1/L2 contracts are verified on available engines. Trigger: real
-  iOS/TL-3 resource and any L3 implementation ruling.
+  iOS Objective-C++ thin glue and Simulator E2E are delivered, while real iOS
+  device checks wait for a physical device; L1/L2 contracts are verified on
+  available engines. Trigger: physical iOS device for T4 and any L3
+  implementation ruling.
 - **D41 deferred**: Windows requires a user-provided licensed image or runner
-  (no auto-download); macOS provider-neutral `apple-local`/`apple-remote` has
-  no provider committed (no Linux-VM macOS); Android SDK license acceptance is
-  human-recorded local. Trigger: user-supplied platform resources.
+  (no auto-download); `apple-local` is now implemented and green on the local
+  MacBook, while `apple-remote` stays optional/not-configured (no Linux-VM
+  macOS); Android SDK license acceptance is human-recorded local. Trigger:
+  user-supplied Windows resource and optional remote Mac runner.
 
 ## Unverified platform/device rows
 
@@ -108,7 +113,8 @@ mark any checklist entry pass; open evidence stays in
 |---|---|---|
 | Windows desktop (WebView2/V8) | blocked | TL-2 licensed image/runner absent (D41) |
 | macOS desktop (WKWebView/JSC) | blocked | no Apple provider/macOS resource (D41) |
-| iOS device/simulator | blocked | `APPLE_PROVIDER_UNAVAILABLE`, Task 4.6/TL-3 pending |
+| iOS simulator | verified on Simulator, T4 pending | `apple-local` + `mobile-ios` XCUITest green on iPhone 16 / iOS 18.3 Simulator (Xcode 26.5, engine jsc); `phase4/e2e/ios/report.json`; real-device sampling pending T4 |
+| iOS real device | unverified | simulator evidence never ticks T4; physical device not available |
 | Android real device | unverified | only official AVD lite/rquickjs E2E run; vendor fragmentation sampling pending T4 |
 | Android standard V8 | verified on AVD, T4 pending | `mobile-android-standard` E2E green 21/21 with engine v8 via local source build (`phase5/android-v8/`); real-device sampling pending T4 |
 | Linux real-device/manual | unverified for full matrix | Phase 1 windowed T4 record exists at `docs/plans/mvp-roadmap/evidence/phase1/t4-manual.md`; full T4 matrix pending |

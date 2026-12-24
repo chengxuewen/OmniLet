@@ -1,0 +1,14 @@
+{
+  "results": [
+    {
+      "command": "python3 scripts/testlab/mobile_e2e.py --platform ios",
+      "exit_code": 0,
+      "name": "test-e2e-mobile --platform ios",
+      "report": "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json",
+      "report_sha256": "d25ffa54d61990e1ca85d43b026ff3b8fa663b1baf7b3a7e257dfcbcb45ca1b4",
+      "status": "pass"
+    }
+  ],
+  "run_commit": "1cc039c48f87bfaa3e49721b6509d08512fdaff7",
+  "schema_version": 1
+}

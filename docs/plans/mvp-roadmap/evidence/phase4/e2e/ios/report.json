@@ -1,0 +1,104 @@
+{
+  "device_udid": "3B82CEB3-5B0F-4D1C-8F8F-0BE91B505558",
+  "engine": "jsc",
+  "platform": "ios",
+  "provider": "apple-local",
+  "reason": null,
+  "runtime": "iOS-18-3",
+  "schema_version": 1,
+  "screenshots": [
+    "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/screenshots/01-final.png"
+  ],
+  "status": "passed",
+  "steps": [
+    {
+      "app_id": "dev.omnilet.counter",
+      "ok": true,
+      "step": "fixture_package"
+    },
+    {
+      "ok": true,
+      "step": "build_ios"
+    },
+    {
+      "detail": "Monitoring boot status for iPhone 16 (3B82CEB3-5B0F-4D1C-8F8F-0BE91B505558).\nDevice already booted, nothing to do.\n\n",
+      "ok": true,
+      "step": "boot"
+    },
+    {
+      "detail": "",
+      "ok": true,
+      "step": "install"
+    },
+    {
+      "detail": null,
+      "ok": true,
+      "step": "launch"
+    },
+    {
+      "count": 14,
+      "ok": true,
+      "step": "events_file"
+    },
+    {
+      "ok": true,
+      "step": "probe=0",
+      "texts": [
+        "0",
+        "a",
+        "b"
+      ],
+      "url": "omnilet://appassets/index.html"
+    },
+    {
+      "ok": true,
+      "step": "probe=1",
+      "texts": [
+        "1",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "ok": true,
+      "step": "worker_l1"
+    },
+    {
+      "ok": true,
+      "step": "engine_storage_bridge"
+    },
+    {
+      "key": "probe",
+      "ok": true,
+      "step": "storage_write_read"
+    },
+    {
+      "key": "probe",
+      "ok": true,
+      "step": "storage_persisted"
+    },
+    {
+      "ok": true,
+      "step": "lifecycle_background"
+    },
+    {
+      "ok": true,
+      "step": "lifecycle_foreground"
+    },
+    {
+      "ok": true,
+      "step": "lifecycle_destroyed"
+    },
+    {
+      "ok": true,
+      "step": "lifecycle_markers"
+    },
+    {
+      "ok": true,
+      "path": "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/screenshots/01-final.png",
+      "step": "screenshot_final"
+    }
+  ],
+  "t4_real_device": "pending",
+  "xcode_version": "Xcode 26.5"
+}

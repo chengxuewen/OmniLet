@@ -1,6 +1,6 @@
 # MVP iOS Host, JSC Glue, and TL-3 Apple Provider Implementation Plan
 
-> Status: ▶ active | opened 2026-12-24 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-24).
+> Status: ▶ active | opened 2026-12-24 | execution gate: **OPENED** by user (explicit start instruction, 2026-12-24) | Tasks 0-7 delivered and Task 8 evidence/docs landed on macOS 2026-12-24; Linux `pixi run ci-all` and `release-gate --evidence` re-verification pending before archive.
 > Goal: unblock MVP acceptance entries B1/B2/B4 by embedding omnilet-abi in an iOS demo host with Apple JavaScriptCore on a real MacBook simulator, wiring the `apple-local` TL-3 provider and `mobile-ios` scenario, and letting the release gate accept validated cross-host suite evidence.
 > Attachments: none — PLAN.md only. Program authority: `docs/plans/mvp-roadmap/PLAN.md`; original task authority: archived `mvp-phase4` Task 4.6 and `mvp-long-range` Task C2, reopened as a new round by D52.
 > Rulings: D52 cards 1-5 (2026-12-24, user-adjudicated one by one, all A); D53 follow-up cards 1-4 (2026-12-24, user-adjudicated one by one, all A); D54 re-review cards 1-2 (2026-12-24, user-adjudicated one by one, all A); anchors D3, D11, D28, D33/C4, D39 card 3, D40, D41 T2, D44, D49, D50.
@@ -39,7 +39,7 @@
 
 **Files:** none.
 
-- [ ] Confirm tools and install missing prerequisites:
+- [x] Confirm tools and install missing prerequisites:
 
 ```bash
 rustup target add x86_64-apple-ios
@@ -48,7 +48,7 @@ python3 --version   # must be >= 3.10; otherwise install/use a 3.10+ interpreter
 xcodebuild -version && xcrun simctl list runtimes
 ```
 
-- [ ] Confirm the selected simulator exists (`xcrun simctl list devices available` shows e.g. `iPhone 16` on iOS 18.3). No `pixi.toml` or `pixi.lock` change.
+- [x] Confirm the selected simulator exists (`xcrun simctl list devices available` shows e.g. `iPhone 16` on iOS 18.3). No `pixi.toml` or `pixi.lock` change.
 
 ---
 
@@ -63,28 +63,28 @@ xcodebuild -version && xcrun simctl list runtimes
 - Consumes: `JscFactory`, `omnilet_jsengine::{ScriptEngineFactory, StorageRequest}`.
 - Produces: `omnilet-jsengine-jsc` compiles and links on `target_vendor = "apple"` through `JavaScriptCore.framework`; `omnilet-engine-runner --engine jsc` available on Linux and macOS.
 
-- [ ] **Step 1: Confirm RED on macOS**
+- [x] **Step 1: Confirm RED on macOS**
 
 Run: `cargo test -p omnilet-jsengine-jsc`
 Expected: link failure referencing `javascriptcoregtk-4.0` (the current unconditional link attribute).
 
-- [ ] **Step 2: Apply target-conditional linking in `crates/omnilet-jsengine-jsc/src/lib.rs`**
+- [x] **Step 2: Apply target-conditional linking in `crates/omnilet-jsengine-jsc/src/lib.rs`**
 
 Replace the unconditional `#[link(name = "javascriptcoregtk-4.0")]` on the extern block with:
 `#[cfg_attr(target_os = "linux", link(name = "javascriptcoregtk-4.0"))]`
 `#[cfg_attr(target_vendor = "apple", link(name = "JavaScriptCore", kind = "framework"))]`
 Keep `build.rs` Linux-only symlink setup as is (it already returns early for non-Linux).
 
-- [ ] **Step 3: Enable engine-runner JSC on macOS**
+- [x] **Step 3: Enable engine-runner JSC on macOS**
 
 In `crates/omnilet-engine-runner/src/main.rs`, change the JSC cfg gate from `target_os = "linux"` to `any(target_os = "linux", target_os = "macos")`; leave the fallback error string `JSC_REQUIRES_MACOS` unchanged for other targets.
 
-- [ ] **Step 4: Verify GREEN on macOS**
+- [x] **Step 4: Verify GREEN on macOS**
 
 Run: `cargo test -p omnilet-jsengine-jsc` -> 2 tests pass.
 Run: `cargo run -p omnilet-engine-runner -- --engine jsc --script scripts/testlab/fixtures/engine_matrix/business_api.js` -> canonical JSON matching `crates/omnilet-engine-runner/tests/` fixture expectation, exit 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-jsengine-jsc/src/lib.rs crates/omnilet-engine-runner/src/main.rs
@@ -104,26 +104,26 @@ git commit -m "feat(jsengine): link JavaScriptCore framework on Apple targets"
 - Consumes: `omnilet_jsengine_jsc::JscFactory` from Task 1.
 - Produces: feature `jsc = ["dep:omnilet-jsengine-jsc"]`, mutually exclusive with `v8` and `lite`; `ENGINE_NAME = "jsc"`; `om_container_open` READY message carries `"engine": "jsc"`.
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test**
 
 Create `crates/omnilet-abi/tests/jsc_engine.rs` gated with `#[cfg(feature = "jsc")]`: copy the minimal package-writing and event-capture helper functions into this test file (do not export them from `abi_v1.rs`); test `jsc_engine_ready_reports_jsc` creates a container with a temp data dir, sets a callback collecting `(kind, message)`, attaches a non-null view pointer, opens a valid signed package, asserts `OM_OK` and that the READY message JSON contains `"engine":"jsc"`.
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `cargo test -p omnilet-abi --no-default-features --features jsc`
 Expected: unknown feature `jsc` or missing `omnilet_jsengine_jsc`.
 
-- [ ] **Step 3: Implement feature and factory branch**
+- [x] **Step 3: Implement feature and factory branch**
 
 Add optional dependency `omnilet-jsengine-jsc`; add feature `jsc`; update the compile-error guard to require exactly one of `v8`, `lite`, `jsc`; set `ENGINE_NAME = "jsc"` under `all(feature = "jsc", not(any(feature = "v8", feature = "lite")))`; return `Arc::new(omnilet_jsengine_jsc::JscFactory::new())` from `engine_factory` under the same cfg.
 
-- [ ] **Step 4: Verify GREEN and cross-compile**
+- [x] **Step 4: Verify GREEN and cross-compile**
 
 Run: `cargo test -p omnilet-abi --no-default-features --features jsc` -> all tests pass, including the new jsc test.
 Run: `cargo build -p omnilet-abi --no-default-features --features jsc --target x86_64-apple-ios` -> exit 0.
 Run: `cargo test -p omnilet-abi` (default v8) -> unchanged pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-abi/Cargo.toml crates/omnilet-abi/src/lib.rs crates/omnilet-abi/tests/jsc_engine.rs
@@ -157,27 +157,27 @@ git commit -m "feat(abi): add jsc engine feature for iOS hosts"
 - Dependency: `omnilet-abi = { path = "../omnilet-abi", version = "0.1.0", default-features = false }`; Cargo.toml carries workspace package fields and `[lints] workspace = true` (mirror `crates/omnilet-jsengine-jsc/Cargo.toml`). Feature: default `standard = ["omnilet-abi/v8"]`, `jsc = ["omnilet-abi/jsc"]`; iOS builds use `--no-default-features --features jsc` so `omnilet-abi` never enables default `v8` alongside `jsc`.
 - Boundary: `crates/omnilet-abi/include/omnilet.h` stays byte-identical (ten exports); the glue header exports only `omnilet_ios_*` internal platform symbols and adds no capabilities beyond lifecycle, event dispatch, and storage forwarding.
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test**
 
 In `crates/omnilet-ios-glue/tests/glue.rs`, reuse the signed-package helper pattern from `crates/omnilet-abi/tests/abi_v1.rs`; test `test_ready_reports_jsc_engine_and_lifecycle_events` creates a handle with a temp data dir, attaches a dangling non-null pointer, opens the valid package, asserts a READY event message contains `"engine":"jsc"`, then foreground/background/destroy emit kinds 2/3/4.
 Test `test_storage_round_trip_and_permission_fail_closed`: `omnilet_ios_storage_set` then `omnilet_ios_storage_get` returns the stored value for a package that declares storage capability; a package without the capability returns null/denied error (copy the fail-closed fixture shape from existing mobile storage tests).
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `cargo test -p omnilet-ios-glue --no-default-features --features jsc`
 Expected: package not found / unresolved crate.
 
-- [ ] **Step 3: Implement the glue crate**
+- [x] **Step 3: Implement the glue crate**
 
 Each export validates null handles/pointers and forwards to `omnilet_abi` functions; storage functions forward to `omnilet_abi::mobile_storage_get/set` and free strings with `CString::from_raw`; callback is stored per handle like `JniHandle` in `crates/omnilet-android-jni/src/lib.rs`.
 
-- [ ] **Step 4: Verify GREEN and static library**
+- [x] **Step 4: Verify GREEN and static library**
 
 Run: `cargo test -p omnilet-ios-glue --no-default-features --features jsc` -> all pass.
 Run: `cargo build -p omnilet-ios-glue --no-default-features --features jsc --target x86_64-apple-ios --release` -> exit 0, `target/x86_64-apple-ios/release/libomnilet_ios_glue.a` exists and `nm -gU target/x86_64-apple-ios/release/libomnilet_ios_glue.a | grep omnilet_ios_storage_get` finds the symbol.
 Run: `git diff --exit-code -- crates/omnilet-abi/include/omnilet.h` -> exit 0 (frozen ABI header unchanged); `nm -gU target/x86_64-apple-ios/release/libomnilet_ios_glue.a | grep -E ' T (om_|omnilet_ios_)'` lists only the ten `om_*` ABI exports plus `omnilet_ios_*` glue symbols.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-ios-glue
@@ -209,26 +209,26 @@ git commit -m "feat(ios): add thin static-library glue over omnilet-abi"
   - Lifecycle mapping: app active -> `omnilet_ios_foreground`, `sceneDidEnterBackground`/`didEnterBackground` -> `omnilet_ios_background`, scene disconnect/terminate -> `omnilet_ios_destroy`; READY loads the entry URL; FRAME dispatches `window.__omniletOnFrame(<json>)` after page load, queueing frames before ready. Every ABI event callback (when `OMNILET_E2E=1` in debug) appends a structured line to the E2E events file (Task 5) instead of relying on NSLog.
   - `build_ios_host.sh --configuration debug|release --device-udid <UDID> --package-dir <dir>` exits nonzero on build failure; it builds `libomnilet_ios_glue.a`, `pnpm --dir runtime build`, stages the signed package at `<App bundle>/Resources/package`, and invokes `xcodebuild -destination "platform=iOS Simulator,id=<UDID>"`. At launch the App copies bundled `package` to `<Application Support>/package` and creates the ABI data dir `<Application Support>/data`; debug builds include E2E hooks, release builds compile them out (`#if DEBUG`).
 
-- [ ] **Step 1: Write failing Swift unit tests**
+- [x] **Step 1: Write failing Swift unit tests**
 
 `OmniLetBridgeTests.testAbiVersionIsOne` asserts `OmniLetBridge.abiVersion() == 1`; `testCreateRejectsMissingDataDir` asserts create returns nil with error; `PackageSchemeHandlerTests.testTraversalDenied` resolves `omnilet://appassets/../secret.txt` and `/..%2fsecret.txt` to 403/404 and does not read a file placed outside the root; `testValidAssetServedWithMime` returns 200 and `text/html` for `index.html`.
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `xcodebuild test -project mobile/ios/OmniLetDemo.xcodeproj -scheme OmniLetDemo -destination 'platform=iOS Simulator,name=iPhone 16,OS=18.3' -only-testing:OmniLetDemoTests`
 Expected: project/build missing (no app target yet).
 
-- [ ] **Step 3: Implement the host apps, project, and build script**
+- [x] **Step 3: Implement the host apps, project, and build script**
 
 Keep files under 800 lines; `build_ios_host.sh` must use `set -euo pipefail`, choose the installed x86_64-apple-ios target for Intel simulator, run `pnpm --dir runtime build`, build or accept a staged package directory, copy `runtime/dist/omnilet-runtime.js` and `omnilet-bridge.js` into the bundle, and fail with named messages (`IOS_GLUE_BUILD_FAILED`, `RUNTIME_BUILD_FAILED`, `XCODEBUILD_FAILED`). The E2E probe file/hooks are Task 5; this task only wires lifecycle + scheme + bridge + event logs.
 
-- [ ] **Step 4: Verify GREEN on the simulator**
+- [x] **Step 4: Verify GREEN on the simulator**
 
 Run: `bash scripts/build_ios_host.sh --configuration debug --device-udid <UDID> --package-dir <signed-package-dir>` (use an available simulator UDID from `xcrun simctl list devices available`).
 Run: `xcodebuild test -project mobile/ios/OmniLetDemo.xcodeproj -scheme OmniLetDemo -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:OmniLetDemoTests` -> all 4 tests pass.
 Release probe exclusion is verified by `scripts/check_ios_release_hygiene.sh` in Task 5.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/build_ios_host.sh mobile/ios
@@ -255,30 +255,30 @@ git commit -m "feat(ios): add WKWebView demo host embedding omnilet-abi"
   - `OmniLetE2ETests.testFullScenario`: launches with `OMNILET_E2E=1`, taps `app.webViews.buttons["+1"]` first; if that element is absent, falls back to a coordinate tap computed from the probe state's `buttonRect` converted to window coordinates, taps the toolbar buttons in order probe -> storage-write -> storage-read, presses Home (`XCUIDevice.shared.press(.home)`) then activates app, taps probe again, taps destroy; asserts events file content produced with initial texts `["0","a","b"]`, tapped `["1","a","b"]`, `engine == "jsc"`, worker sum `3`, storage `persist`, lifecycle kinds `2,3,4`.
   - `scripts/check_ios_release_hygiene.sh --device-udid <UDID> --package-dir <dir>`: builds the release configuration via `build_ios_host.sh` and runs `strings` on the release binary; fails with `IOS_RELEASE_HYGIENE_FAILED` if any of `OMNILET_E2E`, `omnilet-e2e-probe`, `omnilet-e2e-storage-write`, `omnilet-e2e-storage-read`, `omnilet-e2e-destroy` appears.
 
-- [ ] **Step 0: Add failing assertions for the two residual cards**
+- [x] **Step 0: Add failing assertions for the two residual cards**
 
 Add to the Task 5 test target: `testStorageReadRecordsResolvedValue` (events file contains a `storage` line with `"value":"persist"` after `callAsyncJavaScript` awaits the bridge Promise; failure reports `IOS_E2E_ASSERTION_FAILED`), and `testStateIncludesButtonRect` (state line includes numeric `buttonRect` with width/height > 0). Run the Task 5 XCTest and expect RED.
 
-- [ ] **Step 1: Write failing UI test**
+- [x] **Step 1: Write failing UI test**
 
 Add `OmniLetE2ETests.swift` with the scenario above; run XCTest and expect RED because the toolbar/probe/events file do not exist.
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `xcodebuild test -project mobile/ios/OmniLetDemo.xcodeproj -scheme OmniLetDemo -destination 'platform=iOS Simulator,id=<UDID>' -only-testing:OmniLetDemoUITests/OmniLetE2ETests`
 Expected: failure at missing `omnilet-e2e-probe` element / missing events file.
 
-- [ ] **Step 3: Implement toolbar buttons, probe actions, events file, and UI test target**
+- [x] **Step 3: Implement toolbar buttons, probe actions, events file, and UI test target**
 
 All hooks live inside `#if DEBUG` and activate only when `ProcessInfo.processInfo.environment["OMNILET_E2E"] == "1"`; create the `Library/Application Support/omnilet-e2e` directory on launch; truncate the events file at launch; use a serial queue for appending lines. Keep JS bridge methods aligned with `mobile/android/app/src/main/assets/omnilet-bridge.js`.
 
-- [ ] **Step 4: Verify GREEN and release hygiene**
+- [x] **Step 4: Verify GREEN and release hygiene**
 
 Run the same `xcodebuild test ... -only-testing:OmniLetDemoUITests/OmniLetE2ETests` -> test passes; verify `Library/Application Support/omnilet-e2e/events.jsonl` exists after the run and contains expected state/storage/lifecycle lines.
 Run: `bash scripts/check_ios_release_hygiene.sh --device-udid <UDID> --package-dir <dir>` -> exit 0.
 Run: screenshot check with `xcrun simctl io <UDID> screenshot <file>` -> file created.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add mobile/ios scripts/check_ios_release_hygiene.sh
@@ -310,25 +310,25 @@ git commit -m "test(ios): add XCUITest scenario, debug toolbar, and events file"
   - `build_signed_package` writes `mobile` marker from `fixture.get("mobile", "android")`.
   - `mobile_e2e.py --platform ios`: on available apple provider prints the delegate/provider report and propagates exit code 0; on non-Darwin or missing tooling prints blocked JSON `{status:"blocked", platform:"ios", reason:"APPLE_PROVIDER_UNAVAILABLE"}` exit 3.
 
-- [ ] **Step 1: Write failing unit tests**
+- [x] **Step 1: Write failing unit tests**
 
 Add tests: `test_mobile_e2e_ios_delegates_when_provider_available` (mock `provider_state` available and assert subprocess command includes `run --provider apple-local --scenario mobile-ios`), `test_mobile_e2e_ios_blocked_without_apple_tooling` (existing blocked contract preserved), `test_apple_local_provider_state_blocked_on_non_darwin` and `available_with_darwin_tools`, `test_apple_local_provider_state_blocks_missing_simulator` (`APPLE_SIMULATOR_MISSING`), `test_mobile_ios_scenario_registered` (environments/scenarios/registry load with provider `apple-local`), `test_report_contains_t4_pending_and_engine_jsc` (fixture report shape), `test_origin_parameterized_for_ios` (`assert_initial_state` accepts scenario `expect.origin`), and `test_device_log_renders_android_marker_text` (events JSONL -> `event kind=* msg=*` lines).
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `(cd scripts && python3 -m unittest test_testlab_mobile test_testlab test_testlab_acceptance -q)` -> new tests fail.
 
-- [ ] **Step 3: Implement provider, scenario, and wiring**
+- [x] **Step 3: Implement provider, scenario, and wiring**
 
 `apple_local.py` calls `bash scripts/build_ios_host.sh --configuration debug --device-udid <UDID> --package-dir <pkg>` after `build_signed_package`; boots/installs via `xcrun simctl boot/install`; runs `xcodebuild test` with `-destination "platform=iOS Simulator,id=<UDID>"`; locates the data container via `xcrun simctl get_app_container <UDID> dev.omnilet.demo data`, reads `Library/Application Support/omnilet-e2e/events.jsonl`, converts markers for the shared assertions, collects screenshots; fails closed with named reasons (`APPLE_PROVIDER_UNAVAILABLE`, `APPLE_SIMULATOR_MISSING`, `IOS_BUILD_FAILED`, `IOS_E2E_FAILED`, `IOS_E2E_ASSERTION_FAILED`, `IOS_EVENTS_FILE_MISSING`). `apple_local.py` must never claim real-device verification and always records `t4_real_device: "pending"`.
 
-- [ ] **Step 4: Verify GREEN on Mac and Linux contracts**
+- [x] **Step 4: Verify GREEN on Mac and Linux contracts**
 
 Run on macOS: `python3 scripts/testlab/mobile_e2e.py --platform ios` -> exit 0, `report.json` written under `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/` with `engine: "jsc"`, all required steps ok, screenshots present, `t4_real_device: "pending"`.
 Run: `(cd scripts && python3 -m unittest test_testlab_mobile test_testlab test_testlab_acceptance -q)` -> all pass.
 Run simulated non-Darwin path in unit tests -> blocked JSON exit 3 preserved.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/testlab scripts/test_testlab_mobile.py scripts/test_testlab.py scripts/test_testlab_acceptance.py
@@ -373,23 +373,23 @@ git commit -m "feat(testlab): add apple-local provider and mobile-ios scenario"
     5. `report` is a relative path inside root, exists and is a file, `report_sha256` matches the file bytes, and the report JSON parses with `status` in `("passed","pass")`.
     On adoption set envelope `status="pass"`, `exit_code=0`, `reason="EXTERNAL_EVIDENCE:<record path>"`; otherwise keep the local blocked envelope (or set reason `EXTERNAL_EVIDENCE_INVALID` / `EXTERNAL_EVIDENCE_DIRTY_WORKTREE` when the file, schema, tracking, or worktree check fails; missing `run_commit` match uses `EXTERNAL_EVIDENCE_STALE`). Never exit 0 while any suite is not pass.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 In `scripts/test_release_gate.py` add tests with a temporary git repo (init, local user.name/email, commit): `test_external_evidence_adopts_blocked_ios_suite_and_exits_zero` (local all pass except iOS blocked, committed tracked external record matching HEAD command/report hash -> pass), `test_external_evidence_rejected_when_code_changed_since_run_commit` (after commit record, change `crates/example.rs` and commit -> stays blocked rc3), `test_external_evidence_adopts_after_docs_only_change` (change and commit a docs file -> adopted), `test_external_evidence_rejects_untracked_evidence_file` (record file not committed -> blocked), `test_external_evidence_rejects_evidence_path_outside_root`, `test_external_evidence_rejects_dirty_code` (unstaged/untracked change outside `docs/` and `.agents/` -> blocked), `test_external_evidence_allows_dirty_docs` (dirty docs path only -> adopted), `test_local_fail_never_overridden_by_external_pass` (suite fails locally + external pass -> rc1 fail), `test_external_evidence_rejects_name_command_hash_mismatch`, `test_external_evidence_rejects_missing_or_traversal_report`, `test_external_evidence_invalid_schema_leaves_blocked`, `test_default_without_evidence_unchanged`.
 
-- [ ] **Step 2: Run RED**
+- [x] **Step 2: Run RED**
 
 Run: `(cd scripts && python3 -m unittest test_release_gate -q)` -> new tests fail on unknown `--evidence` argument.
 
-- [ ] **Step 3: Implement validation and CLI wiring**
+- [x] **Step 3: Implement validation and CLI wiring**
 
 Use `subprocess` calls `git -C <root> rev-parse HEAD`, `git merge-base --is-ancestor`, `git diff --name-only`, `git ls-files --error-unmatch`, and `git status --porcelain`; fail safely if git is unavailable (keep blocked with `EXTERNAL_EVIDENCE_INVALID`). Do not allow external records to affect tests where `--evidence` is omitted.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run: `(cd scripts && python3 -m unittest test_release_gate -q)` -> all tests pass (including existing blocked-contract tests unchanged).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/release_gate.py scripts/test_release_gate.py

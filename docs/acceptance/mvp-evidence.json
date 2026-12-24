@@ -51,24 +51,26 @@
       "note": "Fresh verification: --dev-unpacked unsigned package load, CDP debug port connected, watch hot reload 432.4ms; container-layer testlab driver evidence in phase1 logs"
     },
     "B1": {
-      "status": "blocked",
+      "status": "pass",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase4/task-4.5.log",
         "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json",
         "docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md",
-        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json"
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json"
       ],
-      "note": "Android embedding/lifecycle is verified on AVD lite and standard V8 (mobile-android-standard 21/21, engine v8, local V8 source build); iOS is blocked by unavailable macOS resource under D44"
+      "note": "iOS embedding/lifecycle verified on iPhone 16 / iOS 18.3 Simulator via apple-local provider (Xcode 26.5, XCUITest, engine jsc, mobile-ios 17/17 steps); Android AVD lite/standard V8 verified earlier; this is iOS Simulator (T3-sim) evidence; T4 real-device sampling remains pending/unverified"
     },
     "B2": {
-      "status": "blocked",
+      "status": "pass",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase4/r1/r1.json",
         "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json",
         "docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md",
-        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json"
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json"
       ],
-      "note": "Host rquickjs/V8 parity, Android lite/rquickjs E2E, and Android standard V8 E2E (mobile-android-standard 21/21, engine v8 via local V8 source build) are green; iOS JSC is blocked under D44"
+      "note": "Host rquickjs/V8 parity and Android lite/rquickjs + standard V8 E2E green earlier; iOS JSC engine verified in the WKWebView demo host via apple-local Simulator E2E (report engine=jsc, READY engine=jsc, Rust JSC C-API backend + thin Objective-C++ bridge, D52 card 2); T4 real-device sampling remains pending/unverified"
     },
     "B3": {
       "status": "pass",
@@ -78,14 +80,15 @@
       ]
     },
     "B4": {
-      "status": "blocked",
+      "status": "pass",
       "evidence": [
         "docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log",
         "docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json",
         "docs/plans/mvp-roadmap/evidence/phase5/android-v8/source-build.md",
-        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json"
+        "docs/plans/mvp-roadmap/evidence/phase5/android-v8/standard/report.json",
+        "docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json"
       ],
-      "note": "L1/L2 Worker contract evidence and Android standard V8 E2E (mobile-android-standard 21/21 including Worker L1) are green on available engines; iOS JSC platform matrix is blocked under D44"
+      "note": "L1/L2 Worker contract and Android standard V8 / lite E2E green earlier; iOS Simulator E2E via apple-local includes Worker L1 state/frame marker (worker_l1 ok, sum 3) and engine storage bridge; T4 real-device sampling remains pending/unverified"
     },
     "C1": {
       "status": "pass",
@@ -149,7 +152,7 @@
         "docs/plans/mvp-roadmap/evidence/phase4/f2/permissions/report.json",
         "docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log"
       ],
-      "note": "Permission unit 6/6, scenario 4/4, Worker 7/7 and R1 three-engine consistency green via host Linux JavaScriptCore C API (D49); Linux JSC is engine-semantics evidence only, iOS glue stays blocked under D44"
+      "note": "Permission unit 6/6, scenario 4/4, Worker 7/7 and R1 three-engine consistency green via host Linux JavaScriptCore C API (D49); Linux JSC is engine-semantics evidence only; iOS Simulator JSC glue evidence delivered via apple-local (D52-D54), T4 real-device pending"
     },
     "F3": {
       "status": "pass",

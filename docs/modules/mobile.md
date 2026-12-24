@@ -49,9 +49,26 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
   background/foreground, screenshots, and logcat. Evidence:
   `docs/plans/mvp-roadmap/evidence/phase4/e2e/android/report.json` and
   `task-4.5.log`.
-- iOS embedding, WKWebView/JSC glue, and the TL-3 apple provider are Task 4.6
-  work and remain blocked without a real Mac or configured cloud Mac runner
-  (`APPLE_PROVIDER_UNAVAILABLE`); no Linux-VM macOS path exists.
+## iOS embedding
+
+- `crates/omnilet-ios-glue` is the thin static-library glue over `omnilet-abi`,
+  mirroring `omnilet-android-jni`; `crates/omnilet-jsengine-jsc` links Apple
+  `JavaScriptCore.framework` and `omnilet-abi` selects it with
+  `--no-default-features --features jsc` (D52 card 2).
+- `mobile/ios/OmniLetDemo` embeds the SDK in a WKWebView host with
+  `omnilet://appassets` custom-scheme serving, `omnilet-bridge.js` storage
+  bridge, lifecycle forwarding, and debug-only E2E toolbar/probe writing
+  `Library/Application Support/omnilet-e2e/events.jsonl` (D53 cards 2-4, D54).
+- `apple-local` TL-3 provider and `mobile-ios` scenario run the XCUITest
+  scenario on the iOS 18.3 Simulator (`iPhone 16`, Xcode 26.5). Evidence:
+  `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json` (`engine: jsc`,
+  17 steps, screenshots); release-gate cross-host record:
+  `docs/plans/mvp-roadmap/evidence/phase5/release-gate/apple-ios-suite.json`.
+- Task 4.6 verification equivalence (D52 card 1): the archived command
+  `pixi run test-e2e-mobile --platform ios` is satisfied on macOS by the native
+  equivalent `python3 scripts/testlab/mobile_e2e.py --platform ios`.
+- This is iOS Simulator (T3-sim) evidence; T4 real-device sampling remains
+  pending/unverified and is not ticked by simulator evidence.
 
 ## Engine consistency runner and R1
 

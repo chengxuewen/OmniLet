@@ -79,6 +79,7 @@ Phase A tasks map 1:1 to the remaining Phase 4 plan tasks. That plan owns exact 
 - **Verification**: on Linux `pixi run test-e2e-mobile --platform ios` returns blocked non-zero (Task A3 contract); on macOS `pixi run test-e2e-mobile --platform ios` green with evidence.
 - **Blocked contract**: without a Mac resource this task stays blocked/unverified; the D44 blocked set (Global Constraints) stays unticked; do not use a Linux-VM macOS path.
 - **Exit**: macOS verification evidence, or explicit blocked record that continues to Task A5 under D44.
+- **Outcome (2026-12-24, D52-D54)**: delivered as `docs/plans/mvp-ios-host/PLAN.md`; `apple-local` + `mobile-ios` green on iPhone 16 / iOS 18.3 Simulator with engine jsc; evidence `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json`; native macOS equivalent command `python3 scripts/testlab/mobile_e2e.py --platform ios` per D52 card 1; T4 real-device sampling remains pending.
 
 ### Task A5: R1 engine consistency, F2 mapping, and Phase 4 closeout
 
@@ -153,6 +154,7 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 - **Scope**: TL-3 provider, iOS demo host/JSC glue from Task A4, mobile-ios scenario; no Linux-VM macOS path.
 - **Verification**: on real macOS only, `pixi run test-e2e-mobile --platform ios` green with tracked evidence; Mac absence keeps blocked JSON non-zero on Linux.
 - **Exit**: macOS evidence unblocks A4 and iOS checklist entries (host R1/F2/F3 engine semantics was resolved via D49 Linux JSC); without it iOS entries remain blocked/unverified.
+- **Outcome (2026-12-24, D52-D54)**: `apple-local` provider and `mobile-ios` scenario landed; iOS Simulator XCUITest evidence tracked at `docs/plans/mvp-roadmap/evidence/phase4/e2e/ios/report.json`; T4 real-device sampling stays pending/unverified.
 
 ### Task C3: Acceptance evidence gates A1 (renderer benchmark), A2, and T4
 
