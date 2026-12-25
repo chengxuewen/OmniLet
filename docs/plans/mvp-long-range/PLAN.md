@@ -185,7 +185,7 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 
 ## Phase D — Post-MVP Track H: HMI self-draw renderer (requires new decision / gate)
 
-Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: round plan `docs/plans/track-h-displaylist-v1/PLAN.md`, execution gate NOT opened yet; D2/D3 remain later rounds after D1 exit.
+Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: D1 delivered/archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; D2 delivered/archived as `docs/plans/_archive/track-h-d2-compiler-hmi-target/PLAN.md`; D3 planning round opened as `docs/plans/track-h-d3-hmi-host-surface/PLAN.md` (adjudications 1-5 ruled 2026-12-25 A/A/A/A/A; execution gate NOT opened).
 
 ### Task D1: DisplayList v1 and deterministic headless renderer proof
 
