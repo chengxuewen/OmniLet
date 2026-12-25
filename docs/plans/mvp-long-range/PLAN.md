@@ -4,7 +4,7 @@
 > Goal: sequence the remaining MVP program and post-MVP track after Phase 4 delivery (Tasks 4.1-4.5 and 4.7 evidenced; Task 4.6 blocked under D44) into explicit phases, tasks, gates, evidence and blocked-track triggers.
 > Attachments: none — PLAN.md only
 > Rulings: D36, D39, D40, D41, D42, D43, D44, D45, D51; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/_archive/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan. D51 (2026-12-23) revised positioning: external mini-program targets retired; B performance runtime foundation, C industrial HMI/configuration wedge, D one runtime across OS/hosts; A1 repurposed to renderer-level benchmark.
-> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D3 are delivered/archived (D3 closed the host-surface slice; later Track H rounds need new decisions and gates). Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
+> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D4 are delivered/archived (D4 closed real text; D5 dynamic HMI planning opened with gate NOT opened; later Track H rounds need new decisions and gates). Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
 > Panel review: 2026-12-18, 5-role sequential; 10 findings + 1 conflict, all adjudicated one by one (see Adjudication record).
 
 ## Baseline (measured 2026-12-18)
@@ -185,7 +185,7 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 
 ## Phase D — Post-MVP Track H: HMI self-draw renderer (requires new decision / gate)
 
-Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: D1 delivered/archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; D2 delivered/archived as `docs/plans/_archive/track-h-d2-compiler-hmi-target/PLAN.md`; D3 delivered/archived as `docs/plans/_archive/track-h-d3-hmi-host-surface/PLAN.md` (host-surface slice on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/A/A/A); D4 delivered/archived as `docs/plans/_archive/track-h-d4-font-shaping/PLAN.md` (real font loading/shaping/multilingual text on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/C/A/A); local WebView OSR remains a separate later round.
+Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: D1 delivered/archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; D2 delivered/archived as `docs/plans/_archive/track-h-d2-compiler-hmi-target/PLAN.md`; D3 delivered/archived as `docs/plans/_archive/track-h-d3-hmi-host-surface/PLAN.md` (host-surface slice on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/A/A/A); D4 delivered/archived as `docs/plans/_archive/track-h-d4-font-shaping/PLAN.md` (real font loading/shaping/multilingual text on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/C/A/A); D5 planning opened as `docs/plans/track-h-d5-dynamic-hmi/PLAN.md` (dynamic template subset, rquickjs lite HMI facade, key-path patch/channel ordering, tap events, full-frame DisplayList v3 + damage rects, web/HMI dynamic parity + fail-closed; adjudications 1-6 ruled 2026-12-25 A/A/A/A/A/A; execution gate NOT opened); local WebView OSR remains a separate later round.
 
 ### Task D1: DisplayList v1 and deterministic headless renderer proof
 
@@ -219,6 +219,14 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 - **Verification**: owning round plan tests, golden PNGs and X11 smoke evidence on fixed Linux host.
 - **Exit**: real text renders deterministically from compiler to host with explicit font policy and evidence; blocked gaps explicitly recorded.
 
+### Task D5: Dynamic HMI semantics, events, and incremental updates
+
+- **Status (2026-12-25)**: planning round opened as `docs/plans/track-h-d5-dynamic-hmi/PLAN.md` (status planned; adjudications 1-6 ruled 2026-12-25 A/A/A/A/A/A and folded in; scope = dynamic template subset, rquickjs lite HMI runtime facade, omnilet-patch/channel key-path updates and seq/view_seq ordering, tap-only ordered events, full-frame DisplayList v3 + damage rect metadata, web/HMI dynamic semantic parity and fail-closed errors on fixed Linux X11; execution gate NOT opened).
+- **Depends on**: Tasks D1-D4.
+- **Deliverables**: compiler dynamic template subset and HMI page JS emission, host rquickjs runtime/event/patch session, dynamic layout and damage rects, web/HMI dynamic parity fixture, fixed Linux X11 smoke evidence; later rounds cover partial pixel rasterization/performance, richer input events, non-X11 hosts/OSR.
+- **Verification**: owning round plan tests, dynamic parity golden, X11 smoke evidence, unchanged D1-D4 goldens.
+- **Exit**: dynamic HMI single-page flow renders and updates deterministically from compiler to host with semantic parity and explicit blocked gaps.
+
 ---
 
 ## Dependency graph
@@ -240,7 +248,7 @@ Phase C/D (conditional / post-MVP):
   C1 (Windows resource) -> feeds platform/acceptance rows
   B4 -> C3 (runbook) -> feeds checklist status (never auto-pass)
   C4/C5/C6 -> independent triggers, not on the critical path
-  D1 -> D2 -> D3 -> D4 -> post-MVP Track H (new decision / gate)
+  D1 -> D2 -> D3 -> D4 -> D5 -> post-MVP Track H (new decision / gate)
 ```
 
 ## Program acceptance
