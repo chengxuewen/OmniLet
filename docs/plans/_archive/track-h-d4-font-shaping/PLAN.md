@@ -1,6 +1,6 @@
 # Track H D4 — Real Fonts, Text Shaping, and Multilingual Text Implementation Plan
 
-> Status: 🔄 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/C/A/A) | execution gate: OPENED 2026-12-25 by user instruction (start D4).
+> Status: ✅ delivered 2026-12-25 | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/C/A/A) | execution gate: OPENED 2026-12-25 by user instruction (start D4).
 > Goal: prove real font loading, deterministic text shaping and multilingual rendering on the fixed Linux X11 baseline: additive DisplayList v3 styled text op, bundled pinned Open Font License default font plus explicit caller-provided font registration with no system font discovery, cosmic-text shaping/layout drawn through the existing Skia CPU raster path, compiler HMI target emitting v3 text, and host X11/GPU smoke evidence.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remained D3/later); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); Adjudications 1-5 (2026-12-25, user-adjudicated one by one; A/A/C/A/A; see Adjudication record); D28 (plan shape), D33/C4 (English-only), D12-add4 (frozen Renderer ops), C2 (no circled glyphs). Round-planning instruction: user, 2026-12-25.
@@ -42,7 +42,7 @@
 - Create: `crates/omnilet-hmi-render/assets/fonts/NotoSansCJKsc-Regular.otf`
 - Create: `crates/omnilet-hmi-render/assets/fonts/LICENSE-NotoSansCJK.txt`
 - Create: `crates/omnilet-hmi-render/tests/font_preflight.rs`
-- Create: `docs/plans/track-h-d4-font-shaping/evidence/d4.log`
+- Create: `docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log`
 
 **Interfaces:**
 - Consumes: nothing (third-party crates and the pinned font asset only).
@@ -50,7 +50,7 @@
 
 - [ ] **Step 1: Fetch the pinned font asset and license, and write the failing preflight test**
 
-Download the exact upstream files into `crates/omnilet-hmi-render/assets/fonts/` and verify OTF signature plus license presence; record the measured sha256 and URLs in `evidence/d4.log`. Write `tests/font_preflight.rs` asserting the bundled bytes start with `OTTO`, an explicit `fontdb::Database::new()` loaded with those bytes exposes at least one face, and a cosmic-text `FontSystem::new_with_locale_and_db` buffer shapes both `"Hi"` and `"你好"` into non-empty `LayoutGlyph` runs with finite positions.
+Download the exact upstream files into `crates/omnilet-hmi-render/assets/fonts/` and verify OTF signature plus license presence; record the measured sha256 and URLs in `evidence/d4.log`. Write `tests/font_preflight.rs` asserting the bundled bytes start with `OTTO`, an explicit `fontdb::Database::new()` loaded with those bytes exposes at least one face, and a cosmic-text `FontSystem::new_with_locale_and_db` buffer shapes both `"Hi"` and `"CJK"` into non-empty `LayoutGlyph` runs with finite positions.
 
 Run: `pixi run cargo test -p omnilet-hmi-render --test font_preflight`
 Expected: FAIL — `cosmic-text` dependency and font asset do not exist yet.
@@ -74,7 +74,7 @@ Expected: all exit 0; if a dependency license/ban or API mismatch fails, record 
 - [ ] **Step 4: Commit preflight**
 
 ```bash
-git add crates/omnilet-hmi-render Cargo.lock docs/plans/track-h-d4-font-shaping/evidence/d4.log
+git add crates/omnilet-hmi-render Cargo.lock docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log
 git commit -m "feat(hmi): preflight cosmic-text and pinned default font asset"
 ```
 
@@ -104,7 +104,7 @@ git commit -m "feat(hmi): preflight cosmic-text and pinned default font asset"
 - [ ] **Step 1: Write failing v3 contract and accessibility tests**
 
 `crates/omnilet-displaylist/tests/v3_contract.rs` covers:
-- `v3_styled_text_roundtrips_utf8_and_selects_version_3` (font `"default"`, text `"HMI 你好"`, decode equals original, header version bytes equal `3`);
+- `v3_styled_text_roundtrips_utf8_and_selects_version_3` (font `"default"`, text `"HMI CJK"`, decode equals original, header version bytes equal `3`);
 - `v1_and_v2_bytes_are_unchanged_when_no_v3_op_present` (existing fixture lists still encode to versions 1/2 with identical bytes before/after by pinned byte arrays or existing v1/v2 tests);
 - `v3_accepts_v1_and_v2_ops_without_version_downgrade` (list with `PushNode`/`DrawText` + `DrawTextV3` encodes as 3 and roundtrips);
 - `tag_9_is_rejected_in_version_2_payload` (`InvalidOp(9)`);
@@ -163,7 +163,7 @@ git commit -m "feat(displaylist): add additive v3 styled text op"
 - [ ] **Step 1: Write failing font registry and shaping tests**
 
 `crates/omnilet-hmi-render/tests/font_shaping.rs` covers:
-- `default_registry_shapes_latin_and_cjk_deterministically` (`"Hi"` and `"你好"` produce non-empty glyphs with finite positions; repeated calls equal);
+- `default_registry_shapes_latin_and_cjk_deterministically` (`"Hi"` and `"CJK"` produce non-empty glyphs with finite positions; repeated calls equal);
 - `explicit_font_registration_loads_bytes_and_matches_default` (`register("alt", bundled_bytes)` succeeds; shaping `"alt"` equals shaping `"default"` for same input);
 - `unknown_font_and_system_family_are_not_resolved` (shaping `"DejaVu Sans"` or unregistered id returns `Err(FontError::UnknownFont)`);
 - `invalid_duplicate_and_corrupt_fonts_are_rejected_without_mutating_registry` (invalid id -> `InvalidFontId`; duplicate `"default"`/`"alt"` -> `DuplicateFont`; garbage bytes -> `InvalidFontData`; registry still shapes default afterwards);
@@ -215,7 +215,7 @@ git commit -m "feat(hmi): add explicit font registry and cosmic-text shaping"
 
 - [ ] **Step 1: Write failing v3 rendering tests and record the golden**
 
-`tests/renderer_v3.rs` fixture: `320 x 96` list with `Clear`, `PushNode` box, `FillRect`, and `DrawTextV3 { font: "default", font_size: 24.0, text: "HMI 你好", rect: 12x12 280x64, color: black }`. Tests:
+`tests/renderer_v3.rs` fixture: `320 x 96` list with `Clear`, `PushNode` box, `FillRect`, and `DrawTextV3 { font: "default", font_size: 24.0, text: "HMI CJK", rect: 12x12 280x64, color: black }`. Tests:
 - `v3_text_renders_real_font_golden_png` (PNG bytes equal `tests/golden/d4-multilingual.png`; add the golden in Step 3 via a temporary record path or write the generated PNG and verify determinism; commit the binary golden with its sha256 recorded);
 - `v3_text_is_deterministic_and_differs_from_5x7_fallback` (two renders byte-equal; same ASCII string rendered with v2 `DrawText` differs from v3 PNG; v3 frame contains non-background pixels inside the rect);
 - `v3_explicit_font_registration_matches_default_render` (`FontRegistry::register("alt", bundled_font_bytes())`, list uses `font: "alt"`, `rasterize_with_fonts` equals default frame);
@@ -232,7 +232,7 @@ Confirmed by Step 1 compile failure.
 
 - [ ] **Step 3: Implement v3 shaping/glyph drawing and pin the golden**
 
-Replace the temporary v3 arm from Task 1 with `shape_text` + Skia glyph drawing using the Task 0 confirmed Skia API (`Typeface::from_data`, `Font`, glyph draw call); create the golden PNG deterministically from the fixture and record its sha256 in `docs/plans/track-h-d4-font-shaping/evidence/d4.log`.
+Replace the temporary v3 arm from Task 1 with `shape_text` + Skia glyph drawing using the Task 0 confirmed Skia API (`Typeface::from_data`, `Font`, glyph draw call); create the golden PNG deterministically from the fixture and record its sha256 in `docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log`.
 
 - [ ] **Step 4: Run it and watch it pass**
 
@@ -246,7 +246,7 @@ Expected: PASS — all existing tests plus v3 tests and golden green, clippy cle
 - [ ] **Step 5: Commit**
 
 ```bash
-git add crates/omnilet-hmi-render docs/plans/track-h-d4-font-shaping/evidence/d4.log
+git add crates/omnilet-hmi-render docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log
 git commit -m "feat(hmi): render DisplayList v3 text with real fonts"
 ```
 
@@ -263,7 +263,7 @@ git commit -m "feat(hmi): render DisplayList v3 text with real fonts"
 - Consumes: Task 2 `FontRegistry`/`FontError`, Task 3 `rasterize_with_fonts`, existing `GpuRenderer`/`GpuSurface`/wall-clock smoke fixture.
 - Produces:
   - `GpuRenderer::with_fonts(fonts: FontRegistry) -> Result<Self, RenderError>` and `GpuRenderer::register_font(&mut self, id: &str, data: Vec<u8>) -> Result<(), FontError>`; `GpuRenderer::new()` uses a default `FontRegistry`; `submit` calls `rasterize_with_fonts(&list, &self.fonts)` so both offscreen and window paths use real fonts.
-  - `window_smoke` fixture text node uses `Op::DrawTextV3 { font: DEFAULT_FONT_ID, text: "hi 你好", ... }`; after two frames it prints existing `INPUT_SMOKE`, `A11Y_SMOKE`, `WINDOW_SMOKE` lines plus `FONT_SMOKE font=default` before exiting.
+  - `window_smoke` fixture text node uses `Op::DrawTextV3 { font: DEFAULT_FONT_ID, text: "hi CJK", ... }`; after two frames it prints existing `INPUT_SMOKE`, `A11Y_SMOKE`, `WINDOW_SMOKE` lines plus `FONT_SMOKE font=default` before exiting.
 
 - [ ] **Step 1: Write failing host v3 tests**
 
@@ -297,7 +297,7 @@ Expected: tests PASS; smoke exits 0 and prints `INPUT_SMOKE active=2 ime_bytes=2
 - [ ] **Step 5: Commit**
 
 ```bash
-git add crates/omnilet-hmi-host docs/plans/track-h-d4-font-shaping/evidence/d4.log
+git add crates/omnilet-hmi-host docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log
 git commit -m "feat(hmi): wire real fonts through host GPU and X11 smoke"
 ```
 
@@ -404,7 +404,7 @@ Expected: PASS — compiler tests green (updated counts), displaylist decode tes
 - [ ] **Step 5: Commit**
 
 ```bash
-git add compiler crates/omnilet-displaylist crates/omnilet-hmi-render docs/plans/track-h-d4-font-shaping/evidence/d4.log
+git add compiler crates/omnilet-displaylist crates/omnilet-hmi-render docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log
 git commit -m "feat(compiler): emit DisplayList v3 text and update goldens"
 ```
 
@@ -416,9 +416,9 @@ git commit -m "feat(compiler): emit DisplayList v3 text and update goldens"
 - Create: `docs/modules/hmi-text.md`
 - Modify: `docs/modules/README.md`, `docs/modules/hmi-renderer.md`, `docs/modules/hmi-host.md`, `docs/modules/hmi-compiler-target.md`
 - Modify: `docs/contracts/dsl-spec.md` §3.1 text line and diagnostic 218 meaning
-- Modify: `docs/plans/track-h-d4-font-shaping/PLAN.md` (header/evidence links/outcome)
+- Modify: `docs/plans/_archive/track-h-d4-font-shaping/PLAN.md` (header/evidence links/outcome)
 - Modify: `docs/plans/README.md`, `docs/plans/mvp-long-range/PLAN.md` (Task D4 status), `.agents/memorys/status.md`
-- Append: `docs/plans/track-h-d4-font-shaping/evidence/d4.log`
+- Append: `docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log`
 
 **Interfaces:**
 - Consumes: Tasks 0-6 crate/compiler artifacts, goldens, test results, font asset sha256/license, cosmic-text version/API evidence, smoke output.
@@ -450,7 +450,7 @@ Write `docs/modules/hmi-text.md` covering DisplayList v3 tag 9 and validation, b
 
 - [ ] **Step 3: Archive and verify gates**
 
-Update the plan header to delivered and move it with `git mv docs/plans/track-h-d4-font-shaping docs/plans/_archive/track-h-d4-font-shaping`; update `docs/plans/README.md` row and every module/plan link to the archive path. Run `pixi run agent-sync`, `pixi run ci-all` (must be 0 red / 23 check tasks), `pixi run accept-mvp` (pass), and verify `git status --short` clean after commit.
+Update the plan header to delivered and move it with `git mv docs/plans/_archive/track-h-d4-font-shaping docs/plans/_archive/track-h-d4-font-shaping`; update `docs/plans/README.md` row and every module/plan link to the archive path. Run `pixi run agent-sync`, `pixi run ci-all` (must be 0 red / 23 check tasks), `pixi run accept-mvp` (pass), and verify `git status --short` clean after commit.
 
 - [ ] **Step 4: Final commit**
 

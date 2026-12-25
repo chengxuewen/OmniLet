@@ -1,21 +1,21 @@
 # HMI Renderer — Track H D1 (DisplayList v1 and headless proof)
 
-**Status**: D1 delivered 2026-12-24 (D55, adjudications 1-2 A); D2 extends DisplayList v2/text in [hmi-compiler-target.md](hmi-compiler-target.md); D3 adds lifecycle slots and public `rasterize` in [hmi-host.md](hmi-host.md) | **Evidence**: `docs/plans/_archive/track-h-displaylist-v1/evidence/d1.log`
+**Status**: D1 delivered 2026-12-24 (D55, adjudications 1-2 A); D2 extends DisplayList v2/text in [hmi-compiler-target.md](hmi-compiler-target.md); D3 adds lifecycle slots and public `rasterize` in [hmi-host.md](hmi-host.md); D4 adds DisplayList v3 real-font shaping/rendering in [hmi-text.md](hmi-text.md) | **Evidence**: `docs/plans/_archive/track-h-displaylist-v1/evidence/d1.log`
 
 D1 proves the Track H self-draw foundation without a browser: a zero-dependency
 binary DisplayList contract, a taffy layout pass, a deterministic skia-safe CPU
 headless renderer behind the frozen three-op `omnilet-render::Renderer` trait,
 and pointer hit testing. D2 adds DisplayList v2 node/text ops; D3 exposes
 `rasterize`, adds the additive `Renderer` lifecycle slots, and presents the CPU
-frame through wgpu in [hmi-host.md](hmi-host.md). Real text shaping/fonts remain
-a later round.
+frame through wgpu in [hmi-host.md](hmi-host.md). D4 replaces the v3 text path
+with real fonts and cosmic-text shaping in [hmi-text.md](hmi-text.md).
 
 ## Crates
 
 | Crate | Role | Dependencies |
 |---|---|---|
-| `crates/omnilet-displaylist` | Append-only DisplayList v1 wire contract (`OMDL`) and validation | none |
-| `crates/omnilet-hmi-render` | `layout` (taffy -> DisplayList + hit regions), `renderer` (skia-safe CPU headless), `input` (half-open topmost hit test) | `omnilet-displaylist`, `omnilet-render`, `taffy =0.17.0`, `skia-safe =0.159.0` |
+| `crates/omnilet-displaylist` | Append-only DisplayList v1/v2/v3 wire contract (`OMDL`) and validation | none |
+| `crates/omnilet-hmi-render` | `layout` (taffy -> DisplayList + hit regions), `renderer` (skia-safe CPU headless), `font` (explicit registry + cosmic-text shaping, D4), `input` (half-open topmost hit test) | `omnilet-displaylist`, `omnilet-render`, `taffy =0.17.0`, `skia-safe =0.159.0`, `cosmic-text =0.19.0`, `fontdb =0.23.0` |
 
 Pinned versions live in `crates/omnilet-hmi-render/Cargo.toml` and `Cargo.lock`.
 
@@ -55,12 +55,14 @@ trailing bytes, unknown tags, and bound violations with typed
 
 ## Headless renderer
 
-- `HeadlessRenderer` retains only `HeadlessSurface`, `Frame`, `full_redraw`, and
-  damage rects between frames; Skia surfaces/paints are created and dropped
-  inside `submit` (delegating to public `rasterize`), so it is `Send` without
-  unsafe state and clips cannot leak across frames. D3 lifecycle overrides
-  (`resize`, `detach`, `device_lost`, `report_damage_rects`) are documented in
-  [hmi-host.md](hmi-host.md).
+- `HeadlessRenderer` retains `HeadlessSurface`, `Frame`, `full_redraw`, damage
+  rects, and since D4 a `FontRegistry` between frames; Skia surfaces/paints are
+  created and dropped inside `submit` (delegating to `rasterize_with_fonts`;
+  `rasterize` uses a fresh default registry), so it is `Send` without unsafe
+  state and clips cannot leak across frames. D3 lifecycle overrides (`resize`,
+  `detach`, `device_lost`, `report_damage_rects`) are documented in
+  [hmi-host.md](hmi-host.md); v3 font/glyph rules live in
+  [hmi-text.md](hmi-text.md).
 - `attach` accepts `SurfaceHandle(Box<HeadlessSurface>)` once; wrong payloads or
   repeat attaches return `RenderError::AttachFailed`. `submit` decodes the
   DisplayList, requires matching dimensions, and returns `CommandsRejected` for
@@ -92,14 +94,14 @@ pixi run test-unit
 pixi run ci-all
 ```
 
-D1 baseline: displaylist 12 tests, hmi-render 16 tests. Current after D3:
-displaylist 27 tests, hmi-render 33 tests (2 lib, preflight 1, layout 4,
-text/renderer 7+5, frozen_renderer 1, input 3, lifecycle 10), clippy clean,
-`ci-all` 23/23.
+D1 baseline: displaylist 12 tests, hmi-render 16 tests. Current after D4:
+displaylist 33 tests, hmi-render 47 tests (2 lib, preflight 1, font_preflight 1,
+font_shaping 6, compiler_v3 1, layout 4, renderer 7+5+6, frozen_renderer 1,
+input 3, lifecycle 10), clippy clean, `ci-all` 23/23.
 
 ## D1 gaps / non-goals (D55)
 
-- No text ops, shaping, or font pinning (superseded by D2: DisplayList v2 node ops + built-in 5x7 ASCII fallback; real shaping/font pinning remain D3).
+- No text ops, shaping, or font pinning (superseded by D2 DisplayList v2 node ops + built-in 5x7 fallback and D4 DisplayList v3 real shaping/font pinning; see [hmi-text.md](hmi-text.md)).
 - No wgpu/GPU presentation, windowed surface, IME/accessibility, or OSR (D3 adds wgpu/window/input/IME/accessibility basics in `omnilet-hmi-host`; OSR remains blocked).
 - No compiler HMI target emission or shared semantic fixtures (D2).
 - No resize/detach/device-lost/rect-damage Renderer extension slots (landed in D3; see [hmi-host.md](hmi-host.md)).

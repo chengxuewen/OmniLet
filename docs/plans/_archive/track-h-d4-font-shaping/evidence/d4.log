@@ -65,3 +65,39 @@ Commands:
 - New render golden: crates/omnilet-hmi-render/tests/golden/d4-compiler-card.png (5391 bytes, 375x667) sha256 720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a.
 - pixi run pnpm --dir compiler test -> 26 files, 241 tests passed.
 - pixi run cargo test -p omnilet-displaylist -> pass; pixi run cargo test -p omnilet-hmi-render -> pass; pixi run check-goldens -> pass.
+
+## Task 7 final verification (2026-12-25)
+
+Toolchain/host: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0; Ubuntu 20.04 x86_64 fixed Linux X11 baseline.
+Adapter probe: pixi run cargo test -p omnilet-hmi-host --test preflight -- --ignored --nocapture ->
+  PROBE adapter=llvmpipe (LLVM 12.0.0, 256 bits) backend=Vulkan
+
+Commands and results:
+- pixi run cargo test -p omnilet-displaylist -> pass (33 tests: contract 12, v1_compat 4, v2_contract 9, v3_contract 6, compiler_golden 2).
+- pixi run cargo test -p omnilet-render -> pass (2 tests).
+- pixi run cargo test -p omnilet-hmi-render -> pass (47 tests: lib 2, preflight 1, font_preflight 1, font_shaping 6, compiler_v3 1, frozen_renderer 1, input 3, layout 4, lifecycle 10, renderer 7, renderer_v2 5, renderer_v3 6).
+- pixi run cargo test -p omnilet-hmi-host -> pass (22 default tests).
+- pixi run cargo test -p omnilet-hmi-host --test preflight -- --ignored -> pass (1 test).
+- pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored -> pass (9 tests, llvmpipe Vulkan).
+- pixi run cargo clippy --workspace --all-targets -- -D warnings -> exit 0.
+- pixi run pnpm --dir compiler test -> pass (26 files, 241 tests).
+- pixi run check-goldens -> pass (status pass, exit_code 0).
+- pixi run test-unit -> exit 0 (console 8 files / 22 tests among the unit chain).
+- pixi run ci-all -> 0 red / 23 check tasks.
+- pixi run accept-mvp -> pass.
+- DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke -> exit 0:
+  INPUT_SMOKE active=2 ime_bytes=2
+  A11Y_SMOKE nodes=2
+  FONT_SMOKE font=default
+  WINDOW_SMOKE frames=2 resized=true size=360x240
+
+Asset/dependency/golden hashes:
+- NotoSansCJKsc-Regular.otf: 2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b (16,437,364 bytes)
+- LICENSE-NotoSansCJK.txt: 6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2 (SIL OFL 1.1)
+- cosmic-text 0.19.0 (checksum be17b688510d934ce13f48a2beba700e11583e281e0fda99c22bb256a14eda73), fontdb 0.23.0 (checksum 457e789b3d1202543297a350643cf459f836cade38934e7a4cf6a39e7cde2905), skia-safe 0.159.0
+- Unchanged D1/D2 goldens: d1-headless.png c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b; d2-text.png 7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10
+- New D4 goldens: d4-multilingual.png 651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1; d4-compiler-card.png 720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a
+- Regenerated HMI golden binaries: hmi-static-card index.hmi.bin 4edcb349b58e4dbd961a36f75ca7adc8f1d150c9e4668c3077a31231d015ad44; semantic-nested index.hmi.bin 7b79d811097462cc17df2359abb3c02d5d8365428d49ffa560e2b583a3f117ca
+- gate-cargo-deny -> advisories ok, bans ok, licenses ok, sources ok (pre-existing warnings unchanged).
+
+Outcome: D4 Tasks 0-7 delivered; plan archived at docs/plans/_archive/track-h-d4-font-shaping/PLAN.md; blockers/non-goals recorded in docs/modules/hmi-text.md.

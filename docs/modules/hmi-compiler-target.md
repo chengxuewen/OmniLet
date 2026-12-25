@@ -1,6 +1,6 @@
 # HMI Compiler Target and DisplayList v2 — Track H D2
 
-**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A) | **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
+**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A); D4 emits DisplayList v3 UTF-8 default-font text and regenerates goldens — see [hmi-text.md](hmi-text.md) | **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
 
 D2 adds a static `hmi` compiler target that emits DisplayList v2 binaries,
 extends the DisplayList contract and deterministic headless renderer with
@@ -28,8 +28,9 @@ scene parity against the standard web target on fixed fixtures.
 - Allowed attributes: static `class`, `ol:requires`. Any dynamic directive
   (`v-if`, `v-for`, `:key`, `:class`, `:style`), interpolations (`{{ }}`), event
   bindings (`@tap`, `click`, `catch*`), or other attributes fail closed.
-- Text must be 1..=256 bytes of printable ASCII (`0x20..=0x7E`). Non-ASCII or
-  overlong text fails with 218. Direct text becomes a semantic text child node.
+- Text (D2 rule superseded by D4): trimmed UTF-8 text of 1..=1024 bytes with no
+  NUL; NUL or overlong UTF-8 fails with 218. Direct text becomes a semantic text
+  child node and is emitted as DisplayList v3 `drawTextV3` with `font: "default"`.
 
 ### CSS subset and diagnostics
 
@@ -59,7 +60,7 @@ scene parity against the standard web target on fixed fixtures.
 | 215 | dynamic directive/interpolation/event or event attribute outside the static HMI target |
 | 216 | selector, declaration, attribute, tag, or value outside the static subset |
 | 217 | non-root element missing explicit width/height |
-| 218 | text not 1..=256 printable ASCII bytes |
+| 218 | text not 1..=1024 UTF-8 bytes without NUL |
 | 219 | fractional px/rpx, non-positive size, overflow, or invalid stroke width |
 
 ### Layout oracle
@@ -67,10 +68,11 @@ scene parity against the standard web target on fixed fixtures.
 `codegen/hmi-layout.ts` mirrors D1 `omnilet-hmi-render::layout` only on the
 integer-pixel fixed-box flex subset: root at `(0,0)`, parent padding plus
 preceding child main-axis extents and gaps, column/row offsets, absolute rects.
-It emits pre-order DisplayList v2 ops with deterministic node ids `1..n`
+It emits pre-order DisplayList ops with deterministic node ids `1..n`
 (synthesized text children get ids in pre-order) and a `Clear` white op first;
-op count is capped at 65536 and font sizes at 128 to stay decodable by the
-Rust v2 contract.
+op count is capped at 65536 and font sizes at 128. D2 emitted v2 `drawText`; D4
+emits v3 `drawTextV3` with `font: "default"`, making every HMI golden package a
+version-3 binary decodable by the Rust v3 contract ([hmi-text.md](hmi-text.md)).
 
 ## DisplayList v2 wire format
 
@@ -90,6 +92,12 @@ Validation errors add `UnbalancedNode`, `InvalidRole(u8)`, `InvalidText`,
 scopes must balance; `DrawText` text is 1..=256 printable ASCII bytes; font size
 is finite in `(0, 128]`; rect width/height must be positive. Decode checks text
 length before allocation.
+
+D4 adds version 3 with `Op::DrawTextV3` (tag 9: rect, color, font_size,
+font_len + ASCII font id, text_len + UTF-8 text) and `InvalidFontId`. v3 text is
+1..=1024 UTF-8 bytes without NUL, font id 1..=64 bytes over `[A-Za-z0-9._-]`,
+and tag 9 is rejected in v1/v2 payloads; v1/v2 bytes stay unchanged. Full v3
+wire/validation rules live in [hmi-text.md](hmi-text.md).
 
 ## Headless renderer text fallback
 
@@ -115,11 +123,12 @@ length before allocation.
   strict selector/value resolver as the HMI target. It reads compiled package
   files, never fixture sources. Direct text becomes a text child node carrying
   `color`/`fontSize`.
-- `snapshotHmiBinary(bytes)` decodes v2 ops, builds the node tree from
-  `PushNode`/`PopNode`, attaches `FillRect`/`StrokeRect` as element `fill`/
-  `stroke`, and attaches `DrawText` as text-child `text` + `color` + `fontSize`.
-  Orphan draw ops, non-255 alpha, unknown roles, unbalanced scopes, truncation,
-  and trailing bytes throw.
+- `snapshotHmiBinary(bytes)` decodes versions 2 and 3, builds the node tree
+  from `PushNode`/`PopNode`, attaches `FillRect`/`StrokeRect` as element `fill`/
+  `stroke`, and attaches `DrawText`/`DrawTextV3` (tag 9 validated for font id
+  charset/length and UTF-8 text 1..=1024 without NUL) as text-child `text` +
+  `color` + `fontSize`. Orphan draw ops, non-255 alpha, unknown roles, tag 9 in
+  version 2, unbalanced scopes, truncation, and trailing bytes throw.
 - Parity fixtures `semantic-card` and `semantic-nested` compile to both targets
   and compare equal; planted-bad text/role/style mutations fail. Geometry is
   verified separately by `compiler/src/hmi-layout.test.ts` against literal D1
@@ -140,35 +149,40 @@ length before allocation.
   acceptance gate, add the HMI baseline to `check_goldens.py`/release-gate in a
   separate task.
 
-## Commands and measured results (2026-12-25)
+## Commands and measured results (2026-12-25, D4 current)
 
 ```bash
-pixi run cargo test -p omnilet-displaylist      # 27 tests (contract 12, v1_compat 4, v2_contract 9, compiler_golden 2)
-pixi run cargo test -p omnilet-hmi-render       # 23 tests (unit 2, preflight 1, layout 4, renderer 7, renderer_v2 5, frozen_renderer 1, input 3)
+pixi run cargo test -p omnilet-displaylist      # 33 tests (contract 12, v1_compat 4, v2_contract 9, v3_contract 6, compiler_golden 2)
+pixi run cargo test -p omnilet-hmi-render       # 47 tests (D4 adds font_preflight 1, font_shaping 6, compiler_v3 1, renderer_v3 6)
 pixi run cargo clippy --workspace --all-targets -- -D warnings
-pixi run pnpm --dir compiler test               # 235 tests (25 files)
+pixi run pnpm --dir compiler test               # 241 tests (26 files)
 pixi run test-unit
 pixi run ci-all                                 # 23/23 checks green
 pixi run accept-mvp                             # pass
 ```
 
-Golden hashes:
+Golden hashes after D4:
 
-- `crates/omnilet-hmi-render/tests/golden/d2-text.png`:
+- `crates/omnilet-hmi-render/tests/golden/d2-text.png` (unchanged):
   `7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10`
 - `compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin`:
-  `984c4cbf4d44fa10a8ab27084ed3c68ddd632364adf31d352b675eb30409faa1`
+  `4edcb349b58e4dbd961a36f75ca7adc8f1d150c9e4668c3077a31231d015ad44`
 - `compiler/tests/golden-output/semantic-nested-dev/pages/index/index.hmi.bin`:
-  `cad373106eab409f719c23290a3e9e5aba901e075c09f900313a8d10c9c64b03`
+  `7b79d811097462cc17df2359abb3c02d5d8365428d49ffa560e2b583a3f117ca`
+- New D4 goldens: `d4-multilingual.png`
+  `651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1`,
+  `d4-compiler-card.png`
+  `720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a`.
 
-Tool versions: rustc/cargo 1.97.1, node 24.15.0, pnpm 11.24.0, pixi 0.77.1.
+Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
 
 ## Non-goals (D55 / adjudications)
 
 - Dynamic template semantics, runtime state/patch delivery, events/hit dispatch,
   or script execution in HMI mode.
-- Real font loading/shaping/multilingual text and wgpu/windowed/OSR presentation
-  (D3 or later ruling).
+- Real font loading/shaping/multilingual text (landed in D4, see
+  [hmi-text.md](hmi-text.md)) and local WebView OSR presentation (WPE/WebView2
+  Composition remain blocked).
 - CSS beyond the integer-px non-overflow fixed-box flex subset; percent/auto
   sizing, fractional pixels, margins, wrapping, grid, transforms, animations,
   pseudo-classes, and CSS inheritance.

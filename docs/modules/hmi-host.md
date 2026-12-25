@@ -1,6 +1,6 @@
 # HMI Host — Track H D3 (host surface foundation)
 
-**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25) | **Evidence**: `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`
+**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md) | **Evidence**: `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`
 
 D3 lands the host-surface foundation on the fixed Linux X11 baseline: additive
 lifecycle slots on the frozen renderer trait, deterministic CPU raster upload
@@ -41,7 +41,9 @@ true` in `report_damage` clears partial rects; zero-size rects are preserved.
 
 - `omnilet_hmi_render::renderer::rasterize(&DisplayList) -> Result<Frame, RenderError>`
   is the public deterministic Skia CPU raster path; `HeadlessRenderer::submit`
-  delegates to it, so D1/D2 golden PNGs stay byte-identical.
+  delegates to it, so D1/D2 golden PNGs stay byte-identical. D4 adds
+  `rasterize_with_fonts` plus `GpuRenderer::with_fonts`/`register_font` so v3
+  text uses the explicit font registry; see [hmi-text.md](hmi-text.md).
 - `GpuRenderer::new()` creates the wgpu instance; adapter/device/queue are
   acquired lazily at `attach` (software adapters such as lavapipe/llvmpipe are
   accepted; missing adapter returns `AttachFailed("no wgpu adapter")`).
@@ -91,10 +93,10 @@ true` in `report_damage` clears partial rects; zero-size rects are preserved.
   clears composition.
 - `accessibility::snapshot(&DisplayList) -> Result<Vec<AccessibilityNode>,
   DisplayListError>` walks ops in pre-order: `PushNode` records id/role/parent,
-  paint rects are unioned into the node and all open ancestors, `DrawText` text
-  is appended only to the top frame, v1 lists yield an empty vec, and extra
-  `PopNode` or unclosed nodes return `DisplayListError::UnbalancedNode` without
-  panicking.
+  paint rects are unioned into the node and all open ancestors, `DrawText` and
+  `DrawTextV3` text is appended only to the top frame, v1 lists yield an empty
+  vec, and extra `PopNode` or unclosed nodes return
+  `DisplayListError::UnbalancedNode` without panicking.
 
 ## Windowed smoke and Linux X11 baseline
 
@@ -111,11 +113,14 @@ The example opens a 320x240 window, attaches `GpuSurface::Window`, presents a
 320x240 fixture, requests 360x240 after the first present, routes
 `Resized`/`RedrawRequested` through `WindowState`, maps submit errors through
 `handle_render_error`, resizes and presents a 360x240 frame, then exercises the
-input/IME and accessibility models. Measured D3 output:
+input/IME and accessibility models. Since D4 the fixture text node uses
+`DrawTextV3` with the bundled default font and prints `FONT_SMOKE font=default`.
+Measured D4 output:
 
 ```text
 INPUT_SMOKE active=2 ime_bytes=2
 A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
 WINDOW_SMOKE frames=2 resized=true size=360x240
 ```
 
@@ -146,15 +151,20 @@ pixi run accept-mvp
 Measured D3 results: displaylist 27 tests, render 2 tests, hmi-render 33 tests,
 hmi-host 29 tests (21 default + 8 explicit ignored adapter tests), compiler 235
 tests, clippy workspace clean, `ci-all` 23/23, `accept-mvp` pass, `gate-cargo-deny`
-ok. Golden hashes unchanged: `d1-headless.png` `c65c5d52...b650b`, `d2-text.png`
-`7e5d0762...304f10`, `hmi-static-card` `984c4cbf...09faa1`, `semantic-nested`
-`cad37310...c64b03`. Adapter measured in evidence: llvmpipe (LLVM 12.0.0)
+ok. Measured D4 results supersede those counts: displaylist 33, render 2,
+hmi-render 47, hmi-host 32 (22 default + 10 explicit ignored adapter tests),
+compiler 241, clippy clean, `ci-all` 23/23, `accept-mvp` pass, `gate-cargo-deny`
+ok; v1/v2 goldens `d1-headless.png` (`c65c5d52...b650b`) and `d2-text.png`
+(`7e5d0762...304f10`) stay byte-identical, and D4 goldens are listed in
+[hmi-text.md](hmi-text.md). Adapter measured in evidence: llvmpipe (LLVM 12.0.0)
 software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`.
 
 ## Blocked / non-goals
 
-- Real font loading, shaping, multilingual text, DisplayList v3, or font assets
-  (separate later round requiring a new ruling).
+- Real font loading, shaping, multilingual text, DisplayList v3, and bundled
+  font assets landed in D4 ([hmi-text.md](hmi-text.md)); CSS font selection,
+  manifest font registration, subsetting, and complex-script fixtures remain
+  later rulings.
 - Local WebView OSR (Linux WPE, Windows WebView2 Composition) and touch
   coordinate replay (`blocked`, separate platform-dependent slice).
 - Wayland, Windows, and macOS HMI host surfaces (only the fixed Linux X11
@@ -163,6 +173,7 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   semantics beyond the logical snapshot/state models.
 - Native wgpu primitive rendering or performance claims; CPU raster upload
   remains the D3 proof.
-- Dynamic HMI semantics, compiler changes, CSS expansion, or changing
-  DisplayList/compiler/golden bytes; frozen three `Renderer` ops and MVP
-  checklist entries stay unchanged.
+- Dynamic HMI semantics, CSS expansion, or unruled DisplayList/compiler/golden
+  changes; the frozen three `Renderer` ops and MVP checklist entries stay
+  unchanged (D4 v3 additions are ruled and recorded in
+  [hmi-text.md](hmi-text.md)).

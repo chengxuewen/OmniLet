@@ -60,11 +60,12 @@ product output, not documentation prose).
 - WXSS selector subset: class/tag selectors and a restricted pseudo-class set (details enumerated into the style rule table as compiler slices land — routed per D9 S-3)
 - Style isolation: the `omnilet-` prefix convention (D5 add3-1; the compiler adds prefixes automatically; hand-written business code stays prefix-free)
 
-### 3.1 HMI static target subset (Track H D2, 2026-12-25)
+### 3.1 HMI static target subset (Track H D2, 2026-12-25; D4 text update)
 
-The `hmi` compiler target emits DisplayList v2 binaries for a static template
-and style subset; it reuses the web rule tables and fails closed with
-target-specific diagnostics 215-219.
+The `hmi` compiler target emits DisplayList v3 binaries (v2 remains supported
+for decode and legacy non-text lists) for a static template and style subset;
+it reuses the web rule tables and fails closed with target-specific diagnostics
+215-219.
 
 - Template: static tags (`view`/`text`/`button`) and static attributes only
   (`class`, `ol:requires`); no `v-if`, `v-for`, `:key`, `:class`, `:style`,
@@ -82,8 +83,9 @@ target-specific diagnostics 215-219.
 - Layout: integer-pixel fixed-box flex row/column, non-overflowing; every
   non-root element needs explicit positive integer `width`/`height`; root
   defaults to the 375 x 667 viewport.
-- Text: 1..=256 bytes of printable ASCII rendered by the built-in 5x7 bitmap
-  fallback.
+- Text: 1..=1024 bytes of UTF-8 without NUL, emitted as DisplayList v3
+  `DrawTextV3` (tag 9) with the bundled default font id `default`; the v2 5x7
+  bitmap fallback remains for legacy `DrawText` ops.
 
 Target-specific diagnostics (outside the §2 negative table):
 
@@ -92,7 +94,7 @@ Target-specific diagnostics (outside the §2 negative table):
 | 215 | dynamic directive/interpolation/event or event attribute outside the static HMI target |
 | 216 | selector, declaration, attribute, tag, or value outside the static subset |
 | 217 | non-root element missing explicit width/height |
-| 218 | text not 1..=256 printable ASCII bytes |
+| 218 | text not 1..=1024 UTF-8 bytes without NUL |
 | 219 | fractional px/rpx, non-positive size, overflow, or invalid stroke width |
 
 ## 4. Units and Measures
