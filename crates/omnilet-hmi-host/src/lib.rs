@@ -4,6 +4,7 @@
 pub mod accessibility;
 #[doc(hidden)]
 pub mod benchmark;
+pub mod editor;
 pub mod gpu;
 mod gpu_probe;
 pub mod ime;

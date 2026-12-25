@@ -28,6 +28,7 @@ pub enum DynamicError {
     InvalidPatch(String),
     UnknownMethod(String),
     InvalidTarget(String),
+    Input(String),
     StaleViewSeq { expected: u64, got: u64 },
     NotLoaded,
 }
@@ -48,6 +49,7 @@ impl fmt::Display for DynamicError {
             Self::InvalidPatch(msg) => write!(f, "invalid patch: {msg}"),
             Self::UnknownMethod(m) => write!(f, "unknown method: {m}"),
             Self::InvalidTarget(t) => write!(f, "invalid event target: {t}"),
+            Self::Input(msg) => write!(f, "input error: {msg}"),
             Self::StaleViewSeq { expected, got } => {
                 write!(f, "stale view_seq {got} (expected {expected})")
             }
