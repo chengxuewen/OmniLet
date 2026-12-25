@@ -205,6 +205,7 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 
 ### Task D3: HMI host surface and local WebView OSR
 
+- **Status (2026-12-25)**: planning round opened as `docs/plans/track-h-d3-hmi-host-surface/PLAN.md` (status planned; execution gate NOT opened; proposed scope = host-surface foundation slice on fixed Linux X11, with real text shaping and local WebView OSR as later rounds pending adjudication).
 - **Depends on**: Tasks D1-D2.
 - **Deliverables**: HMI host surface/input/IME/accessibility basics; local WebView OSR (WPE on Linux, WebView2 Composition on Windows) as a separate slice.
 - **Verification**: owning round plan UI/input/OSR tests on supported hosts; unsupported platforms blocked.
