@@ -8,7 +8,8 @@ import { hmiDiag } from '../diag'
 import { buildTemplateAst } from '../ir'
 import { classPrefixPolicy, rewrite, type OutNode } from '../rewrite'
 import { RPX_BASIS, prefixClasses } from './css'
-import { emitPageJsWeb } from './js'
+import { emitModuleJs, emitPageJsWeb } from './js'
+import { buildDynamicTemplate, emitDynamicRenderJs, validateHmiTemplate } from './hmi-dynamic'
 import { HMI_MAX_FONT_SIZE, HMI_MAX_TEXT_BYTES, encodeDisplayList } from './displaylist'
 import {
   HMI_VIEWPORT,
@@ -344,55 +345,6 @@ function tagWithFile(diags: readonly Diag[], file: string): Diag[] {
   return diags.map((d) => (d.loc ? d : { ...d, loc: { file, line: 0, col: 0 } }))
 }
 
-type VueNode = {
-  type: number
-  tag?: string
-  props?: {
-    type: number
-    name?: string
-    rawName?: string
-    value?: { content?: string }
-    arg?: { content?: string }
-    exp?: { content?: string }
-  }[]
-  children?: VueNode[]
-  content?: unknown
-}
-
-function checkOriginalTemplate(ast: unknown, file: string, diagnostics: Diag[]): boolean {
-  let clean = true
-  const fail = (what: string): void => {
-    clean = false
-    diagnostics.push(hmiDiag(215, what, { file, line: 0, col: 0 }))
-  }
-  const walk = (node: VueNode): void => {
-    if (node.type === 5) fail('template interpolation is not supported by the static HMI target')
-    if (node.type === 1 && node.props) {
-      for (const prop of node.props) {
-        if (prop.type === 7) {
-          fail(`dynamic/event directive '${prop.rawName ?? prop.name ?? ''}' is not supported`)
-        } else if (prop.type === 6) {
-          const name = prop.name ?? ''
-          if (
-            name === 'click' ||
-            name.startsWith('catch') ||
-            name.startsWith('bind') ||
-            name.startsWith('@') ||
-            name.startsWith('v-')
-          ) {
-            fail(`event/dynamic attribute '${name}' is not supported`)
-          }
-          if (/\{\{/.test(prop.value?.content ?? '')) fail(`dynamic attribute '${name}' is not supported`)
-        }
-      }
-    }
-    for (const child of node.children ?? []) walk(child)
-  }
-  const root = ast as VueNode
-  for (const child of root.children ?? []) walk(child)
-  return clean
-}
-
 function buildHmiNode(
   out: OutNode,
   rules: readonly HmiCssRule[],
@@ -496,28 +448,43 @@ export function compileHmiPage(
   page: PageUnit,
   tables: TableSet,
   diagnostics: Diag[],
-): { file: string; bytes: Buffer } | null {
+): { file: string; content: string | Buffer } | null {
   const startCount = diagnostics.length
   const htmlFile = `${page.name}.html`
   const cssFile = `${page.name}.css`
 
-  const js = emitPageJsWeb(page.ts, page.name)
-  diagnostics.push(...tagWithFile(js.diagnostics, `${page.name}.ts`))
-
   const ir = buildTemplateAst(page.html, htmlFile)
   diagnostics.push(...tagWithFile(ir.diagnostics, htmlFile))
-  if (ir.diagnostics.length === 0 && !checkOriginalTemplate(ir.ast, htmlFile, diagnostics)) {
-    return null
+  let dynamic = false
+  if (ir.diagnostics.length === 0) {
+    const check = validateHmiTemplate(ir.ast, htmlFile)
+    diagnostics.push(...check.diagnostics)
+    dynamic = check.dynamic && check.diagnostics.length === 0
+  }
+  if (diagnostics.length > startCount) return null
+
+  let pageCode: string | null = null
+  if (dynamic) {
+    const js = emitModuleJs(page.ts, {
+      file: `${page.name}.ts`,
+      factory: 'createPage',
+      runtimeRel: 'omnilet-hmi-runtime.js',
+    })
+    diagnostics.push(...tagWithFile(js.diagnostics, `${page.name}.ts`))
+    pageCode = js.code
+  } else {
+    const js = emitPageJsWeb(page.ts, page.name)
+    diagnostics.push(...tagWithFile(js.diagnostics, `${page.name}.ts`))
   }
   if (diagnostics.length > startCount) return null
 
   const rw = rewrite(ir.ast, tables)
   diagnostics.push(...tagWithFile(rw.diagnostics, htmlFile))
-  if (rw.diagnostics.length > 0) return null
+  if (diagnostics.length > startCount) return null
 
   const css = parseHmiCss(page.css, cssFile, tables)
   diagnostics.push(...css.diagnostics)
-  if (css.diagnostics.length > 0) return null
+  if (diagnostics.length > startCount) return null
 
   const rootEls = rw.outAst.filter((n): n is Extract<OutNode, { kind: 'el' }> => n.kind === 'el')
   const stray = rw.outAst.some((n) => n.kind !== 'el' && !(n.kind === 'text' && n.value.trim() === ''))
@@ -525,6 +492,20 @@ export function compileHmiPage(
     diagnostics.push(hmiDiag(216, 'HMI template requires exactly one static root element', { file: htmlFile, line: 0, col: 0 }))
     return null
   }
+
+  if (dynamic) {
+    const template = buildDynamicTemplate(
+      ir.ast,
+      (tag, classes) => resolveHmiStyle(css.rules, { tag, classes }),
+      tables,
+      htmlFile,
+      diagnostics,
+    )
+    if (template === null || pageCode === null || diagnostics.length > startCount) return null
+    const code = `${pageCode}${emitDynamicRenderJs(template)}`
+    return { file: `${page.name}.hmi.js`, content: code }
+  }
+
   const root = buildHmiNode(rootEls[0]!, css.rules, true, htmlFile, diagnostics)
   if (root === null) return null
 
@@ -537,5 +518,5 @@ export function compileHmiPage(
     height: HMI_VIEWPORT.height,
     ops: layout.ops,
   })
-  return { file: `${page.name}.hmi.bin`, bytes }
+  return { file: `${page.name}.hmi.bin`, content: bytes }
 }

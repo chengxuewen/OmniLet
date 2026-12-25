@@ -137,14 +137,14 @@ describe('compiler HMI static target', () => {
     }
   })
 
-  it('rejects dynamic constructs with 215 and writes nothing', async () => {
+  it('rejects unsupported dynamic constructs with 215 and writes nothing', async () => {
     const cases = [
-      '<view class="root"><view v-if="ready" class="a"></view></view>',
+      '<view class="root"><view v-if="ready" v-for="(item, i) in list" :key="item.id" class="a"></view></view>',
       '<view class="root"><view v-for="(item, i) in list" class="a"></view></view>',
-      '<view class="root"><text class="a">{{count}}</text></view>',
-      '<view class="root"><button class="a" @tap="inc">+1</button></view>',
+      '<view class="root"><view :class="cls" class="a"></view></view>',
+      '<view class="root"><view v-else class="a"></view></view>',
       '<view class="root"><button class="a" click="inc">+1</button></view>',
-      '<view class="root"><button class="a" bindtap="inc">+1</button></view>',
+      '<view class="root"><button class="a" @tap="inc()">+1</button></view>',
     ]
     for (const html of cases) {
       const p = writeProject({ html })

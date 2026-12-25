@@ -154,7 +154,7 @@ async function finishHmiProject(args: {
   const files = new Map<string, string | Buffer>()
   for (const page of units.pages) {
     const compiled = compileHmiPage(page, tables, diagnostics)
-    if (compiled !== null) files.set(compiled.file, compiled.bytes)
+    if (compiled !== null) files.set(compiled.file, compiled.content)
   }
   files.set(MANIFEST_FILE, emitManifest(allRequires))
   files.set(DTS_FILE, emitDts())
