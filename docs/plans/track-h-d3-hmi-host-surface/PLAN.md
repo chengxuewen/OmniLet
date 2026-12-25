@@ -1,6 +1,6 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered; Task 3 X11 window surface smoke delivered (360x240 resize); Task 4 input router and IME state delivered.
+> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered; Task 3 X11 window surface smoke delivered (360x240 resize); Task 4 input router and IME state delivered; Task 5 accessibility snapshot delivered.
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
@@ -439,7 +439,7 @@ git commit -m "feat(hmi): add host input router and IME state"
   - `pub fn snapshot(list: &DisplayList) -> Result<Vec<AccessibilityNode>, DisplayListError>`: walks ops in pre-order; each `PushNode` opens a frame with `id`, `role`, and `parent = current top id`; each `FillRect`/`StrokeRect`/`DrawText` rect is unioned into the frames of the node and all its open ancestors (a node with no paint in its subtree gets a zero rect); `DrawText` text is appended in order only to the node directly on top of the stack; each `PopNode` closes the top frame; an extra `PopNode` or non-empty stack at the end returns `Err(DisplayListError::UnbalancedNode)` without panicking; v1 lists yield `Ok(vec![])`; output order is push order.
   - `examples/window_smoke.rs` calls `snapshot` on its fixture list after the render frames and prints `A11Y_SMOKE nodes=<count>` (asserting the count matches the fixture's node count) so the accessibility walker is exercised in the host smoke path.
 
-- [ ] **Step 1: Write failing accessibility snapshot tests**
+- [x] **Step 1: Write failing accessibility snapshot tests**
 
 ```rust
 #[test]
@@ -480,16 +480,16 @@ fn snapshot_preserves_roles_parents_text_and_subtree_bounds() {
 
 Also add: `v1_list_yields_empty_snapshot`, `nested_node_bounds_are_the_union_of_paint_in_subtree`, `direct_text_is_not_attached_to_parent_frames`, `multiple_direct_draw_text_ops_concatenate_in_order`, and `unbalanced_ops_return_err_without_panicking` (extra `PopNode`, unclosed `PushNode`).
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run cargo test -p omnilet-hmi-host --test accessibility`
 Expected: FAIL — `accessibility` module does not exist yet.
 
-- [ ] **Step 3: Implement the snapshot walker and wire it into the window smoke**
+- [x] **Step 3: Implement the snapshot walker and wire it into the window smoke**
 
 Use a stack of frames; update all open frames' bounds on each paint op; append direct text only to the top frame; return `DisplayListError::UnbalancedNode` for extra pops or leftover frames; keep production code free of `unwrap()`. Extend `examples/window_smoke.rs` to call `snapshot` on its fixture and print `A11Y_SMOKE nodes=<count>`.
 
-- [ ] **Step 4: Run it and watch it pass**
+- [x] **Step 4: Run it and watch it pass**
 
 Run:
 ```bash
@@ -498,7 +498,7 @@ pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings
 ```
 Expected: PASS — snapshot tests green, example compiles via clippy all-targets, clippy clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-hmi-host

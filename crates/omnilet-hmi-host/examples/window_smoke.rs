@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use omnilet_displaylist::{Color, DisplayList, NodeRole, Op, Rect, encode};
+use omnilet_hmi_host::accessibility::snapshot;
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
 use omnilet_hmi_host::ime::ImeState;
 use omnilet_hmi_host::input::InputRouter;
@@ -30,6 +31,14 @@ fn fixture(width: u32, height: u32) -> DisplayList {
                 rect: Rect { x: 8.0, y: 8.0, width: 120.0, height: 40.0 },
                 color: Color { r: 200, g: 200, b: 200, a: 255 },
             },
+            Op::PushNode { id: 2, role: NodeRole::Text },
+            Op::DrawText {
+                rect: Rect { x: 16.0, y: 16.0, width: 40.0, height: 16.0 },
+                color: Color { r: 0, g: 0, b: 0, a: 255 },
+                font_size: 14.0,
+                text: "hi".into(),
+            },
+            Op::PopNode,
             Op::PopNode,
         ],
     }
@@ -99,6 +108,10 @@ impl Smoke {
                         self.fail(event_loop, &error);
                         return;
                     }
+                    if let Err(error) = self.a11y_smoke() {
+                        self.fail(event_loop, &error);
+                        return;
+                    }
                     println!(
                         "WINDOW_SMOKE frames={} resized={} size={}x{}",
                         self.frames, self.resized, width, height
@@ -136,6 +149,21 @@ impl Smoke {
             return Err(format!("ime_bytes={ime_bytes}"));
         }
         println!("INPUT_SMOKE active={active_id} ime_bytes={ime_bytes}");
+        Ok(())
+    }
+
+    fn a11y_smoke(&mut self) -> Result<(), String> {
+        let list = fixture(self.width, self.height);
+        let expected = list
+            .ops
+            .iter()
+            .filter(|op| matches!(op, Op::PushNode { .. }))
+            .count();
+        let nodes = snapshot(&list).map_err(|error| format!("a11y={error:?}"))?;
+        if nodes.len() != expected {
+            return Err(format!("a11y nodes={} expected={expected}", nodes.len()));
+        }
+        println!("A11Y_SMOKE nodes={}", nodes.len());
         Ok(())
     }
 
