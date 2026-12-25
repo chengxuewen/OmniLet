@@ -1,0 +1,6 @@
+<view class="root">
+  <input class="field" value="{{ first }}" placeholder="First" @input="onFirstInput" @confirm="onFirstConfirm" @focus="onFirstFocus" @blur="onFirstBlur"></input>
+  <input class="field" value="{{ second }}" placeholder="Second" bindinput="onSecondInput" bindconfirm="onSecondConfirm" bindfocus="onSecondFocus" bindblur="onSecondBlur"></input>
+  <text class="line">Echo: {{ lastEvent }}={{ lastValue }}</text>
+  <text class="line">Counts: {{ inputCount }}/{{ confirmCount }}/{{ focusCount }}/{{ blurCount }}</text>
+</view>

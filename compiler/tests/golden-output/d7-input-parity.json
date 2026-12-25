@@ -1,0 +1,598 @@
+{
+  "states": [
+    {
+      "name": "initial",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: =",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 0/0/0/0",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": null
+    },
+    {
+      "name": "after_focus_first",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: focus=",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 0/0/1/0",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": 0
+    },
+    {
+      "name": "after_input_ascii",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "ab",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: input=ab",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 1/0/1/0",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": 0
+    },
+    {
+      "name": "after_ime_commit",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "ab你",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: input=ab你",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 2/0/1/0",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": 0
+    },
+    {
+      "name": "after_backspace",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "ab",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: input=ab",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 3/0/1/0",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": 0
+    },
+    {
+      "name": "after_tab_second",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "ab",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: focus=",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 3/0/2/1",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": 1
+    },
+    {
+      "name": "after_input_second",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "ab",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "cd",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: input=cd",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 4/0/2/1",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": 1
+    },
+    {
+      "name": "after_confirm",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "ab",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "cd",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: confirm=cd",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 4/1/2/1",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": 1
+    },
+    {
+      "name": "after_blur",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "ab",
+                "placeholder": "First"
+              },
+              "children": []
+            },
+            {
+              "role": "input",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "input": {
+                "value": "cd",
+                "placeholder": "Second"
+              },
+              "children": []
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Echo: blur=cd",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Counts: 4/1/2/2",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 14
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "focus": null
+    }
+  ]
+}
