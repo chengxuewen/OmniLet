@@ -1,6 +1,6 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered; Task 3 X11 window surface smoke delivered (360x240 resize); Task 4 input router and IME state delivered; Task 5 accessibility snapshot delivered.
+> Status: ✅ delivered 2026-12-25 | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Tasks 0-6 delivered: displaylist 27 tests, render 2 tests, hmi-render 33 tests, hmi-host 29 tests (21 default + 8 explicit ignored adapter tests on llvmpipe Vulkan; X11 smoke 360x240 + INPUT/A11Y lines), compiler 235 tests, clippy workspace clean, test-unit green, ci-all 23/23, accept-mvp pass; goldens unchanged; evidence `evidence/d3.log`; archived.
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
@@ -523,7 +523,7 @@ git commit -m "feat(hmi): add accessibility snapshot over DisplayList v2"
 - Consumes: Tasks 0-5 crate artifacts, tests, window smoke evidence, D28/D55 closeout rules.
 - Produces: living module doc for `omnilet-hmi-host` and the extension slots; tracked `evidence/d3.log` with actual outputs, adapter/display info, tool versions, and unchanged D1/D2 golden hashes; updated plan header/index/long-range/status; plan archived.
 
-- [ ] **Step 1: Run the full verification set and record actual output**
+- [x] **Step 1: Run the full verification set and record actual output**
 
 Run:
 ```bash
@@ -543,15 +543,15 @@ DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo ru
 ```
 Expected: all exit 0; record command outputs, tool versions, wgpu adapter/backend, X11 display probe, smoke lines (`WINDOW_SMOKE frames=2 resized=true size=360x240`, `INPUT_SMOKE active=2 ime_bytes=2`, `A11Y_SMOKE nodes=<count>`), and unchanged golden hashes (`d1-headless.png`, `d2-text.png`, `hmi-static-card-dev/pages/index/index.hmi.bin`, `semantic-nested-dev/pages/index/index.hmi.bin`) in `evidence/d3.log`. If any required command or explicit adapter/window test fails, stop and record the exact failure; do not archive as delivered.
 
-- [ ] **Step 2: Write the module doc and sync living docs**
+- [x] **Step 2: Write the module doc and sync living docs**
 
 Write `docs/modules/hmi-host.md` covering the new crate, extension-slot semantics, `RenderError` surface-fault mapping, wgpu upload/present path with padded readback, window event state, input/IME/accessibility models, supported Linux X11 baseline, adapter-test policy, commands, and explicit blocked/non-goal list. Use the final archived evidence path `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log` in the module doc. Update `docs/modules/README.md`, `docs/modules/hmi-renderer.md`, the task D3 row in `docs/plans/mvp-long-range/PLAN.md`, and `.agents/memorys/status.md` with measured counts and outcomes.
 
-- [ ] **Step 3: Archive and verify gates**
+- [x] **Step 3: Archive and verify gates**
 
 Update the plan header to reflect the delivered outcome and move the plan with `git mv docs/plans/track-h-d3-hmi-host-surface docs/plans/_archive/track-h-d3-hmi-host-surface`; update `docs/plans/README.md` and every module/plan link to the archive path, and flip the index row to delivered after all tasks are ticked. Run `pixi run agent-sync`, `pixi run ci-all`, `pixi run accept-mvp` (must remain `pass`), and verify `git status --short` is clean after commit.
 
-- [ ] **Step 4: Final commit**
+- [x] **Step 4: Final commit**
 
 ```bash
 git add crates/omnilet-hmi-host crates/omnilet-render crates/omnilet-hmi-render docs/modules docs/plans .agents/memorys/status.md Cargo.lock
@@ -580,4 +580,4 @@ git commit -m "docs(hmi): close Track H D3 host surface round"
 | 4 | A | Host input/IME/accessibility are pure Rust logical models plus an X11 window smoke; real OS IME and AT-SPI/screen-reader integration are not claimed and stay blocked for a later round. |
 | 5 | A | Fixed Linux X11 is the only D3 host baseline; Wayland/Windows/macOS host surfaces, WPE OSR, and WebView2 Composition are explicitly blocked/non-goals. |
 
-Open items: none skipped or deferred; the execution gate remains **NOT opened** until the user gives the start instruction.
+Open items: none skipped; execution completed 2026-12-25; real text shaping/fonts and local WebView OSR remain later rounds per adjudication 1, and non-X11 surfaces / real OS IME/AT-SPI stay blocked non-goals per adjudication 5.

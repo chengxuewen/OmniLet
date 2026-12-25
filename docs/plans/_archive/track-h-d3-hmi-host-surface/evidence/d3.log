@@ -60,3 +60,36 @@ Measured output:
 ### X11 display probe
 Command: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority xdpyinfo`
 Result: exit 0 — display :0, X11 version 11.0, The X.Org Foundation, X.Org version 1.20.13.
+
+## Task 6 — Full verification and closeout (2026-12-25)
+
+### Commands and results
+- `pixi run cargo test -p omnilet-displaylist`: exit 0 — 27 passed (compiler_golden 2, contract 12, v1_compat 4, v2_contract 9), 0 failed.
+- `pixi run cargo test -p omnilet-render`: exit 0 — 2 passed (lib 1, extension_slots 1), 0 failed.
+- `pixi run cargo test -p omnilet-hmi-render`: exit 0 — 33 passed (lib 2, frozen_renderer 1, input 3, layout 4, lifecycle 10, preflight 1, renderer 7, renderer_v2 5), 0 failed.
+- `pixi run cargo test -p omnilet-hmi-host`: exit 0 — 21 passed (accessibility 6, input_ime 8, preflight 1, window 6), 8 ignored (gpu 7 + preflight 1), 0 failed.
+- `pixi run cargo test -p omnilet-hmi-host --test preflight -- --ignored`: exit 0 — 1 passed (llvmpipe software Vulkan adapter probe).
+- `pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored`: exit 0 — 7 passed (CPU/GPU byte parity on 375x48 fixture, padded readback strip, lifecycle, damage rects; tests serialize through a process-local mutex because concurrent llvmpipe device initialization segfaults).
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings`: exit 0 — Finished dev profile (workspace clean).
+- `pixi run pnpm --dir compiler test`: exit 0 — 25 test files passed, 235 tests passed.
+- `pixi run check-goldens`: exit 0 — status pass, whitelist empty.
+- `pixi run test-unit`: exit 0 — workspace tests + clippy + `pnpm -r test` green.
+- `pixi run ci-all`: exit 0 — 0 red / 23 check tasks (no early exit).
+- `pixi run accept-mvp`: exit 0 — pass.
+- `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke`: exit 0.
+  Measured output:
+  - stderr warnings: `libEGL warning: DRI2: failed to create dri screen`; `WARNING: lavapipe is not a conformant vulkan implementation, testing use only.`
+  - `INPUT_SMOKE active=2 ime_bytes=2`
+  - `A11Y_SMOKE nodes=2`
+  - `WINDOW_SMOKE frames=2 resized=true size=360x240`
+
+### Unchanged D1/D2 golden hashes (sha256)
+- `c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b` crates/omnilet-hmi-render/tests/golden/d1-headless.png
+- `7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10` crates/omnilet-hmi-render/tests/golden/d2-text.png
+- `984c4cbf4d44fa10a8ab27084ed3c68ddd632364adf31d352b675eb30409faa1` compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin
+- `cad373106eab409f719c23290a3e9e5aba901e075c09f900313a8d10c9c64b03` compiler/tests/golden-output/semantic-nested-dev/pages/index/index.hmi.bin
+
+### Closeout notes
+- Module doc: `docs/modules/hmi-host.md`; module index row added; `docs/modules/hmi-renderer.md` links the D3 lifecycle slots and `rasterize`.
+- Plan archived to `docs/plans/_archive/track-h-d3-hmi-host-surface/PLAN.md`; evidence archived with it at `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`.
+- Blocked later rounds remain explicit in module doc and plan non-goals: real font loading/shaping/multilingual text, local WebView OSR (WPE/WebView2 Composition), Wayland/Windows/macOS host surfaces, real OS IME/AT-SPI/screen-reader bridges.

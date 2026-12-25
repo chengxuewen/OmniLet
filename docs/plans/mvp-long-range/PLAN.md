@@ -4,7 +4,7 @@
 > Goal: sequence the remaining MVP program and post-MVP track after Phase 4 delivery (Tasks 4.1-4.5 and 4.7 evidenced; Task 4.6 blocked under D44) into explicit phases, tasks, gates, evidence and blocked-track triggers.
 > Attachments: none — PLAN.md only
 > Rulings: D36, D39, D40, D41, D42, D43, D44, D45, D51; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/_archive/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan. D51 (2026-12-23) revised positioning: external mini-program targets retired; B performance runtime foundation, C industrial HMI/configuration wedge, D one runtime across OS/hosts; A1 repurposed to renderer-level benchmark.
-> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B and Phase D are **NOT opened** — nothing in them runs until the user says go. Phase C tracks open only when their named external resource or user authorization exists.
+> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D3 are delivered/archived (D3 closed the host-surface slice; later Track H rounds need new decisions and gates). Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
 > Panel review: 2026-12-18, 5-role sequential; 10 findings + 1 conflict, all adjudicated one by one (see Adjudication record).
 
 ## Baseline (measured 2026-12-18)
@@ -185,7 +185,7 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 
 ## Phase D — Post-MVP Track H: HMI self-draw renderer (requires new decision / gate)
 
-Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: D1 delivered/archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; D2 delivered/archived as `docs/plans/_archive/track-h-d2-compiler-hmi-target/PLAN.md`; D3 planning round opened as `docs/plans/track-h-d3-hmi-host-surface/PLAN.md` (adjudications 1-5 ruled 2026-12-25 A/A/A/A/A; execution gate NOT opened).
+Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: D1 delivered/archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; D2 delivered/archived as `docs/plans/_archive/track-h-d2-compiler-hmi-target/PLAN.md`; D3 delivered/archived as `docs/plans/_archive/track-h-d3-hmi-host-surface/PLAN.md` (host-surface slice on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/A/A/A; real text shaping and local WebView OSR remain separate later rounds).
 
 ### Task D1: DisplayList v1 and deterministic headless renderer proof
 
@@ -205,7 +205,7 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 
 ### Task D3: HMI host surface and local WebView OSR
 
-- **Status (2026-12-25)**: planning round opened as `docs/plans/track-h-d3-hmi-host-surface/PLAN.md` (status planned; adjudications 1-5 ruled 2026-12-25 A/A/A/A/A and folded in; scope = host-surface foundation slice on fixed Linux X11, with real text shaping and local WebView OSR separate later rounds; execution gate NOT opened).
+- **Status (2026-12-25)**: delivered and archived as `docs/plans/_archive/track-h-d3-hmi-host-surface/PLAN.md`; Tasks 0-6 delivered (wgpu 31.0.1/winit 0.30.13/pollster 1.0.3 preflight, incremental lifecycle slots + surface error mapping, deterministic CPU raster to wgpu offscreen parity with padded readback, X11 window surface smoke 360x240, input/IME/accessibility logical models, docs/evidence closeout); displaylist 27 tests, render 2, hmi-render 33, hmi-host 29 (21 default + 8 explicit ignored adapter tests on llvmpipe Vulkan), compiler 235, clippy workspace clean, ci-all 23/23, accept-mvp pass; evidence `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`; fonts/shaping, WPE/WebView2 OSR, Wayland/Windows/macOS surfaces, OS IME/AT-SPI remain blocked later rounds.
 - **Depends on**: Tasks D1-D2.
 - **Deliverables**: HMI host surface/input/IME/accessibility basics; local WebView OSR (WPE on Linux, WebView2 Composition on Windows) as a separate slice.
 - **Verification**: owning round plan UI/input/OSR tests on supported hosts; unsupported platforms blocked.

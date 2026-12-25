@@ -1,0 +1,168 @@
+# HMI Host — Track H D3 (host surface foundation)
+
+**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25) | **Evidence**: `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`
+
+D3 lands the host-surface foundation on the fixed Linux X11 baseline: additive
+lifecycle slots on the frozen renderer trait, deterministic CPU raster upload
+and wgpu presentation with offscreen byte parity, a minimal winit/X11 windowed
+smoke, and logical input, IME, and accessibility models. Real text shaping and
+local WebView OSR remain separate later rounds.
+
+## Crate and pinned dependencies
+
+| Crate | Role | Dependencies |
+|---|---|---|
+| `crates/omnilet-hmi-host` | `gpu` (wgpu offscreen/window presenter), `window` (pure event state), `input` (press/release router), `ime` (bounded composition), `accessibility` (DisplayList v2 snapshot) | `omnilet-displaylist`, `omnilet-render`, `omnilet-hmi-render`, `wgpu =31.0.1`, `winit =0.30.13` (`x11`, `rwh_06`, no default features), `pollster =1.0.3` |
+
+`omnilet-render` keeps zero backend dependencies and the frozen three ops
+(`attach`, `submit`, `report_damage`) with unchanged signatures.
+
+## Renderer lifecycle extension slots
+
+Additive `#[doc(hidden)]` default methods in `crates/omnilet-render/src/lib.rs`:
+
+- `SurfaceSize { width, height }` and `DamageRect { x, y, width, height }` value types.
+- `resize(&mut self, size: SurfaceSize) -> Result<(), RenderError>` (default `Ok(())`).
+- `detach(&mut self) -> Result<(), RenderError>` (default `Ok(())`, idempotent by contract).
+- `device_lost(&mut self) -> Result<(), RenderError>` (default `Ok(())`).
+- `report_damage_rects(&mut self, rects: &[DamageRect])` (default no-op).
+
+`RenderError` additively gains `SurfaceLost` and `SurfaceOutdated` so hosts can
+distinguish surface acquisition faults from malformed commands.
+
+`HeadlessRenderer` overrides the slots: `resize` requires an attached surface and
+dimensions in `1..=MAX_DIMENSION`, updates size, and clears the stored frame;
+`detach` clears surface and frame idempotently; `device_lost` clears the frame
+but keeps the attached surface so a later submit succeeds; `report_damage_rects`
+replaces stored rects in order and sets `full_redraw = false`; `full_redraw =
+true` in `report_damage` clears partial rects; zero-size rects are preserved.
+
+## Deterministic CPU raster to wgpu presentation
+
+- `omnilet_hmi_render::renderer::rasterize(&DisplayList) -> Result<Frame, RenderError>`
+  is the public deterministic Skia CPU raster path; `HeadlessRenderer::submit`
+  delegates to it, so D1/D2 golden PNGs stay byte-identical.
+- `GpuRenderer::new()` creates the wgpu instance; adapter/device/queue are
+  acquired lazily at `attach` (software adapters such as lavapipe/llvmpipe are
+  accepted; missing adapter returns `AttachFailed("no wgpu adapter")`).
+- Offscreen submit uploads `frame.rgba` into an `Rgba8Unorm` source texture and
+  draws one fullscreen triangle with nearest sampling and no blending into an
+  `Rgba8Unorm` target. Readback uses
+  `bytes_per_row = align_up(4 * width, 256)` and strips row padding into an
+  exact `width * height * 4` buffer. The 375x48 fixture has 1500-byte rows
+  (deliberately not 256-aligned) and pins byte-identical CPU/GPU output.
+- Window submit presents the same raster frame through `GpuSurface::Window`:
+  `CurrentSurfaceTexture::Lost` maps to `RenderError::SurfaceLost` (clears frame
+  and requires reattach); `Outdated` maps to `RenderError::SurfaceOutdated`
+  (clears frame, no device loss); other acquisition failures map to
+  `CommandsRejected("surface acquire failed")`. `resize` reconfigures the
+  surface and clears the frame; `detach` drops the surface; `device_lost`
+  requires reattach. `SurfaceLost`/`SurfaceOutdated` are mapped by the host
+  window state machine as described below.
+
+## Window event state
+
+`omnilet-hmi-host::window` is a pure Rust state machine without winit types:
+
+- `HostWindowEvent::{Resized { width, height }, RedrawRequested, SurfaceLost,
+  SurfaceOutdated, CloseRequested}`.
+- `HostAction::{Configure { width, height }, Submit { width, height },
+  RecreateSurface, Exit}`.
+- `WindowError::InvalidSize`; `WindowState::new` and `Resized` validate
+  `1..=MAX_DIMENSION` without mutating state on rejection.
+- `WindowState::handle`: `Resized` returns `[Configure, Submit]`;
+  `RedrawRequested` returns `[Submit current]`; `SurfaceLost` returns
+  `[RecreateSurface]`; `SurfaceOutdated` returns `[Configure current]`;
+  `CloseRequested` returns `[Exit]`.
+- `WindowState::handle_render_error`: `RenderError::SurfaceLost` ->
+  `[RecreateSurface]`, `SurfaceOutdated` -> `[Configure current]`, other errors
+  -> empty action list (caller logs/reports).
+
+## Input, IME, and accessibility models
+
+- `InputRouter`: `down(x, y)` records the topmost hit (or `None` for outside,
+  zero-size, or non-finite points) as the armed press; `up(x, y)` activates only
+  when the same id is topmost at release and then clears the press; `cancel`
+  clears the press; `replace_hits` clears any armed press.
+- `ImeState`: `IME_MAX_BYTES = 256`; `preedit` rejects oversized text or a cursor
+  that is not a char boundary in `0..=text.len()` without mutating state;
+  `commit` rejects oversized text without mutating state, otherwise clears the
+  composition and returns `None` for empty input or `Some(text)`; `cancel`
+  clears composition.
+- `accessibility::snapshot(&DisplayList) -> Result<Vec<AccessibilityNode>,
+  DisplayListError>` walks ops in pre-order: `PushNode` records id/role/parent,
+  paint rects are unioned into the node and all open ancestors, `DrawText` text
+  is appended only to the top frame, v1 lists yield an empty vec, and extra
+  `PopNode` or unclosed nodes return `DisplayListError::UnbalancedNode` without
+  panicking.
+
+## Windowed smoke and Linux X11 baseline
+
+The supported D3 baseline is the fixed Linux x86_64 X11 host (Ubuntu 20.04,
+glibc 2.31, X.Org 1.20.13 display `:0`), with `DISPLAY` and `XAUTHORITY` passed
+at invocation and never hardcoded in source.
+
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 \
+  pixi run cargo run -p omnilet-hmi-host --example window_smoke
+```
+
+The example opens a 320x240 window, attaches `GpuSurface::Window`, presents a
+320x240 fixture, requests 360x240 after the first present, routes
+`Resized`/`RedrawRequested` through `WindowState`, maps submit errors through
+`handle_render_error`, resizes and presents a 360x240 frame, then exercises the
+input/IME and accessibility models. Measured D3 output:
+
+```text
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+WINDOW_SMOKE frames=2 resized=true size=360x240
+```
+
+## Adapter-test policy and gates
+
+Adapter-dependent wgpu tests (`tests/preflight.rs`, `tests/gpu.rs`) carry
+`#[ignore = "requires wgpu adapter (hardware or lavapipe)"]` so the default
+`cargo test --workspace` and `pixi run test-unit` stay portable. Explicit runs
+record adapter/backend evidence; no adapter is a recorded blocker, never a
+silent skip. GPU integration tests serialize through a process-local mutex
+because concurrent wgpu device initialization on llvmpipe segfaults.
+
+```bash
+pixi run cargo test -p omnilet-displaylist
+pixi run cargo test -p omnilet-render
+pixi run cargo test -p omnilet-hmi-render
+pixi run cargo test -p omnilet-hmi-host
+pixi run cargo test -p omnilet-hmi-host --test preflight -- --ignored
+pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored
+pixi run cargo clippy --workspace --all-targets -- -D warnings
+pixi run pnpm --dir compiler test
+pixi run check-goldens
+pixi run test-unit
+pixi run ci-all
+pixi run accept-mvp
+```
+
+Measured D3 results: displaylist 27 tests, render 2 tests, hmi-render 33 tests,
+hmi-host 29 tests (21 default + 8 explicit ignored adapter tests), compiler 235
+tests, clippy workspace clean, `ci-all` 23/23, `accept-mvp` pass, `gate-cargo-deny`
+ok. Golden hashes unchanged: `d1-headless.png` `c65c5d52...b650b`, `d2-text.png`
+`7e5d0762...304f10`, `hmi-static-card` `984c4cbf...09faa1`, `semantic-nested`
+`cad37310...c64b03`. Adapter measured in evidence: llvmpipe (LLVM 12.0.0)
+software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`.
+
+## Blocked / non-goals
+
+- Real font loading, shaping, multilingual text, DisplayList v3, or font assets
+  (separate later round requiring a new ruling).
+- Local WebView OSR (Linux WPE, Windows WebView2 Composition) and touch
+  coordinate replay (`blocked`, separate platform-dependent slice).
+- Wayland, Windows, and macOS HMI host surfaces (only the fixed Linux X11
+  baseline is implemented and smoked).
+- Real OS IME integration, AT-SPI/screen-reader bridges, or accessibility
+  semantics beyond the logical snapshot/state models.
+- Native wgpu primitive rendering or performance claims; CPU raster upload
+  remains the D3 proof.
+- Dynamic HMI semantics, compiler changes, CSS expansion, or changing
+  DisplayList/compiler/golden bytes; frozen three `Renderer` ops and MVP
+  checklist entries stay unchanged.
