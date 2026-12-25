@@ -1,5 +1,6 @@
 use omnilet_displaylist::{Color, DisplayList, NodeRole, Op, Rect, encode};
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
+use omnilet_hmi_render::font::{FontRegistry, bundled_font_bytes};
 use omnilet_hmi_render::renderer::rasterize;
 use omnilet_render::{
     DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
@@ -68,6 +69,62 @@ fn gpu_offscreen_matches_cpu_raster_byte_for_byte() {
             width: list.width,
             height: list.height,
         })))
+        .expect("attach offscreen");
+    renderer
+        .submit(RenderCommands { payload: &bytes })
+        .expect("submit");
+    assert_eq!(
+        renderer.frame_rgba().expect("gpu readback"),
+        expected.rgba.as_slice()
+    );
+}
+
+fn fixture_v3(font: &str) -> DisplayList {
+    DisplayList {
+        width: 320,
+        height: 48,
+        ops: vec![
+            Op::Clear { color: Color { r: 255, g: 255, b: 255, a: 255 } },
+            Op::DrawTextV3 {
+                rect: Rect { x: 8.0, y: 8.0, width: 300.0, height: 32.0 },
+                color: Color { r: 0, g: 0, b: 0, a: 255 },
+                font_size: 18.0,
+                font: font.into(),
+                text: "HMI 你好".into(),
+            },
+        ],
+    }
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_matches_cpu_raster_for_v3_text() {
+    let _guard = lock_gpu();
+    let list = fixture_v3("default");
+    let expected = rasterize(&list).expect("cpu frame");
+    let bytes = encode(&list).expect("encode");
+    let mut renderer = attached_offscreen(320, 48);
+    renderer
+        .submit(RenderCommands { payload: &bytes })
+        .expect("submit");
+    assert_eq!(
+        renderer.frame_rgba().expect("gpu readback"),
+        expected.rgba.as_slice()
+    );
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_explicit_font_registration_matches_default() {
+    let _guard = lock_gpu();
+    let expected = rasterize(&fixture_v3("default")).expect("cpu default frame");
+    let bytes = encode(&fixture_v3("alt")).expect("encode alt");
+    let mut renderer = GpuRenderer::with_fonts(FontRegistry::new()).expect("wgpu instance");
+    renderer
+        .register_font("alt", bundled_font_bytes().to_vec())
+        .expect("register alt");
+    renderer
+        .attach(SurfaceHandle(Box::new(GpuSurface::Offscreen { width: 320, height: 48 })))
         .expect("attach offscreen");
     renderer
         .submit(RenderCommands { payload: &bytes })

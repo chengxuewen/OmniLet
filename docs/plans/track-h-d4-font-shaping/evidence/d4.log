@@ -41,3 +41,15 @@ Commands:
 - sha256: 651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1
 - Renderer: Skia CPU raster over cosmic-text shaped glyphs, FontMgr::custom_empty (no system scan), anti-aliased glyph draw.
 - Command: pixi run cargo test -p omnilet-hmi-render -> all pass; pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings -> exit 0.
+
+## Task 4 host GPU and X11 smoke
+
+- GpuRenderer::with_fonts + register_font wired; submit rasterizes v3 through explicit registry.
+- pixi run cargo test -p omnilet-hmi-host -> pass (default suite).
+- pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored -> 9 passed; 0 failed (llvmpipe Vulkan, includes v3 CPU parity and explicit font id parity).
+- pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings -> exit 0.
+- DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke -> exit 0:
+  INPUT_SMOKE active=2 ime_bytes=2
+  A11Y_SMOKE nodes=2
+  FONT_SMOKE font=default
+  WINDOW_SMOKE frames=2 resized=true size=360x240

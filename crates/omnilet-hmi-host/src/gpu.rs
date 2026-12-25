@@ -3,7 +3,8 @@
 use std::sync::{Arc, Mutex};
 
 use omnilet_displaylist::{DisplayList, MAX_DIMENSION, decode};
-use omnilet_hmi_render::renderer::rasterize;
+use omnilet_hmi_render::font::{FontError, FontRegistry};
+use omnilet_hmi_render::renderer::rasterize_with_fonts;
 use omnilet_render::{
     DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
 };
@@ -63,10 +64,15 @@ pub struct GpuRenderer {
     full_redraw: bool,
     damage_rects: Vec<DamageRect>,
     reattach_required: bool,
+    fonts: FontRegistry,
 }
 
 impl GpuRenderer {
     pub fn new() -> Result<Self, RenderError> {
+        Self::with_fonts(FontRegistry::new())
+    }
+
+    pub fn with_fonts(fonts: FontRegistry) -> Result<Self, RenderError> {
         Ok(Self {
             instance: wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()),
             target: None,
@@ -75,7 +81,12 @@ impl GpuRenderer {
             full_redraw: false,
             damage_rects: Vec::new(),
             reattach_required: false,
+            fonts,
         })
+    }
+
+    pub fn register_font(&mut self, id: &str, data: Vec<u8>) -> Result<(), FontError> {
+        self.fonts.register(id, data)
     }
 
     pub fn frame_rgba(&self) -> Option<&[u8]> {
@@ -473,7 +484,7 @@ impl Renderer for GpuRenderer {
         if list.width != width || list.height != height {
             return Err(RenderError::CommandsRejected("display list dimensions mismatch"));
         }
-        let frame = rasterize(&list)?;
+        let frame = rasterize_with_fonts(&list, &self.fonts)?;
         let Some(resources) = self.resources.as_ref() else {
             return Err(RenderError::AttachFailed("attach before submit"));
         };

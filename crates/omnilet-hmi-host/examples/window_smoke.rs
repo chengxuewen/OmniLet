@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use omnilet_displaylist::{Color, DisplayList, NodeRole, Op, Rect, encode};
+use omnilet_displaylist::{Color, DEFAULT_FONT_ID, DisplayList, NodeRole, Op, Rect, encode};
 use omnilet_hmi_host::accessibility::snapshot;
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
 use omnilet_hmi_host::ime::ImeState;
@@ -32,11 +32,12 @@ fn fixture(width: u32, height: u32) -> DisplayList {
                 color: Color { r: 200, g: 200, b: 200, a: 255 },
             },
             Op::PushNode { id: 2, role: NodeRole::Text },
-            Op::DrawText {
-                rect: Rect { x: 16.0, y: 16.0, width: 40.0, height: 16.0 },
+            Op::DrawTextV3 {
+                rect: Rect { x: 16.0, y: 16.0, width: 120.0, height: 32.0 },
                 color: Color { r: 0, g: 0, b: 0, a: 255 },
                 font_size: 14.0,
-                text: "hi".into(),
+                font: DEFAULT_FONT_ID.into(),
+                text: "hi 你好".into(),
             },
             Op::PopNode,
             Op::PopNode,
@@ -112,6 +113,10 @@ impl Smoke {
                         self.fail(event_loop, &error);
                         return;
                     }
+                    if let Err(error) = self.font_smoke() {
+                        self.fail(event_loop, &error);
+                        return;
+                    }
                     println!(
                         "WINDOW_SMOKE frames={} resized={} size={}x{}",
                         self.frames, self.resized, width, height
@@ -164,6 +169,22 @@ impl Smoke {
             return Err(format!("a11y nodes={} expected={expected}", nodes.len()));
         }
         println!("A11Y_SMOKE nodes={}", nodes.len());
+        Ok(())
+    }
+
+    fn font_smoke(&mut self) -> Result<(), String> {
+        let list = fixture(self.width, self.height);
+        let has_default_v3 = list.ops.iter().any(|op| {
+            matches!(
+                op,
+                Op::DrawTextV3 { font, text, .. }
+                    if font == DEFAULT_FONT_ID && text == "hi 你好"
+            )
+        });
+        if !has_default_v3 {
+            return Err("fixture missing default v3 text".to_owned());
+        }
+        println!("FONT_SMOKE font={DEFAULT_FONT_ID}");
         Ok(())
     }
 
