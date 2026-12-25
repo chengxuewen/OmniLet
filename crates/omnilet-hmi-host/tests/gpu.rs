@@ -296,3 +296,143 @@ fn gpu_offscreen_dynamic_frame_matches_cpu_raster() {
         expected.rgba.as_slice()
     );
 }
+
+fn partial_fixture(color: Color) -> DisplayList {
+    DisplayList {
+        width: 375,
+        height: 48,
+        ops: vec![
+            Op::Clear { color: Color { r: 255, g: 255, b: 255, a: 255 } },
+            Op::FillRect {
+                rect: Rect { x: 0.0, y: 0.0, width: 375.0, height: 48.0 },
+                color: Color { r: 240, g: 240, b: 240, a: 255 },
+            },
+            Op::FillRect {
+                rect: Rect { x: 13.0, y: 7.0, width: 37.0, height: 11.0 },
+                color,
+            },
+        ],
+    }
+}
+
+fn r(x: i32, y: i32, width: u32, height: u32) -> DamageRect {
+    DamageRect { x, y, width, height }
+}
+
+fn full_cpu_pixels(list: &DisplayList) -> Vec<u8> {
+    omnilet_hmi_render::renderer::rasterize_pixels_with_fonts(list, &FontRegistry::new())
+        .expect("cpu pixels")
+        .rgba
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_partial_submit_matches_full_cpu_raster() {
+    let _guard = lock_gpu();
+    let initial = partial_fixture(Color { r: 255, g: 0, b: 0, a: 255 });
+    let updated = partial_fixture(Color { r: 0, g: 255, b: 0, a: 255 });
+    let initial_bytes = encode(&initial).expect("encode initial");
+    let updated_bytes = encode(&updated).expect("encode updated");
+    let mut renderer = attached_offscreen(375, 48);
+    renderer.report_damage(DamageReport { full_redraw: true });
+    renderer
+        .submit(RenderCommands { payload: &initial_bytes })
+        .expect("initial full");
+    assert_eq!(renderer.stats().full, 1);
+    assert_eq!(renderer.stats().uploaded_bytes, 375 * 48 * 4);
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Full));
+
+    renderer.report_damage_rects(&[r(13, 7, 37, 11)]);
+    renderer.report_damage(DamageReport { full_redraw: false });
+    renderer
+        .submit(RenderCommands { payload: &updated_bytes })
+        .expect("partial submit");
+    let stats = renderer.stats();
+    assert_eq!(stats.full, 1);
+    assert_eq!(stats.partial, 1);
+    assert_eq!(stats.empty, 0);
+    assert_eq!(stats.uploaded_bytes, 375 * 48 * 4 + 37 * 11 * 4);
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Partial));
+    assert_eq!(renderer.frame_rgba().expect("readback"), full_cpu_pixels(&updated).as_slice());
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_empty_damage_reuses_frame_without_upload() {
+    let _guard = lock_gpu();
+    let list = partial_fixture(Color { r: 255, g: 0, b: 0, a: 255 });
+    let bytes = encode(&list).expect("encode");
+    let mut renderer = attached_offscreen(375, 48);
+    renderer.report_damage(DamageReport { full_redraw: true });
+    renderer.submit(RenderCommands { payload: &bytes }).expect("initial");
+    let before = renderer.frame_rgba().expect("initial readback").to_vec();
+    let uploaded = renderer.stats().uploaded_bytes;
+
+    renderer.report_damage_rects(&[]);
+    renderer.report_damage(DamageReport { full_redraw: false });
+    renderer.submit(RenderCommands { payload: &bytes }).expect("empty submit");
+    let stats = renderer.stats();
+    assert_eq!(stats.empty, 1);
+    assert_eq!(stats.partial, 0);
+    assert_eq!(stats.full, 1);
+    assert_eq!(stats.uploaded_bytes, uploaded);
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Empty));
+    assert_eq!(renderer.frame_rgba().expect("readback"), before.as_slice());
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_report_damage_state_machine_matches_headless() {
+    let _guard = lock_gpu();
+    let initial = partial_fixture(Color { r: 255, g: 0, b: 0, a: 255 });
+    let updated = partial_fixture(Color { r: 0, g: 255, b: 0, a: 255 });
+    let initial_bytes = encode(&initial).expect("encode initial");
+    let updated_bytes = encode(&updated).expect("encode updated");
+    let mut renderer = attached_offscreen(375, 48);
+    renderer.report_damage(DamageReport { full_redraw: true });
+    renderer.submit(RenderCommands { payload: &initial_bytes }).expect("initial");
+
+    renderer.report_damage(DamageReport { full_redraw: false });
+    renderer.submit(RenderCommands { payload: &updated_bytes }).expect("no hint");
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Full));
+
+    renderer.report_damage_rects(&[r(13, 7, 37, 11)]);
+    renderer.submit(RenderCommands { payload: &initial_bytes }).expect("hint alone");
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Partial));
+
+    renderer.report_damage_rects(&[r(13, 7, 37, 11)]);
+    renderer.report_damage(DamageReport { full_redraw: true });
+    renderer.submit(RenderCommands { payload: &updated_bytes }).expect("full clears hint");
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Full));
+
+    renderer.report_damage_rects(&[r(13, 7, 37, 11)]);
+    assert!(renderer.submit(RenderCommands { payload: b"bad" }).is_err());
+    renderer.submit(RenderCommands { payload: &initial_bytes }).expect("failed attempt consumed hint");
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Full));
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_invalid_damage_and_resize_fall_back_full() {
+    let _guard = lock_gpu();
+    let initial = partial_fixture(Color { r: 255, g: 0, b: 0, a: 255 });
+    let updated = partial_fixture(Color { r: 0, g: 255, b: 0, a: 255 });
+    let initial_bytes = encode(&initial).expect("encode initial");
+    let updated_bytes = encode(&updated).expect("encode updated");
+    let mut renderer = attached_offscreen(375, 48);
+    renderer.report_damage(DamageReport { full_redraw: true });
+    renderer.submit(RenderCommands { payload: &initial_bytes }).expect("initial");
+
+    renderer.report_damage_rects(&[r(370, 40, 10, 10)]);
+    renderer.report_damage(DamageReport { full_redraw: false });
+    renderer.submit(RenderCommands { payload: &updated_bytes }).expect("invalid hint fallback");
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Full));
+    assert_eq!(renderer.frame_rgba().expect("readback"), full_cpu_pixels(&updated).as_slice());
+
+    renderer.report_damage_rects(&[r(13, 7, 37, 11)]);
+    renderer.resize(SurfaceSize { width: 375, height: 48 }).expect("resize");
+    assert!(renderer.frame_rgba().is_none());
+    renderer.submit(RenderCommands { payload: &initial_bytes }).expect("submit after resize");
+    assert_eq!(renderer.last_mode(), Some(omnilet_hmi_render::renderer::FrameMode::Full));
+    assert_eq!(renderer.frame_rgba().expect("readback"), full_cpu_pixels(&initial).as_slice());
+}

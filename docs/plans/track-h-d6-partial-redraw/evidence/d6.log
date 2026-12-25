@@ -36,3 +36,8 @@ D1-D5 golden hashes (unchanged baseline):
 - `pixi run cargo test -p omnilet-hmi-host --test dynamic_events` -> 7 passed; 0 failed
 - `pixi run cargo test -p omnilet-hmi-host --test dynamic_session` -> 2 passed; 0 failed
 - `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` -> exit 0
+
+## Task 4 verification (2026-12-25)
+- `pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored` -> 14 passed; 0 failed (lavapipe Vulkan)
+- `pixi run cargo test -p omnilet-hmi-host` -> 48 passed; 0 failed; 15 ignored adapter tests
+- `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` -> exit 0

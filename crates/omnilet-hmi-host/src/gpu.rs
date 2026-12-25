@@ -4,7 +4,10 @@ use std::sync::{Arc, Mutex};
 
 use omnilet_displaylist::{DisplayList, MAX_DIMENSION, decode};
 use omnilet_hmi_render::font::{FontError, FontRegistry};
-use omnilet_hmi_render::renderer::rasterize_with_fonts;
+use omnilet_hmi_render::renderer::{
+    FrameMode, PixelFrame, RenderStats, plan_damage, rasterize_damage_pixels_with_fonts,
+    rasterize_pixels_with_fonts,
+};
 use omnilet_render::{
     DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
 };
@@ -51,6 +54,8 @@ struct GpuResources {
     pipeline: wgpu::RenderPipeline,
     sampler: wgpu::Sampler,
     bind_group_layout: wgpu::BindGroupLayout,
+    source_texture: wgpu::Texture,
+    source_bind_group: wgpu::BindGroup,
     surface: Option<wgpu::Surface<'static>>,
     surface_config: Option<wgpu::SurfaceConfiguration>,
 }
@@ -61,8 +66,12 @@ pub struct GpuRenderer {
     target: Option<GpuSurface>,
     resources: Option<GpuResources>,
     frame_rgba: Option<Vec<u8>>,
+    pixel_frame: Option<PixelFrame>,
     full_redraw: bool,
     damage_rects: Vec<DamageRect>,
+    pending_damage: Option<Vec<DamageRect>>,
+    last_mode: Option<FrameMode>,
+    stats: RenderStats,
     reattach_required: bool,
     fonts: FontRegistry,
 }
@@ -78,15 +87,22 @@ impl GpuRenderer {
             target: None,
             resources: None,
             frame_rgba: None,
+            pixel_frame: None,
             full_redraw: false,
             damage_rects: Vec::new(),
+            pending_damage: None,
+            last_mode: None,
+            stats: RenderStats::default(),
             reattach_required: false,
             fonts,
         })
     }
 
     pub fn register_font(&mut self, id: &str, data: Vec<u8>) -> Result<(), FontError> {
-        self.fonts.register(id, data)
+        self.fonts.register(id, data)?;
+        self.pixel_frame = None;
+        self.pending_damage = None;
+        Ok(())
     }
 
     pub fn frame_rgba(&self) -> Option<&[u8]> {
@@ -99,6 +115,14 @@ impl GpuRenderer {
 
     pub fn damage_rects(&self) -> &[DamageRect] {
         &self.damage_rects
+    }
+
+    pub fn stats(&self) -> RenderStats {
+        self.stats
+    }
+
+    pub fn last_mode(&self) -> Option<FrameMode> {
+        self.last_mode
     }
 }
 
@@ -128,12 +152,50 @@ fn request_device(
     Ok((adapter_info, device, queue))
 }
 
+fn create_source(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    sampler: &wgpu::Sampler,
+    width: u32,
+    height: u32,
+) -> (wgpu::Texture, wgpu::BindGroup) {
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("omnilet-hmi-host source"),
+        size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("omnilet-hmi-host blit bind group"),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: wgpu::BindingResource::TextureView(&view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            },
+        ],
+    });
+    (texture, bind_group)
+}
+
 fn create_resources(
     device: wgpu::Device,
     queue: wgpu::Queue,
     format: wgpu::TextureFormat,
     surface: Option<wgpu::Surface<'static>>,
     surface_config: Option<wgpu::SurfaceConfiguration>,
+    width: u32,
+    height: u32,
 ) -> GpuResources {
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("omnilet-hmi-host blit"),
@@ -200,12 +262,16 @@ fn create_resources(
         mipmap_filter: wgpu::MipmapFilterMode::Nearest,
         ..Default::default()
     });
+    let (source_texture, source_bind_group) =
+        create_source(&device, &bind_group_layout, &sampler, width, height);
     GpuResources {
         device,
         queue,
         pipeline,
         sampler,
         bind_group_layout,
+        source_texture,
+        source_bind_group,
         surface,
         surface_config,
     }
@@ -216,27 +282,10 @@ fn padded_bytes_per_row(width: u32) -> u32 {
     unpadded.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT
 }
 
-fn prepare_source(
-    resources: &GpuResources,
-    width: u32,
-    height: u32,
-    rgba: &[u8],
-) -> (wgpu::Texture, wgpu::TextureView, wgpu::BindGroup) {
-    let extent = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
-    let source = resources.device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("omnilet-hmi-host source"),
-        size: extent,
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: wgpu::TextureFormat::Rgba8Unorm,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-    });
+fn upload_full(resources: &GpuResources, width: u32, height: u32, rgba: &[u8]) {
     resources.queue.write_texture(
         wgpu::TexelCopyTextureInfo {
-            texture: &source,
+            texture: &resources.source_texture,
             mip_level: 0,
             origin: wgpu::Origin3d::ZERO,
             aspect: wgpu::TextureAspect::All,
@@ -247,34 +296,45 @@ fn prepare_source(
             bytes_per_row: Some(width * 4),
             rows_per_image: Some(height),
         },
-        extent,
+        wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
     );
-    let source_view = source.create_view(&wgpu::TextureViewDescriptor::default());
-    let bind_group = resources.device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("omnilet-hmi-host blit bind group"),
-        layout: &resources.bind_group_layout,
-        entries: &[
-            wgpu::BindGroupEntry {
-                binding: 0,
-                resource: wgpu::BindingResource::TextureView(&source_view),
-            },
-            wgpu::BindGroupEntry {
-                binding: 1,
-                resource: wgpu::BindingResource::Sampler(&resources.sampler),
-            },
-        ],
-    });
-    (source, source_view, bind_group)
+}
+
+fn upload_rect(resources: &GpuResources, width: u32, rgba: &[u8], rect: DamageRect) {
+    let row_bytes = rect.width as usize * 4;
+    let mut data = Vec::with_capacity(row_bytes * rect.height as usize);
+    for row in 0..rect.height as usize {
+        let y = rect.y as usize + row;
+        let start = (y * width as usize + rect.x as usize) * 4;
+        data.extend_from_slice(&rgba[start..start + row_bytes]);
+    }
+    resources.queue.write_texture(
+        wgpu::TexelCopyTextureInfo {
+            texture: &resources.source_texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d { x: rect.x as u32, y: rect.y as u32, z: 0 },
+            aspect: wgpu::TextureAspect::All,
+        },
+        &data,
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(rect.width * 4),
+            rows_per_image: Some(rect.height),
+        },
+        wgpu::Extent3d {
+            width: rect.width,
+            height: rect.height,
+            depth_or_array_layers: 1,
+        },
+    );
 }
 
 fn render_offscreen(
     resources: &GpuResources,
     width: u32,
     height: u32,
-    rgba: &[u8],
 ) -> Result<Vec<u8>, RenderError> {
     let extent = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
-    let (_source, _source_view, bind_group) = prepare_source(resources, width, height, rgba);
 
     let target = resources.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("omnilet-hmi-host target"),
@@ -316,7 +376,7 @@ fn render_offscreen(
             multiview_mask: None,
         });
         pass.set_pipeline(&resources.pipeline);
-        pass.set_bind_group(0, &bind_group, &[]);
+        pass.set_bind_group(0, &resources.source_bind_group, &[]);
         pass.draw(0..3, 0..1);
     }
     encoder.copy_texture_to_buffer(
@@ -373,12 +433,7 @@ fn render_offscreen(
     Ok(output)
 }
 
-fn present_window(
-    resources: &GpuResources,
-    width: u32,
-    height: u32,
-    rgba: &[u8],
-) -> Result<(), RenderError> {
+fn present_window(resources: &GpuResources) -> Result<(), RenderError> {
     let Some(surface) = resources.surface.as_ref() else {
         return Err(RenderError::AttachFailed("window surface missing"));
     };
@@ -389,7 +444,6 @@ fn present_window(
         wgpu::CurrentSurfaceTexture::Outdated => return Err(RenderError::SurfaceOutdated),
         _ => return Err(RenderError::CommandsRejected("surface acquire failed")),
     };
-    let (_source, _source_view, bind_group) = prepare_source(resources, width, height, rgba);
     let target_view =
         surface_texture.texture.create_view(&wgpu::TextureViewDescriptor::default());
     let mut encoder = resources.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -413,7 +467,7 @@ fn present_window(
             multiview_mask: None,
         });
         pass.set_pipeline(&resources.pipeline);
-        pass.set_bind_group(0, &bind_group, &[]);
+        pass.set_bind_group(0, &resources.source_bind_group, &[]);
         pass.draw(0..3, 0..1);
     }
     resources.queue.submit(Some(encoder.finish()));
@@ -461,14 +515,25 @@ impl Renderer for GpuRenderer {
                 (device, queue, format, Some(surface), Some(config))
             }
         };
-        self.resources = Some(create_resources(device, queue, format, surface_handle, config));
+        self.resources = Some(create_resources(
+            device,
+            queue,
+            format,
+            surface_handle,
+            config,
+            width,
+            height,
+        ));
         self.target = Some(*gpu_surface);
         self.frame_rgba = None;
+        self.pixel_frame = None;
+        self.pending_damage = None;
         self.reattach_required = false;
         Ok(())
     }
 
     fn submit(&mut self, commands: RenderCommands<'_>) -> Result<(), RenderError> {
+        let pending = self.pending_damage.take();
         if self.reattach_required {
             return Err(RenderError::AttachFailed("device lost; reattach required"));
         }
@@ -484,30 +549,94 @@ impl Renderer for GpuRenderer {
         if list.width != width || list.height != height {
             return Err(RenderError::CommandsRejected("display list dimensions mismatch"));
         }
-        let frame = rasterize_with_fonts(&list, &self.fonts)?;
+        let has_previous = self
+            .pixel_frame
+            .as_ref()
+            .is_some_and(|pixels| pixels.width == width && pixels.height == height);
+        let (mut mode, rects) = plan_damage(
+            has_previous,
+            self.full_redraw,
+            pending.as_deref(),
+            width,
+            height,
+        );
         let Some(resources) = self.resources.as_ref() else {
             return Err(RenderError::AttachFailed("attach before submit"));
         };
-        if is_window {
-            self.frame_rgba = None;
-            if let Err(error) = present_window(resources, width, height, &frame.rgba) {
+        let mut uploaded_bytes = 0u64;
+        let new_pixels = match mode {
+            FrameMode::Full => {
+                let pixels = rasterize_pixels_with_fonts(&list, &self.fonts)?;
+                upload_full(resources, width, height, &pixels.rgba);
+                uploaded_bytes = u64::from(width) * u64::from(height) * 4;
+                Some(pixels)
+            }
+            FrameMode::Partial => {
+                let previous = self
+                    .pixel_frame
+                    .as_ref()
+                    .ok_or(RenderError::CommandsRejected("missing previous pixels"))?;
+                match rasterize_damage_pixels_with_fonts(&list, &self.fonts, previous, &rects) {
+                    Ok(pixels) => {
+                        for rect in &rects {
+                            upload_rect(resources, width, &pixels.rgba, *rect);
+                            uploaded_bytes +=
+                                u64::from(rect.width) * u64::from(rect.height) * 4;
+                        }
+                        Some(pixels)
+                    }
+                    Err(_) => {
+                        let pixels = rasterize_pixels_with_fonts(&list, &self.fonts)?;
+                        upload_full(resources, width, height, &pixels.rgba);
+                        uploaded_bytes = u64::from(width) * u64::from(height) * 4;
+                        mode = FrameMode::Full;
+                        Some(pixels)
+                    }
+                }
+            }
+            FrameMode::Empty => None,
+        };
+        let blit = if is_window {
+            present_window(resources).map(|()| None)
+        } else {
+            render_offscreen(resources, width, height).map(Some)
+        };
+        match blit {
+            Ok(offscreen_rgba) => {
+                if let Some(pixels) = new_pixels {
+                    self.pixel_frame = Some(pixels);
+                }
+                if is_window {
+                    self.frame_rgba = None;
+                } else {
+                    self.frame_rgba = offscreen_rgba;
+                }
+                match mode {
+                    FrameMode::Full => self.stats.full += 1,
+                    FrameMode::Partial => self.stats.partial += 1,
+                    FrameMode::Empty => self.stats.empty += 1,
+                }
+                self.stats.uploaded_bytes += uploaded_bytes;
+                self.last_mode = Some(mode);
+                Ok(())
+            }
+            Err(error) => {
                 self.frame_rgba = None;
+                self.pixel_frame = None;
+                self.pending_damage = None;
                 if matches!(error, RenderError::SurfaceLost) {
                     self.reattach_required = true;
                 }
-                return Err(error);
+                Err(error)
             }
-        } else {
-            let rgba = render_offscreen(resources, width, height, &frame.rgba)?;
-            self.frame_rgba = Some(rgba);
         }
-        Ok(())
     }
 
     fn report_damage(&mut self, damage: DamageReport) {
         self.full_redraw = damage.full_redraw;
         if damage.full_redraw {
             self.damage_rects.clear();
+            self.pending_damage = None;
         }
     }
 
@@ -537,10 +666,12 @@ impl Renderer for GpuRenderer {
             }
         };
         self.frame_rgba = None;
+        self.pixel_frame = None;
+        self.pending_damage = None;
+        let Some(resources) = self.resources.as_mut() else {
+            return Err(RenderError::AttachFailed("attach before resize"));
+        };
         if is_window {
-            let Some(resources) = self.resources.as_mut() else {
-                return Err(RenderError::AttachFailed("attach before resize"));
-            };
             let Some(surface) = resources.surface.as_ref() else {
                 return Err(RenderError::AttachFailed("attach before resize"));
             };
@@ -551,6 +682,15 @@ impl Renderer for GpuRenderer {
             config.height = size.height;
             surface.configure(&resources.device, config);
         }
+        let (source_texture, source_bind_group) = create_source(
+            &resources.device,
+            &resources.bind_group_layout,
+            &resources.sampler,
+            size.width,
+            size.height,
+        );
+        resources.source_texture = source_texture;
+        resources.source_bind_group = source_bind_group;
         Ok(())
     }
 
@@ -558,6 +698,8 @@ impl Renderer for GpuRenderer {
         self.target = None;
         self.resources = None;
         self.frame_rgba = None;
+        self.pixel_frame = None;
+        self.pending_damage = None;
         self.reattach_required = false;
         Ok(())
     }
@@ -565,6 +707,8 @@ impl Renderer for GpuRenderer {
     fn device_lost(&mut self) -> Result<(), RenderError> {
         self.resources = None;
         self.frame_rgba = None;
+        self.pixel_frame = None;
+        self.pending_damage = None;
         self.reattach_required = true;
         Ok(())
     }
@@ -572,6 +716,7 @@ impl Renderer for GpuRenderer {
     fn report_damage_rects(&mut self, rects: &[DamageRect]) {
         self.damage_rects = rects.to_vec();
         self.full_redraw = false;
+        self.pending_damage = Some(rects.to_vec());
     }
 }
 
