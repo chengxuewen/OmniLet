@@ -1,0 +1,158 @@
+//! Explicit font registry and deterministic cosmic-text shaping.
+
+use std::sync::Arc;
+
+use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
+use fontdb::{Database, ID, Source};
+use omnilet_displaylist::{DEFAULT_FONT_ID, is_valid_font_id};
+
+const DEFAULT_FONT_BYTES: &[u8] =
+    include_bytes!("../assets/fonts/NotoSansCJKsc-Regular.otf");
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FontError {
+    InvalidFontId,
+    DuplicateFont,
+    InvalidFontData,
+    UnknownFont,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapedGlyph {
+    pub font: String,
+    pub glyph_id: u32,
+    pub x: f32,
+    pub y: f32,
+    pub font_size: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShapedText {
+    pub glyphs: Vec<ShapedGlyph>,
+    pub width: f32,
+    pub height: f32,
+}
+
+type FontData = Arc<dyn AsRef<[u8]> + Send + Sync>;
+
+#[derive(Clone)]
+struct FontFace {
+    id: String,
+    family: String,
+    data: FontData,
+}
+
+pub struct FontRegistry {
+    faces: Vec<FontFace>,
+}
+
+impl Default for FontRegistry {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub fn bundled_font_bytes() -> &'static [u8] {
+    DEFAULT_FONT_BYTES
+}
+
+fn parse_face(id: &str, data: FontData) -> Option<FontFace> {
+    let mut db = Database::new();
+    let ids = db.load_font_source(Source::Binary(Arc::clone(&data)));
+    let face = db.face(*ids.first()?)?;
+    let family = face.families.first()?.0.clone();
+    Some(FontFace { id: id.to_owned(), family, data })
+}
+
+impl FontRegistry {
+    pub fn new() -> Self {
+        let mut registry = Self { faces: Vec::new() };
+        let data: FontData = Arc::new(DEFAULT_FONT_BYTES.to_vec());
+        if let Some(face) = parse_face(DEFAULT_FONT_ID, data) {
+            registry.faces.push(face);
+        }
+        registry
+    }
+
+    pub fn register(&mut self, id: &str, data: Vec<u8>) -> Result<(), FontError> {
+        if !is_valid_font_id(id) {
+            return Err(FontError::InvalidFontId);
+        }
+        if self.contains(id) {
+            return Err(FontError::DuplicateFont);
+        }
+        let data: FontData = Arc::new(data);
+        let face = parse_face(id, data).ok_or(FontError::InvalidFontData)?;
+        self.faces.push(face);
+        Ok(())
+    }
+
+    pub fn contains(&self, id: &str) -> bool {
+        self.faces.iter().any(|face| face.id == id)
+    }
+
+    fn face(&self, id: &str) -> Option<&FontFace> {
+        self.faces.iter().find(|face| face.id == id)
+    }
+}
+
+fn empty_shape() -> ShapedText {
+    ShapedText { glyphs: Vec::new(), width: 0.0, height: 0.0 }
+}
+
+pub fn shape_text(
+    registry: &FontRegistry,
+    font: &str,
+    text: &str,
+    font_size: f32,
+    max_width: f32,
+) -> Result<ShapedText, FontError> {
+    let requested = registry.face(font).ok_or(FontError::UnknownFont)?;
+    if text.is_empty() || !font_size.is_finite() || font_size <= 0.0 {
+        return Ok(empty_shape());
+    }
+
+    let mut db = Database::new();
+    let mut id_map: Vec<(ID, String)> = Vec::new();
+    for face in &registry.faces {
+        let ids = db.load_font_source(Source::Binary(Arc::clone(&face.data)));
+        for id in ids {
+            id_map.push((id, face.id.clone()));
+        }
+    }
+
+    let mut font_system = FontSystem::new_with_locale_and_db("en-US".to_owned(), db);
+    let mut buffer = Buffer::new(
+        &mut font_system,
+        Metrics::new(font_size, font_size * 1.2),
+    );
+    if max_width.is_finite() {
+        buffer.set_size(Some(max_width.max(0.0)), None);
+    }
+    let attrs = Attrs::new().family(Family::Name(&requested.family));
+    buffer.set_text(text, &attrs, Shaping::Advanced, None);
+    buffer.shape_until_scroll(&mut font_system, false);
+
+    let mut glyphs = Vec::new();
+    let mut width = 0.0f32;
+    let mut height = 0.0f32;
+    for run in buffer.layout_runs() {
+        width = width.max(run.line_w);
+        height = height.max(run.line_top + run.line_height);
+        for glyph in run.glyphs {
+            let actual = id_map
+                .iter()
+                .find(|(id, _)| *id == glyph.font_id)
+                .map(|(_, name)| name.clone())
+                .unwrap_or_else(|| requested.id.clone());
+            glyphs.push(ShapedGlyph {
+                font: actual,
+                glyph_id: u32::from(glyph.glyph_id),
+                x: glyph.x + glyph.font_size * glyph.x_offset,
+                y: run.line_y + glyph.y - glyph.font_size * glyph.y_offset,
+                font_size: glyph.font_size,
+            });
+        }
+    }
+    Ok(ShapedText { glyphs, width, height })
+}
