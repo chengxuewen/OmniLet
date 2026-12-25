@@ -18,7 +18,7 @@ describe('D51 cleanup: Web-only compile contract', () => {
     expect(parseArgs(['--dir', 'd', '--out', 'o'])).toBe('missing --app-id <id>')
     expect(
       parseArgs(['--dir', 'd', '--out', 'o', '--app-id', 'dev.omnilet.counter', '--target', 'wechat']),
-    ).toBe("--target takes web (got 'wechat')")
+    ).toBe("--target takes web|hmi (got 'wechat')")
     expect(
       parseArgs(['--dir', 'd', '--out', 'o', '--app-id', 'dev.omnilet.counter', '--target', 'web']),
     ).toMatchObject({ target: 'web' })

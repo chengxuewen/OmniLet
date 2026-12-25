@@ -98,8 +98,9 @@ function rejectReason(sel: string, allow: Set<string>): string | null {
   return null
 }
 
-/** Prefix every class WORD (not the dot) — same predicate as wxss.ts. */
-function prefixClasses(sel: string, policy: { prefix: string; exempt: ReadonlySet<string> }): string {
+/** Prefix every class WORD (not the dot) — shared by web CSS codegen and the
+ *  HMI static style resolver so template classes and selectors cannot drift. */
+export function prefixClasses(sel: string, policy: { prefix: string; exempt: ReadonlySet<string> }): string {
   return sel.replace(/\.[A-Za-z_][\w-]*/g, (m) => {
     const w = m.slice(1)
     return `.${policy.exempt.has(w) || w.startsWith(policy.prefix) ? w : `${policy.prefix}${w}`}`

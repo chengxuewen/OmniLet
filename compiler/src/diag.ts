@@ -113,3 +113,36 @@ export function renderExpect(id: string): string {
 export function diag(code: number, message: string, hint: string, loc?: Diag['loc']): Diag {
   return { code, message, hint, ...(loc ? { loc } : {}) }
 }
+
+/** HMI static-target diagnostics (Track H D2): separate from the §2 negative table,
+ *  which stays pinned to its 9 authored form entries. */
+export type HmiDiagCode = 215 | 216 | 217 | 218 | 219
+
+export const HMI_DIAGNOSTICS: Record<HmiDiagCode, { message: string; hint: string }> = {
+  215: {
+    message: 'HMI 静态目标不支持动态结构',
+    hint: '替代：移除 v-if/v-for/插值/事件，只保留静态模板与静态属性',
+  },
+  216: {
+    message: 'HMI 静态样式子集不支持该选择器/声明/取值',
+    hint: '替代：只用 tag/.class/tag.class 选择器和整数 px 子集（颜色 #rgb/#rrggbb、solid 边框、正整数 font-size）',
+  },
+  217: {
+    message: 'HMI 元素缺少显式 width/height',
+    hint: '替代：为每个非根元素声明正整数 px 的 width 和 height',
+  },
+  218: {
+    message: 'HMI 文本必须是 1..256 字节可打印 ASCII',
+    hint: '替代：改用 0x20..0x7E 的 ASCII 文本并控制在 256 字节以内；真字体排版属 D3',
+  },
+  219: {
+    message: 'HMI 布局要求整数 px 且主轴线不得溢出',
+    hint: '替代：使用整数 px/rpx（换算后为整数），保证子元素主轴尺寸加 gap 不超过容器内容尺寸，边框宽度在 1..=min(width,height) 内',
+  },
+}
+
+export function hmiDiag(code: HmiDiagCode, detail: string, loc?: Diag['loc']): Diag {
+  const entry = HMI_DIAGNOSTICS[code]
+  const message = detail ? `${entry.message}：${detail}` : entry.message
+  return diag(code, message, entry.hint, loc)
+}

@@ -1,0 +1,7 @@
+.root { display: flex; flex-direction: column; width: 375px; height: 667px; padding: 8px; gap: 8px; background-color: #f0f0f0; }
+.header { display: flex; flex-direction: row; width: 359px; height: 64px; padding: 8px; gap: 0px; background-color: #ffffff; border: 1px solid #cccccc; }
+.title { display: flex; flex-direction: column; width: 343px; height: 48px; padding: 0px; gap: 0px; color: #112233; font-size: 20px; }
+.row { display: flex; flex-direction: row; width: 359px; height: 80px; padding: 4px; gap: 8px; background-color: #e0e0e0; }
+.a { display: flex; flex-direction: row; width: 100px; height: 72px; padding: 0px; gap: 0px; background-color: #ff0000; }
+.b { display: flex; flex-direction: row; width: 150px; height: 72px; padding: 0px; gap: 0px; background-color: #00ff00; border: 2px solid #0000ff; }
+.action { display: flex; flex-direction: row; width: 359px; height: 48px; padding: 0px; gap: 0px; background-color: #3366ff; border: 1px solid #000000; color: #ffffff; font-size: 16px; }

@@ -6,11 +6,9 @@
 //   pixi run pnpm --dir compiler exec tsx src/cli.ts --dir <src> --out <pkg> --app-id <id> [--mode dev|prod] [--target web]
 import { fileURLToPath } from 'node:url'
 import { realpathSync } from 'node:fs'
-import { compileProject, type CompileMode } from './compileProject'
+import { compileProject, type CompileMode, type CompileTarget } from './compileProject'
 import { IngestError } from './ingest'
 import { TableGateError } from './tables'
-
-type CompileTarget = 'web'
 
 type CliArgs = { dir: string; out: string; mode: CompileMode; target: CompileTarget; appId: string; packageVersion?: string }
 
@@ -38,7 +36,7 @@ export function parseArgs(argv: readonly string[]): CliArgs | string {
       i++
     } else if (a === '--target') {
       const v = argv[i + 1]
-      if (v !== 'web') return `--target takes web (got '${v ?? ''}')`
+      if (v !== 'web' && v !== 'hmi') return `--target takes web|hmi (got '${v ?? ''}')`
       target = v
       i++
     } else {
@@ -55,7 +53,7 @@ export function main(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv)
   if (typeof args === 'string') {
     console.error(`omnilet build: ${args}`)
-    console.error('usage: omnilet build --dir <project-root> --out <package-dir> --app-id <id> [--mode dev|prod] [--target web] [--package-version <x.y.z>]')
+    console.error('usage: omnilet build --dir <project-root> --out <package-dir> --app-id <id> [--mode dev|prod] [--target web|hmi] [--package-version <x.y.z>]')
     return Promise.resolve(1)
   }
   return compileProject({ root: args.dir, outDir: args.out, target: args.target, mode: args.mode, appId: args.appId, ...(args.packageVersion !== undefined ? { packageVersion: args.packageVersion } : {}) })

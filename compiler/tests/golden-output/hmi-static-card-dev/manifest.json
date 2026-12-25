@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "appId": "dev.omnilet.staticcard",
+  "minEngineVersion": "0.1.0",
+  "packageVersion": "0.1.0",
+  "files": [
+    {
+      "path": "omnilet.d.ts",
+      "hash": "sha256:ab610925a0167d6ce897f6eca986e7b7ca2c87dc3210748f850208c6f530998c",
+      "size": 555
+    },
+    {
+      "path": "omnilet.manifest.json",
+      "hash": "sha256:2fb1d6277504fd1ad7d3019ad0f8a3c04ad3ff712e80ff4bc201fd5f0fd326a6",
+      "size": 102
+    },
+    {
+      "path": "pages/index/index.hmi.bin",
+      "hash": "sha256:984c4cbf4d44fa10a8ab27084ed3c68ddd632364adf31d352b675eb30409faa1",
+      "size": 358
+    }
+  ]
+}

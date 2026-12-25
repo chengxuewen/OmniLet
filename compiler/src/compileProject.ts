@@ -31,6 +31,7 @@ import {
 } from './codegen/manifest'
 import { emitHtml, emitPageTemplate } from './codegen/html'
 import { emitCss } from './codegen/css'
+import { compileHmiPage } from './codegen/hmi'
 import { buildTemplateAst } from './ir'
 import { ingest } from './ingest'
 import { rewrite } from './rewrite'
@@ -42,7 +43,7 @@ import type { Diag } from './types'
 import { diag } from './diag'
 
 export type CompileMode = 'dev' | 'prod'
-export type CompileTarget = 'web'
+export type CompileTarget = 'web' | 'hmi'
 
 export type CompileOptions = {
   root: string
@@ -67,6 +68,7 @@ export type CompileResult = {
 export async function compileProject(options: CompileOptions): Promise<CompileResult> {
   const { root, outDir } = options
   const mode: CompileMode = options.mode ?? 'dev'
+  const target: CompileTarget = options.target ?? 'web'
   const diagnostics: Diag[] = []
   const appId = options.appId.trim()
   const packageVersion = options.packageVersion?.trim() ?? '0.1.0'
@@ -80,12 +82,16 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
   // [station 1] rule tables (throws TableGateError 301-303 — compile cannot
   // proceed without legal data; the CLI surfaces it) + ingest (throws IngestError).
   const tables = loadTables(webTables)
-  const units = ingest(root, { platform: 'web' })
+  const units = ingest(root, { platform: target === 'hmi' ? 'hmi' : 'web' })
 
   // [gate 4xx FIRST — spec §2] capability words must be registered (D17) before
   // anything emits: manifest refusal = whole-build refusal (fail-closed).
   const allRequires = units.pages.flatMap((p) => p.requires)
   diagnostics.push(...checkCapabilities(allRequires, loadCapabilities()))
+
+  if (target === 'hmi') {
+    return finishHmiProject({ units, tables, allRequires, diagnostics, outDir, appId, packageVersion })
+  }
 
   // [stations 2+3+4] per page: parse -> rewrite -> template/css/js codegen.
   // The template rides index.html (delivery seam (a)), collected here.
@@ -117,6 +123,46 @@ export async function compileProject(options: CompileOptions): Promise<CompileRe
   const envelope = emitManifestEnvelope(envelopeFiles, { appId, packageVersion, minEngineVersion: '0.1.0' })
   files.set(ENVELOPE_FILE, envelope)
   // D30: sign the envelope's exact bytes; the sig is not itself hashed into the envelope.
+  files.set(SIG_FILE, emitManifestSignature(envelope))
+
+  const ok = diagnostics.length === 0
+  const artifacts = [...files.keys()].sort()
+  if (ok) {
+    for (const rel of artifacts) {
+      const abs = join(outDir, rel)
+      mkdirSync(dirname(abs), { recursive: true })
+      writeFileSync(abs, files.get(rel)!)
+    }
+  }
+  return { ok, diagnostics, ...(ok ? { artifacts } : { artifacts: [] }) }
+}
+
+async function finishHmiProject(args: {
+  units: ReturnType<typeof ingest>
+  tables: ReturnType<typeof loadTables>
+  allRequires: string[]
+  diagnostics: Diag[]
+  outDir: string
+  appId: string
+  packageVersion: string
+}): Promise<CompileResult> {
+  const { units, tables, allRequires, diagnostics, outDir, appId, packageVersion } = args
+  if (units.app.ts !== null) {
+    const appJs = emitAppEntryJs(units.app.ts)
+    diagnostics.push(...tag(appJs.diagnostics, 'app.ts'))
+  }
+  const files = new Map<string, string | Buffer>()
+  for (const page of units.pages) {
+    const compiled = compileHmiPage(page, tables, diagnostics)
+    if (compiled !== null) files.set(compiled.file, compiled.bytes)
+  }
+  files.set(MANIFEST_FILE, emitManifest(allRequires))
+  files.set(DTS_FILE, emitDts())
+  const envelopeFiles = [...files.entries()]
+    .filter(([rel]) => rel !== ENVELOPE_FILE)
+    .map(([path, bytes]) => ({ path, bytes }))
+  const envelope = emitManifestEnvelope(envelopeFiles, { appId, packageVersion, minEngineVersion: '0.1.0' })
+  files.set(ENVELOPE_FILE, envelope)
   files.set(SIG_FILE, emitManifestSignature(envelope))
 
   const ok = diagnostics.length === 0
