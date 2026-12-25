@@ -2131,6 +2131,7 @@ dependencies = [
  "fontdb",
  "omnilet-displaylist",
  "omnilet-render",
+ "serde_json",
  "skia-safe",
  "taffy",
 ]

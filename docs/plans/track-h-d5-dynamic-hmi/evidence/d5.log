@@ -26,3 +26,14 @@ D1-D4 golden hashes captured for regression protection (sha256):
 - 8abb970a77f00330b1f4c164c012015605dbdd8d6022017297fad0ca6c159a0e  compiler/tests/golden-output/hmi-static-card-dev/manifest.sig
 - a4df4a57081830da299bb567d9f790ac0ca5b272fd9b09b968ca8bed55e61c80  compiler/tests/golden-output/semantic-nested-dev/manifest.json
 - 0a19dda5824f2c994a207d305bb44a10cd6228dd78938999fd344c7215e6641f  compiler/tests/golden-output/semantic-nested-dev/manifest.sig
+
+## Task 3 dynamic layout, DisplayList v3, damage rects
+- Added serde_json = "=1.0.157" to crates/omnilet-hmi-render/Cargo.toml (already locked).
+- Dynamic types/layout in crates/omnilet-hmi-render/src/dynamic.rs; DisplayList v3 emitted with one PushNode/HitRegion per DynamicNode (ids 1..n matching DynamicFrame.nodes order) and DrawTextV3 default font.
+- New golden: crates/omnilet-hmi-render/tests/golden/d5-dynamic-frame.png
+  - Size: 1226 bytes, 100 x 60 RGBA PNG
+  - sha256: 4a215eeb8ce71b2edac6cc2b276fa493ed74c46fc68cc7942fa135bf41abbe8f
+- Commands:
+  - pixi run cargo test -p omnilet-hmi-render --test dynamic_layout -> 5 passed; 0 failed (geometry/v3 ops, deterministic uids, invalid fail-closed, damage rect merge/clamp, golden PNG raster equality)
+  - pixi run cargo test -p omnilet-hmi-render -> all pass (D1-D4 goldens unchanged)
+  - pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings -> exit 0
