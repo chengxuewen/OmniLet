@@ -1,11 +1,11 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-25 | execution gate: **NOT opened** — nothing below runs until the user says go; proposed scope/contract decisions require adjudication before the gate opens.
+> Status: ⏳ planned | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **NOT opened** — nothing below runs until the user says go.
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
-> Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
+> Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D Task D3 (depends on delivered D1 and D2 plans in `docs/plans/_archive/`).
-> Proposed decisions (to walk one by one before gate): (1) scope D3 to the host-surface slice on the fixed Linux X11 host and make real text shaping/fonts and local WebView OSR separate later rounds requiring a new ruling; (2) add `Renderer` lifecycle slots as additive `#[doc(hidden)]` default methods with the frozen three ops unchanged; (3) present frames through a wgpu fullscreen pass over deterministic Skia CPU raster bytes, requiring byte-identical offscreen readback; (4) host input/IME/accessibility basics are pure Rust models plus a winit X11 window smoke, with real OS IME/AT-SPI integration not claimed; (5) the fixed-host baseline is Linux X11 only; Wayland/Windows/macOS surfaces, WPE OSR, and WebView2 Composition are explicitly blocked/non-goals.
+> Adjudicated decisions (2026-12-25, all A): (1) scope D3 to the host-surface slice on the fixed Linux X11 host and make real text shaping/fonts and local WebView OSR separate later rounds requiring a new ruling; (2) add `Renderer` lifecycle slots as additive `#[doc(hidden)]` default methods with the frozen three ops unchanged; (3) present frames through a wgpu fullscreen pass over deterministic Skia CPU raster bytes, requiring byte-identical offscreen readback; (4) host input/IME/accessibility basics are pure Rust models plus a winit X11 window smoke, with real OS IME/AT-SPI integration not claimed; (5) the fixed-host baseline is Linux X11 only; Wayland/Windows/macOS surfaces, WPE OSR, and WebView2 Composition are explicitly blocked/non-goals.
 
 ## Global Constraints
 
@@ -364,7 +364,10 @@ fn ime_preedit_commit_is_bounded_and_clears_state() {
     let mut ime = ImeState::new();
     ime.preedit("ni", Some(2)).expect("preedit");
     assert_eq!(ime.composition().unwrap().text, "ni");
-    assert_eq!(ime.commit("你好").expect("commit"), Some("你好".to_owned()));
+    assert_eq!(
+        ime.commit("\u{4f60}\u{597d}").expect("commit"),
+        Some("\u{4f60}\u{597d}".to_owned())
+    );
     assert!(ime.composition().is_none());
     let too_long = "a".repeat(257);
     assert_eq!(ime.commit(&too_long), Err(ImeError::TooLong { max_bytes: 256 }));
@@ -532,7 +535,7 @@ git commit -m "docs(hmi): close Track H D3 host surface round"
 
 ---
 
-## Non-goals (D55 / D3-proposed)
+## Non-goals (D55 / adjudications 1-5)
 
 - Real font loading, shaping, multilingual text, DisplayList v3, or font assets; these require a separate later round and ruling.
 - Local WebView OSR (Linux WPE and Windows WebView2 Composition) and in-engine touch coordinate replay; this is a separate platform-dependent slice and is recorded blocked here.
@@ -542,6 +545,14 @@ git commit -m "docs(hmi): close Track H D3 host surface round"
 - Dynamic HMI semantics, runtime events/patch delivery, compiler changes, CSS expansion, cross-axis overflow validation, or changing DisplayList/compiler/golden bytes.
 - Changing the frozen `Renderer` three ops, MVP checklist entries, `accept-mvp` status, or T4 real-device sampling.
 
-## Adjudication record (pending)
+## Adjudication record (2026-12-25, user-adjudicated one by one)
 
-No cards have been walked for D3 yet. The proposed decisions in the header are the walk list; the execution gate stays **NOT opened** until the user adjudicates them (expected next step: expert-panel review then one-by-one adjudication, mirroring D1/D2).
+| # | Decision | Key note |
+|---|---|---|
+| 1 | A | Scope D3 to the host-surface slice on the fixed Linux X11 host; real text shaping/fonts and local WebView OSR are separate later rounds requiring a new ruling. |
+| 2 | A | Add `Renderer` lifecycle slots (`resize`, `detach`, `device_lost`, `report_damage_rects`) as additive `#[doc(hidden)] ext-slot` default methods; frozen three ops unchanged. |
+| 3 | A | Present frames via wgpu fullscreen pass over deterministic Skia CPU raster bytes; offscreen readback must be byte-identical to the CPU frame; native wgpu primitives and Skia GPU backends are deferred. |
+| 4 | A | Host input/IME/accessibility are pure Rust logical models plus an X11 window smoke; real OS IME and AT-SPI/screen-reader integration are not claimed and stay blocked for a later round. |
+| 5 | A | Fixed Linux X11 is the only D3 host baseline; Wayland/Windows/macOS host surfaces, WPE OSR, and WebView2 Composition are explicitly blocked/non-goals. |
+
+Open items: none skipped or deferred; the execution gate remains **NOT opened** until the user gives the start instruction.
