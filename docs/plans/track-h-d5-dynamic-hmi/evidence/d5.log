@@ -1,0 +1,28 @@
+Track H D5 dynamic HMI evidence (started 2026-12-25, fixed Linux X11 baseline)
+
+## Task 0 dependency and API preflight
+Dependencies added to crates/omnilet-hmi-host/Cargo.toml:
+- omnilet-jsengine = { path = "../omnilet-jsengine", version = "0.1.0" } (default rquickjs lite, rquickjs =0.15.0 already locked)
+- omnilet-patch = { path = "../omnilet-patch", version = "0.1.0" }
+- omnilet-channel = { path = "../omnilet-channel", version = "0.1.0" }
+- serde_json = "=1.0.157" (exact version already resolved in Cargo.lock)
+Confirmed workspace source signatures (fetched/checked sources):
+- ScriptEngine::eval(&mut self, &str) -> Result<(), JsEngineError>; eval_to_string(&mut self, &str) -> Result<String, JsEngineError>
+- ScriptEngineFactory::create(&self, Sender<StorageRequest>) -> Result<Box<dyn ScriptEngine>, JsEngineError>; RQuickJsFactory::new(); RQuickJsEngine boots with no DOM/BOM globals
+- omnilet_patch: Patch { schema_version, ops }, Op::{Set{path,value},Delete{path}}, Patch::new/validate/merge, apply_patch(&Value,&Patch)->Result<Value,PatchError>, PATCH_SCHEMA_VERSION = 1
+- omnilet_channel: Channel::new, Downstream::{push,flush}, Upstream::{submit,drain}, DownFrame{seq,patch}, UpEvent{view_seq,kind,target}, EventKind::{Tap,TouchMove,Input}
+Commands:
+- pixi run cargo test -p omnilet-hmi-host --test dynamic_preflight -> 3 passed; 0 failed (engine roundtrip, patch roundtrip, channel ordering)
+- pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings -> exit 0
+- pixi run gate-cargo-deny -> exit 0; "advisories ok, bans ok, licenses ok, sources ok"
+D1-D4 golden hashes captured for regression protection (sha256):
+- 4edcb349b58e4dbd961a36f75ca7adc8f1d150c9e4668c3077a31231d015ad44  compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin
+- 7b79d811097462cc17df2359abb3c02d5d8365428d49ffa560e2b583a3f117ca  compiler/tests/golden-output/semantic-nested-dev/pages/index/index.hmi.bin
+- c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b  crates/omnilet-hmi-render/tests/golden/d1-headless.png
+- 7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10  crates/omnilet-hmi-render/tests/golden/d2-text.png
+- 720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a  crates/omnilet-hmi-render/tests/golden/d4-compiler-card.png
+- 651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1  crates/omnilet-hmi-render/tests/golden/d4-multilingual.png
+- 765970e5408c100c874b47eccf2570b812ac3fc2b5001f3eed47fc9fdb1428de  compiler/tests/golden-output/hmi-static-card-dev/manifest.json
+- 8abb970a77f00330b1f4c164c012015605dbdd8d6022017297fad0ca6c159a0e  compiler/tests/golden-output/hmi-static-card-dev/manifest.sig
+- a4df4a57081830da299bb567d9f790ac0ca5b272fd9b09b968ca8bed55e61c80  compiler/tests/golden-output/semantic-nested-dev/manifest.json
+- 0a19dda5824f2c994a207d305bb44a10cd6228dd78938999fd344c7215e6641f  compiler/tests/golden-output/semantic-nested-dev/manifest.sig

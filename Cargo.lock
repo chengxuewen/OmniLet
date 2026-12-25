@@ -2111,10 +2111,14 @@ dependencies = [
 name = "omnilet-hmi-host"
 version = "0.1.0"
 dependencies = [
+ "omnilet-channel",
  "omnilet-displaylist",
  "omnilet-hmi-render",
+ "omnilet-jsengine",
+ "omnilet-patch",
  "omnilet-render",
  "pollster",
+ "serde_json",
  "wgpu",
  "winit",
 ]
