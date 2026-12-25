@@ -3,15 +3,13 @@
 //! `HeadlessRenderer` retains only plain data between frames; Skia surfaces
 //! and paint objects are created and dropped inside each `submit` call.
 
-use std::collections::HashMap;
-
 use omnilet_displaylist::{Color, DisplayList, Op, Rect, decode};
 use omnilet_render::{
     DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
 };
 use skia_safe::{
-    AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, Font, FontMgr, GlyphId, ImageInfo,
-    Paint, PaintStyle, Pixmap, Point, Rect as SkRect, Typeface, surfaces,
+    AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, Font, GlyphId, ImageInfo, Paint,
+    PaintStyle, Pixmap, Point, Rect as SkRect, surfaces,
 };
 
 use crate::font::{FontError, FontRegistry, shape_text};
@@ -138,27 +136,16 @@ fn draw_v3_text(
         FontError::UnknownFont => RenderError::CommandsRejected("text font unknown"),
         _ => RenderError::CommandsRejected("text shaping failed"),
     })?;
-    let font_mgr = FontMgr::custom_empty().unwrap_or_else(FontMgr::empty);
-    let mut typefaces: HashMap<String, Typeface> = HashMap::new();
     canvas.save();
     canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
     let mut paint = Paint::new(color4f(color), None);
     paint.set_anti_alias(true);
     paint.set_style(PaintStyle::Fill);
     for glyph in &shaped.glyphs {
-        let typeface = match typefaces.get(&glyph.font) {
-            Some(typeface) => typeface,
-            None => {
-                let bytes = fonts
-                    .bytes(&glyph.font)
-                    .ok_or(RenderError::CommandsRejected("font data unavailable"))?;
-                let typeface = font_mgr
-                    .new_from_bytes(bytes, None)
-                    .ok_or(RenderError::CommandsRejected("font load failed"))?;
-                typefaces.entry(glyph.font.clone()).or_insert(typeface)
-            }
-        };
-        let sk_font = Font::from_typeface(typeface.clone(), glyph.font_size);
+        let typeface = fonts
+            .typeface(&glyph.font)
+            .ok_or(RenderError::CommandsRejected("font data unavailable"))?;
+        let sk_font = Font::from_typeface(typeface, glyph.font_size);
         let positions = [Point::new(glyph.x, glyph.y)];
         canvas.draw_glyphs_at(
             &[glyph.glyph_id as GlyphId],
@@ -364,7 +351,7 @@ fn encode_png(pixels: &PixelFrame) -> Result<Vec<u8>, RenderError> {
     let info = ImageInfo::new(
         (pixels.width as i32, pixels.height as i32),
         ColorType::RGBA8888,
-        AlphaType::Unpremul,
+        AlphaType::Premul,
         None,
     );
     let mut rgba = pixels.rgba.clone();

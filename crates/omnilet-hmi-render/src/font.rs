@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping};
+use skia_safe::{FontMgr, Typeface};
 use fontdb::{Database, ID, Source};
 use omnilet_displaylist::{DEFAULT_FONT_ID, is_valid_font_id};
 
@@ -40,6 +41,7 @@ struct FontFace {
     id: String,
     family: String,
     data: FontData,
+    typeface: Typeface,
 }
 
 pub struct FontRegistry {
@@ -61,7 +63,9 @@ fn parse_face(id: &str, data: FontData) -> Option<FontFace> {
     let ids = db.load_font_source(Source::Binary(Arc::clone(&data)));
     let face = db.face(*ids.first()?)?;
     let family = face.families.first()?.0.clone();
-    Some(FontFace { id: id.to_owned(), family, data })
+    let font_mgr = FontMgr::custom_empty().unwrap_or_else(FontMgr::empty);
+    let typeface = font_mgr.new_from_bytes(data.as_ref().as_ref(), None)?;
+    Some(FontFace { id: id.to_owned(), family, data, typeface })
 }
 
 impl FontRegistry {
@@ -100,8 +104,8 @@ impl FontRegistry {
         self.faces.iter().find(|face| face.id == id)
     }
 
-    pub(crate) fn bytes(&self, id: &str) -> Option<&[u8]> {
-        self.face(id).map(|face| face.data.as_ref().as_ref())
+    pub(crate) fn typeface(&self, id: &str) -> Option<Typeface> {
+        self.face(id).map(|face| face.typeface.clone())
     }
 }
 
