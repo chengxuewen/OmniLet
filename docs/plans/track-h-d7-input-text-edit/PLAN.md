@@ -1,6 +1,6 @@
 # Track H D7 — Input Controls, Focus/Keyboard/IME Logical Model, and Web/HMI Parity Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-25 | adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | re-review findings F1-F6 and re-review adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | execution gate: **NOT opened** — nothing below runs until the user says go
+> Status: 🚧 in progress | opened 2026-12-25 | adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | re-review findings F1-F6 and re-review adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | execution gate: OPENED 2026-12-25 by explicit user instruction (D7 start command)
 > Goal: add a single-line controlled HMI input control with logical focus, keyboard editing, and IME composition on the fixed Linux X11 baseline, render it with the existing DisplayList v3 ops, and prove Web/HMI input semantic parity without adding real OS IME or AT-SPI integration.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); D1-D6 delivered HMI contracts; Adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Adjudication record); Re-review findings F1-F6 and adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Re-review record).
