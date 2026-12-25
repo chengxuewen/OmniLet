@@ -1,6 +1,6 @@
 # HMI Compiler Target and DisplayList v2 — Track H D2
 
-**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A); D4 emits DisplayList v3 UTF-8 default-font text and regenerates goldens in [hmi-text.md](hmi-text.md); D5 adds the dynamic template subset and `index.hmi.js` emission in [hmi-dynamic.md](hmi-dynamic.md) | **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
+**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A); D4 emits DisplayList v3 UTF-8 default-font text and regenerates goldens in [hmi-text.md](hmi-text.md); D5 adds the dynamic template subset and `index.hmi.js` emission in [hmi-dynamic.md](hmi-dynamic.md); D7 adds the normal `input` tag/event rows, dynamic input subset, and Web input key emission in [hmi-input.md](hmi-input.md) | **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
 
 D2 adds a static `hmi` compiler target that emits DisplayList v2 binaries,
 extends the DisplayList contract and deterministic headless renderer with
@@ -17,9 +17,10 @@ scene parity against the standard web target on fixed fixtures.
   envelope hashing/signing, and page/app TypeScript validation
   (`emitPageJsWeb`/`emitAppEntryJs`, emitted JS validated then discarded) run as
   for web. Any diagnostic fails closed and writes zero files.
-- HMI package artifacts are exactly: `manifest.json`, `manifest.sig`,
-  `omnilet.d.ts`, `omnilet.manifest.json`, `pages/<page>.hmi.bin`.
-  `mode` (`dev|prod`) does not alter HMI bytes.
+- HMI package artifacts are `manifest.json`, `manifest.sig`,
+  `omnilet.d.ts`, `omnilet.manifest.json`, and `pages/<page>.hmi.bin` for
+  static-only pages or `pages/<page>.hmi.js` for dynamic pages (D5, D7 input
+  pages); a page never emits both. `mode` (`dev|prod`) does not alter HMI bytes.
 
 ### Static template subset
 
@@ -173,6 +174,10 @@ Golden hashes after D4:
   `651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1`,
   `d4-compiler-card.png`
   `720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a`.
+- D7 current counts: compiler 267 tests in 31 files (D7 adds input subset,
+  DOM adapter, Web/HMI parity tests and row goldens g031-g035); D1-D6 goldens
+  remain unchanged and the D7 shared parity golden is documented in
+  [hmi-input.md](hmi-input.md).
 
 Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
 
@@ -180,7 +185,9 @@ Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
 
 - Dynamic template semantics, runtime state/patch delivery, events/hit dispatch,
   and script execution in HMI mode land in D5 ([hmi-dynamic.md](hmi-dynamic.md));
-  non-X11 hosts, components/slots, dynamic `:class`/`:style`, and performance
+  D7 input subset/event aliases/validation land in [hmi-input.md](hmi-input.md);
+  non-X11 hosts, components/slots, dynamic `:class`/`:style`, `textarea`/
+  `select`/`checkbox`/`radio`/`v-model`, input types/maxlength, and performance
   thresholds remain out of scope.
 - Real font loading/shaping/multilingual text (landed in D4, see
   [hmi-text.md](hmi-text.md)) and local WebView OSR presentation (WPE/WebView2

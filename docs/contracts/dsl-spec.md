@@ -60,7 +60,7 @@ product output, not documentation prose).
 - WXSS selector subset: class/tag selectors and a restricted pseudo-class set (details enumerated into the style rule table as compiler slices land — routed per D9 S-3)
 - Style isolation: the `omnilet-` prefix convention (D5 add3-1; the compiler adds prefixes automatically; hand-written business code stays prefix-free)
 
-### 3.1 HMI target subset (Track H D2/D4/D5, 2026-12-25)
+### 3.1 HMI target subset (Track H D2/D4/D5/D7, 2026-12-25)
 
 The `hmi` compiler target emits `pages/<page>/index.hmi.bin` DisplayList v3
 binaries (v2 remains supported for decode and legacy non-text lists) for
@@ -70,20 +70,34 @@ rule tables and fails closed with target-specific diagnostics 215-219.
 
 - Template (static pages): static tags (`view`/`text`/`button`) and static
   attributes only (`class`, `ol:requires`).
-- Template (dynamic pages, D5): text interpolation `{{ <expr> }}`,
+- Template (dynamic pages, D5/D7): text interpolation `{{ <expr> }}`,
   `v-if` on elements, `v-for` (`item in expr` or `(item, index) in expr`) with
-  a mandatory explicit `:key` using the existing `:key` vocabulary, and
-  `@tap`/`bindtap` bare page method names. Same-element `v-if` + `v-for`,
-  keyless/malformed `:key`, `:key` without `v-for`, malformed `v-for`,
-  `:class`/`:style`/`v-show`/`v-model`/`v-else`/`v-else-if`, components/slots/
-  `<template>`, event modifiers, inline handler expressions, other events, and
-  `click`/`catch*` attributes are rejected with 215. Runtime loop keys that are
-  undefined/empty/duplicate fail closed.
-- Dynamic tree nodes: `{ uid, role: "box"|"text"|"button", style: { width,
-  height, flexDirection, padding, gap, fill?, stroke?, strokeWidth?,
-  textColor?, fontSize? }, text?, tap?, children }`; `uid` is the template
-  element pre-order id plus `/` + percent-encoded (`%`, `/`, `:`) loop key
-  segments.
+  a mandatory explicit `:key` using the existing `:key` vocabulary,
+  `@tap`/`bindtap` bare page method names, and the D7 childless single-line
+  `<input>` control. `<input>` allows static `class`, `ol:requires`, optional
+  `value`/`placeholder` (literal or `{{ expr }}` segments, no trimming, empty
+  dynamic placeholder omitted), requires one bare `@input`/`bindinput`, and
+  allows optional bare `@confirm`/`bindconfirm`, `@focus`/`bindfocus`, and
+  `@blur`/`bindblur`; `@*` and `bind*` aliases are accepted on both Web and
+  HMI targets (including existing `bindtap`). Input event handlers receive one
+  plain object `{ type, value }` with type `input`/`confirm`/`focus`/`blur`
+  and current text value; `@tap` remains zero-argument. Same-element `v-if` +
+  `v-for`, keyless/malformed `:key`, `:key` without `v-for`, malformed
+  `v-for`, `:class`/`:style`/`v-show`/`v-model`/`v-else`/`v-else-if`,
+  components/slots/`<template>`, event modifiers, inline handler expressions,
+  other events, `click`/`catch*` attributes, input child content, `@tap` on
+  input, duplicate input event bindings, and unsupported input attrs/forms are
+  rejected with 215. Runtime loop keys that are undefined/empty/duplicate fail
+  closed.
+- Dynamic tree nodes: `{ uid, role: "box"|"text"|"button"|"input", style: {
+  width, height, flexDirection, padding, gap, fill?, stroke?, strokeWidth?,
+  textColor?, fontSize? }, text?, tap?, input?, children }`; `uid` is the
+  template element pre-order id plus `/` + percent-encoded (`%`, `/`, `:`)
+  loop key segments. Role `"input"` requires childless leaf fields
+  `input: { value, placeholder?, input, confirm?, focus?, blur? }` with bare
+  handler names, value 0..=1024 UTF-8 bytes/no NUL, placeholder 1..=1024
+  bytes/no NUL when present, and maps to DisplayList node role box; inputs,
+  caret, and preedit compose existing DisplayList v3 ops (no v4/new ops).
 - CSS selectors: simple `tag`, `.class`, or `tag.class` only, prefixed through
   the shared `omnilet-` class policy; source order with class overriding tag;
   complex selectors are rejected.
@@ -106,7 +120,7 @@ Target-specific diagnostics (outside the §2 negative table):
 
 | Code | Meaning |
 |---|---|
-| 215 | unsupported dynamic directive/interpolation/event/attribute or out-of-subset dynamic form on the HMI target |
+| 215 | unsupported dynamic directive/interpolation/event/attribute, input form, or out-of-subset dynamic form on the HMI target |
 | 216 | selector, declaration, attribute, tag, or value outside the static subset |
 | 217 | non-root element missing explicit width/height |
 | 218 | text not 1..=1024 UTF-8 bytes without NUL |

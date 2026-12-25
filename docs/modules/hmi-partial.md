@@ -1,6 +1,6 @@
 # HMI Partial — Track H D6 (damage-rect partial redraw and baseline)
 
-**Status**: delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each; execution gate opened 2026-12-25) | **Evidence**: `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`
+**Status**: delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each; execution gate opened 2026-12-25); D7 adds local input damage/partial refresh and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md) | **Evidence**: `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`
 
 D6 turns D5's damage rectangles into actual partial work on the fixed Linux X11
 baseline: CPU rasterization only repaints damaged rectangles, GPU submission
@@ -67,8 +67,12 @@ tree/layout/damage before rasterizing, calls
 `rasterize_damage_pixels_with_fonts` with previous pixels and merged damage
 (including content-change damage), and retries with full pixel raster on a
 partial error; a full failure propagates through existing rollback with old
-state/pixels/seq preserved. `load`/`replace_fonts` remain full and
-`replace_fonts` clears stale damage. No PNG is emitted by the session.
+state/pixels/seq preserved. D7 adds local input refresh (focus/cursor/preedit
+changes via `input_damage_rects`, no channel seq) and grouped input handler
+transactions using the same partial/fallback path in
+[hmi-input.md](hmi-input.md). `load`/`replace_fonts` remain full and
+`replace_fonts` re-layouts focused input state and clears stale damage. No PNG
+is emitted by the session.
 
 ## GpuRenderer partial upload
 
@@ -94,6 +98,7 @@ A11Y_SMOKE nodes=2
 FONT_SMOKE font=default
 DYNAMIC_SMOKE taps=1 patches=1
 PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
 WINDOW_SMOKE frames=2 resized=true size=360x240
 ```
 
@@ -120,19 +125,23 @@ WebView/CEF superiority claim is made.
 
 ## Verification (2026-12-25)
 
-`omnilet-displaylist` 33 tests; `omnilet-render` 2; `omnilet-hmi-render` 63;
-`omnilet-hmi-host` 50 default + 15 ignored adapter tests; explicit adapter runs
-preflight 1 pass and gpu 14 pass on llvmpipe (LLVM 12.0.0) Vulkan; workspace
-clippy `-D warnings` clean; `check-goldens` pass with D1-D5 hashes unchanged;
-`test-unit` pass; `ci-all` 0 red / 23 tasks; `accept-mvp` pass; fixed-X11 smoke
-exit 0 with the six lines above. Full commands and outputs are in the archived
-`evidence/d6.log`.
+D6 measured: `omnilet-displaylist` 33; `omnilet-render` 2; `omnilet-hmi-render`
+63; `omnilet-hmi-host` 50 default + 15 ignored; adapter preflight 1 and GPU 14
+pass on llvmpipe Vulkan; clippy clean; `check-goldens` pass; `test-unit` pass;
+`ci-all` 23/23; `accept-mvp` pass; six-line smoke. Measured D7 results supersede
+those counts: displaylist 33, render 2, hmi-render 69, hmi-host 61 default + 15
+ignored, compiler 267 tests in 31 files, clippy clean, `check-goldens` pass
+with D1-D6 hashes unchanged, `test-unit` pass, `ci-all` 23/23, `accept-mvp`
+pass, fixed-X11 smoke exit 0 with the seven lines above. Full commands and
+outputs are in archived `evidence/d6.log` and the D7 evidence log.
 
 ## Non-goals (D6)
 
 OS-level partial window presentation, persistent Skia canvas retention,
-node-level/tile caches, DisplayList v4, new compiler template syntax or events,
-non-X11/Wayland/Windows/macOS hosts, OS IME/AT-SPI, local WebView OSR, font/CSS
-manifest/subsetting changes, WebView/CEF benchmark comparison, and numeric
-performance thresholds/superiority claims remain out of scope. MVP checklist
+node-level/tile caches, DisplayList v4, non-X11/Wayland/Windows/macOS hosts,
+real OS IME/AT-SPI, system clipboard/global shortcuts, local WebView OSR,
+font/CSS manifest/subsetting changes, WebView/CEF benchmark comparison, and
+numeric performance thresholds/superiority claims remain out of scope. D7 adds
+the logical input control/editor/partial refresh contract in
+[hmi-input.md](hmi-input.md), not OS IME or presentation changes. MVP checklist
 entries and A1 evidence are unchanged.

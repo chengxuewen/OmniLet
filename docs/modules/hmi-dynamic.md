@@ -1,6 +1,6 @@
 # HMI Dynamic — Track H D5 (dynamic template, runtime facade, events, updates)
 
-**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25); D6 wires session pixels into partial raster and adds `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md) | **Evidence**: `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`
+**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25); D6 wires session pixels into partial raster and adds `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds the input control/editor/session/parity contract and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md) | **Evidence**: `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`
 
 D5 turns the static HMI renderer into a reactive single-page surface on the fixed
 Linux X11 baseline: a controlled dynamic template subset compiles to an HMI page
@@ -23,7 +23,9 @@ frame and channel sequence.
 - `v-for` in `item in expr` or `(item, index) in expr` form with a **mandatory
   explicit `:key`** using the existing `:key` vocabulary (`item`, `item.prop`,
   index, or property-name shorthand);
-- `@tap` and `bindtap` whose value is a bare page method identifier.
+- `@tap` and `bindtap` whose value is a bare page method identifier (D7 adds
+  the childless single-line `<input>` subset, event aliases, and input
+  metadata rules in [hmi-input.md](hmi-input.md)).
 
 Rejected with diagnostic 215 and zero artifacts: same-element `v-if` + `v-for`,
 keyless or malformed `:key`, `:key` without `v-for`, malformed `v-for`,
@@ -43,20 +45,25 @@ segment (`%` -> `%25`, `/` -> `%2F`, `:` -> `%3A`). Runtime keys that resolve to
 `undefined`/`null`, stringify to empty, or duplicate among siblings throw and
 fail closed.
 
-Normalized node schema: `{ uid, role: "box"|"text"|"button", style: { width,
-height, flexDirection: "row"|"column", padding, gap, fill?, stroke?,
-strokeWidth?, textColor?, fontSize? }, text?, tap?, children }`, with the
-existing fixed-box integer-px non-overflow CSS subset and canonical lowercase
-`#rrggbb` colors.
+Normalized node schema: `{ uid, role: "box"|"text"|"button"|"input",
+style: { width, height, flexDirection: "row"|"column", padding, gap, fill?,
+stroke?, strokeWidth?, textColor?, fontSize? }, text?, tap?, input?,
+children }`, with the existing fixed-box integer-px non-overflow CSS subset and
+canonical lowercase `#rrggbb` colors. D7 `input` metadata is childless and
+validated per [hmi-input.md](hmi-input.md).
 
 ## HMI JS runtime facade and API-removal table
 
 `crates/omnilet-hmi-host/src/runtime_facade.js` is embedded via `include_str!`
 and runs with no DOM/BOM globals. It defines `globalThis.require` for only
 `'omnilet-hmi-runtime.js'`, exposes `reactive`, `ref`, `computed`, `watch`,
-`createPage`, and the host contract `globalThis.__omniletInvoke(name)`,
+`createPage`, and the host contract `globalThis.__omniletInvoke(name, eventJson?)`,
 `__omniletStateJson()`, `__omniletTakeDirtyJson()`,
 `__omniletRestoreState(stateJson)` (plus internal load/has-method helpers).
+One argument keeps zero-argument handler calls; two arguments require
+`eventJson` to parse to a plain object and pass it as the single handler
+argument (`DynamicRuntime::invoke_with_event` sends the normalized D7 payload);
+invalid/non-object JSON or extra arguments throw explicit errors.
 
 Minimal D5 semantics:
 
@@ -127,7 +134,9 @@ until their state is applied, then dispatches in `view_seq` order. A dispatch:
 `crates/omnilet-hmi-render/src/dynamic.rs` exports `DynamicNode`, `DynamicStyle`,
 `RenderedNode`, `DynamicFrame`, `DynamicLayoutError`, `ViewportSize`,
 `FlexDirection`, `layout_dynamic`, `parse_dynamic_tree`, `damage_rects`, and
-`merge_damage_rects`.
+`merge_damage_rects`; D7 adds `DynamicInput`, `InputRenderState`,
+`layout_dynamic_with_input`, and `input_damage_rects` in
+[hmi-input.md](hmi-input.md).
 
 `layout_dynamic` mirrors the compiler fixed-box integer-px row/column
 padding/gap layout, validates positive sizes, canonical lowercase colors,
@@ -175,24 +184,27 @@ A11Y_SMOKE nodes=2
 FONT_SMOKE font=default
 DYNAMIC_SMOKE taps=1 patches=1
 PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
 WINDOW_SMOKE frames=2 resized=true size=360x240
 ```
 
-Measured D6 results supersede D5 counts: `omnilet-displaylist` 33,
-`omnilet-render` 2, `omnilet-hmi-render` 63, `omnilet-hmi-host` 50 default
-(+15 ignored adapter tests; preflight 1 and GPU 14 explicit pass), compiler 250
-tests in 28 files, `check-goldens` pass, `test-unit` pass, workspace clippy
-clean, `ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0. D5 evidence is in
-`docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`; D6 evidence is in
-`docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`.
+Measured D7 results supersede D6 counts: `omnilet-displaylist` 33,
+`omnilet-render` 2, `omnilet-hmi-render` 69, `omnilet-hmi-host` 61 default
+(+15 ignored adapter tests; preflight 1 and GPU 14 explicit pass), compiler 267
+tests in 31 files, `check-goldens` pass, `test-unit` pass, workspace clippy
+clean, `ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0 with the seven lines.
+D5 evidence is in `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`;
+D6 evidence is in `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`;
+D7 evidence is in `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`.
 
 ## Non-goals (D5)
 
 Dynamic `:class`/`:style`, `v-else`/`v-else-if`, `v-show`, `v-model`,
 components/slots/`<template>`, same-element `v-if`+`v-for`, keyless `v-for`,
 multiple pages/navigation/page stack, full app lifecycle, event
-bubbling/capture/modifiers/inline handlers, drag/press/hover/input/IME events,
-text editing/focus/OS IME/AT-SPI, D5-only partial pixel rasterization or
+bubbling/capture/modifiers/inline handlers, drag/press/hover events, real OS
+IME/winit keyboard routing/AT-SPI (D7 delivers the logical input/focus/IME
+editor in [hmi-input.md](hmi-input.md)), D5-only partial pixel rasterization or
 performance thresholds (D6 delivers partial pixels/baseline but no thresholds),
 DisplayList v4 or native GPU primitives, non-X11 host surfaces
 (Wayland/Windows/macOS), local WebView OSR, CSS/manifest fonts and subsetting,

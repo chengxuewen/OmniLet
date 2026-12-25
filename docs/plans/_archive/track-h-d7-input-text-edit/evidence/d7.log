@@ -1,0 +1,59 @@
+# Track H D7 evidence log
+
+## Task 3: dynamic input golden (2026-12-25)
+
+- Record command: `OMNILET_RECORD_D7_GOLDEN=1 pixi run cargo test -p omnilet-hmi-render --test dynamic_input`
+- Default read-only check: `pixi run cargo test -p omnilet-hmi-render --test dynamic_input`
+- Golden: `crates/omnilet-hmi-render/tests/golden/d7-input.png`
+- SHA-256: `bc6c7af90f62c79eb086202430d9fc37cd129ebe0189f0d26e9ccf53f31276b6`
+- Full render tests: `pixi run cargo test -p omnilet-hmi-render` passed
+- Clippy: `pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings` passed
+- Golden guard: `pixi run check-goldens` passed
+
+## Task 7: shared parity and fixed-X11 smoke (2026-12-25)
+
+- Record command: `OMNILET_RECORD_D7_PARITY=1 pixi run pnpm --dir compiler exec vitest run src/input-hmi-parity.test.ts`
+- Web parity: `pixi run pnpm --dir compiler exec vitest run src/input-hmi-parity.test.ts src/hmi-dynamic-parity.test.ts` -> 2 files, 4 tests passed
+- HMI parity: `pixi run cargo test -p omnilet-hmi-host --test input_parity` -> 1 passed
+- Shared golden: `compiler/tests/golden-output/d7-input-parity.json`
+- SHA-256: `1166d083754d2c106844b2b4f349bb75040e86ecbbf1615329c6bc7d43fc6075`
+- Fixed-X11 smoke: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke` -> exit 0 with seven lines in exact order (INPUT/A11Y/FONT/DYNAMIC/PARTIAL/EDIT/WINDOW)
+
+## Task 8: full verification matrix (2026-12-25)
+
+All commands exited 0:
+- `pixi run pnpm --dir compiler test` -> 31 files, 267 tests passed
+- `pixi run cargo test -p omnilet-displaylist` -> 33 passed
+- `pixi run cargo test -p omnilet-render` -> 2 passed
+- `pixi run cargo test -p omnilet-hmi-render` -> 69 passed (63 prior + 6 dynamic_input)
+- `pixi run cargo test -p omnilet-hmi-host` -> 61 passed, 15 ignored (50 prior + 11 D7 tests)
+- `pixi run cargo test -p omnilet-hmi-host --test preflight -- --ignored` -> 1 passed (llvmpipe Vulkan)
+- `pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored` -> 14 passed (llvmpipe Vulkan)
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings` -> clean
+- `pixi run check-goldens` -> pass
+- `pixi run test-unit` -> pass
+- `pixi run ci-all` -> 0 red / 23 check tasks
+- `pixi run accept-mvp` -> pass
+- `python3 scripts/check-memory-budget.py` -> 17920 <= 18000 tokens (pre-closeout)
+- X11 smoke exact output:
+  - `INPUT_SMOKE active=2 ime_bytes=2`
+  - `A11Y_SMOKE nodes=2`
+  - `FONT_SMOKE font=default`
+  - `DYNAMIC_SMOKE taps=1 patches=1`
+  - `PARTIAL_SMOKE partial=1 empty=0 full=0`
+  - `EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1`
+  - `WINDOW_SMOKE frames=2 resized=true size=360x240`
+
+D1-D6 golden hashes unchanged (sha256sum output matched D6 evidence):
+- `4edcb349b58e4dbd961a36f75ca7adc8f1d150c9e4668c3077a31231d015ad44` hmi-static-card index.hmi.bin
+- `7b79d811097462cc17df2359abb3c02d5d8365428d49ffa560e2b583a3f117ca` semantic-nested index.hmi.bin
+- `c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b` d1-headless.png
+- `7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10` d2-text.png
+- `720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a` d4-compiler-card.png
+- `651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1` d4-multilingual.png
+- `4a215eeb8ce71b2edac6cc2b276fa493ed74c46fc68cc7942fa135bf41abbe8f` d5-dynamic-frame.png
+- `67d3fa0886a221b1180e86262f39c1780475dd21afc293894f765e948ad6e009` d5-dynamic-parity.json
+
+D7 golden hashes:
+- `bc6c7af90f62c79eb086202430d9fc37cd129ebe0189f0d26e9ccf53f31276b6` crates/omnilet-hmi-render/tests/golden/d7-input.png
+- `1166d083754d2c106844b2b4f349bb75040e86ecbbf1615329c6bc7d43fc6075` compiler/tests/golden-output/d7-input-parity.json

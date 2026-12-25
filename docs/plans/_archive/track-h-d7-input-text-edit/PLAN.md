@@ -1,6 +1,6 @@
 # Track H D7 — Input Controls, Focus/Keyboard/IME Logical Model, and Web/HMI Parity Implementation Plan
 
-> Status: 🚧 in progress | opened 2026-12-25 | adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | re-review findings F1-F6 and re-review adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | execution gate: OPENED 2026-12-25 by explicit user instruction (D7 start command)
+> Status: ✅ delivered 2026-12-25 | opened 2026-12-25 | adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | re-review findings F1-F6 and re-review adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | execution gate: OPENED 2026-12-25 by explicit user instruction (D7 start command) | Archival: delivered and archived 2026-12-25 (`docs/plans/_archive/track-h-d7-input-text-edit/PLAN.md`; evidence `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`)
 > Goal: add a single-line controlled HMI input control with logical focus, keyboard editing, and IME composition on the fixed Linux X11 baseline, render it with the existing DisplayList v3 ops, and prove Web/HMI input semantic parity without adding real OS IME or AT-SPI integration.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); D1-D6 delivered HMI contracts; Adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Adjudication record); Re-review findings F1-F6 and adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Re-review record).
@@ -22,7 +22,7 @@
 - Web DOM adapter safety and focus identity (Re-review F1/F2 A): every interpolated HTML attribute value is HTML-attribute-encoded (`&` -> `&amp;`, `<` -> `&lt;`, `>` -> `&gt;`, `"` -> `&quot;`, `'` -> `&#x27;`) before concatenation; only the fixed event attrs above become delegated handlers (replacing, not duplicating, their source attrs). Compiler emits a deterministic `data-omnilet-input-key` on each Web input (pre-order static id, combined with `data-key` inside `v-for`); whole-region repaint records the focused input key and selection, restores focus/selection only when that key still exists, and suppresses delegated input/focus/blur/confirm dispatch while restoring; a disappeared focused key clears focus instead of focusing another input.
 - Editor and IME model (Adjudication 4 A): focus order is pre-order over input nodes in the dynamic tree; Tab/Shift+Tab move to the next/previous input cyclically; pointer tap on an input focuses it (cursor at end on newly focused input), pointer tap outside inputs blurs the current input, and removing the focused input clears focus without calling a handler on the removed node. Cursor positions are UTF-8 byte offsets on char boundaries; Left/Right move one Unicode scalar, Home/End move to value bounds, Backspace deletes the scalar before the cursor, Delete deletes the scalar after the cursor, Enter emits `confirm` without mutating, Escape cancels an active IME composition and otherwise does nothing. `ImeState` keeps `IME_MAX_BYTES = 256`; preedit is host-local and never changes the committed value or emits `input`; `commit` inserts text at the cursor and emits one `input` event; `cancel` discards composition. Controlled-input reconciliation: after a committed update, if the rendered input value equals the edited value keep the cursor, otherwise adopt the rendered value and put the cursor at end; a handler/validation failure restores runtime state, editor snapshot, committed frame/state, and channel seq (no seq burned, no corrupt frame). No selection, clipboard, undo/redo, word movement, drag selection, bidirectional text, or multiline editing.
 - Dynamic tree and rendering contract (Adjudication 5 A, Re-review F4 A): dynamic tree JSON adds optional `"input": { "value": string, "placeholder"?: string, "input": string, "confirm"?: string, "focus"?: string, "blur"?: string }` and `"role": "input"` for input nodes; Rust parses role `"input"` into `DynamicNode { role: NodeRole::Box, input: Some(DynamicInput { ... }), ... }`, requires empty children/no text/no tap, and emits `PushNode` with `NodeRole::Box` so DisplayList v3 and `NodeRole` stay unchanged. No DisplayList v4, no new op tags, no wire-format changes. Rendering composes existing v3 ops: `FillRect`/`StrokeRect` for style, `PushClip`/`PopClip` around the padded inner content rect, `DrawTextV3` (default font) for non-empty value/placeholder/preedit segments, and a 1px `FillRect` caret; empty prefix/preedit/suffix/placeholder segments emit no `DrawTextV3`. Placeholder color is `#888888`; value/text color defaults to `#000000`; font size defaults to 16; preedit is drawn inline between value prefix and suffix with a 1px underline; focused caret is at the shaped prefix end, after preedit when composing. Caret/preedit measurement uses prefix-segment `shape_text` with the default font; ASCII/CJK are acceptance scope, while complex shaping/ligature/bidi caret accuracy and font subsetting are explicit non-goals. Input padding must leave positive inner width/height or layout fails closed. All D1-D6 goldens stay byte-identical; new D7 goldens are the only new image/golden files.
-- Font replacement and golden evidence (Re-review F5/F6 A): `DynamicSession::replace_fonts` keeps its existing signature; on success it re-layouts the current tree with the new `FontRegistry` and current editor/input render state, replaces fonts/frame/pixels, clears damage, and keeps editor focus/cursor/preedit; on layout/raster failure it leaves old fonts/frame/pixels/damage/editor unchanged without panicking. Task 3 creates `docs/plans/track-h-d7-input-text-edit/evidence/d7.log` and `OMNILET_RECORD_D7_GOLDEN=1` is the only write switch for `tests/golden/d7-input.png`; default Rust golden tests read and assert the checked-in PNG without writing, and Task 8 appends final verification to the existing log.
+- Font replacement and golden evidence (Re-review F5/F6 A): `DynamicSession::replace_fonts` keeps its existing signature; on success it re-layouts the current tree with the new `FontRegistry` and current editor/input render state, replaces fonts/frame/pixels, clears damage, and keeps editor focus/cursor/preedit; on layout/raster failure it leaves old fonts/frame/pixels/damage/editor unchanged without panicking. Task 3 creates `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log` and `OMNILET_RECORD_D7_GOLDEN=1` is the only write switch for `tests/golden/d7-input.png`; default Rust golden tests read and assert the checked-in PNG without writing, and Task 8 appends final verification to the existing log.
 - Damage and session contract: local editor-only changes (focus, cursor, preedit, composition cancel) rebuild the frame from the same tree with the new `InputRenderState`, report damage for affected input node rects, partial-rasterize with full fallback, and burn no channel seq; handler-driven changes use the existing validated patch transaction plus input content damage and may emit one channel frame/seq. `InputOutcome` reports focused uid, current value, optional `FrameOutcome`, and damage rects; existing D5 `tap_at`/`tap_hit_id`/`apply_event` behavior stays unchanged.
 - Acceptance contract (Adjudication 6 A): shared fixture `compiler/tests/fixtures/input-hmi-card` compiles for Web and HMI; `compiler/src/input-hmi-parity.test.ts` runs the real Web package in jsdom and `crates/omnilet-hmi-host/tests/input_parity.rs` runs `DynamicSession`, both asserting shared golden `compiler/tests/golden-output/d7-input-parity.json` for states `initial`, `after_focus_first`, `after_input_ascii`, `after_ime_commit`, `after_backspace`, `after_tab_second`, `after_input_second`, `after_confirm`, `after_blur`. Shared snapshots compare semantic tree (including input value/placeholder and visible event echo/counts) and focused input index; host-local caret/preedit geometry is proven by HMI input tests and fixed-X11 smoke, not by jsdom selection internals. Record mode is `OMNILET_RECORD_D7_PARITY=1`. `scripts/check_goldens.py` remains web-only and unchanged; existing D5 parity golden stays unchanged.
 - Fixed X11 smoke exact order (supersedes D6's six lines with one additive line): `INPUT_SMOKE active=2 ime_bytes=2`, `A11Y_SMOKE nodes=2`, `FONT_SMOKE font=default`, `DYNAMIC_SMOKE taps=1 patches=1`, `PARTIAL_SMOKE partial=1 empty=0 full=0`, `EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1`, `WINDOW_SMOKE frames=2 resized=true size=360x240`. `EDIT_SMOKE` uses an embedded two-input dynamic page (root uid 1, first input uid 2, second input uid 3): tap first input, `insert_text("ab")`, `ime_preedit("ni", None)`, `ime_commit("\u{4f60}")`, Backspace, `insert_text("c")`, Tab, Enter; assertions require focused id 3, first value `abc`, four input calls, one confirm call, one IME commit, and a partial input frame submission equal to full raster.
@@ -140,7 +140,7 @@ git commit -m "feat(compiler): handle web input events and focus during repaint"
 - Modify: `crates/omnilet-hmi-render/src/lib.rs`
 - Create: `crates/omnilet-hmi-render/tests/dynamic_input.rs`
 - Create: `crates/omnilet-hmi-render/tests/golden/d7-input.png`
-- Create: `docs/plans/track-h-d7-input-text-edit/evidence/d7.log`
+- Create: `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`
 
 **Interfaces:**
 - Consumes: Task 1 normalized tree JSON `role:"input"` + `input` object; existing `DisplayList` v3 ops, `layout_dynamic`, `shape_text`, `FontRegistry`, `rasterize_pixels_with_fonts`, `rasterize_damage_pixels_with_fonts`, `merge_damage_rects`, and existing D1-D6 goldens.
@@ -174,11 +174,11 @@ pixi run cargo test -p omnilet-hmi-render
 pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings
 pixi run check-goldens
 ```
-Expected: explicit record run writes `d7-input.png`; default run asserts the checked-in PNG without writing; all tests/clippy pass; existing D1-D6 golden hashes unchanged; new `d7-input.png` sha256 and record command recorded in `docs/plans/track-h-d7-input-text-edit/evidence/d7.log` (created in this task).
+Expected: explicit record run writes `d7-input.png`; default run asserts the checked-in PNG without writing; all tests/clippy pass; existing D1-D6 golden hashes unchanged; new `d7-input.png` sha256 and record command recorded in `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log` (created in this task).
 
 - [ ] **Step 4: Commit**
 ```bash
-git add crates/omnilet-hmi-render docs/plans/track-h-d7-input-text-edit/evidence/d7.log
+git add crates/omnilet-hmi-render docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log
 git commit -m "feat(hmi-render): add dynamic input layout and v3 rendering"
 ```
 
@@ -379,21 +379,21 @@ git commit -m "test(hmi): add web and HMI input parity golden and smoke"
 ### Task 8: Module docs, evidence log, verification matrix, and round closeout
 
 **Files:**
-- Modify: `docs/plans/track-h-d7-input-text-edit/evidence/d7.log` (created in Task 3)
+- Modify: `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log` (created in Task 3)
 - Create: `docs/modules/hmi-input.md`
 - Modify: `docs/contracts/dsl-spec.md` (§3.1 HMI input subset and event/payload table)
 - Modify: `docs/modules/hmi-dynamic.md`, `docs/modules/hmi-host.md`, `docs/modules/hmi-renderer.md`, `docs/modules/hmi-compiler-target.md`, `docs/modules/hmi-partial.md`
 - Modify: `docs/modules/README.md`
 - Modify: `docs/plans/mvp-long-range/PLAN.md` (add Task D7 status/deliverables/verification, dependency graph)
 - Modify: `docs/plans/README.md`, `.agents/memorys/status.md`
-- Archive at delivery with `git mv docs/plans/track-h-d7-input-text-edit docs/plans/_archive/track-h-d7-input-text-edit`
+- Archived at delivery under `docs/plans/_archive/track-h-d7-input-text-edit`
 
 **Interfaces:**
 - Consumes: all task results, Task 3 golden hash, Task 7 parity/smoke outputs, existing module doc formats and D28 archival rules.
 - Produces: living `docs/modules/hmi-input.md` contract (control subset, events/payload, logical editor/IME rules, DisplayList v3 composition, damage/session behavior, explicit non-goals); updated Phase D/Task D7 and plans index; tracked evidence log with commands and fresh output.
 
 - [ ] **Step 1: Run the full verification matrix and record evidence**
-Run and append exact commands/results to the existing `docs/plans/track-h-d7-input-text-edit/evidence/d7.log` (do not overwrite Task 3's golden record/hash):
+Run and append exact commands/results to the existing `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log` (do not overwrite Task 3's golden record/hash):
 ```bash
 pixi run pnpm --dir compiler test
 pixi run cargo test -p omnilet-displaylist
