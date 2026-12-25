@@ -88,3 +88,7 @@ D1-D5 golden hashes (unchanged baseline):
   WINDOW_SMOKE frames=2 resized=true size=360x240
 - `python3 scripts/check-memory-budget.py` -> 17,848 <= 18,000 tokens
 - Archival: plan + evidence moved to docs/plans/_archive/track-h-d6-partial-redraw via git mv; docs/modules/hmi-partial.md added; module docs/README, long-range, plans index, status.md synced.
+
+## Final review fix (2026-12-25)
+- Review found `crates/omnilet-hmi-host/src/gpu.rs` at 819 lines (>800 cap); moved `ProbeInfo`/`probe_offscreen` into `src/gpu_probe.rs` and re-exported from `gpu` (gpu.rs 715 lines, gpu_probe.rs 111 lines).
+- Re-ran clippy -D warnings, host default 50 passed + 15 ignored, preflight ignored 1 passed; no behavior change.
