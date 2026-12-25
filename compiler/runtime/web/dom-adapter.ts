@@ -19,15 +19,32 @@ import { evalExpr } from './expr-evaluator'
 type AnyRecord = Record<string, unknown>
 
 /** The event object surface the delegation handler reads. */
-type EvLike = { target?: { closest?: (sel: string) => { getAttribute(name: string): string | null } | null } | null }
+type ClosestEl = { getAttribute(name: string): string | null; value?: string }
+type EvLike = {
+  target?: { closest?: (sel: string) => ClosestEl | null; value?: string } | null
+  key?: string
+  preventDefault?: () => void
+}
 /** Structural DOM surface consumed by the adapter (see file header). */
 export type DocLike = {
   querySelector(selectors: string): ElLike | null
+  querySelectorAll?(selectors: string): ArrayLike<ElLike> | ElLike[]
   addEventListener(type: string, listener: (ev: EvLike) => void): void
   removeEventListener(type: string, listener: (ev: EvLike) => void): void
   visibilityState?: string
+  activeElement?: ElLike | null
 }
-type ElLike = { innerHTML?: string; textContent?: string; getAttribute?(name: string): string | null }
+type ElLike = {
+  innerHTML?: string
+  textContent?: string
+  value?: string
+  selectionStart?: number | null
+  selectionEnd?: number | null
+  getAttribute?(name: string): string | null
+  focus?(): void
+  blur?(): void
+  setSelectionRange?(start: number, end: number): void
+}
 
 /** Page definition = codegen/js.ts contract (author config) + the vendor-entry
  *  wrapper's explicit template injections (pageName/template/exprs). */
@@ -56,12 +73,58 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
   const host = d.querySelector('#app')
   let stopped = false
   let queued = false
+  let suppressEvents = false
+  const methods = (def.methods ?? {}) as Record<string, ((...args: unknown[]) => void) | undefined>
+  const invoke = (name: string, args: unknown[] = []): void => {
+    const fn = methods[name]
+    if (typeof fn === 'function') fn(...args)
+  }
 
   const buildRegion = (): string => renderTemplate(def.template, state, def.methods ?? {})
+  const inputFocusKey = (el: ElLike | null | undefined): string | null => {
+    if (!el?.getAttribute) return null
+    const inputKey = el.getAttribute('data-omnilet-input-key')
+    if (inputKey === null) return null
+    const dataKey = el.getAttribute('data-key')
+    return dataKey === null ? inputKey : `${inputKey}\u0000${dataKey}`
+  }
+  const captureFocus = (): { key: string; start: number; end: number } | null => {
+    const active = d.activeElement
+    const key = inputFocusKey(active)
+    if (key === null) return null
+    const start = typeof active?.selectionStart === 'number' ? active.selectionStart : 0
+    const end = typeof active?.selectionEnd === 'number' ? active.selectionEnd : start
+    return { key, start, end }
+  }
+  const restoreFocus = (saved: { key: string; start: number; end: number } | null): void => {
+    if (!saved) return
+    const nodes = d.querySelectorAll ? Array.from(d.querySelectorAll('input[data-omnilet-input-key]')) : []
+    const match = nodes.find((el) => inputFocusKey(el) === saved.key)
+    if (!match) {
+      const active = d.activeElement
+      if (active && typeof active.blur === 'function') active.blur()
+      return
+    }
+    if (typeof match.focus === 'function') match.focus()
+    if (typeof match.setSelectionRange === 'function') {
+      const len = (match.value ?? '').length
+      const clamp = (n: number): number => Math.max(0, Math.min(len, Number.isFinite(n) ? Math.trunc(n) : 0))
+      const start = clamp(saved.start)
+      const end = clamp(saved.end)
+      match.setSelectionRange(start, Math.max(start, end))
+    }
+  }
   const renderRegion = (): void => {
     // whole-region rebuild: data-if falsy drops the node; data-for repeats with
     // data-for-item/index aliases in the evalExpr scope; {{expr}} evaluated.
-    if (host) host.innerHTML = buildRegion()
+    const saved = captureFocus()
+    suppressEvents = true
+    try {
+      if (host) host.innerHTML = buildRegion()
+      restoreFocus(saved)
+    } finally {
+      suppressEvents = false
+    }
     if (repaint) repaint()
   }
   const queueFlush = (): void => {
@@ -87,12 +150,49 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
   d.addEventListener('visibilitychange', onVis)
   const onUnload = (): void => { def.onUnload?.() }
   d.addEventListener('beforeunload', onUnload)
-  // root-level click delegation: bound ONCE, survives innerHTML rebuilds
-  d.addEventListener('click', (ev: EvLike) => {
-    const t = ev?.target?.closest?.('[data-omnilet-event]')
+  const eventTarget = (ev: EvLike, selector: string): ClosestEl | null => ev?.target?.closest?.(selector) ?? null
+  const targetValue = (ev: EvLike, t: ClosestEl | null): string => {
+    if (t && typeof t.value === 'string') return t.value
+    if (typeof ev?.target?.value === 'string') return ev.target.value
+    return ''
+  }
+  // root-level delegations: bound ONCE, survive innerHTML rebuilds
+  const onClick = (ev: EvLike): void => {
+    const t = eventTarget(ev, '[data-omnilet-event]')
     const method = t?.getAttribute('data-omnilet-event')
-    if (method) (def.methods as Record<string, () => void>)[method]?.()
-  })
+    if (method) invoke(method)
+  }
+  const onInput = (ev: EvLike): void => {
+    if (suppressEvents) return
+    const t = eventTarget(ev, '[data-omnilet-input]')
+    const method = t?.getAttribute('data-omnilet-input')
+    if (method) invoke(method, [{ type: 'input', value: targetValue(ev, t) }])
+  }
+  const onKeyDown = (ev: EvLike): void => {
+    if (suppressEvents || ev.key !== 'Enter') return
+    const t = eventTarget(ev, '[data-omnilet-confirm]')
+    const method = t?.getAttribute('data-omnilet-confirm')
+    if (!method) return
+    if (typeof ev.preventDefault === 'function') ev.preventDefault()
+    invoke(method, [{ type: 'confirm', value: targetValue(ev, t) }])
+  }
+  const onFocusIn = (ev: EvLike): void => {
+    if (suppressEvents) return
+    const t = eventTarget(ev, '[data-omnilet-focus]')
+    const method = t?.getAttribute('data-omnilet-focus')
+    if (method) invoke(method, [{ type: 'focus', value: targetValue(ev, t) }])
+  }
+  const onFocusOut = (ev: EvLike): void => {
+    if (suppressEvents) return
+    const t = eventTarget(ev, '[data-omnilet-blur]')
+    const method = t?.getAttribute('data-omnilet-blur')
+    if (method) invoke(method, [{ type: 'blur', value: targetValue(ev, t) }])
+  }
+  d.addEventListener('click', onClick)
+  d.addEventListener('input', onInput)
+  d.addEventListener('keydown', onKeyDown)
+  d.addEventListener('focusin', onFocusIn)
+  d.addEventListener('focusout', onFocusOut)
   ;(g.omnilet as AnyRecord).page = {
     detach: () => {
       if (stopped) return
@@ -100,6 +200,11 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
       runner.effect.stop()
       d.removeEventListener('visibilitychange', onVis)
       d.removeEventListener('beforeunload', onUnload)
+      d.removeEventListener('click', onClick)
+      d.removeEventListener('input', onInput)
+      d.removeEventListener('keydown', onKeyDown)
+      d.removeEventListener('focusin', onFocusIn)
+      d.removeEventListener('focusout', onFocusOut)
       if (host) host.innerHTML = ''
     },
   }
@@ -156,16 +261,58 @@ function renderNodes(src: string, scope: AnyRecord, methods: AnyRecord): string 
   return out
 }
 
+const EVENT_ATTRS: Record<string, string> = {
+  click: 'data-omnilet-event',
+  bindtap: 'data-omnilet-event',
+  input: 'data-omnilet-input',
+  bindinput: 'data-omnilet-input',
+  confirm: 'data-omnilet-confirm',
+  bindconfirm: 'data-omnilet-confirm',
+  focus: 'data-omnilet-focus',
+  bindfocus: 'data-omnilet-focus',
+  blur: 'data-omnilet-blur',
+  bindblur: 'data-omnilet-blur',
+}
+const HOOK_ATTRS = new Set([
+  'data-omnilet-event',
+  'data-omnilet-input',
+  'data-omnilet-confirm',
+  'data-omnilet-focus',
+  'data-omnilet-blur',
+])
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+}
+function evalKeyToken(raw: string, item: unknown, index: number): string {
+  if (raw === '*this') return coerce(item)
+  if (raw === 'index') return String(index)
+  if (item !== null && typeof item === 'object' && raw in (item as AnyRecord)) {
+    return coerce((item as AnyRecord)[raw])
+  }
+  return raw
+}
 function renderElement(tag: string, attrs: Attr[], inner: string, scope: AnyRecord, methods: AnyRecord): string {
   const forAttr = attrs.find(([k]) => k === 'data-for')
   if (forAttr) {
     const list = evalExpr(exprOf(forAttr[1]), scope)
     const itemK = attrs.find(([k]) => k === 'data-for-item')?.[1] ?? 'item'
     const idxK = attrs.find(([k]) => k === 'data-for-index')?.[1] ?? 'index'
+    const keyRaw = attrs.find(([k]) => k === 'data-key')?.[1]
     const rest = attrs.filter(([k]) => !k.startsWith('data-for'))
     const arr = Array.isArray(list) ? list : []
     return arr
-      .map((v, idx) => renderElement(tag, rest, inner, { ...scope, [itemK]: v, [idxK]: idx }, methods))
+      .map((v, idx) => {
+        const scoped =
+          keyRaw === undefined
+            ? rest
+            : rest.map(([k, val]): Attr => (k === 'data-key' ? ['data-key', evalKeyToken(keyRaw, v, idx)] : [k, val]))
+        return renderElement(tag, scoped, inner, { ...scope, [itemK]: v, [idxK]: idx }, methods)
+      })
       .join('')
   }
   const ifAttr = attrs.find(([k]) => k === 'data-if')
@@ -173,11 +320,10 @@ function renderElement(tag: string, attrs: Attr[], inner: string, scope: AnyReco
   const rest = attrs.filter(([k]) => k !== 'data-if')
   const rendered = rest
     .map(([k, v]) => {
-      if (k === 'data-omnilet-event') return ` ${k}="${v}"`
-      // event binding: the attr VALUE names a method (compiler eventMap emits
-      // e.g. click="inc"); plain attrs (class/style/data-key) pass through.
-      if (typeof methods[v] === 'function') return ` data-omnilet-event="${v}"`
-      return ` ${k}="${renderInterp(v, scope)}"`
+      const hook = EVENT_ATTRS[k]
+      if (hook) return ` ${hook}="${escapeAttr(renderInterp(v, scope))}"`
+      if (HOOK_ATTRS.has(k)) return ` ${k}="${escapeAttr(renderInterp(v, scope))}"`
+      return ` ${k}="${escapeAttr(renderInterp(v, scope))}"`
     })
     .join('')
   return `<${tag}${rendered}>${renderNodes(inner, scope, methods)}</${tag}>`

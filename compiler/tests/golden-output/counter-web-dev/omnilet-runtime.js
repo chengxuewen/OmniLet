@@ -1999,7 +1999,7 @@ var OmniletRuntime = (() => {
   // runtime/web/dom-adapter.ts
   var launched = false;
   function createPage(def2, doc, repaint) {
-    var _a2, _b2, _c, _d;
+    var _a2, _b2, _c, _d, _e;
     const d = doc != null ? doc : defaultDoc();
     const g = globalThis;
     g.omnilet = (_a2 = g.omnilet) != null ? _a2 : {};
@@ -2007,12 +2007,59 @@ var OmniletRuntime = (() => {
     const host = d.querySelector("#app");
     let stopped = false;
     let queued = false;
+    let suppressEvents = false;
+    const methods = (_c = def2.methods) != null ? _c : {};
+    const invoke = (name, args = []) => {
+      const fn = methods[name];
+      if (typeof fn === "function") fn(...args);
+    };
     const buildRegion = () => {
       var _a3;
       return renderTemplate(def2.template, state, (_a3 = def2.methods) != null ? _a3 : {});
     };
+    const inputFocusKey = (el) => {
+      if (!(el == null ? void 0 : el.getAttribute)) return null;
+      const inputKey = el.getAttribute("data-omnilet-input-key");
+      if (inputKey === null) return null;
+      const dataKey = el.getAttribute("data-key");
+      return dataKey === null ? inputKey : `${inputKey}\0${dataKey}`;
+    };
+    const captureFocus = () => {
+      const active = d.activeElement;
+      const key = inputFocusKey(active);
+      if (key === null) return null;
+      const start = typeof (active == null ? void 0 : active.selectionStart) === "number" ? active.selectionStart : 0;
+      const end = typeof (active == null ? void 0 : active.selectionEnd) === "number" ? active.selectionEnd : start;
+      return { key, start, end };
+    };
+    const restoreFocus = (saved) => {
+      var _a3;
+      if (!saved) return;
+      const nodes = d.querySelectorAll ? Array.from(d.querySelectorAll("input[data-omnilet-input-key]")) : [];
+      const match = nodes.find((el) => inputFocusKey(el) === saved.key);
+      if (!match) {
+        const active = d.activeElement;
+        if (active && typeof active.blur === "function") active.blur();
+        return;
+      }
+      if (typeof match.focus === "function") match.focus();
+      if (typeof match.setSelectionRange === "function") {
+        const len = ((_a3 = match.value) != null ? _a3 : "").length;
+        const clamp = (n) => Math.max(0, Math.min(len, Number.isFinite(n) ? Math.trunc(n) : 0));
+        const start = clamp(saved.start);
+        const end = clamp(saved.end);
+        match.setSelectionRange(start, Math.max(start, end));
+      }
+    };
     const renderRegion = () => {
-      if (host) host.innerHTML = buildRegion();
+      const saved = captureFocus();
+      suppressEvents = true;
+      try {
+        if (host) host.innerHTML = buildRegion();
+        restoreFocus(saved);
+      } finally {
+        suppressEvents = false;
+      }
       if (repaint) repaint();
     };
     const queueFlush = () => {
@@ -2039,12 +2086,52 @@ var OmniletRuntime = (() => {
       (_a3 = def2.onUnload) == null ? void 0 : _a3.call(def2);
     };
     d.addEventListener("beforeunload", onUnload);
-    d.addEventListener("click", (ev) => {
-      var _a3, _b3, _c2, _d2;
-      const t = (_b3 = (_a3 = ev == null ? void 0 : ev.target) == null ? void 0 : _a3.closest) == null ? void 0 : _b3.call(_a3, "[data-omnilet-event]");
+    const eventTarget = (ev, selector) => {
+      var _a3, _b3, _c2;
+      return (_c2 = (_b3 = (_a3 = ev == null ? void 0 : ev.target) == null ? void 0 : _a3.closest) == null ? void 0 : _b3.call(_a3, selector)) != null ? _c2 : null;
+    };
+    const targetValue = (ev, t) => {
+      var _a3;
+      if (t && typeof t.value === "string") return t.value;
+      if (typeof ((_a3 = ev == null ? void 0 : ev.target) == null ? void 0 : _a3.value) === "string") return ev.target.value;
+      return "";
+    };
+    const onClick = (ev) => {
+      const t = eventTarget(ev, "[data-omnilet-event]");
       const method = t == null ? void 0 : t.getAttribute("data-omnilet-event");
-      if (method) (_d2 = (_c2 = def2.methods)[method]) == null ? void 0 : _d2.call(_c2);
-    });
+      if (method) invoke(method);
+    };
+    const onInput = (ev) => {
+      if (suppressEvents) return;
+      const t = eventTarget(ev, "[data-omnilet-input]");
+      const method = t == null ? void 0 : t.getAttribute("data-omnilet-input");
+      if (method) invoke(method, [{ type: "input", value: targetValue(ev, t) }]);
+    };
+    const onKeyDown = (ev) => {
+      if (suppressEvents || ev.key !== "Enter") return;
+      const t = eventTarget(ev, "[data-omnilet-confirm]");
+      const method = t == null ? void 0 : t.getAttribute("data-omnilet-confirm");
+      if (!method) return;
+      if (typeof ev.preventDefault === "function") ev.preventDefault();
+      invoke(method, [{ type: "confirm", value: targetValue(ev, t) }]);
+    };
+    const onFocusIn = (ev) => {
+      if (suppressEvents) return;
+      const t = eventTarget(ev, "[data-omnilet-focus]");
+      const method = t == null ? void 0 : t.getAttribute("data-omnilet-focus");
+      if (method) invoke(method, [{ type: "focus", value: targetValue(ev, t) }]);
+    };
+    const onFocusOut = (ev) => {
+      if (suppressEvents) return;
+      const t = eventTarget(ev, "[data-omnilet-blur]");
+      const method = t == null ? void 0 : t.getAttribute("data-omnilet-blur");
+      if (method) invoke(method, [{ type: "blur", value: targetValue(ev, t) }]);
+    };
+    d.addEventListener("click", onClick);
+    d.addEventListener("input", onInput);
+    d.addEventListener("keydown", onKeyDown);
+    d.addEventListener("focusin", onFocusIn);
+    d.addEventListener("focusout", onFocusOut);
     g.omnilet.page = {
       detach: () => {
         if (stopped) return;
@@ -2052,13 +2139,18 @@ var OmniletRuntime = (() => {
         runner.effect.stop();
         d.removeEventListener("visibilitychange", onVis);
         d.removeEventListener("beforeunload", onUnload);
+        d.removeEventListener("click", onClick);
+        d.removeEventListener("input", onInput);
+        d.removeEventListener("keydown", onKeyDown);
+        d.removeEventListener("focusin", onFocusIn);
+        d.removeEventListener("focusout", onFocusOut);
         if (host) host.innerHTML = "";
       }
     };
-    (_c = def2.onLoad) == null ? void 0 : _c.call(def2);
+    (_d = def2.onLoad) == null ? void 0 : _d.call(def2);
     if (!launched) {
       launched = true;
-      (_d = globalThis.__omniletOnLaunch) == null ? void 0 : _d.call(globalThis);
+      (_e = globalThis.__omniletOnLaunch) == null ? void 0 : _e.call(globalThis);
     }
   }
   function defaultDoc() {
@@ -2094,24 +2186,59 @@ var OmniletRuntime = (() => {
     }
     return out;
   }
+  var EVENT_ATTRS = {
+    click: "data-omnilet-event",
+    bindtap: "data-omnilet-event",
+    input: "data-omnilet-input",
+    bindinput: "data-omnilet-input",
+    confirm: "data-omnilet-confirm",
+    bindconfirm: "data-omnilet-confirm",
+    focus: "data-omnilet-focus",
+    bindfocus: "data-omnilet-focus",
+    blur: "data-omnilet-blur",
+    bindblur: "data-omnilet-blur"
+  };
+  var HOOK_ATTRS = /* @__PURE__ */ new Set([
+    "data-omnilet-event",
+    "data-omnilet-input",
+    "data-omnilet-confirm",
+    "data-omnilet-focus",
+    "data-omnilet-blur"
+  ]);
+  function escapeAttr(value) {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
+  }
+  function evalKeyToken(raw, item, index) {
+    if (raw === "*this") return coerce(item);
+    if (raw === "index") return String(index);
+    if (item !== null && typeof item === "object" && raw in item) {
+      return coerce(item[raw]);
+    }
+    return raw;
+  }
   function renderElement(tag, attrs, inner, scope, methods) {
-    var _a2, _b2, _c, _d;
+    var _a2, _b2, _c, _d, _e;
     const forAttr = attrs.find(([k]) => k === "data-for");
     if (forAttr) {
       const list = evalExpr(exprOf(forAttr[1]), scope);
       const itemK = (_b2 = (_a2 = attrs.find(([k]) => k === "data-for-item")) == null ? void 0 : _a2[1]) != null ? _b2 : "item";
       const idxK = (_d = (_c = attrs.find(([k]) => k === "data-for-index")) == null ? void 0 : _c[1]) != null ? _d : "index";
+      const keyRaw = (_e = attrs.find(([k]) => k === "data-key")) == null ? void 0 : _e[1];
       const rest2 = attrs.filter(([k]) => !k.startsWith("data-for"));
       const arr = Array.isArray(list) ? list : [];
-      return arr.map((v, idx) => renderElement(tag, rest2, inner, __spreadProps(__spreadValues({}, scope), { [itemK]: v, [idxK]: idx }), methods)).join("");
+      return arr.map((v, idx) => {
+        const scoped = keyRaw === void 0 ? rest2 : rest2.map(([k, val]) => k === "data-key" ? ["data-key", evalKeyToken(keyRaw, v, idx)] : [k, val]);
+        return renderElement(tag, scoped, inner, __spreadProps(__spreadValues({}, scope), { [itemK]: v, [idxK]: idx }), methods);
+      }).join("");
     }
     const ifAttr = attrs.find(([k]) => k === "data-if");
     if (ifAttr && !evalExpr(exprOf(ifAttr[1]), scope)) return "";
     const rest = attrs.filter(([k]) => k !== "data-if");
     const rendered = rest.map(([k, v]) => {
-      if (k === "data-omnilet-event") return ` ${k}="${v}"`;
-      if (typeof methods[v] === "function") return ` data-omnilet-event="${v}"`;
-      return ` ${k}="${renderInterp(v, scope)}"`;
+      const hook = EVENT_ATTRS[k];
+      if (hook) return ` ${hook}="${escapeAttr(renderInterp(v, scope))}"`;
+      if (HOOK_ATTRS.has(k)) return ` ${k}="${escapeAttr(renderInterp(v, scope))}"`;
+      return ` ${k}="${escapeAttr(renderInterp(v, scope))}"`;
     }).join("");
     return `<${tag}${rendered}>${renderNodes(inner, scope, methods)}</${tag}>`;
   }
