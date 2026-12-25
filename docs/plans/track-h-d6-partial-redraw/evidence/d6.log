@@ -30,3 +30,9 @@ D1-D5 golden hashes (unchanged baseline):
 - `pixi run cargo test -p omnilet-hmi-render --test partial_renderer` -> 5 passed; 0 failed
 - `pixi run cargo test -p omnilet-hmi-render` -> 63 passed; 0 failed; 0 ignored
 - `pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings` -> exit 0
+
+## Task 3 verification (2026-12-25)
+- `pixi run cargo test -p omnilet-hmi-host --test dynamic_partial` -> 4 passed; 0 failed
+- `pixi run cargo test -p omnilet-hmi-host --test dynamic_events` -> 7 passed; 0 failed
+- `pixi run cargo test -p omnilet-hmi-host --test dynamic_session` -> 2 passed; 0 failed
+- `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` -> exit 0

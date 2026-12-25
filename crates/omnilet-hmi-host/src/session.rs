@@ -9,7 +9,9 @@ use omnilet_hmi_render::dynamic::{
     parse_dynamic_tree,
 };
 use omnilet_hmi_render::font::FontRegistry;
-use omnilet_hmi_render::renderer::rasterize_with_fonts;
+use omnilet_hmi_render::renderer::{
+    PixelFrame, rasterize_damage_pixels_with_fonts, rasterize_pixels_with_fonts,
+};
 use omnilet_patch::Patch;
 use omnilet_render::{DamageRect, DamageReport, Renderer};
 use serde_json::Value;
@@ -44,7 +46,7 @@ pub struct DynamicSession {
     viewport: ViewportSize,
     tree: DynamicNode,
     frame: DynamicFrame,
-    frame_rgba: Vec<u8>,
+    pixel_frame: PixelFrame,
     state: Value,
     state_json: String,
     damage: Vec<DamageRect>,
@@ -72,7 +74,7 @@ impl DynamicSession {
         let tree_json = runtime.render_tree_json(&state_json)?;
         let tree = parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
         let frame = layout_dynamic(&tree, viewport).map_err(|e| DynamicError::Layout(e.to_string()))?;
-        let rendered = rasterize_with_fonts(&frame.list, &fonts)
+        let rendered = rasterize_pixels_with_fonts(&frame.list, &fonts)
             .map_err(|e| DynamicError::Render(format!("initial raster failed: {e:?}")))?;
         let router = InputRouter::new(frame.hits.clone());
         Ok(Self {
@@ -81,7 +83,7 @@ impl DynamicSession {
             viewport,
             tree,
             frame,
-            frame_rgba: rendered.rgba,
+            pixel_frame: rendered,
             state,
             state_json,
             damage: Vec::new(),
@@ -101,7 +103,7 @@ impl DynamicSession {
     }
 
     pub fn frame_rgba(&self) -> &[u8] {
-        &self.frame_rgba
+        &self.pixel_frame.rgba
     }
 
     pub fn damage_rects(&self) -> &[DamageRect] {
@@ -129,9 +131,10 @@ impl DynamicSession {
     }
 
     pub fn replace_fonts(&mut self, fonts: FontRegistry) {
-        if let Ok(rendered) = rasterize_with_fonts(&self.frame.list, &fonts) {
+        if let Ok(rendered) = rasterize_pixels_with_fonts(&self.frame.list, &fonts) {
             self.fonts = fonts;
-            self.frame_rgba = rendered.rgba;
+            self.pixel_frame = rendered;
+            self.damage.clear();
         }
     }
 
@@ -248,8 +251,6 @@ impl DynamicSession {
             .map_err(|e| DynamicError::Tree(e.to_string()))?;
         let candidate_frame = layout_dynamic(&candidate_tree, self.viewport)
             .map_err(|e| DynamicError::Layout(e.to_string()))?;
-        let candidate_render = rasterize_with_fonts(&candidate_frame.list, &self.fonts)
-            .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?;
         let mut raw_damage = damage_rects(
             &self.frame.nodes,
             &candidate_frame.nodes,
@@ -267,6 +268,16 @@ impl DynamicSession {
             self.viewport.width,
             self.viewport.height,
         );
+        let candidate_pixels = match rasterize_damage_pixels_with_fonts(
+            &candidate_frame.list,
+            &self.fonts,
+            &self.pixel_frame,
+            &candidate_damage,
+        ) {
+            Ok(pixels) => pixels,
+            Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
+                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+        };
         self.channel.push(patch.clone());
         let mut frames = self.channel.flush();
         if frames.len() != 1 {
@@ -282,7 +293,7 @@ impl DynamicSession {
         self.state_json = candidate_state_json;
         self.tree = candidate_tree;
         self.frame = candidate_frame;
-        self.frame_rgba = candidate_render.rgba;
+        self.pixel_frame = candidate_pixels;
         self.router.replace_hits(self.frame.hits.clone());
         self.last_applied_seq = new_seq;
         self.damage = candidate_damage.clone();
