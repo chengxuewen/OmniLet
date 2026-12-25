@@ -11,10 +11,17 @@ use omnilet_render::{
 };
 use skia_safe::{
     AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, Font, FontMgr, GlyphId, ImageInfo,
-    Paint, PaintStyle, Point, Rect as SkRect, Typeface, surfaces,
+    Paint, PaintStyle, Pixmap, Point, Rect as SkRect, Typeface, surfaces,
 };
 
 use crate::font::{FontError, FontRegistry, shape_text};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PixelFrame {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HeadlessSurface {
@@ -85,6 +92,10 @@ fn sk_rect(rect: Rect) -> SkRect {
     SkRect::from_xywh(rect.x, rect.y, rect.width, rect.height)
 }
 
+fn damage_sk_rect(rect: DamageRect) -> SkRect {
+    SkRect::from_xywh(rect.x as f32, rect.y as f32, rect.width as f32, rect.height as f32)
+}
+
 fn draw_v3_text(
     canvas: &skia_safe::Canvas,
     fonts: &FontRegistry,
@@ -132,45 +143,66 @@ fn draw_v3_text(
     Ok(())
 }
 
-/// Deterministically rasterize a DisplayList with the bundled default font.
-pub fn rasterize(list: &DisplayList) -> Result<Frame, RenderError> {
-    rasterize_with_fonts(list, &FontRegistry::new())
+fn draw_fill_rect(canvas: &skia_safe::Canvas, rect: Rect, color: Color) {
+    let mut paint = Paint::new(color4f(color), None);
+    paint.set_anti_alias(false);
+    paint.set_style(PaintStyle::Fill);
+    canvas.draw_rect(sk_rect(rect), &paint);
 }
 
-/// Deterministically rasterize a DisplayList with an explicit font registry.
-pub fn rasterize_with_fonts(
-    list: &DisplayList,
+fn draw_stroke_rect(canvas: &skia_safe::Canvas, rect: Rect, color: Color, stroke: f32) {
+    let mut paint = Paint::new(color4f(color), None);
+    paint.set_anti_alias(false);
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_stroke_width(stroke);
+    let inset = SkRect::from_xywh(
+        rect.x + stroke / 2.0,
+        rect.y + stroke / 2.0,
+        rect.width - stroke,
+        rect.height - stroke,
+    );
+    canvas.draw_rect(inset, &paint);
+}
+
+fn draw_legacy_text(canvas: &skia_safe::Canvas, rect: Rect, color: Color, font_size: f32, text: &str) {
+    let scale = (font_size / 7.0).floor().max(1.0);
+    let advance = 6.0 * scale;
+    canvas.save();
+    canvas.clip_rect(sk_rect(rect), ClipOp::Intersect, false);
+    let mut paint = Paint::new(color4f(color), None);
+    paint.set_anti_alias(false);
+    paint.set_style(PaintStyle::Fill);
+    for (index, ch) in text.bytes().enumerate() {
+        let Some(rows) = crate::font5x7::glyph_rows(ch) else {
+            continue;
+        };
+        let origin_x = rect.x + index as f32 * advance;
+        for (row, mask) in rows.iter().enumerate() {
+            for col in 0..5 {
+                if mask & (1 << (4 - col)) == 0 {
+                    continue;
+                }
+                let x = origin_x + col as f32 * scale;
+                let y = rect.y + row as f32 * scale;
+                canvas.draw_rect(SkRect::from_xywh(x, y, scale, scale), &paint);
+            }
+        }
+    }
+    canvas.restore();
+}
+
+fn draw_full_ops(
+    canvas: &skia_safe::Canvas,
     fonts: &FontRegistry,
-) -> Result<Frame, RenderError> {
-    let width = list.width;
-    let height = list.height;
-    let mut surface = surfaces::raster_n32_premul((width as i32, height as i32))
-        .ok_or(RenderError::CommandsRejected("surface allocation failed"))?;
-    let canvas = surface.canvas();
-    for op in &list.ops {
+    ops: &[Op],
+) -> Result<(), RenderError> {
+    for op in ops {
         match op {
             Op::Clear { color } => {
                 canvas.clear(color4f(*color));
             }
-            Op::FillRect { rect, color } => {
-                let mut paint = Paint::new(color4f(*color), None);
-                paint.set_anti_alias(false);
-                paint.set_style(PaintStyle::Fill);
-                canvas.draw_rect(sk_rect(*rect), &paint);
-            }
-            Op::StrokeRect { rect, color, width: stroke } => {
-                let mut paint = Paint::new(color4f(*color), None);
-                paint.set_anti_alias(false);
-                paint.set_style(PaintStyle::Stroke);
-                paint.set_stroke_width(*stroke);
-                let inset = SkRect::from_xywh(
-                    rect.x + stroke / 2.0,
-                    rect.y + stroke / 2.0,
-                    rect.width - stroke,
-                    rect.height - stroke,
-                );
-                canvas.draw_rect(inset, &paint);
-            }
+            Op::FillRect { rect, color } => draw_fill_rect(canvas, *rect, *color),
+            Op::StrokeRect { rect, color, width } => draw_stroke_rect(canvas, *rect, *color, *width),
             Op::PushClip { rect } => {
                 canvas.save();
                 canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
@@ -180,47 +212,91 @@ pub fn rasterize_with_fonts(
             }
             Op::PushNode { .. } | Op::PopNode => {}
             Op::DrawText { rect, color, font_size, text } => {
-                let scale = (font_size / 7.0).floor().max(1.0);
-                let advance = 6.0 * scale;
-                canvas.save();
-                canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
-                let mut paint = Paint::new(color4f(*color), None);
-                paint.set_anti_alias(false);
-                paint.set_style(PaintStyle::Fill);
-                for (index, ch) in text.bytes().enumerate() {
-                    let Some(rows) = crate::font5x7::glyph_rows(ch) else {
-                        continue;
-                    };
-                    let origin_x = rect.x + index as f32 * advance;
-                    for (row, mask) in rows.iter().enumerate() {
-                        for col in 0..5 {
-                            if mask & (1 << (4 - col)) == 0 {
-                                continue;
-                            }
-                            let x = origin_x + col as f32 * scale;
-                            let y = rect.y + row as f32 * scale;
-                            canvas.draw_rect(
-                                SkRect::from_xywh(x, y, scale, scale),
-                                &paint,
-                            );
-                        }
-                    }
-                }
-                canvas.restore();
+                draw_legacy_text(canvas, *rect, *color, *font_size, text);
             }
             Op::DrawTextV3 { rect, color, font_size, font, text } => {
                 draw_v3_text(canvas, fonts, rect, *color, *font_size, font, text)?;
             }
         }
     }
-    let png = {
-        let pixmap = surface
-            .peek_pixels()
-            .ok_or(RenderError::CommandsRejected("pixels unavailable"))?;
-        pixmap
-            .encode(EncodedImageFormat::PNG, None)
-            .ok_or(RenderError::CommandsRejected("png encode failed"))?
+    Ok(())
+}
+
+fn rect_intersects_damage(rect: Rect, damage: DamageRect) -> bool {
+    if !rect.x.is_finite()
+        || !rect.y.is_finite()
+        || !rect.width.is_finite()
+        || !rect.height.is_finite()
+    {
+        return true;
+    }
+    let left = rect.x.floor() as i64;
+    let top = rect.y.floor() as i64;
+    let right = (rect.x + rect.width).ceil() as i64;
+    let bottom = (rect.y + rect.height).ceil() as i64;
+    let dx1 = i64::from(damage.x);
+    let dy1 = i64::from(damage.y);
+    let dx2 = dx1 + i64::from(damage.width);
+    let dy2 = dy1 + i64::from(damage.height);
+    left < dx2 && right > dx1 && top < dy2 && bottom > dy1
+}
+
+fn validate_partial_list(list: &DisplayList) -> Result<Color, RenderError> {
+    let Some((first, rest)) = list.ops.split_first() else {
+        return Err(RenderError::CommandsRejected("partial raster requires leading clear"));
     };
+    let Op::Clear { color } = first else {
+        return Err(RenderError::CommandsRejected("partial raster requires leading clear"));
+    };
+    if color.a != 255 {
+        return Err(RenderError::CommandsRejected("partial raster requires opaque clear"));
+    }
+    if rest.iter().any(|op| matches!(op, Op::Clear { .. })) {
+        return Err(RenderError::CommandsRejected("partial raster rejects later clear"));
+    }
+    Ok(*color)
+}
+
+/// Validate and normalize damage rectangles; `None` means the hint is invalid.
+pub fn normalize_damage_rects(
+    rects: &[DamageRect],
+    width: u32,
+    height: u32,
+) -> Option<Vec<DamageRect>> {
+    let max_x = i64::from(width);
+    let max_y = i64::from(height);
+    let mut valid = Vec::new();
+    for rect in rects {
+        let x = i64::from(rect.x);
+        let y = i64::from(rect.y);
+        if x < 0 || y < 0 {
+            return None;
+        }
+        let right = x + i64::from(rect.width);
+        let bottom = y + i64::from(rect.height);
+        if right > max_x || bottom > max_y {
+            return None;
+        }
+        if rect.width == 0 || rect.height == 0 {
+            continue;
+        }
+        valid.push(*rect);
+    }
+    if valid.is_empty() {
+        return Some(Vec::new());
+    }
+    Some(crate::dynamic::merge_damage_rects(&valid, width, height))
+}
+
+fn rasterize_full_surface(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+) -> Result<(skia_safe::Surface, Vec<u8>), RenderError> {
+    let width = list.width;
+    let height = list.height;
+    let mut surface = surfaces::raster_n32_premul((width as i32, height as i32))
+        .ok_or(RenderError::CommandsRejected("surface allocation failed"))?;
+    draw_full_ops(surface.canvas(), fonts, &list.ops)?;
     let info = ImageInfo::new(
         (width as i32, height as i32),
         ColorType::RGBA8888,
@@ -231,7 +307,168 @@ pub fn rasterize_with_fonts(
     if !surface.read_pixels(&info, &mut rgba, (width * 4) as usize, (0, 0)) {
         return Err(RenderError::CommandsRejected("pixel read failed"));
     }
-    Ok(Frame { width, height, rgba, png })
+    Ok((surface, rgba))
+}
+
+fn encode_png(pixels: &PixelFrame) -> Result<Vec<u8>, RenderError> {
+    let info = ImageInfo::new(
+        (pixels.width as i32, pixels.height as i32),
+        ColorType::RGBA8888,
+        AlphaType::Unpremul,
+        None,
+    );
+    let mut rgba = pixels.rgba.clone();
+    let pixmap = Pixmap::new(&info, &mut rgba, (pixels.width * 4) as usize)
+        .ok_or(RenderError::CommandsRejected("png pixmap allocation failed"))?;
+    pixmap
+        .encode(EncodedImageFormat::PNG, None)
+        .ok_or(RenderError::CommandsRejected("png encode failed"))
+}
+
+/// Deterministically rasterize a DisplayList into raw pixels with the bundled default font.
+pub fn rasterize_pixels_with_fonts(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+) -> Result<PixelFrame, RenderError> {
+    let (_surface, rgba) = rasterize_full_surface(list, fonts)?;
+    Ok(PixelFrame { width: list.width, height: list.height, rgba })
+}
+
+/// Deterministically rasterize a DisplayList with an explicit font registry.
+pub fn rasterize_with_fonts(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+) -> Result<Frame, RenderError> {
+    let (mut surface, rgba) = rasterize_full_surface(list, fonts)?;
+    let png = {
+        let pixmap = surface
+            .peek_pixels()
+            .ok_or(RenderError::CommandsRejected("pixels unavailable"))?;
+        pixmap
+            .encode(EncodedImageFormat::PNG, None)
+            .ok_or(RenderError::CommandsRejected("png encode failed"))?
+    };
+    Ok(Frame { width: list.width, height: list.height, rgba, png })
+}
+
+/// Deterministically rasterize a DisplayList with the bundled default font.
+pub fn rasterize(list: &DisplayList) -> Result<Frame, RenderError> {
+    rasterize_with_fonts(list, &FontRegistry::new())
+}
+
+/// Deterministically update only the damage rectangles of a previous pixel frame.
+pub fn rasterize_damage_pixels_with_fonts(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+    previous: &PixelFrame,
+    damage_rects: &[DamageRect],
+) -> Result<PixelFrame, RenderError> {
+    let clear_color = validate_partial_list(list)?;
+    if previous.width != list.width || previous.height != list.height {
+        return Err(RenderError::CommandsRejected("partial frame dimensions mismatch"));
+    }
+    let normalized = normalize_damage_rects(damage_rects, list.width, list.height)
+        .ok_or(RenderError::CommandsRejected("invalid damage rects"))?;
+    if normalized.is_empty() {
+        return Ok(previous.clone());
+    }
+    let mut surface = surfaces::raster_n32_premul((list.width as i32, list.height as i32))
+        .ok_or(RenderError::CommandsRejected("partial surface allocation failed"))?;
+    {
+        let source_info = ImageInfo::new(
+            (list.width as i32, list.height as i32),
+            ColorType::RGBA8888,
+            AlphaType::Premul,
+            None,
+        );
+        let mut source_rgba = previous.rgba.clone();
+        let source_pixmap = Pixmap::new(
+            &source_info,
+            source_rgba.as_mut_slice(),
+            (list.width * 4) as usize,
+        )
+        .ok_or(RenderError::CommandsRejected("partial source pixmap failed"))?;
+        surface.write_pixels_from_pixmap(&source_pixmap, (0, 0));
+    }
+    {
+        let canvas = surface.canvas();
+        for damage in &normalized {
+            canvas.save();
+            canvas.clip_rect(damage_sk_rect(*damage), ClipOp::Intersect, false);
+            draw_fill_rect(
+                canvas,
+                Rect {
+                    x: damage.x as f32,
+                    y: damage.y as f32,
+                    width: damage.width as f32,
+                    height: damage.height as f32,
+                },
+                clear_color,
+            );
+            for op in list.ops.iter().skip(1) {
+                match op {
+                    Op::Clear { .. } => unreachable!("validated partial list rejects later clear"),
+                    Op::FillRect { rect, color } => {
+                        if rect_intersects_damage(*rect, *damage) {
+                            draw_fill_rect(canvas, *rect, *color);
+                        }
+                    }
+                    Op::StrokeRect { rect, color, width } => {
+                        if rect_intersects_damage(*rect, *damage) {
+                            draw_stroke_rect(canvas, *rect, *color, *width);
+                        }
+                    }
+                    Op::PushClip { rect } => {
+                        canvas.save();
+                        canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
+                    }
+                    Op::PopClip => {
+                        canvas.restore();
+                    }
+                    Op::PushNode { .. } | Op::PopNode => {}
+                    Op::DrawText { rect, color, font_size, text } => {
+                        if rect_intersects_damage(*rect, *damage) {
+                            draw_legacy_text(canvas, *rect, *color, *font_size, text);
+                        }
+                    }
+                    Op::DrawTextV3 { rect, color, font_size, font, text } => {
+                        if rect_intersects_damage(*rect, *damage) {
+                            draw_v3_text(canvas, fonts, rect, *color, *font_size, font, text)?;
+                        }
+                    }
+                }
+            }
+            canvas.restore();
+        }
+    }
+    let info = ImageInfo::new(
+        (list.width as i32, list.height as i32),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        None,
+    );
+    let mut rgba = vec![0u8; (list.width * list.height * 4) as usize];
+    if !surface.read_pixels(&info, &mut rgba, (list.width * 4) as usize, (0, 0)) {
+        return Err(RenderError::CommandsRejected("partial pixel read failed"));
+    }
+    Ok(PixelFrame { width: list.width, height: list.height, rgba })
+}
+
+/// Deterministically update only the damage rectangles of a previous frame and encode PNG.
+pub fn rasterize_damage_with_fonts(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+    previous: &Frame,
+    damage_rects: &[DamageRect],
+) -> Result<Frame, RenderError> {
+    let previous_pixels = PixelFrame {
+        width: previous.width,
+        height: previous.height,
+        rgba: previous.rgba.clone(),
+    };
+    let pixels = rasterize_damage_pixels_with_fonts(list, fonts, &previous_pixels, damage_rects)?;
+    let png = encode_png(&pixels)?;
+    Ok(Frame { width: pixels.width, height: pixels.height, rgba: pixels.rgba, png })
 }
 
 impl Renderer for HeadlessRenderer {

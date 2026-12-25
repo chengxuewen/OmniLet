@@ -1,0 +1,27 @@
+# Track H D6 evidence log
+
+## Baseline and API preflight (Task 1, 2026-12-25)
+
+Confirmed skia-safe 0.159.0 APIs from fetched source (~/.cargo/registry/src/*/skia-safe-0.159.0):
+- surfaces::raster_n32_premul(size) -> Option<Surface> (full raster surface)
+- surfaces::wrap_pixels(&ImageInfo, &mut [u8], Option<usize>, Option<&SurfaceProps>) -> Option<Borrows<Surface>> (seed partial pixels)
+- Surface::peek_pixels()/Pixmap::encode(EncodedImageFormat::PNG, None) -> Option<Vec<u8>>
+- Surface::read_pixels(&ImageInfo, &mut [u8], usize, (i32, i32)) -> bool
+- Pixmap::new(&ImageInfo, &mut [u8], usize) -> Option<Pixmap> (PNG wrapper encoding)
+
+D1-D5 golden hashes (unchanged baseline):
+  4edcb349b58e4dbd961a36f75ca7adc8f1d150c9e4668c3077a31231d015ad44  compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin
+  7b79d811097462cc17df2359abb3c02d5d8365428d49ffa560e2b583a3f117ca  compiler/tests/golden-output/semantic-nested-dev/pages/index/index.hmi.bin
+  c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b  crates/omnilet-hmi-render/tests/golden/d1-headless.png
+  7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10  crates/omnilet-hmi-render/tests/golden/d2-text.png
+  720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a  crates/omnilet-hmi-render/tests/golden/d4-compiler-card.png
+  651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1  crates/omnilet-hmi-render/tests/golden/d4-multilingual.png
+  4a215eeb8ce71b2edac6cc2b276fa493ed74c46fc68cc7942fa135bf41abbe8f  crates/omnilet-hmi-render/tests/golden/d5-dynamic-frame.png
+  67d3fa0886a221b1180e86262f39c1780475dd21afc293894f765e948ad6e009  compiler/tests/golden-output/d5-dynamic-parity.json
+
+## Task 1 verification (2026-12-25)
+- Implementation note: partial pixel raster seeds a full-size n32 raster surface via Pixmap::new(RGBA8888 premul) + Surface::write_pixels_from_pixmap and readback to RGBA8888; direct RGBA8888 wrap_pixels produced off-by-one text blending vs the full n32 path, so the n32 surface path is used for byte parity.
+- `pixi run cargo test -p omnilet-hmi-render --test partial_raster` -> 6 passed; 0 failed
+- `pixi run cargo test -p omnilet-hmi-render` -> 58 passed; 0 failed; 0 ignored
+- `pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings` -> exit 0
+- `pixi run check-goldens` -> pass
