@@ -184,7 +184,12 @@ impl DynamicRuntime {
             .map_err(|e| DynamicError::State(e.to_string()))
     }
 
-    pub fn invoke(&mut self, target: &str, name: &str, view_seq: u64) -> Result<(), DynamicError> {
+    fn prepare_invoke(
+        &self,
+        target: &str,
+        name: &str,
+        view_seq: u64,
+    ) -> Result<(), DynamicError> {
         if !self.loaded {
             return Err(DynamicError::NotLoaded);
         }
@@ -209,13 +214,35 @@ impl DynamicRuntime {
         if exists != "true" {
             return Err(DynamicError::UnknownMethod(name.to_string()));
         }
-        let text = self.eval_string(
-            &format!("globalThis.__omniletInvoke({name_arg})"),
-            DynamicError::Handler,
-        )?;
+        Ok(())
+    }
+    fn finish_invoke(&self, expression: &str) -> Result<(), DynamicError> {
+        let text = self.eval_string(expression, DynamicError::Handler)?;
         serde_json::from_str::<Value>(&text)
             .map_err(|e| DynamicError::Handler(format!("handler returned invalid JSON: {e}")))?;
         Ok(())
+    }
+    pub fn invoke(&mut self, target: &str, name: &str, view_seq: u64) -> Result<(), DynamicError> {
+        self.prepare_invoke(target, name, view_seq)?;
+        let name_arg = serde_json::to_string(name)
+            .map_err(|e| DynamicError::Handler(format!("cannot encode method name: {e}")))?;
+        self.finish_invoke(&format!("globalThis.__omniletInvoke({name_arg})"))
+    }
+    pub fn invoke_with_event(
+        &mut self,
+        target: &str,
+        name: &str,
+        view_seq: u64,
+        event_json: &str,
+    ) -> Result<(), DynamicError> {
+        self.prepare_invoke(target, name, view_seq)?;
+        let name_arg = serde_json::to_string(name)
+            .map_err(|e| DynamicError::Handler(format!("cannot encode method name: {e}")))?;
+        let event_arg = serde_json::to_string(event_json)
+            .map_err(|e| DynamicError::Handler(format!("cannot encode event payload: {e}")))?;
+        self.finish_invoke(&format!(
+            "globalThis.__omniletInvoke({name_arg}, {event_arg})"
+        ))
     }
 }
 

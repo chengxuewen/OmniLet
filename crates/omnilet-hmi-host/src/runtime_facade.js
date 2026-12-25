@@ -401,15 +401,30 @@
     dirtyPaths = [];
   }
 
-  function invoke(name) {
-    if (arguments.length !== 1) throw new Error('__omniletInvoke expects exactly one method name');
+  function invoke(name, eventJson) {
+    if (arguments.length !== 1 && arguments.length !== 2) {
+      throw new Error('__omniletInvoke expects one method name and optional event JSON');
+    }
     if (page === null) throw new Error('createPage was not called');
     if (typeof name !== 'string' || !/^[A-Za-z_$][\w$]*$/.test(name)) {
       throw new Error('unknown method: ' + String(name));
     }
     var method = page.methods[name];
     if (typeof method !== 'function') throw new Error('unknown method: ' + name);
-    var result = method.call(page.methods);
+    var result;
+    if (arguments.length === 2) {
+      if (typeof eventJson !== 'string') throw new Error('event payload must be a JSON string');
+      var event;
+      try {
+        event = JSON.parse(eventJson);
+      } catch (err) {
+        throw new Error('invalid event JSON');
+      }
+      if (!isPlainObject(event)) throw new Error('event payload must be a plain object');
+      result = method.call(page.methods, event);
+    } else {
+      result = method.call(page.methods);
+    }
     flushWatches();
     if (result === undefined) return 'null';
     var text = JSON.stringify(result);
