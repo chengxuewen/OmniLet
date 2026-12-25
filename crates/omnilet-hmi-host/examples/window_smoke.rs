@@ -7,6 +7,8 @@ use omnilet_hmi_host::accessibility::snapshot;
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
 use omnilet_hmi_host::ime::ImeState;
 use omnilet_hmi_host::input::InputRouter;
+use omnilet_hmi_host::session::DynamicSession;
+use omnilet_hmi_render::dynamic::ViewportSize;
 use omnilet_hmi_host::window::{HostAction, HostWindowEvent, WindowState};
 use omnilet_hmi_render::layout::HitRegion;
 use omnilet_render::{RenderCommands, Renderer, SurfaceHandle, SurfaceSize};
@@ -15,6 +17,32 @@ use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
+
+const DYNAMIC_SCRIPT: &str = r#"
+const { reactive, createPage } = require('omnilet-hmi-runtime.js')
+const state = reactive({ count: 0 })
+createPage({
+  state,
+  methods: { inc() { state.count++ } },
+  onLoad() {},
+})
+globalThis.__omniletRender = function (stateJson) {
+  var s = JSON.parse(stateJson)
+  return JSON.stringify({
+    uid: '1',
+    role: 'box',
+    style: { width: 360, height: 240, flexDirection: 'column', padding: 8, gap: 8, fill: '#f0f0f0' },
+    children: [{
+      uid: '2',
+      role: 'button',
+      style: { width: 120, height: 40, flexDirection: 'row', padding: 0, gap: 0, fill: '#3366ff', textColor: '#ffffff', fontSize: 16 },
+      text: 'Count: ' + String(s.count),
+      tap: 'inc',
+      children: [],
+    }],
+  })
+}
+"#;
 
 fn fixture(width: u32, height: u32) -> DisplayList {
     DisplayList {
@@ -117,6 +145,10 @@ impl Smoke {
                         self.fail(event_loop, &error);
                         return;
                     }
+                    if let Err(error) = self.dynamic_smoke() {
+                        self.fail(event_loop, &error);
+                        return;
+                    }
                     println!(
                         "WINDOW_SMOKE frames={} resized={} size={}x{}",
                         self.frames, self.resized, width, height
@@ -185,6 +217,29 @@ impl Smoke {
             return Err("fixture missing default v3 text".to_owned());
         }
         println!("FONT_SMOKE font={DEFAULT_FONT_ID}");
+        Ok(())
+    }
+
+    fn dynamic_smoke(&mut self) -> Result<(), String> {
+        let mut session = DynamicSession::load(DYNAMIC_SCRIPT, ViewportSize { width: 360, height: 240 })
+            .map_err(|error| format!("dynamic load={error}"))?;
+        let initial_frame = session.frame().clone();
+        let tap = session
+            .tap_at(20.0, 20.0)
+            .map_err(|error| format!("dynamic tap={error}"))?;
+        let target = tap.target.ok_or_else(|| "dynamic tap missed button".to_owned())?;
+        let outcome = tap.outcome.ok_or_else(|| "dynamic tap produced no frame".to_owned())?;
+        if target != "2" || outcome.seq != 1 || outcome.patch.ops.len() != 1 {
+            return Err(format!(
+                "dynamic target={target} seq={} ops={}",
+                outcome.seq,
+                outcome.patch.ops.len()
+            ));
+        }
+        if session.frame() == &initial_frame || session.frame_rgba().is_empty() {
+            return Err("dynamic frame did not update".to_owned());
+        }
+        println!("DYNAMIC_SMOKE taps=1 patches=1");
         Ok(())
     }
 

@@ -331,35 +331,11 @@ fn sort_rects(rects: &mut [DamageRect]) {
     rects.sort_by_key(|r| (r.x, r.y, r.width, r.height));
 }
 
-/// Compute deterministic damage rects between two rendered node snapshots.
-pub fn damage_rects(
-    prev: &[RenderedNode],
-    next: &[RenderedNode],
-    width: u32,
-    height: u32,
-) -> Vec<DamageRect> {
-    if prev.is_empty() && next.is_empty() {
-        return Vec::new();
-    }
-    let prev_map: HashMap<&str, DamageRect> = prev.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
-    let next_map: HashMap<&str, DamageRect> = next.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
-    let mut raw: Vec<DamageRect> = Vec::new();
-    for node in prev {
-        match next_map.get(node.uid.as_str()) {
-            None => raw.push(node.rect),
-            Some(next_rect) if *next_rect != node.rect => {
-                raw.push(rect_union(node.rect, *next_rect));
-            }
-            Some(_) => {}
-        }
-    }
-    for node in next {
-        if !prev_map.contains_key(node.uid.as_str()) {
-            raw.push(node.rect);
-        }
-    }
-    let mut clamped: Vec<DamageRect> = raw
-        .into_iter()
+/// Clamp, merge overlapping/touching rects, drop empty rectangles, and sort.
+pub fn merge_damage_rects(rects: &[DamageRect], width: u32, height: u32) -> Vec<DamageRect> {
+    let mut clamped: Vec<DamageRect> = rects
+        .iter()
+        .copied()
         .filter_map(|rect| clamp_rect(rect, width, height))
         .collect();
     if clamped.is_empty() {
@@ -390,6 +366,36 @@ pub fn damage_rects(
     }
     sort_rects(&mut clamped);
     clamped
+}
+
+/// Compute deterministic damage rects between two rendered node snapshots.
+pub fn damage_rects(
+    prev: &[RenderedNode],
+    next: &[RenderedNode],
+    width: u32,
+    height: u32,
+) -> Vec<DamageRect> {
+    if prev.is_empty() && next.is_empty() {
+        return Vec::new();
+    }
+    let prev_map: HashMap<&str, DamageRect> = prev.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
+    let next_map: HashMap<&str, DamageRect> = next.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
+    let mut raw: Vec<DamageRect> = Vec::new();
+    for node in prev {
+        match next_map.get(node.uid.as_str()) {
+            None => raw.push(node.rect),
+            Some(next_rect) if *next_rect != node.rect => {
+                raw.push(rect_union(node.rect, *next_rect));
+            }
+            Some(_) => {}
+        }
+    }
+    for node in next {
+        if !prev_map.contains_key(node.uid.as_str()) {
+            raw.push(node.rect);
+        }
+    }
+    merge_damage_rects(&raw, width, height)
 }
 
 fn parse_u32(value: &Value, field: &str) -> Result<u32, DynamicLayoutError> {

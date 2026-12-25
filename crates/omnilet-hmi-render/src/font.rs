@@ -74,6 +74,11 @@ impl FontRegistry {
         registry
     }
 
+    /// Registry with no faces (fail-closed tests and explicit-only hosts).
+    pub fn empty() -> Self {
+        Self { faces: Vec::new() }
+    }
+
     pub fn register(&mut self, id: &str, data: Vec<u8>) -> Result<(), FontError> {
         if !is_valid_font_id(id) {
             return Err(FontError::InvalidFontId);

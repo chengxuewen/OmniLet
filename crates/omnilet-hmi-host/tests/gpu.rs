@@ -1,5 +1,6 @@
 use omnilet_displaylist::{Color, DisplayList, NodeRole, Op, Rect, encode};
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
+use omnilet_hmi_render::dynamic::{ViewportSize, layout_dynamic, parse_dynamic_tree};
 use omnilet_hmi_render::font::{FontRegistry, bundled_font_bytes};
 use omnilet_hmi_render::renderer::rasterize;
 use omnilet_render::{
@@ -253,4 +254,45 @@ fn gpu_offscreen_strips_row_padding_for_375_width() {
     assert_eq!(gpu, expected.rgba.as_slice());
     let last_row_start = 375 * 47 * 4;
     assert_eq!(&gpu[last_row_start..], &expected.rgba[last_row_start..]);
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_dynamic_frame_matches_cpu_raster() {
+    let _guard = lock_gpu();
+    let tree = parse_dynamic_tree(
+        &serde_json::json!({
+            "uid": "1",
+            "role": "box",
+            "style": { "width": 240, "height": 100, "flexDirection": "column", "padding": 4, "gap": 4, "fill": "#f0f0f0" },
+            "children": [
+                {
+                    "uid": "2",
+                    "role": "text",
+                    "style": { "width": 232, "height": 24, "flexDirection": "column", "padding": 0, "gap": 0, "textColor": "#112233", "fontSize": 16 },
+                    "text": "Dynamic 动态",
+                    "children": []
+                },
+                {
+                    "uid": "3",
+                    "role": "button",
+                    "style": { "width": 120, "height": 32, "flexDirection": "row", "padding": 0, "gap": 0, "fill": "#3366ff", "stroke": "#ffffff", "strokeWidth": 1, "textColor": "#ffffff", "fontSize": 14 },
+                    "text": "OK",
+                    "tap": "ok",
+                    "children": []
+                }
+            ]
+        })
+        .to_string(),
+    )
+    .expect("tree parse");
+    let frame = layout_dynamic(&tree, ViewportSize { width: 240, height: 100 }).expect("layout");
+    let expected = rasterize(&frame.list).expect("cpu frame");
+    let bytes = encode(&frame.list).expect("encode dynamic list");
+    let mut renderer = attached_offscreen(240, 100);
+    renderer.submit(RenderCommands { payload: &bytes }).expect("submit");
+    assert_eq!(
+        renderer.frame_rgba().expect("gpu readback"),
+        expected.rgba.as_slice()
+    );
 }

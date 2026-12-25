@@ -37,3 +37,20 @@ D1-D4 golden hashes captured for regression protection (sha256):
   - pixi run cargo test -p omnilet-hmi-render --test dynamic_layout -> 5 passed; 0 failed (geometry/v3 ops, deterministic uids, invalid fail-closed, damage rect merge/clamp, golden PNG raster equality)
   - pixi run cargo test -p omnilet-hmi-render -> all pass (D1-D4 goldens unchanged)
   - pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings -> exit 0
+
+## Task 4 dynamic session, tap events, fail-closed transaction, X11 smoke
+- Added crates/omnilet-hmi-host/src/session.rs (DynamicSession sole Channel owner; hit id -> stable uid; candidate state/tree/layout/raster validation before atomic commit; JS state restore and no seq burned on failure; content-change damage augmentation using merge_damage_rects).
+- Added FontRegistry::empty() (hmi-render) and merge_damage_rects helper for fail-closed missing-font tests and content damage merging.
+- Tests:
+  - pixi run cargo test -p omnilet-hmi-host --test dynamic_events -> 7 passed; 0 failed
+  - pixi run cargo test -p omnilet-hmi-host --test dynamic_session -> 2 passed; 0 failed
+  - pixi run cargo test -p omnilet-hmi-host -> all default tests pass
+  - pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored -> 10 passed; 0 failed (llvmpipe Vulkan; includes gpu_offscreen_dynamic_frame_matches_cpu_raster)
+  - pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings -> exit 0
+- X11 smoke:
+  - DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke -> exit 0
+  - INPUT_SMOKE active=2 ime_bytes=2
+  - A11Y_SMOKE nodes=2
+  - FONT_SMOKE font=default
+  - DYNAMIC_SMOKE taps=1 patches=1
+  - WINDOW_SMOKE frames=2 resized=true size=360x240

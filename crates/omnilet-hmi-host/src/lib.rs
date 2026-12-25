@@ -6,4 +6,5 @@ pub mod gpu;
 pub mod ime;
 pub mod input;
 pub mod runtime;
+pub mod session;
 pub mod window;
