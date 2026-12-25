@@ -70,3 +70,40 @@ D1-D4 golden hashes captured for regression protection (sha256):
   - pixi run cargo test -p omnilet-hmi-host -> all pass
   - pixi run check-goldens -> pass (web golden baseline unchanged)
   - pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings -> exit 0
+
+## Task 6 full verification and closeout (2026-12-25)
+Toolchain/host: rustc/cargo 1.97.1, node 24.15.0, pnpm 11.24.0, pixi 0.77.1; Ubuntu 20.04 x86_64 fixed Linux X11 baseline.
+Adapter/backend: llvmpipe (LLVM 12.0.0, 256 bits), Vulkan.
+Commands:
+- pixi run cargo test -p omnilet-displaylist -> 33 passed; 0 failed
+- pixi run cargo test -p omnilet-render -> 2 passed; 0 failed
+- pixi run cargo test -p omnilet-hmi-render -> 52 passed; 0 failed
+- pixi run cargo test -p omnilet-hmi-host -> 44 passed; 0 failed; 11 ignored adapter tests
+- pixi run cargo test -p omnilet-hmi-host --test preflight -- --ignored -> 1 passed; 0 failed
+- pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored -> 10 passed; 0 failed
+- pixi run cargo clippy --workspace --all-targets -- -D warnings -> exit 0
+- pixi run pnpm --dir compiler test -> 28 files, 250 tests passed
+- pixi run pnpm --dir compiler exec tsc --noEmit -> exit 0
+- pixi run check-goldens -> pass
+- pixi run test-unit -> exit 0 (note: first run hit a pre-existing parallel race in omnilet-cef storage_handler_tests global handler registry; rerun green with no code change)
+- pixi run ci-all -> 0 red / 23 check tasks
+- pixi run accept-mvp -> pass
+- DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke -> exit 0:
+  INPUT_SMOKE active=2 ime_bytes=2
+  A11Y_SMOKE nodes=2
+  FONT_SMOKE font=default
+  DYNAMIC_SMOKE taps=1 patches=1
+  WINDOW_SMOKE frames=2 resized=true size=360x240
+Unchanged D1-D4 golden hashes (sha256):
+- 4edcb349b58e4dbd961a36f75ca7adc8f1d150c9e4668c3077a31231d015ad44  hmi-static-card index.hmi.bin
+- 7b79d811097462cc17df2359abb3c02d5d8365428d49ffa560e2b583a3f117ca  semantic-nested index.hmi.bin
+- c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b  d1-headless.png
+- 7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10  d2-text.png
+- 720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a  d4-compiler-card.png
+- 651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1  d4-multilingual.png
+New D5 golden hashes (sha256):
+- 4a215eeb8ce71b2edac6cc2b276fa493ed74c46fc68cc7942fa135bf41abbe8f  crates/omnilet-hmi-render/tests/golden/d5-dynamic-frame.png
+- 67d3fa0886a221b1180e86262f39c1780475dd21afc293894f765e948ad6e009  compiler/tests/golden-output/d5-dynamic-parity.json
+Runtime evidence summary:
+- dynamic_runtime/dynamic_events/dynamic_session/dynamic_parity tests cover no-DOM facade, ref/computed/watch semantics, API-removal failures, array whole-root Set normalization, delete/coalesce, future view_seq hold, unknown method/target, duplicate/empty key, layout/tree/raster fail-closed restore with gap-free seq, damage rect content coverage, and shared web/HMI golden equality.
+Archival: plan moved to docs/plans/_archive/track-h-d5-dynamic-hmi/PLAN.md; docs/modules/hmi-dynamic.md added; dsl-spec §3.1, modules README, long-range D5, plans README, and status.md updated; agent-sync and gates green.

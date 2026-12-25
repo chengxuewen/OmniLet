@@ -1,6 +1,6 @@
 # HMI Text — Track H D4 (real fonts, shaping, and multilingual text)
 
-**Status**: delivered 2026-12-25 (D55 Track H; adjudications 1-5 A/A/C/A/A) | **Evidence**: `docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log`
+**Status**: delivered 2026-12-25 (D55 Track H; adjudications 1-5 A/A/C/A/A); D5 reuses the bundled default font in dynamic layout with no font-contract change — see [hmi-dynamic.md](hmi-dynamic.md) | **Evidence**: `docs/plans/_archive/track-h-d4-font-shaping/evidence/d4.log`
 
 D4 replaces the placeholder 5x7-only text path on the HMI track with a real
 font pipeline: additive DisplayList v3 styled UTF-8 text, a bundled pinned
@@ -152,8 +152,9 @@ pixi run gate-cargo-deny                        # ok (licenses/advisories/bans/s
   fonts, complex-script fixture coverage beyond the bundled font's coverage, or
   hinting/rendering-quality claims.
 - Real OS IME/AT-SPI integration, local WebView OSR (WPE/WebView2 Composition),
-  Wayland/Windows/macOS host surfaces, native wgpu primitives/Skia GPU, dynamic
-  HMI semantics, or DisplayList v4.
+  Wayland/Windows/macOS host surfaces, native wgpu primitives/Skia GPU, or
+  DisplayList v4; dynamic HMI semantics landed in D5
+  ([hmi-dynamic.md](hmi-dynamic.md)) without changing font contracts.
 - MVP checklist changes, T4 real-device sampling, screenshot pixel check,
   Windows runner/`ci.yml` verification, backlog G3/G5/G7/P1-P3 items, or
   performance claims.

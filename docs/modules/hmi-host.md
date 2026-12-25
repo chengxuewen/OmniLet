@@ -1,6 +1,6 @@
 # HMI Host — Track H D3 (host surface foundation)
 
-**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md) | **Evidence**: `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`
+**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md); D5 adds runtime facade, `DynamicRuntime`, `DynamicSession`, and `DYNAMIC_SMOKE` in [hmi-dynamic.md](hmi-dynamic.md) | **Evidence**: `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`
 
 D3 lands the host-surface foundation on the fixed Linux X11 baseline: additive
 lifecycle slots on the frozen renderer trait, deterministic CPU raster upload
@@ -173,7 +173,7 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   semantics beyond the logical snapshot/state models.
 - Native wgpu primitive rendering or performance claims; CPU raster upload
   remains the D3 proof.
-- Dynamic HMI semantics, CSS expansion, or unruled DisplayList/compiler/golden
-  changes; the frozen three `Renderer` ops and MVP checklist entries stay
-  unchanged (D4 v3 additions are ruled and recorded in
-  [hmi-text.md](hmi-text.md)).
+- Dynamic HMI semantics landed in D5 ([hmi-dynamic.md](hmi-dynamic.md)); CSS
+  expansion, partial pixel rasterization/performance thresholds, and unruled
+  DisplayList/compiler/golden changes remain out of scope; the frozen three
+  `Renderer` ops and MVP checklist entries stay unchanged.

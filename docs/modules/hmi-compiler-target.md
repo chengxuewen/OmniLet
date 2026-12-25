@@ -1,6 +1,6 @@
 # HMI Compiler Target and DisplayList v2 — Track H D2
 
-**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A); D4 emits DisplayList v3 UTF-8 default-font text and regenerates goldens — see [hmi-text.md](hmi-text.md) | **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
+**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A); D4 emits DisplayList v3 UTF-8 default-font text and regenerates goldens in [hmi-text.md](hmi-text.md); D5 adds the dynamic template subset and `index.hmi.js` emission in [hmi-dynamic.md](hmi-dynamic.md) | **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
 
 D2 adds a static `hmi` compiler target that emits DisplayList v2 binaries,
 extends the DisplayList contract and deterministic headless renderer with
@@ -179,7 +179,9 @@ Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
 ## Non-goals (D55 / adjudications)
 
 - Dynamic template semantics, runtime state/patch delivery, events/hit dispatch,
-  or script execution in HMI mode.
+  and script execution in HMI mode land in D5 ([hmi-dynamic.md](hmi-dynamic.md));
+  non-X11 hosts, components/slots, dynamic `:class`/`:style`, and performance
+  thresholds remain out of scope.
 - Real font loading/shaping/multilingual text (landed in D4, see
   [hmi-text.md](hmi-text.md)) and local WebView OSR presentation (WPE/WebView2
   Composition remain blocked).

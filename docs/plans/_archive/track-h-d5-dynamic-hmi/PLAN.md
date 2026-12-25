@@ -1,6 +1,6 @@
 # Track H D5 — Dynamic HMI Semantics, Events, and Incremental Updates Implementation Plan
 
-> Status: ⏳ active | opened 2026-12-25 | adjudications 1-6 and re-review 1-6 ruled 2026-12-25 (A/A/A/A/A/A each) | execution gate: **OPENED** 2026-12-25 by explicit user instruction (`开工track-h-d5-dynamic-hmi`)
+> Status: ✅ delivered 2026-12-25 | opened 2026-12-25 | adjudications 1-6 and re-review 1-6 ruled 2026-12-25 (A/A/A/A/A/A each) | execution gate: OPENED 2026-12-25 by explicit user instruction | Archival: delivered and archived 2026-12-25 (`docs/plans/_archive/track-h-d5-dynamic-hmi/PLAN.md`; evidence `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`)
 > Goal: turn the HMI static renderer into a reactive single-page surface on the fixed Linux X11 baseline: accept a controlled Vue-identical dynamic template subset, execute page TS in the existing rquickjs lite engine behind a small HMI runtime facade, move state changes through the existing key-path patch and ordered channel contract, dispatch tap events with view_seq ordering, rebuild DisplayList v3 per update while reporting damage rects, and prove web/HMI dynamic semantic parity with fail-closed runtime error handling.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops need a new version or later ruling); D15-1/D15-2/D15-3 (key-path RFC 6901 patches, latest-wins backpressure, seq/view_seq ordering); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); Adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Adjudication record); Re-review findings F1-F11 and re-review adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Re-review adjudication record); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs).
@@ -44,7 +44,7 @@
 - Modify: `crates/omnilet-hmi-host/Cargo.toml`
 - Modify: `Cargo.lock`
 - Create: `crates/omnilet-hmi-host/tests/dynamic_preflight.rs`
-- Create: `docs/plans/track-h-d5-dynamic-hmi/evidence/d5.log`
+- Create: `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`
 
 **Interfaces:**
 - Consumes: existing workspace crates `omnilet-jsengine`, `omnilet-patch`, `omnilet-channel`, `omnilet-displaylist`, `omnilet-hmi-render`, `omnilet-render`.
@@ -74,7 +74,7 @@ Expected: all exit 0; if a dependency license/ban or API mismatch fails, record 
 - [ ] **Step 4: Commit preflight**
 
 ```bash
-git add crates/omnilet-hmi-host Cargo.lock docs/plans/track-h-d5-dynamic-hmi/evidence/d5.log
+git add crates/omnilet-hmi-host Cargo.lock docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log
 git commit -m "feat(hmi): preflight dynamic runtime dependencies"
 ```
 
@@ -303,7 +303,7 @@ Expected: tests PASS; smoke exits 0 and prints exactly this order: `INPUT_SMOKE 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add crates/omnilet-hmi-host docs/plans/track-h-d5-dynamic-hmi/evidence/d5.log
+git add crates/omnilet-hmi-host docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log
 git commit -m "feat(hmi): add dynamic session events and X11 smoke proof"
 ```
 
@@ -358,7 +358,7 @@ Expected: PASS — parity tests green, all existing compiler tests/goldens uncha
 - [ ] **Step 5: Commit**
 
 ```bash
-git add compiler crates/omnilet-hmi-host docs/plans/track-h-d5-dynamic-hmi/evidence/d5.log
+git add compiler crates/omnilet-hmi-host docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log
 git commit -m "test(hmi): add web-hmi dynamic semantic parity fixture"
 ```
 
@@ -370,9 +370,9 @@ git commit -m "test(hmi): add web-hmi dynamic semantic parity fixture"
 - Create: `docs/modules/hmi-dynamic.md`
 - Modify: `docs/modules/README.md`, `docs/modules/hmi-renderer.md`, `docs/modules/hmi-host.md`, `docs/modules/hmi-compiler-target.md`, `docs/modules/hmi-text.md`
 - Modify: `docs/contracts/dsl-spec.md` §3.1 dynamic subset and diagnostic 215 scope
-- Modify: `docs/plans/track-h-d5-dynamic-hmi/PLAN.md` (header/evidence links/outcome)
+- Modify: `docs/plans/_archive/track-h-d5-dynamic-hmi/PLAN.md` (header/evidence links/outcome)
 - Modify: `docs/plans/README.md`, `docs/plans/mvp-long-range/PLAN.md` (Task D5 status), `.agents/memorys/status.md`
-- Append: `docs/plans/track-h-d5-dynamic-hmi/evidence/d5.log`
+- Append: `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`
 
 **Interfaces:**
 - Consumes: Tasks 0-5 artifacts, tests, golden hashes, patch/event ordering evidence, X11 smoke output, runtime facade error policy.
@@ -404,7 +404,7 @@ Write `docs/modules/hmi-dynamic.md` covering dynamic template subset and diagnos
 
 - [ ] **Step 3: Archive and verify gates**
 
-Update the plan header to delivered and move it with `git mv docs/plans/track-h-d5-dynamic-hmi docs/plans/_archive/track-h-d5-dynamic-hmi`; update `docs/plans/README.md` row and every module/plan link to the archive path. Run `pixi run agent-sync`, `pixi run ci-all` (must be 0 red / 23 check tasks), `pixi run accept-mvp` (pass), and verify `git status --short` clean after commit.
+Update the plan header to delivered and move it with `git mv docs/plans/_archive/track-h-d5-dynamic-hmi docs/plans/_archive/track-h-d5-dynamic-hmi`; update `docs/plans/README.md` row and every module/plan link to the archive path. Run `pixi run agent-sync`, `pixi run ci-all` (must be 0 red / 23 check tasks), `pixi run accept-mvp` (pass), and verify `git status --short` clean after commit.
 
 - [ ] **Step 4: Final commit**
 
@@ -459,3 +459,11 @@ Panel re-review (2026-12-25, sequential 4-role: Correctness, Evidence, Contract/
 - Every Produces name is consumed later: compiler dynamic JS by runtime/session/parity; runtime facade/bridge by session/events; dynamic layout/damage by session/parity; session by smoke/parity; docs/evidence by closeout.
 - Verification commands are real `pixi`/`cargo`/`pnpm` commands already used by the repo (`cargo test`, `cargo clippy`, `pnpm --dir compiler`, `check-goldens`, `test-unit`, `ci-all`, `accept-mvp`, `gate-cargo-deny`, X11 smoke).
 - No TBD steps; `DynamicRuntime`/`layout_dynamic` names/signatures, required golden path, `window_smoke` target and output order, jsdom web driver, golden guard, HitRegion id mapping, array normalization, facade semantics, and transaction rules are fixed explicitly; measured values (golden hashes, counts, adapter probe) are recorded by explicit evidence steps. Static D1-D4 golden bytes remain a regression constraint.
+
+## Outcome (2026-12-25)
+
+- Delivered and archived as `docs/plans/_archive/track-h-d5-dynamic-hmi/PLAN.md`; evidence `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`.
+- Tasks 0-6 landed: dependency/API preflight; compiler dynamic subset + deterministic `index.hmi.js`; embedded rquickjs HMI facade + `DynamicRuntime` patch bridge; dynamic layout/DisplayList v3/damage rects + golden; `DynamicSession` tap events, transactional candidate commit, and X11 `DYNAMIC_SMOKE`; web/HMI jsdom parity fixture + shared golden; module/contract docs and gates.
+- Verification: displaylist 33, render 2, hmi-render 52, hmi-host 44 default (+11 ignored adapter tests; GPU ignored 10 pass), compiler 250 tests in 28 files, `check-goldens` pass, `test-unit` pass, workspace clippy clean, `ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0 with exact lines `INPUT_SMOKE active=2 ime_bytes=2`, `A11Y_SMOKE nodes=2`, `FONT_SMOKE font=default`, `DYNAMIC_SMOKE taps=1 patches=1`, `WINDOW_SMOKE frames=2 resized=true size=360x240`.
+- New goldens: `crates/omnilet-hmi-render/tests/golden/d5-dynamic-frame.png` sha256 `4a215eeb8ce71b2edac6cc2b276fa493ed74c46fc68cc7942fa135bf41abbe8f`; `compiler/tests/golden-output/d5-dynamic-parity.json` sha256 `67d3fa0886a221b1180e86262f39c1780475dd21afc293894f765e948ad6e009`.
+- Explicit residual non-goals: dynamic `:class`/`:style`, `v-else`, components/slots, navigation, drag/hover/input/IME events, bubbling/modifiers/inline handlers, partial pixel rasterization/performance thresholds, DisplayList v4, non-X11 hosts/OSR, OS IME/AT-SPI, CSS/manifest fonts/subsetting, facade APIs/options outside the D5 API-removal table, and MVP/backlog items remain deferred/blocked under their existing triggers.
