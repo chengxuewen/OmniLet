@@ -1,0 +1,62 @@
+# Track H D3 evidence log
+
+## Task 0 — Dependency and host-capability preflight (2026-12-25)
+
+### Toolchain
+- rustc 1.97.1 (8bab26f4f 2026-07-14)
+- cargo 1.97.1 (c980f4866 2026-06-30)
+- node v26.10.0
+- pnpm 11.24.0
+- host: fixed Ubuntu 20.04 Linux x86_64 baseline (glibc 2.31)
+
+### Pinned dependencies
+- wgpu =31.0.1 (source: rsproxy sparse mirror of crates.io; https://docs.rs/wgpu/31.0.1)
+- winit =0.30.13, default-features = false, features = ["x11", "rwh_06"] (https://docs.rs/winit/0.30.13)
+- pollster =1.0.3 (https://docs.rs/pollster/1.0.3)
+- path deps: omnilet-displaylist, omnilet-hmi-render, omnilet-render (workspace v0.1.0)
+- Cargo.lock updated and committed with the crate manifest.
+
+### API signatures confirmed from fetched crate sources
+Fetched paths under ~/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/:
+- wgpu-31.0.1:
+  - `Instance::new(InstanceDescriptor::new_without_display_handle())`
+  - `Instance::request_adapter(&RequestAdapterOptions<'_>) -> impl Future<Output = Result<Adapter, RequestAdapterError>>`
+  - `Adapter::request_device(&DeviceDescriptor<'_>) -> impl Future<Output = Result<(Device, Queue), RequestDeviceError>>`
+  - `Device::poll(PollType) -> Result<PollStatus, PollError>`; `PollType::wait_indefinitely()`
+  - `Buffer::slice(..).map_async(MapMode::Read, callback)`; `Buffer::get_mapped_range(..)`; `Buffer::unmap()`
+  - `Surface::get_current_texture() -> CurrentSurfaceTexture` with variants Success, Suboptimal, Timeout, Occluded, Outdated, Lost, Validation
+  - `Queue::present(SurfaceTexture)` / `Queue::present_with_damage(SurfaceTexture, &[Rect<u32>])`
+  - `CommandEncoder::copy_texture_to_buffer(TexelCopyTextureInfo, TexelCopyBufferInfo, Extent3d)`
+  - `TexelCopyBufferLayout { offset, bytes_per_row: Option<u32>, rows_per_image: Option<u32> }`
+  - `wgpu_types::COPY_BYTES_PER_ROW_ALIGNMENT = 256`
+  - `RenderPassDescriptor { label, color_attachments, depth_stencil_attachment, timestamp_writes, occlusion_query_set, multiview_mask }`
+  - `RenderPassColorAttachment { view, depth_slice, resolve_target, ops }`
+  - `TextureDescriptor` includes `texture_binding_view_dimension: Option<TextureViewDimension>`
+- wgpu-types-31.0.1:
+  - `DeviceDescriptor` requires `required_limits`; default limits requested max_color_attachments=8 and failed on the software adapter (allowed 2), so the probe uses `adapter.limits()`.
+- winit-0.30.13:
+  - `ApplicationHandler<T>` methods `resumed(&mut self, &ActiveEventLoop)`, `window_event(&mut self, &ActiveEventLoop, WindowId, WindowEvent)`, `about_to_wait`, `exiting`
+  - `EventLoop::run_app(&mut A)`, `ActiveEventLoop::create_window(WindowAttributes)`
+  - `Window::request_inner_size`, `Window::inner_size`; `WindowEvent::{Resized(PhysicalSize<u32>), CloseRequested}`
+  - `window::Window` documented Send + Sync; compile probe confirms `Arc<winit::window::Window>: Send` and `wgpu::Surface<'static>: Send`.
+
+### Dependency probe results
+Command: `pixi run cargo test -p omnilet-hmi-host --test preflight`
+Result: exit 0 — 1 passed (window_handle_types_satisfy_renderer_send_bounds), 1 ignored (dependency_probe_selects_wgpu_adapter_and_reads_clear_pixel).
+Command: `pixi run cargo test -p omnilet-hmi-host --test preflight dependency_probe -- --ignored --nocapture`
+Result: exit 0 — 1 passed.
+Measured output:
+- adapter: llvmpipe (LLVM 12.0.0, 256 bits) — software Vulkan (lavapipe)
+- backend: Vulkan
+- cleared 1x1 Rgba8Unorm readback: [255, 0, 0, 255]
+- stderr warnings present: `libEGL warning: DRI2: failed to create dri screen`; `WARNING: lavapipe is not a conformant vulkan implementation, testing use only.`
+- `window_handle_types_satisfy_renderer_send_bounds` passes, so `Renderer: Send` needs no change.
+
+### Gates
+- `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings`: exit 0, Finished dev profile
+- `pixi run gate-cargo-deny`: exit 0 — `advisories ok, bans ok, licenses ok, sources ok`
+  - pre-existing warnings: unused allowance MPL-2.0; yanked transitive `owned_ttf_parser 0.25.1` via ab_glyph/sctk-adwaita/winit (also reachable through omnilet-container)
+
+### X11 display probe
+Command: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority xdpyinfo`
+Result: exit 0 — display :0, X11 version 11.0, The X.Org Foundation, X.Org version 1.20.13.

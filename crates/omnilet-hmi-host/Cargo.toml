@@ -1,0 +1,16 @@
+[package]
+name = "omnilet-hmi-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+omnilet-displaylist = { path = "../omnilet-displaylist", version = "0.1.0" }
+omnilet-hmi-render = { path = "../omnilet-hmi-render", version = "0.1.0" }
+omnilet-render = { path = "../omnilet-render", version = "0.1.0" }
+pollster = "=1.0.3"
+wgpu = "=31.0.1"
+winit = { version = "=0.30.13", default-features = false, features = ["x11", "rwh_06"] }
+
+[lints]
+workspace = true

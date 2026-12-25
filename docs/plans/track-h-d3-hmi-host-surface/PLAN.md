@@ -1,6 +1,6 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **NOT opened** — nothing below runs until the user says go.
+> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered.
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
@@ -52,7 +52,7 @@
   - a compile-time `window_handle_types_satisfy_renderer_send_bounds` probe confirming `Arc<winit::window::Window>: Send` and `wgpu::Surface<'static>: Send`, so the `Renderer: Send` bound in `crates/omnilet-render/src/lib.rs:34` is not discovered too late in Task 3; if it fails, stop and report blocked instead of widening the frozen trait unilaterally;
   - a preflight section in `evidence/d3.log` with exact versions, source URLs, confirmed API signatures, adapter/backend/name, X11 display probe output, and build/clippy/deny results.
 
-- [ ] **Step 1: Write the failing dependency probe test**
+- [x] **Step 1: Write the failing dependency probe test**
 
 ```rust
 #[test]
@@ -78,11 +78,11 @@ Expected: FAIL — `probe_offscreen` does not exist yet.
 
 Rules: resolve exact crate versions from the configured registry, pin them with `=`, commit `Cargo.lock`, and read the fetched wgpu/winit sources before finalizing API names; record whether the adapter is hardware or software. If no adapter, no Send-compatible window surface type, or no license-compatible dependency resolution exists, stop and report the exact error as blocked instead of editing `deny.toml` or changing the plan unilaterally.
 
-- [ ] **Step 2: Pin dependencies and verify APIs from fetched sources**
+- [x] **Step 2: Pin dependencies and verify APIs from fetched sources**
 
 Create the crate with the pinned dependencies, run the probe tests to fetch sources, and confirm the adapter/device/readback, `Arc<winit::window::Window>`/`wgpu::Surface<'static>` types, and winit application-handler API names from the fetched crate sources (source-driven-development). Record versions and source URLs in `evidence/d3.log`.
 
-- [ ] **Step 3: Implement `probe_offscreen` and pass the dependency gates**
+- [x] **Step 3: Implement `probe_offscreen` and pass the dependency gates**
 
 Implement the 1x1 clear-and-readback probe in `src/gpu.rs` using the confirmed APIs.
 
@@ -95,11 +95,11 @@ pixi run gate-cargo-deny
 ```
 Expected: all exit 0; record exact outputs and adapter/backend details in `evidence/d3.log`. If build or license/ban policy fails, stop and report blocked; do not proceed to Task 1.
 
-- [ ] **Step 4: Probe the fixed-host X11 display and record it**
+- [x] **Step 4: Probe the fixed-host X11 display and record it**
 
 Run `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority xdpyinfo` and record the result in `evidence/d3.log`. If X11 is unavailable, record windowed smoke as blocked in the evidence and stop before Task 3 unless the user re-scopes.
 
-- [ ] **Step 5: Commit preflight**
+- [x] **Step 5: Commit preflight**
 
 ```bash
 git add crates/omnilet-hmi-host Cargo.lock docs/plans/track-h-d3-hmi-host-surface/evidence/d3.log

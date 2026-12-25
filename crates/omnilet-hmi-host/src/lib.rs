@@ -1,0 +1,4 @@
+//! Track H D3 HMI host surface: wgpu presentation, X11 window state, input, IME,
+//! and accessibility models over the deterministic CPU renderer.
+
+pub mod gpu;
