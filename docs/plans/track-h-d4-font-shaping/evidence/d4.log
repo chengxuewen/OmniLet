@@ -33,3 +33,11 @@ Commands:
 - pixi run cargo test -p omnilet-hmi-render --test font_preflight -> ok. 1 passed; 0 failed.
 - pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings -> exit 0.
 - pixi run gate-cargo-deny -> exit 0; "advisories ok, bans ok, licenses ok, sources ok" (pre-existing warnings unchanged: unused MPL-2.0 allowance; yanked transitive owned_ttf_parser 0.25.1 via ab_glyph/sctk-adwaita/winit).
+
+## Task 3 Skia glyph rendering golden
+
+- Golden: crates/omnilet-hmi-render/tests/golden/d4-multilingual.png
+- Size: 2747 bytes, 320 x 96 RGBA PNG
+- sha256: 651648f3602ef69ac61e51958d9c49270a40b5d7acf5f4589f485848f92dd0e1
+- Renderer: Skia CPU raster over cosmic-text shaped glyphs, FontMgr::custom_empty (no system scan), anti-aliased glyph draw.
+- Command: pixi run cargo test -p omnilet-hmi-render -> all pass; pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings -> exit 0.

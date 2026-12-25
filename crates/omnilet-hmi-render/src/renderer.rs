@@ -3,14 +3,18 @@
 //! `HeadlessRenderer` retains only plain data between frames; Skia surfaces
 //! and paint objects are created and dropped inside each `submit` call.
 
+use std::collections::HashMap;
+
 use omnilet_displaylist::{Color, DisplayList, Op, Rect, decode};
 use omnilet_render::{
     DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
 };
 use skia_safe::{
-    AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, ImageInfo, Paint, PaintStyle,
-    Rect as SkRect, surfaces,
+    AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, Font, FontMgr, GlyphId, ImageInfo,
+    Paint, PaintStyle, Point, Rect as SkRect, Typeface, surfaces,
 };
+
+use crate::font::{FontError, FontRegistry, shape_text};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HeadlessSurface {
@@ -31,6 +35,7 @@ pub struct HeadlessRenderer {
     frame: Option<Frame>,
     full_redraw: bool,
     damage_rects: Vec<DamageRect>,
+    fonts: FontRegistry,
 }
 
 impl Default for HeadlessRenderer {
@@ -41,7 +46,17 @@ impl Default for HeadlessRenderer {
 
 impl HeadlessRenderer {
     pub fn new() -> Self {
-        Self { surface: None, frame: None, full_redraw: false, damage_rects: Vec::new() }
+        Self::with_fonts(FontRegistry::new())
+    }
+
+    pub fn with_fonts(fonts: FontRegistry) -> Self {
+        Self {
+            surface: None,
+            frame: None,
+            full_redraw: false,
+            damage_rects: Vec::new(),
+            fonts,
+        }
     }
 
     pub fn frame(&self) -> Option<&Frame> {
@@ -70,8 +85,63 @@ fn sk_rect(rect: Rect) -> SkRect {
     SkRect::from_xywh(rect.x, rect.y, rect.width, rect.height)
 }
 
-/// Deterministically rasterize a DisplayList to an RGBA frame and PNG bytes.
+fn draw_v3_text(
+    canvas: &skia_safe::Canvas,
+    fonts: &FontRegistry,
+    rect: &Rect,
+    color: Color,
+    font_size: f32,
+    font: &str,
+    text: &str,
+) -> Result<(), RenderError> {
+    let shaped = shape_text(fonts, font, text, font_size, rect.width).map_err(|err| match err {
+        FontError::UnknownFont => RenderError::CommandsRejected("text font unknown"),
+        _ => RenderError::CommandsRejected("text shaping failed"),
+    })?;
+    let font_mgr = FontMgr::custom_empty().unwrap_or_else(FontMgr::empty);
+    let mut typefaces: HashMap<String, Typeface> = HashMap::new();
+    canvas.save();
+    canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
+    let mut paint = Paint::new(color4f(color), None);
+    paint.set_anti_alias(true);
+    paint.set_style(PaintStyle::Fill);
+    for glyph in &shaped.glyphs {
+        let typeface = match typefaces.get(&glyph.font) {
+            Some(typeface) => typeface,
+            None => {
+                let bytes = fonts
+                    .bytes(&glyph.font)
+                    .ok_or(RenderError::CommandsRejected("font data unavailable"))?;
+                let typeface = font_mgr
+                    .new_from_bytes(bytes, None)
+                    .ok_or(RenderError::CommandsRejected("font load failed"))?;
+                typefaces.entry(glyph.font.clone()).or_insert(typeface)
+            }
+        };
+        let sk_font = Font::from_typeface(typeface.clone(), glyph.font_size);
+        let positions = [Point::new(glyph.x, glyph.y)];
+        canvas.draw_glyphs_at(
+            &[glyph.glyph_id as GlyphId],
+            positions.as_slice(),
+            Point::new(rect.x, rect.y),
+            &sk_font,
+            &paint,
+        );
+    }
+    canvas.restore();
+    Ok(())
+}
+
+/// Deterministically rasterize a DisplayList with the bundled default font.
 pub fn rasterize(list: &DisplayList) -> Result<Frame, RenderError> {
+    rasterize_with_fonts(list, &FontRegistry::new())
+}
+
+/// Deterministically rasterize a DisplayList with an explicit font registry.
+pub fn rasterize_with_fonts(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+) -> Result<Frame, RenderError> {
     let width = list.width;
     let height = list.height;
     let mut surface = surfaces::raster_n32_premul((width as i32, height as i32))
@@ -109,8 +179,7 @@ pub fn rasterize(list: &DisplayList) -> Result<Frame, RenderError> {
                 canvas.restore();
             }
             Op::PushNode { .. } | Op::PopNode => {}
-            Op::DrawText { rect, color, font_size, text }
-            | Op::DrawTextV3 { rect, color, font_size, text, .. } => {
+            Op::DrawText { rect, color, font_size, text } => {
                 let scale = (font_size / 7.0).floor().max(1.0);
                 let advance = 6.0 * scale;
                 canvas.save();
@@ -138,6 +207,9 @@ pub fn rasterize(list: &DisplayList) -> Result<Frame, RenderError> {
                     }
                 }
                 canvas.restore();
+            }
+            Op::DrawTextV3 { rect, color, font_size, font, text } => {
+                draw_v3_text(canvas, fonts, rect, *color, *font_size, font, text)?;
             }
         }
     }
@@ -190,7 +262,7 @@ impl Renderer for HeadlessRenderer {
         if list.width != surface.width || list.height != surface.height {
             return Err(RenderError::CommandsRejected("display list dimensions mismatch"));
         }
-        self.frame = Some(rasterize(&list)?);
+        self.frame = Some(rasterize_with_fonts(&list, &self.fonts)?);
         Ok(())
     }
 

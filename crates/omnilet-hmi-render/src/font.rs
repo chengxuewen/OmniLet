@@ -94,6 +94,10 @@ impl FontRegistry {
     fn face(&self, id: &str) -> Option<&FontFace> {
         self.faces.iter().find(|face| face.id == id)
     }
+
+    pub(crate) fn bytes(&self, id: &str) -> Option<&[u8]> {
+        self.face(id).map(|face| face.data.as_ref().as_ref())
+    }
 }
 
 fn empty_shape() -> ShapedText {
