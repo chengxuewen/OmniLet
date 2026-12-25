@@ -1,6 +1,6 @@
 # HMI Dynamic — Track H D5 (dynamic template, runtime facade, events, updates)
 
-**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25) | **Evidence**: `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`
+**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25); D6 wires session pixels into partial raster and adds `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md) | **Evidence**: `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`
 
 D5 turns the static HMI renderer into a reactive single-page surface on the fixed
 Linux X11 baseline: a controlled dynamic template subset compiles to an HMI page
@@ -145,8 +145,10 @@ changed/added/removed uid, clamps to the surface dropping empty rects, merges
 overlapping/touching rects deterministically, and sorts by `(x, y, width,
 height)`. The session additionally includes rects of nodes whose text/style/tap
 content changed at the same geometry. Normal updates report damage via
-`report_damage_to` (`report_damage_rects` + `full_redraw = false`); full-frame
-CPU rasterization and present remain unchanged (no partial pixel raster path).
+`report_damage_to` (`report_damage_rects` + `full_redraw = false`); D5 kept
+full-frame CPU rasterization and present unchanged, and D6 replaces the session
+CPU raster with the partial `PixelFrame` path in
+[hmi-partial.md](hmi-partial.md).
 
 ## Web/HMI dynamic semantic parity
 
@@ -172,15 +174,17 @@ INPUT_SMOKE active=2 ime_bytes=2
 A11Y_SMOKE nodes=2
 FONT_SMOKE font=default
 DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
 WINDOW_SMOKE frames=2 resized=true size=360x240
 ```
 
-Measured results: `omnilet-displaylist` 33, `omnilet-render` 2,
-`omnilet-hmi-render` 52, `omnilet-hmi-host` 44 default (+11 ignored adapter
-tests; GPU ignored 10 pass including dynamic frame parity), compiler 250 tests
-in 28 files, `check-goldens` pass, `test-unit` pass, workspace clippy clean,
-`ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0. Commands and full output
-are recorded in `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`.
+Measured D6 results supersede D5 counts: `omnilet-displaylist` 33,
+`omnilet-render` 2, `omnilet-hmi-render` 63, `omnilet-hmi-host` 50 default
+(+15 ignored adapter tests; preflight 1 and GPU 14 explicit pass), compiler 250
+tests in 28 files, `check-goldens` pass, `test-unit` pass, workspace clippy
+clean, `ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0. D5 evidence is in
+`docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`; D6 evidence is in
+`docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`.
 
 ## Non-goals (D5)
 
@@ -188,7 +192,8 @@ Dynamic `:class`/`:style`, `v-else`/`v-else-if`, `v-show`, `v-model`,
 components/slots/`<template>`, same-element `v-if`+`v-for`, keyless `v-for`,
 multiple pages/navigation/page stack, full app lifecycle, event
 bubbling/capture/modifiers/inline handlers, drag/press/hover/input/IME events,
-text editing/focus/OS IME/AT-SPI, partial pixel rasterization or performance
-thresholds, DisplayList v4 or native GPU primitives, non-X11 host surfaces
+text editing/focus/OS IME/AT-SPI, D5-only partial pixel rasterization or
+performance thresholds (D6 delivers partial pixels/baseline but no thresholds),
+DisplayList v4 or native GPU primitives, non-X11 host surfaces
 (Wayland/Windows/macOS), local WebView OSR, CSS/manifest fonts and subsetting,
 and facade APIs/options outside the D5 API-removal table remain out of scope.

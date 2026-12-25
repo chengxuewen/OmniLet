@@ -1,6 +1,6 @@
 # Track H D6 — Damage-Rect Partial Redraw and Renderer Performance Baseline Implementation Plan
 
-> Status: ▶ active | opened 2026-12-25 | adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | re-review 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | execution gate: **OPENED** 2026-12-25 by explicit user instruction (`开工track-h-d6-partial-redraw`)
+> Status: ✅ delivered 2026-12-25 | opened 2026-12-25 | adjudications 1-6 and re-review 1-6 ruled 2026-12-25 (A/A/A/A/A/A each) | execution gate: OPENED 2026-12-25 by explicit user instruction (D6 start command) | Archival: delivered and archived 2026-12-25 (`docs/plans/_archive/track-h-d6-partial-redraw/PLAN.md`; evidence `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`)
 > Goal: use D5 damage rects to repaint only damaged CPU regions and upload only damaged GPU texture regions, preserving byte-identical output and safe full-redraw fallback, and record a reproducible HMI renderer performance baseline on the fixed Linux X11 host.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D15-1/D15-2/D15-3 (key-path patches, backpressure, seq/view_seq ordering); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); Adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Adjudication record); Re-review adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Re-review adjudication record).
@@ -45,7 +45,7 @@
 **Files:**
 - Modify: `crates/omnilet-hmi-render/src/renderer.rs`
 - Create: `crates/omnilet-hmi-render/tests/partial_raster.rs`
-- Create: `docs/plans/track-h-d6-partial-redraw/evidence/d6.log`
+- Create: `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`
 
 **Interfaces:**
 - Consumes: existing `DisplayList`, `Op`, `Frame`, `FontRegistry`, `DamageRect`, `RenderError`, `dynamic::merge_damage_rects`; Skia raster surface seeding/clipping APIs confirmed from fetched `skia-safe 0.159.0` sources before writing code.
@@ -71,7 +71,7 @@ Expected: FAIL — missing `PixelFrame`, `rasterize_pixels_with_fonts`, `rasteri
 
 - [ ] **Step 2: Confirm Skia APIs and record baseline hashes**
 
-Inspect `~/.cargo/registry/src/*/skia-safe-0.159.0` for the exact raster surface creation/seeding, canvas clip, readback, and PNG encode APIs; record the confirmed API names and D1-D5 golden hashes (same files/hashes as archived D5 evidence) in `docs/plans/track-h-d6-partial-redraw/evidence/d6.log`. Do not add dependencies or change golden files.
+Inspect `~/.cargo/registry/src/*/skia-safe-0.159.0` for the exact raster surface creation/seeding, canvas clip, readback, and PNG encode APIs; record the confirmed API names and D1-D5 golden hashes (same files/hashes as archived D5 evidence) in `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`. Do not add dependencies or change golden files.
 
 - [ ] **Step 3: Implement PixelFrame and partial raster functions**
 
@@ -89,7 +89,7 @@ Expected: PASS — new tests green, existing `hmi-render` tests and golden bytes
 - [ ] **Step 5: Commit**
 
 ```bash
-git add crates/omnilet-hmi-render docs/plans/track-h-d6-partial-redraw/evidence/d6.log
+git add crates/omnilet-hmi-render docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log
 git commit -m "feat(hmi): add partial pixel raster core"
 ```
 
@@ -244,7 +244,7 @@ git commit -m "feat(hmi): persist GPU source texture and upload damage rects"
 
 **Files:**
 - Modify: `crates/omnilet-hmi-host/examples/window_smoke.rs`
-- Modify: `docs/plans/track-h-d6-partial-redraw/evidence/d6.log`
+- Modify: `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`
 
 **Interfaces:**
 - Consumes: Task 2/4 `RenderStats`, `FrameMode`, `GpuRenderer::stats`/`last_mode`, `uploaded_bytes`; existing `DynamicSession::load`, `tap_at`, `report_damage_to`, `display_list`, `encode`, and existing `window_smoke` lifecycle; Task 3 session partial behavior.
@@ -284,7 +284,7 @@ Record the command, exit code, adapter/backend, and output in `evidence/d6.log`;
 - [ ] **Step 4: Commit**
 
 ```bash
-git add crates/omnilet-hmi-host/examples/window_smoke.rs docs/plans/track-h-d6-partial-redraw/evidence/d6.log
+git add crates/omnilet-hmi-host/examples/window_smoke.rs docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log
 git commit -m "test(hmi): prove partial submit on fixed X11 smoke"
 ```
 
@@ -297,8 +297,8 @@ git commit -m "test(hmi): prove partial submit on fixed X11 smoke"
 - Modify: `crates/omnilet-hmi-host/src/lib.rs`
 - Create: `crates/omnilet-hmi-host/examples/hmi_render_bench.rs`
 - Create: `crates/omnilet-hmi-host/tests/benchmark_fixture.rs`
-- Create: `docs/plans/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.json`
-- Create: `docs/plans/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.md`
+- Create: `docs/plans/_archive/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.json`
+- Create: `docs/plans/_archive/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.md`
 
 **Interfaces:**
 - Consumes: Task 1 pure pixel/Frame APIs, Task 2/3/4 renderer/session stats and mode APIs, existing `serde_json = "=1.0.157"`, existing `pixi run cargo`.
@@ -327,14 +327,14 @@ Add `src/benchmark.rs` (English-only, no new dependencies; use `std::time::Insta
 pixi run cargo test -p omnilet-hmi-host --test benchmark_fixture
 pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings
 pixi run cargo run -p omnilet-hmi-host --release --example hmi_render_bench -- \
-  --out docs/plans/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.json
+  --out docs/plans/_archive/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.json
 ```
 Expected: fixture tests PASS; clippy clean; baseline JSON written and non-empty; `evidence/hmi-renderer-baseline.md` completed with host/profile/adapter/command, composite-GPU caveat, and record-only note; if GPU adapter unavailable, JSON `gpu.status` is `blocked` with reason and no pass claimed. Append commands/results to `evidence/d6.log`.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add crates/omnilet-hmi-host docs/plans/track-h-d6-partial-redraw/evidence
+git add crates/omnilet-hmi-host docs/plans/_archive/track-h-d6-partial-redraw/evidence
 git commit -m "perf(hmi): add damage-redraw renderer baseline harness"
 ```
 
@@ -346,7 +346,7 @@ git commit -m "perf(hmi): add damage-redraw renderer baseline harness"
 - Create: `docs/modules/hmi-partial.md`
 - Modify: `docs/modules/hmi-renderer.md`, `docs/modules/hmi-host.md`, `docs/modules/hmi-dynamic.md`, `docs/modules/README.md`
 - Modify: `docs/plans/mvp-long-range/PLAN.md`, `docs/plans/README.md`, `.agents/memorys/status.md`
-- Modify: `docs/plans/track-h-d6-partial-redraw/PLAN.md` and `docs/plans/track-h-d6-partial-redraw/evidence/d6.log`
+- Modify: `docs/plans/_archive/track-h-d6-partial-redraw/PLAN.md` and `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`
 
 **Interfaces:**
 - Consumes: all Task 1-6 outputs and evidence; existing gate commands and docs placement conventions (D28, D33/C4, C10).
@@ -376,7 +376,7 @@ Also run the fixed-X11 smoke command from Task 5, compare D1-D5 golden hashes ag
 
 - [ ] **Step 3: Archive the delivered plan and commit**
 
-Mark the plan header delivered with actual date/outcome, move the directory with `git mv docs/plans/track-h-d6-partial-redraw docs/plans/_archive/track-h-d6-partial-redraw` (updating relative links/evidence paths), update the plans index row to `✅ delivered`, and commit with a memory-disposition trailer. Only archive after the full matrix and evidence are green; if any required environment is blocked, keep the plan active and list the blocked item explicitly.
+Mark the plan header delivered with actual date/outcome, move the directory with `git mv docs/plans/_archive/track-h-d6-partial-redraw docs/plans/_archive/track-h-d6-partial-redraw` (updating relative links/evidence paths), update the plans index row to `✅ delivered`, and commit with a memory-disposition trailer. Only archive after the full matrix and evidence are green; if any required environment is blocked, keep the plan active and list the blocked item explicitly.
 
 ```bash
 git add docs .agents/memorys/status.md
@@ -422,3 +422,12 @@ Open items: none. Deferred items are named in Global Constraints (OS partial pre
 | Global Constraints carry exact values | Pass | Trait freeze, state-machine transitions, PixelFrame/Frame split, leading-Clear/fallback rules, exact smoke lines, warmup/sample counts, fixture dimensions, and record-only/mode-assertion rules are copied verbatim from rulings. |
 | Review Focus lines each have an owning test | Pass | Five focus items name `partial_raster.rs`/`partial_renderer.rs`, `dynamic_partial.rs`/`dynamic_events.rs`, ignored `gpu.rs`/smoke, X11 smoke/evidence log, and `benchmark_fixture.rs`. |
 | Duplicate-authority risk | Pass | The plan header is authoritative for this round; plans index/long-range/status only restate it; archive happens only at closeout. |
+
+## Outcome (2026-12-25)
+
+- Delivered and archived as `docs/plans/_archive/track-h-d6-partial-redraw/PLAN.md`; evidence `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log` (includes baseline JSON and Markdown record).
+- Tasks 1-7 landed: PixelFrame/partial pixel raster with byte parity and Frame PNG wrappers; shared FrameMode/RenderStats/plan_damage one-shot state machine and HeadlessRenderer fallback; DynamicSession partial pixels with transaction rollback; GpuRenderer persistent source texture/partial write_texture/lifecycle resets; fixed-X11 `PARTIAL_SMOKE`; standalone release benchmark with per-sample mode assertions; docs/modules/hmi-partial.md and gates closeout.
+- Supporting fix: FontRegistry caches one Skia Typeface per face (prevented benchmark OOM from per-text-op 16MB typeface creation); partial Frame PNG encoding uses premultiplied RGBA.
+- Verification: displaylist 33, render 2, hmi-render 63, hmi-host 50 default + 15 ignored; explicit adapter runs preflight 1 pass and gpu 14 pass on llvmpipe Vulkan; workspace clippy clean; check-goldens pass with D1-D5 hashes unchanged; test-unit pass; ci-all 0 red / 23 tasks; accept-mvp pass; X11 smoke exit 0 with exact six lines `INPUT_SMOKE active=2 ime_bytes=2`, `A11Y_SMOKE nodes=2`, `FONT_SMOKE font=default`, `DYNAMIC_SMOKE taps=1 patches=1`, `PARTIAL_SMOKE partial=1 empty=0 full=0`, `WINDOW_SMOKE frames=2 resized=true size=360x240`.
+- Record-only baseline (release, 800x600 fixture, warmup 5, samples 30, llvmpipe Vulkan): CPU pixel partial p50 small_text 0.426 ms vs full 2.719 ms, medium_block 0.970 vs 2.569 ms, large_full 3.309 vs 2.763 ms; GPU composite small_text 1.643 vs 4.342 ms, medium_block 2.573 vs 4.660 ms, large_full 5.067 vs 4.831 ms; uploaded bytes small_text 1,920,000 -> 12,288, medium 1,920,000 -> 245,760. No threshold or WebView comparison claim; A1 unchanged.
+- Explicit residual non-goals: OS-level partial window presentation, persistent Skia canvas/tile caches, DisplayList v4, compiler/event expansion, non-X11/Wayland/Windows/macOS hosts, OS IME/AT-SPI, local WebView OSR, font/CSS manifest/subsetting, WebView/CEF comparison, numeric thresholds/superiority claims, and MVP/backlog items remain deferred/blocked under existing triggers.

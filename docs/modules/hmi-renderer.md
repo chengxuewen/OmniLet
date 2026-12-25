@@ -1,6 +1,6 @@
 # HMI Renderer — Track H D1 (DisplayList v1 and headless proof)
 
-**Status**: D1 delivered 2026-12-24 (D55, adjudications 1-2 A); D2 extends DisplayList v2/text in [hmi-compiler-target.md](hmi-compiler-target.md); D3 adds lifecycle slots and public `rasterize` in [hmi-host.md](hmi-host.md); D4 adds DisplayList v3 real-font shaping/rendering in [hmi-text.md](hmi-text.md); D5 adds dynamic tree layout/DisplayList v3/damage rects in [hmi-dynamic.md](hmi-dynamic.md) | **Evidence**: `docs/plans/_archive/track-h-displaylist-v1/evidence/d1.log`
+**Status**: D1 delivered 2026-12-24 (D55, adjudications 1-2 A); D2 extends DisplayList v2/text in [hmi-compiler-target.md](hmi-compiler-target.md); D3 adds lifecycle slots and public `rasterize` in [hmi-host.md](hmi-host.md); D4 adds DisplayList v3 real-font shaping/rendering in [hmi-text.md](hmi-text.md); D5 adds dynamic tree layout/DisplayList v3/damage rects in [hmi-dynamic.md](hmi-dynamic.md); D6 adds PixelFrame, damage-clipped partial raster and typeface cache in [hmi-partial.md](hmi-partial.md) | **Evidence**: `docs/plans/_archive/track-h-displaylist-v1/evidence/d1.log`
 
 D1 proves the Track H self-draw foundation without a browser: a zero-dependency
 binary DisplayList contract, a taffy layout pass, a deterministic skia-safe CPU
@@ -94,15 +94,15 @@ pixi run test-unit
 pixi run ci-all
 ```
 
-D1 baseline: displaylist 12 tests, hmi-render 16 tests. Current after D4:
-displaylist 33 tests, hmi-render 47 tests; after D5 hmi-render 52 tests
-(adds dynamic_layout 5; dynamic tree, DisplayList v3 default-font text, and
-damage rect helpers), clippy clean, `ci-all` 23/23.
+D1 baseline: displaylist 12 tests, hmi-render 16 tests. Current after D6:
+displaylist 33 tests, hmi-render 63 tests (adds pixel/partial raster and
+headless damage state; dynamic_layout 5; dynamic tree, DisplayList v3
+default-font text, damage rect helpers), clippy clean, `ci-all` 23/23.
 
 ## D1 gaps / non-goals (D55)
 
 - No text ops, shaping, or font pinning (superseded by D2 DisplayList v2 node ops + built-in 5x7 fallback and D4 DisplayList v3 real shaping/font pinning; see [hmi-text.md](hmi-text.md)).
 - No wgpu/GPU presentation, windowed surface, IME/accessibility, or OSR (D3 adds wgpu/window/input/IME/accessibility basics in `omnilet-hmi-host`; OSR remains blocked).
-- No compiler HMI target emission or shared semantic fixtures (D2); dynamic template semantics and dynamic layout/damage are delivered in D5 ([hmi-dynamic.md](hmi-dynamic.md)).
+- No compiler HMI target emission or shared semantic fixtures (D2); dynamic template semantics and dynamic layout/damage are delivered in D5 ([hmi-dynamic.md](hmi-dynamic.md)), and partial raster/baseline in D6 ([hmi-partial.md](hmi-partial.md)).
 - No resize/detach/device-lost/rect-damage Renderer extension slots (landed in D3; see [hmi-host.md](hmi-host.md)).
 - No performance claim or threshold; A1 remains record-only evidence.

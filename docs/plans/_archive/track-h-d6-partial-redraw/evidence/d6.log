@@ -66,3 +66,25 @@ D1-D5 golden hashes (unchanged baseline):
 - `pixi run cargo test -p omnilet-hmi-host --test benchmark_fixture` -> 2 passed; 0 failed
 - `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` -> exit 0
 - `pixi run cargo run -p omnilet-hmi-host --release --example hmi_render_bench -- --out docs/plans/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.json` -> exit 0; wrote baseline JSON + record md; GPU status pass (llvmpipe Vulkan); all samples asserted Partial/Empty/Full mode deltas and uploaded bytes.
+
+## Task 7 full verification and closeout (2026-12-25)
+- `pixi run cargo test -p omnilet-displaylist` -> 33 passed; 0 failed; 0 ignored
+- `pixi run cargo test -p omnilet-render` -> 2 passed; 0 failed; 0 ignored
+- `pixi run cargo test -p omnilet-hmi-render` -> 63 passed; 0 failed; 0 ignored
+- `pixi run cargo test -p omnilet-hmi-host` -> 50 passed; 0 failed; 15 ignored adapter tests
+- `pixi run cargo test -p omnilet-hmi-host --test preflight -- --ignored` -> 1 passed; 0 failed; 1 filtered
+- `pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored` -> 14 passed; 0 failed (lavapipe Vulkan)
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings` -> exit 0
+- `pixi run check-goldens` -> pass; sha256sum -c D1-D5 golden list -> all 8 files OK, hashes unchanged
+- `pixi run test-unit` -> exit 0 (compiler + console suites green)
+- `pixi run ci-all` -> 0 red / 23 check tasks (after removing a Chinese command quote from the archived plan header)
+- `pixi run accept-mvp` -> pass
+- `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke` -> exit 0:
+  INPUT_SMOKE active=2 ime_bytes=2
+  A11Y_SMOKE nodes=2
+  FONT_SMOKE font=default
+  DYNAMIC_SMOKE taps=1 patches=1
+  PARTIAL_SMOKE partial=1 empty=0 full=0
+  WINDOW_SMOKE frames=2 resized=true size=360x240
+- `python3 scripts/check-memory-budget.py` -> 17,848 <= 18,000 tokens
+- Archival: plan + evidence moved to docs/plans/_archive/track-h-d6-partial-redraw via git mv; docs/modules/hmi-partial.md added; module docs/README, long-range, plans index, status.md synced.

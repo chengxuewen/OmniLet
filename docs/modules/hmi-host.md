@@ -1,6 +1,6 @@
 # HMI Host — Track H D3 (host surface foundation)
 
-**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md); D5 adds runtime facade, `DynamicRuntime`, `DynamicSession`, and `DYNAMIC_SMOKE` in [hmi-dynamic.md](hmi-dynamic.md) | **Evidence**: `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`
+**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md); D5 adds runtime facade, `DynamicRuntime`, `DynamicSession`, and `DYNAMIC_SMOKE` in [hmi-dynamic.md](hmi-dynamic.md); D6 adds partial GPU upload, session partial pixels, and `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md) | **Evidence**: `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`
 
 D3 lands the host-surface foundation on the fixed Linux X11 baseline: additive
 lifecycle slots on the frozen renderer trait, deterministic CPU raster upload
@@ -115,12 +115,14 @@ The example opens a 320x240 window, attaches `GpuSurface::Window`, presents a
 `handle_render_error`, resizes and presents a 360x240 frame, then exercises the
 input/IME and accessibility models. Since D4 the fixture text node uses
 `DrawTextV3` with the bundled default font and prints `FONT_SMOKE font=default`.
-Measured D4 output:
+Measured D6 output (supersedes D5's five lines):
 
 ```text
 INPUT_SMOKE active=2 ime_bytes=2
 A11Y_SMOKE nodes=2
 FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
 WINDOW_SMOKE frames=2 resized=true size=360x240
 ```
 
@@ -173,7 +175,9 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   semantics beyond the logical snapshot/state models.
 - Native wgpu primitive rendering or performance claims; CPU raster upload
   remains the D3 proof.
-- Dynamic HMI semantics landed in D5 ([hmi-dynamic.md](hmi-dynamic.md)); CSS
-  expansion, partial pixel rasterization/performance thresholds, and unruled
-  DisplayList/compiler/golden changes remain out of scope; the frozen three
-  `Renderer` ops and MVP checklist entries stay unchanged.
+- Dynamic HMI semantics landed in D5 ([hmi-dynamic.md](hmi-dynamic.md)); partial
+  CPU/GPU redraw and the record-only baseline landed in D6
+  ([hmi-partial.md](hmi-partial.md)); CSS expansion, OS-level partial
+  presentation, performance thresholds, and unruled DisplayList/compiler/golden
+  changes remain out of scope; the frozen three `Renderer` ops and MVP checklist
+  entries stay unchanged.
