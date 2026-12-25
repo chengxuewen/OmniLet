@@ -24,6 +24,21 @@ pub struct PixelFrame {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrameMode {
+    Full,
+    Partial,
+    Empty,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RenderStats {
+    pub full: u64,
+    pub partial: u64,
+    pub empty: u64,
+    pub uploaded_bytes: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HeadlessSurface {
     pub width: u32,
     pub height: u32,
@@ -42,6 +57,9 @@ pub struct HeadlessRenderer {
     frame: Option<Frame>,
     full_redraw: bool,
     damage_rects: Vec<DamageRect>,
+    pending_damage: Option<Vec<DamageRect>>,
+    last_mode: Option<FrameMode>,
+    stats: RenderStats,
     fonts: FontRegistry,
 }
 
@@ -62,6 +80,9 @@ impl HeadlessRenderer {
             frame: None,
             full_redraw: false,
             damage_rects: Vec::new(),
+            pending_damage: None,
+            last_mode: None,
+            stats: RenderStats::default(),
             fonts,
         }
     }
@@ -76,6 +97,14 @@ impl HeadlessRenderer {
 
     pub fn damage_rects(&self) -> &[DamageRect] {
         &self.damage_rects
+    }
+
+    pub fn stats(&self) -> RenderStats {
+        self.stats
+    }
+
+    pub fn last_mode(&self) -> Option<FrameMode> {
+        self.last_mode
     }
 }
 
@@ -288,6 +317,27 @@ pub fn normalize_damage_rects(
     Some(crate::dynamic::merge_damage_rects(&valid, width, height))
 }
 
+/// Choose the frame mode for one submit from the one-shot damage hint.
+pub fn plan_damage(
+    has_previous_frame: bool,
+    full_redraw: bool,
+    pending_damage: Option<&[DamageRect]>,
+    width: u32,
+    height: u32,
+) -> (FrameMode, Vec<DamageRect>) {
+    if !has_previous_frame || full_redraw {
+        return (FrameMode::Full, Vec::new());
+    }
+    let Some(rects) = pending_damage else {
+        return (FrameMode::Full, Vec::new());
+    };
+    match normalize_damage_rects(rects, width, height) {
+        None => (FrameMode::Full, Vec::new()),
+        Some(rects) if rects.is_empty() => (FrameMode::Empty, Vec::new()),
+        Some(rects) => (FrameMode::Partial, rects),
+    }
+}
+
 fn rasterize_full_surface(
     list: &DisplayList,
     fonts: &FontRegistry,
@@ -491,6 +541,7 @@ impl Renderer for HeadlessRenderer {
     }
 
     fn submit(&mut self, commands: RenderCommands<'_>) -> Result<(), RenderError> {
+        let pending = self.pending_damage.take();
         let surface = self
             .surface
             .ok_or(RenderError::AttachFailed("attach before submit"))?;
@@ -499,7 +550,42 @@ impl Renderer for HeadlessRenderer {
         if list.width != surface.width || list.height != surface.height {
             return Err(RenderError::CommandsRejected("display list dimensions mismatch"));
         }
-        self.frame = Some(rasterize_with_fonts(&list, &self.fonts)?);
+        let (mode, rects) = plan_damage(
+            self.frame.is_some(),
+            self.full_redraw,
+            pending.as_deref(),
+            surface.width,
+            surface.height,
+        );
+        match mode {
+            FrameMode::Full => {
+                self.frame = Some(rasterize_with_fonts(&list, &self.fonts)?);
+                self.stats.full += 1;
+                self.last_mode = Some(FrameMode::Full);
+            }
+            FrameMode::Partial => {
+                let previous = self
+                    .frame
+                    .as_ref()
+                    .ok_or(RenderError::CommandsRejected("missing previous frame"))?;
+                match rasterize_damage_with_fonts(&list, &self.fonts, previous, &rects) {
+                    Ok(frame) => {
+                        self.frame = Some(frame);
+                        self.stats.partial += 1;
+                        self.last_mode = Some(FrameMode::Partial);
+                    }
+                    Err(_) => {
+                        self.frame = Some(rasterize_with_fonts(&list, &self.fonts)?);
+                        self.stats.full += 1;
+                        self.last_mode = Some(FrameMode::Full);
+                    }
+                }
+            }
+            FrameMode::Empty => {
+                self.stats.empty += 1;
+                self.last_mode = Some(FrameMode::Empty);
+            }
+        }
         Ok(())
     }
 
@@ -507,6 +593,7 @@ impl Renderer for HeadlessRenderer {
         self.full_redraw = damage.full_redraw;
         if damage.full_redraw {
             self.damage_rects.clear();
+            self.pending_damage = None;
         }
     }
 
@@ -524,22 +611,26 @@ impl Renderer for HeadlessRenderer {
         surface.width = size.width;
         surface.height = size.height;
         self.frame = None;
+        self.pending_damage = None;
         Ok(())
     }
 
     fn detach(&mut self) -> Result<(), RenderError> {
         self.surface = None;
         self.frame = None;
+        self.pending_damage = None;
         Ok(())
     }
 
     fn device_lost(&mut self) -> Result<(), RenderError> {
         self.frame = None;
+        self.pending_damage = None;
         Ok(())
     }
 
     fn report_damage_rects(&mut self, rects: &[DamageRect]) {
         self.damage_rects = rects.to_vec();
         self.full_redraw = false;
+        self.pending_damage = Some(rects.to_vec());
     }
 }
