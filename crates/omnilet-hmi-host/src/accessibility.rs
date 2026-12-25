@@ -58,7 +58,7 @@ pub fn snapshot(list: &DisplayList) -> Result<Vec<AccessibilityNode>, DisplayLis
                     frame.bounds = Some(union_rect(frame.bounds, *rect));
                 }
             }
-            Op::DrawText { rect, text, .. } => {
+            Op::DrawText { rect, text, .. } | Op::DrawTextV3 { rect, text, .. } => {
                 for frame in &mut open {
                     frame.bounds = Some(union_rect(frame.bounds, *rect));
                 }

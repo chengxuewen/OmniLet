@@ -68,8 +68,8 @@ fn decode_rejects_bad_magic() {
 #[test]
 fn decode_rejects_unsupported_version() {
     let mut bytes = encode(&DisplayList { width: 1, height: 1, ops: vec![] }).unwrap();
-    bytes[4..6].copy_from_slice(&3u16.to_le_bytes());
-    assert_eq!(decode(&bytes), Err(DisplayListError::UnsupportedVersion(3)));
+    bytes[4..6].copy_from_slice(&4u16.to_le_bytes());
+    assert_eq!(decode(&bytes), Err(DisplayListError::UnsupportedVersion(4)));
 }
 
 #[test]

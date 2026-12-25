@@ -5,9 +5,11 @@
 //! float is an IEEE-754 `f32` stored as little-endian bits.
 //!
 //! Version 2 additively adds structural node ops (`PushNode`/`PopNode`) and
-//! deterministic ASCII text (`DrawText`). `encode` writes version 1 bytes
-//! unchanged unless the op list contains a v2-only op; tag 6-8 in a version 1
-//! payload are rejected.
+//! deterministic ASCII text (`DrawText`). Version 3 additively adds styled
+//! UTF-8 text (`DrawTextV3`, tag 9). `encode` writes version 1 bytes unchanged
+//! unless the op list contains a v2-only op, and version 3 when a v3 op is
+//! present; tags 6-8 in a version 1 payload and tag 9 in a version 1/2 payload
+//! are rejected.
 
 #![forbid(unsafe_code)]
 
@@ -16,9 +18,13 @@ use std::collections::HashSet;
 pub const MAGIC: [u8; 4] = *b"OMDL";
 pub const VERSION: u16 = 1;
 pub const VERSION_V2: u16 = 2;
+pub const VERSION_V3: u16 = 3;
 pub const MAX_DIMENSION: u32 = 8192;
 pub const MAX_OPS: u32 = 65536;
 pub const MAX_TEXT_LEN: usize = 256;
+pub const MAX_FONT_ID_BYTES: usize = 64;
+pub const MAX_V3_TEXT_BYTES: usize = 1024;
+pub const DEFAULT_FONT_ID: &str = "default";
 pub const MAX_FONT_SIZE: f32 = 128.0;
 
 const HEADER_LEN: usize = 18;
@@ -75,6 +81,7 @@ pub enum Op {
     PushNode { id: u32, role: NodeRole },
     PopNode,
     DrawText { rect: Rect, color: Color, font_size: f32, text: String },
+    DrawTextV3 { rect: Rect, color: Color, font_size: f32, font: String, text: String },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -98,6 +105,7 @@ pub enum DisplayListError {
     UnbalancedNode,
     InvalidRole(u8),
     InvalidText,
+    InvalidFontId,
     InvalidNodeId,
     DuplicateNodeId,
 }
@@ -120,6 +128,23 @@ fn validate_text(text: &str) -> Result<(), DisplayListError> {
     if bytes.is_empty()
         || bytes.len() > MAX_TEXT_LEN
         || !bytes.iter().all(|b| (0x20..=0x7E).contains(b))
+    {
+        return Err(DisplayListError::InvalidText);
+    }
+    Ok(())
+}
+
+pub fn is_valid_font_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= MAX_FONT_ID_BYTES
+        && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+fn validate_v3_text(text: &str) -> Result<(), DisplayListError> {
+    let bytes = text.as_bytes();
+    if bytes.is_empty()
+        || bytes.len() > MAX_V3_TEXT_BYTES
+        || bytes.contains(&0)
     {
         return Err(DisplayListError::InvalidText);
     }
@@ -191,6 +216,22 @@ fn validate(list: &DisplayList) -> Result<(), DisplayListError> {
                 }
                 validate_text(text)?;
             }
+            Op::DrawTextV3 { rect, font_size, font, text, .. } => {
+                validate_rect(rect)?;
+                if rect.width <= 0.0 || rect.height <= 0.0 {
+                    return Err(DisplayListError::InvalidBounds);
+                }
+                if !font_size.is_finite() {
+                    return Err(DisplayListError::InvalidNumber);
+                }
+                if *font_size <= 0.0 || *font_size > MAX_FONT_SIZE {
+                    return Err(DisplayListError::InvalidBounds);
+                }
+                if !is_valid_font_id(font) {
+                    return Err(DisplayListError::InvalidFontId);
+                }
+                validate_v3_text(text)?;
+            }
         }
     }
     if clip_depth != 0 {
@@ -204,8 +245,15 @@ fn validate(list: &DisplayList) -> Result<(), DisplayListError> {
 
 fn contains_v2_op(list: &DisplayList) -> bool {
     list.ops.iter().any(|op| {
-        matches!(op, Op::PushNode { .. } | Op::PopNode | Op::DrawText { .. })
+        matches!(
+            op,
+            Op::PushNode { .. } | Op::PopNode | Op::DrawText { .. } | Op::DrawTextV3 { .. }
+        )
     })
+}
+
+fn contains_v3_op(list: &DisplayList) -> bool {
+    list.ops.iter().any(|op| matches!(op, Op::DrawTextV3 { .. }))
 }
 
 fn push_f32(out: &mut Vec<u8>, value: f32) {
@@ -214,7 +262,13 @@ fn push_f32(out: &mut Vec<u8>, value: f32) {
 
 pub fn encode(list: &DisplayList) -> Result<Vec<u8>, DisplayListError> {
     validate(list)?;
-    let version = if contains_v2_op(list) { VERSION_V2 } else { VERSION };
+    let version = if contains_v3_op(list) {
+        VERSION_V3
+    } else if contains_v2_op(list) {
+        VERSION_V2
+    } else {
+        VERSION
+    };
     let mut out = Vec::with_capacity(HEADER_LEN + list.ops.len() * 17);
     out.extend_from_slice(&MAGIC);
     out.extend_from_slice(&version.to_le_bytes());
@@ -266,6 +320,19 @@ pub fn encode(list: &DisplayList) -> Result<Vec<u8>, DisplayListError> {
                 push_f32(&mut out, rect.height);
                 out.extend_from_slice(&[color.r, color.g, color.b, color.a]);
                 push_f32(&mut out, *font_size);
+                out.extend_from_slice(&(text.len() as u32).to_le_bytes());
+                out.extend_from_slice(text.as_bytes());
+            }
+            Op::DrawTextV3 { rect, color, font_size, font, text } => {
+                out.push(9);
+                push_f32(&mut out, rect.x);
+                push_f32(&mut out, rect.y);
+                push_f32(&mut out, rect.width);
+                push_f32(&mut out, rect.height);
+                out.extend_from_slice(&[color.r, color.g, color.b, color.a]);
+                push_f32(&mut out, *font_size);
+                out.extend_from_slice(&(font.len() as u32).to_le_bytes());
+                out.extend_from_slice(font.as_bytes());
                 out.extend_from_slice(&(text.len() as u32).to_le_bytes());
                 out.extend_from_slice(text.as_bytes());
             }
@@ -327,7 +394,7 @@ pub fn decode(bytes: &[u8]) -> Result<DisplayList, DisplayListError> {
         return Err(DisplayListError::BadMagic);
     }
     let version = u16::from_le_bytes([bytes[4], bytes[5]]);
-    if version != VERSION && version != VERSION_V2 {
+    if version != VERSION && version != VERSION_V2 && version != VERSION_V3 {
         return Err(DisplayListError::UnsupportedVersion(version));
     }
     let mut reader = Reader { bytes, cursor: 6 };
@@ -358,13 +425,13 @@ pub fn decode(bytes: &[u8]) -> Result<DisplayList, DisplayListError> {
             }
             4 => Op::PushClip { rect: reader.rect()? },
             5 => Op::PopClip,
-            6 if version == VERSION_V2 => {
+            6 if version >= VERSION_V2 => {
                 let id = reader.u32()?;
                 let role = NodeRole::from_u8(reader.u8()?)?;
                 Op::PushNode { id, role }
             }
-            7 if version == VERSION_V2 => Op::PopNode,
-            8 if version == VERSION_V2 => {
+            7 if version >= VERSION_V2 => Op::PopNode,
+            8 if version >= VERSION_V2 => {
                 let rect = reader.rect()?;
                 let color = reader.color()?;
                 let font_size = reader.f32()?;
@@ -379,6 +446,38 @@ pub fn decode(bytes: &[u8]) -> Result<DisplayList, DisplayListError> {
                 let text = String::from_utf8(raw.to_vec())
                     .map_err(|_| DisplayListError::InvalidText)?;
                 Op::DrawText { rect, color, font_size, text }
+            }
+            9 if version == VERSION_V3 => {
+                let rect = reader.rect()?;
+                let color = reader.color()?;
+                let font_size = reader.f32()?;
+                let font_len = reader.u32()? as usize;
+                if font_len == 0 || font_len > MAX_FONT_ID_BYTES {
+                    return Err(DisplayListError::InvalidFontId);
+                }
+                let font_raw = reader.take(font_len)?;
+                let font = std::str::from_utf8(font_raw)
+                    .map_err(|_| DisplayListError::InvalidFontId)?;
+                if !is_valid_font_id(font) {
+                    return Err(DisplayListError::InvalidFontId);
+                }
+                let text_len = reader.u32()? as usize;
+                if text_len == 0 || text_len > MAX_V3_TEXT_BYTES {
+                    return Err(DisplayListError::InvalidText);
+                }
+                let text_raw = reader.take(text_len)?;
+                if text_raw.contains(&0) {
+                    return Err(DisplayListError::InvalidText);
+                }
+                let text = String::from_utf8(text_raw.to_vec())
+                    .map_err(|_| DisplayListError::InvalidText)?;
+                Op::DrawTextV3 {
+                    rect,
+                    color,
+                    font_size,
+                    font: font.to_owned(),
+                    text,
+                }
             }
             other => return Err(DisplayListError::InvalidOp(other)),
         };

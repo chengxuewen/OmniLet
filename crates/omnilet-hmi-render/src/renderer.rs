@@ -109,7 +109,8 @@ pub fn rasterize(list: &DisplayList) -> Result<Frame, RenderError> {
                 canvas.restore();
             }
             Op::PushNode { .. } | Op::PopNode => {}
-            Op::DrawText { rect, color, font_size, text } => {
+            Op::DrawText { rect, color, font_size, text }
+            | Op::DrawTextV3 { rect, color, font_size, text, .. } => {
                 let scale = (font_size / 7.0).floor().max(1.0);
                 let advance = 6.0 * scale;
                 canvas.save();

@@ -155,6 +155,31 @@ fn multiple_direct_draw_text_ops_concatenate_in_order() {
 }
 
 #[test]
+fn v3_draw_text_populates_text_and_bounds() {
+    let list = DisplayList {
+        width: 80,
+        height: 40,
+        ops: vec![
+            Op::PushNode { id: 1, role: NodeRole::Box },
+            Op::PushNode { id: 2, role: NodeRole::Text },
+            Op::DrawTextV3 {
+                rect: Rect { x: 4.0, y: 6.0, width: 40.0, height: 14.0 },
+                color: black(),
+                font_size: 14.0,
+                font: "default".into(),
+                text: "你好世界".into(),
+            },
+            Op::PopNode,
+            Op::PopNode,
+        ],
+    };
+    let nodes = snapshot(&list).expect("snapshot");
+    assert_eq!(nodes[1].text.as_deref(), Some("你好世界"));
+    assert_eq!(nodes[1].rect, Rect { x: 4.0, y: 6.0, width: 40.0, height: 14.0 });
+    assert_eq!(nodes[0].rect, Rect { x: 4.0, y: 6.0, width: 40.0, height: 14.0 });
+}
+
+#[test]
 fn unbalanced_ops_return_err_without_panicking() {
     let extra_pop = DisplayList {
         width: 64,
