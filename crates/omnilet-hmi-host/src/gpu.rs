@@ -41,6 +41,7 @@ pub struct ProbeInfo {
 #[derive(Debug, Clone)]
 pub enum GpuSurface {
     Offscreen { width: u32, height: u32 },
+    Window { window: Arc<winit::window::Window>, width: u32, height: u32 },
 }
 
 struct GpuResources {
@@ -49,6 +50,8 @@ struct GpuResources {
     pipeline: wgpu::RenderPipeline,
     sampler: wgpu::Sampler,
     bind_group_layout: wgpu::BindGroupLayout,
+    surface: Option<wgpu::Surface<'static>>,
+    surface_config: Option<wgpu::SurfaceConfiguration>,
 }
 
 /// wgpu-backed presenter for deterministic CPU raster frames.
@@ -88,17 +91,22 @@ impl GpuRenderer {
     }
 }
 
-fn acquire_device(
+fn request_adapter(
     instance: &wgpu::Instance,
     surface: Option<&wgpu::Surface<'_>>,
-) -> Result<(wgpu::AdapterInfo, wgpu::Device, wgpu::Queue), String> {
-    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+) -> Result<wgpu::Adapter, String> {
+    pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::default(),
         force_fallback_adapter: false,
         compatible_surface: surface,
         ..Default::default()
     }))
-    .map_err(|error| format!("no wgpu adapter: {error}"))?;
+    .map_err(|error| format!("no wgpu adapter: {error}"))
+}
+
+fn request_device(
+    adapter: &wgpu::Adapter,
+) -> Result<(wgpu::AdapterInfo, wgpu::Device, wgpu::Queue), String> {
     let adapter_info = adapter.get_info();
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("omnilet-hmi-host device"),
@@ -109,7 +117,13 @@ fn acquire_device(
     Ok((adapter_info, device, queue))
 }
 
-fn create_resources(device: wgpu::Device, queue: wgpu::Queue) -> GpuResources {
+fn create_resources(
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    format: wgpu::TextureFormat,
+    surface: Option<wgpu::Surface<'static>>,
+    surface_config: Option<wgpu::SurfaceConfiguration>,
+) -> GpuResources {
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("omnilet-hmi-host blit"),
         source: wgpu::ShaderSource::Wgsl(SHADER.into()),
@@ -157,7 +171,7 @@ fn create_resources(device: wgpu::Device, queue: wgpu::Queue) -> GpuResources {
             entry_point: Some("fs"),
             compilation_options: Default::default(),
             targets: &[Some(wgpu::ColorTargetState {
-                format: wgpu::TextureFormat::Rgba8Unorm,
+                format,
                 blend: None,
                 write_mask: wgpu::ColorWrites::ALL,
             })],
@@ -175,7 +189,15 @@ fn create_resources(device: wgpu::Device, queue: wgpu::Queue) -> GpuResources {
         mipmap_filter: wgpu::MipmapFilterMode::Nearest,
         ..Default::default()
     });
-    GpuResources { device, queue, pipeline, sampler, bind_group_layout }
+    GpuResources {
+        device,
+        queue,
+        pipeline,
+        sampler,
+        bind_group_layout,
+        surface,
+        surface_config,
+    }
 }
 
 fn padded_bytes_per_row(width: u32) -> u32 {
@@ -183,12 +205,12 @@ fn padded_bytes_per_row(width: u32) -> u32 {
     unpadded.div_ceil(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT) * wgpu::COPY_BYTES_PER_ROW_ALIGNMENT
 }
 
-fn render_offscreen(
+fn prepare_source(
     resources: &GpuResources,
     width: u32,
     height: u32,
     rgba: &[u8],
-) -> Result<Vec<u8>, RenderError> {
+) -> (wgpu::Texture, wgpu::TextureView, wgpu::BindGroup) {
     let extent = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
     let source = resources.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("omnilet-hmi-host source"),
@@ -231,6 +253,17 @@ fn render_offscreen(
             },
         ],
     });
+    (source, source_view, bind_group)
+}
+
+fn render_offscreen(
+    resources: &GpuResources,
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+) -> Result<Vec<u8>, RenderError> {
+    let extent = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
+    let (_source, _source_view, bind_group) = prepare_source(resources, width, height, rgba);
 
     let target = resources.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("omnilet-hmi-host target"),
@@ -329,6 +362,54 @@ fn render_offscreen(
     Ok(output)
 }
 
+fn present_window(
+    resources: &GpuResources,
+    width: u32,
+    height: u32,
+    rgba: &[u8],
+) -> Result<(), RenderError> {
+    let Some(surface) = resources.surface.as_ref() else {
+        return Err(RenderError::AttachFailed("window surface missing"));
+    };
+    let surface_texture = match surface.get_current_texture() {
+        wgpu::CurrentSurfaceTexture::Success(texture)
+        | wgpu::CurrentSurfaceTexture::Suboptimal(texture) => texture,
+        wgpu::CurrentSurfaceTexture::Lost => return Err(RenderError::SurfaceLost),
+        wgpu::CurrentSurfaceTexture::Outdated => return Err(RenderError::SurfaceOutdated),
+        _ => return Err(RenderError::CommandsRejected("surface acquire failed")),
+    };
+    let (_source, _source_view, bind_group) = prepare_source(resources, width, height, rgba);
+    let target_view =
+        surface_texture.texture.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = resources.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("omnilet-hmi-host window encoder"),
+    });
+    {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("omnilet-hmi-host window blit"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &target_view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        pass.set_pipeline(&resources.pipeline);
+        pass.set_bind_group(0, &bind_group, &[]);
+        pass.draw(0..3, 0..1);
+    }
+    resources.queue.submit(Some(encoder.finish()));
+    resources.queue.present(surface_texture);
+    Ok(())
+}
+
 impl Renderer for GpuRenderer {
     fn attach(&mut self, surface: SurfaceHandle) -> Result<(), RenderError> {
         if self.target.is_some() && !self.reattach_required {
@@ -337,15 +418,39 @@ impl Renderer for GpuRenderer {
         let Ok(gpu_surface) = surface.0.downcast::<GpuSurface>() else {
             return Err(RenderError::AttachFailed("gpu surface required"));
         };
-        let (width, height) = match *gpu_surface {
-            GpuSurface::Offscreen { width, height } => (width, height),
+        let (width, height) = match &*gpu_surface {
+            GpuSurface::Offscreen { width, height } => (*width, *height),
+            GpuSurface::Window { width, height, .. } => (*width, *height),
         };
         if width == 0 || height == 0 || width > MAX_DIMENSION || height > MAX_DIMENSION {
             return Err(RenderError::AttachFailed("invalid surface size"));
         }
-        let (_, device, queue) =
-            acquire_device(&self.instance, None).map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
-        self.resources = Some(create_resources(device, queue));
+        let (device, queue, format, surface_handle, config) = match &*gpu_surface {
+            GpuSurface::Offscreen { .. } => {
+                let adapter = request_adapter(&self.instance, None)
+                    .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
+                let (_, device, queue) = request_device(&adapter)
+                    .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
+                (device, queue, wgpu::TextureFormat::Rgba8Unorm, None, None)
+            }
+            GpuSurface::Window { window, width, height } => {
+                let surface = self
+                    .instance
+                    .create_surface(Arc::clone(window))
+                    .map_err(|_| RenderError::AttachFailed("surface creation failed"))?;
+                let adapter = request_adapter(&self.instance, Some(&surface))
+                    .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
+                let config = surface
+                    .get_default_config(&adapter, *width, *height)
+                    .ok_or(RenderError::AttachFailed("surface unsupported by adapter"))?;
+                let (_, device, queue) = request_device(&adapter)
+                    .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
+                surface.configure(&device, &config);
+                let format = config.format;
+                (device, queue, format, Some(surface), Some(config))
+            }
+        };
+        self.resources = Some(create_resources(device, queue, format, surface_handle, config));
         self.target = Some(*gpu_surface);
         self.frame_rgba = None;
         self.reattach_required = false;
@@ -359,8 +464,9 @@ impl Renderer for GpuRenderer {
         let Some(target) = self.target.as_ref() else {
             return Err(RenderError::AttachFailed("attach before submit"));
         };
-        let (width, height) = match *target {
-            GpuSurface::Offscreen { width, height } => (width, height),
+        let (width, height, is_window) = match target {
+            GpuSurface::Offscreen { width, height } => (*width, *height, false),
+            GpuSurface::Window { width, height, .. } => (*width, *height, true),
         };
         let list: DisplayList = decode(commands.payload)
             .map_err(|_| RenderError::CommandsRejected("malformed display list"))?;
@@ -371,8 +477,19 @@ impl Renderer for GpuRenderer {
         let Some(resources) = self.resources.as_ref() else {
             return Err(RenderError::AttachFailed("attach before submit"));
         };
-        let rgba = render_offscreen(resources, width, height, &frame.rgba)?;
-        self.frame_rgba = Some(rgba);
+        if is_window {
+            self.frame_rgba = None;
+            if let Err(error) = present_window(resources, width, height, &frame.rgba) {
+                self.frame_rgba = None;
+                if matches!(error, RenderError::SurfaceLost) {
+                    self.reattach_required = true;
+                }
+                return Err(error);
+            }
+        } else {
+            let rgba = render_offscreen(resources, width, height, &frame.rgba)?;
+            self.frame_rgba = Some(rgba);
+        }
         Ok(())
     }
 
@@ -384,23 +501,45 @@ impl Renderer for GpuRenderer {
     }
 
     fn resize(&mut self, size: SurfaceSize) -> Result<(), RenderError> {
-        let Some(target) = self.target.as_mut() else {
-            return Err(RenderError::AttachFailed("attach before resize"));
-        };
-        if size.width == 0
-            || size.height == 0
-            || size.width > MAX_DIMENSION
-            || size.height > MAX_DIMENSION
-        {
-            return Err(RenderError::AttachFailed("invalid surface size"));
-        }
-        match target {
-            GpuSurface::Offscreen { width, height } => {
-                *width = size.width;
-                *height = size.height;
+        let is_window = {
+            let Some(target) = self.target.as_mut() else {
+                return Err(RenderError::AttachFailed("attach before resize"));
+            };
+            if size.width == 0
+                || size.height == 0
+                || size.width > MAX_DIMENSION
+                || size.height > MAX_DIMENSION
+            {
+                return Err(RenderError::AttachFailed("invalid surface size"));
             }
-        }
+            match target {
+                GpuSurface::Offscreen { width, height } => {
+                    *width = size.width;
+                    *height = size.height;
+                    false
+                }
+                GpuSurface::Window { width, height, .. } => {
+                    *width = size.width;
+                    *height = size.height;
+                    true
+                }
+            }
+        };
         self.frame_rgba = None;
+        if is_window {
+            let Some(resources) = self.resources.as_mut() else {
+                return Err(RenderError::AttachFailed("attach before resize"));
+            };
+            let Some(surface) = resources.surface.as_ref() else {
+                return Err(RenderError::AttachFailed("attach before resize"));
+            };
+            let Some(config) = resources.surface_config.as_mut() else {
+                return Err(RenderError::AttachFailed("attach before resize"));
+            };
+            config.width = size.width;
+            config.height = size.height;
+            surface.configure(&resources.device, config);
+        }
         Ok(())
     }
 
@@ -428,7 +567,8 @@ impl Renderer for GpuRenderer {
 /// Clears a 1x1 `Rgba8Unorm` target to red through wgpu and reads it back.
 pub fn probe_offscreen() -> Result<ProbeInfo, String> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let (adapter_info, device, queue) = acquire_device(&instance, None)?;
+    let adapter = request_adapter(&instance, None)?;
+    let (adapter_info, device, queue) = request_device(&adapter)?;
 
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("probe-target"),

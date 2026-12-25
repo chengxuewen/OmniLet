@@ -1,6 +1,6 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered.
+> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered; Task 3 X11 window surface smoke delivered (360x240 resize).
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
@@ -278,7 +278,7 @@ git commit -m "feat(hmi): present deterministic CPU frames through wgpu offscree
     - `pub fn handle_render_error(&mut self, error: &omnilet_render::RenderError) -> Vec<HostAction>`: `SurfaceLost` maps to `[RecreateSurface]`, `SurfaceOutdated` maps to `[Configure { current }]`, other errors map to an empty action list (caller logs/reports the failure); the window smoke calls this on `submit` errors so the surface fault path is executed rather than dead state.
   - `examples/window_smoke.rs`: runs on X11 with the passed `DISPLAY`/`XAUTHORITY`, opens a 320x240 winit window, attaches `GpuSurface::Window`, submits a 320x240 fixture, requests 360x240 after the first present, routes `Resized`/`RedrawRequested` through `WindowState`, catches `submit` errors through `handle_render_error`, re-encodes the fixture list with the new dimensions, resizes the renderer, submits the new frame, exits after two presented frames, and prints `WINDOW_SMOKE frames=2 resized=true size=360x240`.
 
-- [ ] **Step 1: Write failing window-state tests**
+- [x] **Step 1: Write failing window-state tests**
 
 ```rust
 #[test]
@@ -313,16 +313,16 @@ fn invalid_resize_is_rejected_without_mutating_state() {
 
 Also add: `surface_loss_recreates_and_outdated_reconfigures`, `handle_render_error_maps_surface_lost_and_outdated` (asserting `RenderError::SurfaceLost -> RecreateSurface`, `RenderError::SurfaceOutdated -> Configure { current }`, and other errors -> empty), `close_requested_emits_exit`, and `new_rejects_zero_or_oversized_dimensions`.
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run cargo test -p omnilet-hmi-host --test window`
 Expected: FAIL — `window` module does not exist yet.
 
-- [ ] **Step 3: Implement the window surface target, `WindowState`, and the smoke example**
+- [x] **Step 3: Implement the window surface target, `WindowState`, and the smoke example**
 
 Add the `GpuSurface::Window` arm and surface configure/present path using the APIs confirmed in Task 0, including `RenderError::{SurfaceLost, SurfaceOutdated}` mapping; implement the pure state machine with `handle_render_error`; write the smoke example that owns the winit event loop, windows, renderer, fixture list updates, and submit-error mapping.
 
-- [ ] **Step 4: Run tests and the X11 smoke on the fixed host**
+- [x] **Step 4: Run tests and the X11 smoke on the fixed host**
 
 Run:
 ```bash
@@ -332,7 +332,7 @@ DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo ru
 ```
 Expected: tests PASS; smoke prints `WINDOW_SMOKE frames=2 resized=true size=360x240` and exits 0. If the smoke fails because of a host display/surface limitation, record the exact error as blocked in `evidence/d3.log` and do not mark it passed.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-hmi-host
