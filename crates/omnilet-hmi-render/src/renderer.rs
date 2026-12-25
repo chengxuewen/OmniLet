@@ -100,6 +100,36 @@ fn render_list(list: &DisplayList) -> Result<Frame, RenderError> {
             Op::PopClip => {
                 canvas.restore();
             }
+            Op::PushNode { .. } | Op::PopNode => {}
+            Op::DrawText { rect, color, font_size, text } => {
+                let scale = (font_size / 7.0).floor().max(1.0);
+                let advance = 6.0 * scale;
+                canvas.save();
+                canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
+                let mut paint = Paint::new(color4f(*color), None);
+                paint.set_anti_alias(false);
+                paint.set_style(PaintStyle::Fill);
+                for (index, ch) in text.bytes().enumerate() {
+                    let Some(rows) = crate::font5x7::glyph_rows(ch) else {
+                        continue;
+                    };
+                    let origin_x = rect.x + index as f32 * advance;
+                    for (row, mask) in rows.iter().enumerate() {
+                        for col in 0..5 {
+                            if mask & (1 << (4 - col)) == 0 {
+                                continue;
+                            }
+                            let x = origin_x + col as f32 * scale;
+                            let y = rect.y + row as f32 * scale;
+                            canvas.draw_rect(
+                                SkRect::from_xywh(x, y, scale, scale),
+                                &paint,
+                            );
+                        }
+                    }
+                }
+                canvas.restore();
+            }
         }
     }
     let png = {
