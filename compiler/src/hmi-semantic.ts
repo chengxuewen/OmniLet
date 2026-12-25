@@ -20,6 +20,19 @@ export type SemNode = {
 
 const ROLE_NAMES = ['box', 'text', 'button'] as const
 
+function isAllowedFontId(raw: Buffer): boolean {
+  if (raw.length === 0 || raw.length > 64) return false
+  return raw.every(
+    (b) =>
+      (b >= 0x30 && b <= 0x39) ||
+      (b >= 0x41 && b <= 0x5a) ||
+      (b >= 0x61 && b <= 0x7a) ||
+      b === 0x2e ||
+      b === 0x5f ||
+      b === 0x2d,
+  )
+}
+
 function rgbaToHex(r: number, g: number, b: number, a: number): string {
   if (a !== 255) throw new Error(`semantic snapshot requires opaque colors (alpha=${a})`)
   const hex = (n: number): string => n.toString(16).padStart(2, '0')
@@ -131,7 +144,9 @@ export function snapshotHmiBinary(bytes: Buffer): SemNode[] {
   if (bytes.length < 18) throw new Error('snapshotHmiBinary: truncated header')
   if (bytes.subarray(0, 4).toString('ascii') !== 'OMDL') throw new Error('snapshotHmiBinary: bad magic')
   const version = bytes.readUInt16LE(4)
-  if (version !== 2) throw new Error(`snapshotHmiBinary: expected version 2, got ${version}`)
+  if (version !== 2 && version !== 3) {
+    throw new Error(`snapshotHmiBinary: expected version 2 or 3, got ${version}`)
+  }
   const width = bytes.readUInt32LE(6)
   const height = bytes.readUInt32LE(10)
   if (width === 0 || height === 0) throw new Error('snapshotHmiBinary: invalid dimensions')
@@ -225,6 +240,35 @@ export function snapshotHmiBinary(bytes: Buffer): SemNode[] {
         const top = stack[stack.length - 1]
         if (!top) throw new Error('snapshotHmiBinary: orphan DrawText')
         top.node.text = raw.toString('ascii')
+        const style = ensureStyle(top)
+        style.color = color
+        style.fontSize = fontSize
+        break
+      }
+      case 9: {
+        if (version !== 3) throw new Error('snapshotHmiBinary: DrawTextV3 requires version 3')
+        skipRect()
+        const color = readColor()
+        const fontSize = f32()
+        const fontLen = u32()
+        if (fontLen === 0 || fontLen > 64) {
+          throw new Error('snapshotHmiBinary: invalid font id length')
+        }
+        const fontRaw = take(fontLen)
+        if (!isAllowedFontId(fontRaw)) throw new Error('snapshotHmiBinary: invalid font id')
+        const len = u32()
+        if (len === 0 || len > 1024) throw new Error('snapshotHmiBinary: invalid text length')
+        const raw = take(len)
+        if (raw.includes(0)) throw new Error('snapshotHmiBinary: invalid text contains NUL')
+        let text: string
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(raw)
+        } catch {
+          throw new Error('snapshotHmiBinary: invalid text UTF-8')
+        }
+        const top = stack[stack.length - 1]
+        if (!top) throw new Error('snapshotHmiBinary: orphan DrawTextV3')
+        top.node.text = text
         const style = ensureStyle(top)
         style.color = color
         style.fontSize = fontSize

@@ -210,17 +210,45 @@ describe('compiler HMI static target', () => {
     expect(res.diagnostics.map((d) => d.code)).toContain(217)
   })
 
-  it('rejects non-ASCII and overlong text with 218', async () => {
-    const nonAscii = await compileInline({
-      html: '<view class="root"><text class="a">你好</text></view>',
+  it('accepts UTF-8 Chinese text and emits DisplayList v3 bytes', async () => {
+    const p = writeProject({ html: '<view class="root"><text class="a">你好</text></view>' })
+    try {
+      const res = await compileClean({
+        root: p.root,
+        outDir: p.out,
+        target: 'hmi',
+        appId: 'dev.omnilet.hmi',
+      })
+      expect(res.ok).toBe(true)
+      expect(res.diagnostics).toEqual([])
+      const bytes = readFileSync(join(p.out, 'pages/index/index.hmi.bin'))
+      expect(bytes.readUInt16LE(4)).toBe(3)
+      expect(bytes.includes(Buffer.from('你好', 'utf8'))).toBe(true)
+    } finally {
+      p.cleanup()
+    }
+  })
+
+  it('rejects NUL and overlong UTF-8 text with 218', async () => {
+    const nul = await compileInline({
+      html: '<view class="root"><text class="a">a\0b</text></view>',
     })
-    expect(nonAscii.ok).toBe(false)
-    expect(nonAscii.diagnostics.map((d) => d.code)).toContain(218)
+    expect(nul.ok).toBe(false)
+    expect(nul.diagnostics.map((d) => d.code)).toContain(218)
     const overlong = await compileInline({
-      html: `<view class="root"><text class="a">${'a'.repeat(257)}</text></view>`,
+      html: `<view class="root"><text class="a">${'a'.repeat(1025)}</text></view>`,
     })
     expect(overlong.ok).toBe(false)
     expect(overlong.diagnostics.map((d) => d.code)).toContain(218)
+    const multibyteOverlong = await compileInline({
+      html: `<view class="root"><text class="a">${'你'.repeat(342)}</text></view>`,
+    })
+    expect(multibyteOverlong.ok).toBe(false)
+    expect(multibyteOverlong.diagnostics.map((d) => d.code)).toContain(218)
+    const maxUtf8 = await compileInline({
+      html: `<view class="root"><text class="a">${'a'.repeat(1024)}</text></view>`,
+    })
+    expect(maxUtf8.ok).toBe(true)
   })
 
   it('rejects fractional lengths, overflow, and out-of-range strokes with 219', async () => {

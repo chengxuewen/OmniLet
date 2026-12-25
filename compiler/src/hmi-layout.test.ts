@@ -5,7 +5,7 @@ import {
   layoutHmi,
   type HmiNode,
 } from './codegen/hmi-layout'
-import { NodeRole } from './codegen/displaylist'
+import { HMI_DEFAULT_FONT_ID, NodeRole } from './codegen/displaylist'
 
 function box(
   width: number,
@@ -80,7 +80,7 @@ describe('HMI TS layout mirrors D1 on the integer-pixel subset', () => {
     ])
   })
 
-  it('synthesizes a text child node with DrawText and pre-order id', () => {
+  it('synthesizes a text child node with DrawTextV3 and pre-order id', () => {
     const root = box(120, 60, { flexDirection: 'column', padding: 4, gap: 2 }, [
       {
         role: 'text',
@@ -104,11 +104,12 @@ describe('HMI TS layout mirrors D1 on the integer-pixel subset', () => {
       { op: 'pushNode', id: 2, role: NodeRole.Text },
       { op: 'pushNode', id: 3, role: NodeRole.Text },
     ])
-    expect(out.ops.find((op) => op.op === 'drawText')).toEqual({
-      op: 'drawText',
+    expect(out.ops.find((op) => op.op === 'drawTextV3')).toEqual({
+      op: 'drawTextV3',
       rect: { x: 4, y: 4, width: 112, height: 24 },
       color: { r: 0x11, g: 0x22, b: 0x33, a: 255 },
       fontSize: 14,
+      font: HMI_DEFAULT_FONT_ID,
       text: 'Hi',
     })
     expect(out.hits.map((h) => h.id)).toEqual([1, 2, 3])

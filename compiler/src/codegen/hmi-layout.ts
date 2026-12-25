@@ -5,6 +5,7 @@
 import { hmiDiag } from '../diag'
 import type { Diag } from '../types'
 import {
+  HMI_DEFAULT_FONT_ID,
   HMI_MAX_FONT_SIZE,
   HMI_MAX_OPS,
   NodeRole,
@@ -141,10 +142,11 @@ export function layoutHmi(
       const colorHex = style.textColor ?? '#000000'
       push({ op: 'pushNode', id: textId, role: NodeRole.Text })
       push({
-        op: 'drawText',
+        op: 'drawTextV3',
         rect,
         color: HEX.test(colorHex) ? hexToRgba(colorHex) : { r: 0, g: 0, b: 0, a: 255 },
         fontSize: style.fontSize ?? 16,
+        font: HMI_DEFAULT_FONT_ID,
         text: node.text,
       })
       hits.push({ id: textId, x, y, width: w, height: h })

@@ -9,7 +9,7 @@ import { buildTemplateAst } from '../ir'
 import { classPrefixPolicy, rewrite, type OutNode } from '../rewrite'
 import { RPX_BASIS, prefixClasses } from './css'
 import { emitPageJsWeb } from './js'
-import { HMI_MAX_FONT_SIZE, encodeDisplayList } from './displaylist'
+import { HMI_MAX_FONT_SIZE, HMI_MAX_TEXT_BYTES, encodeDisplayList } from './displaylist'
 import {
   HMI_VIEWPORT,
   layoutHmi,
@@ -466,8 +466,11 @@ function buildHmiNode(
   }
   const joined = textParts.join('').trim()
   if (joined !== '') {
-    if (joined.length > 256 || !/^[\x20-\x7e]+$/.test(joined)) {
-      diagnostics.push(hmiDiag(218, `text '${joined.slice(0, 24)}' must be 1..256 printable ASCII bytes`, { file, line: 0, col: 0 }))
+    const textBytes = Buffer.byteLength(joined, 'utf8')
+    if (joined.includes('\0') || textBytes > HMI_MAX_TEXT_BYTES) {
+      diagnostics.push(
+        hmiDiag(218, `text '${joined.slice(0, 24)}' must be 1..1024 UTF-8 bytes without NUL`, { file, line: 0, col: 0 }),
+      )
       return null
     }
     text = joined

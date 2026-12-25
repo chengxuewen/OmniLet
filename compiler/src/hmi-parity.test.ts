@@ -187,7 +187,55 @@ describe('web-hmi static scene parity', () => {
     const badVersion = Buffer.from(good)
     badVersion.writeUInt16LE(1, 4)
     expect(() => snapshotHmiBinary(badVersion)).toThrow(/version 2/)
-    expect(() => snapshotHmiBinary(good.subarray(0, good.length - 1))).toThrow()
+    expect(() => snapshotHmiBinary(good.subarray(0, Math.floor(good.length / 2)))).toThrow()
+
+    const tag9InV2 = Buffer.alloc(18 + 4)
+    tag9InV2.write('OMDL', 0, 'ascii')
+    tag9InV2.writeUInt16LE(2, 4)
+    tag9InV2.writeUInt32LE(8, 6)
+    tag9InV2.writeUInt32LE(8, 10)
+    tag9InV2.writeUInt32LE(1, 14)
+    tag9InV2[18] = 9
+    expect(() => snapshotHmiBinary(tag9InV2)).toThrow(/version 3/)
+
+    const badFont = Buffer.alloc(18 + 1 + 16 + 4 + 4 + 4 + 4 + 1 + 4)
+    badFont.write('OMDL', 0, 'ascii')
+    badFont.writeUInt16LE(3, 4)
+    badFont.writeUInt32LE(8, 6)
+    badFont.writeUInt32LE(8, 10)
+    badFont.writeUInt32LE(1, 14)
+    let at = 18
+    badFont[at++] = 9
+    at += 16
+    badFont[at + 3] = 255
+    at += 4 + 4
+    badFont.writeUInt32LE(1, at)
+    at += 4
+    badFont[at++] = 0x20
+    badFont.writeUInt32LE(1, at)
+    at += 4
+    badFont[at] = 0x41
+    expect(() => snapshotHmiBinary(badFont)).toThrow(/font id/)
+
+    const badText = Buffer.alloc(18 + 1 + 16 + 4 + 4 + 4 + 1 + 4 + 2)
+    badText.write('OMDL', 0, 'ascii')
+    badText.writeUInt16LE(3, 4)
+    badText.writeUInt32LE(8, 6)
+    badText.writeUInt32LE(8, 10)
+    badText.writeUInt32LE(1, 14)
+    at = 18
+    badText[at++] = 9
+    at += 16
+    badText[at + 3] = 255
+    at += 4 + 4
+    badText.writeUInt32LE(1, at)
+    at += 4
+    badText[at++] = 0x61
+    badText.writeUInt32LE(1, at)
+    at += 4
+    badText[at] = 0x00
+    expect(() => snapshotHmiBinary(badText)).toThrow(/text/)
+
     const orphan = Buffer.alloc(18 + 4 + 4 + 1)
     orphan.write('OMDL', 0, 'ascii')
     orphan.writeUInt16LE(2, 4)

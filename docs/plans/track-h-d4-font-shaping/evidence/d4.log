@@ -53,3 +53,15 @@ Commands:
   A11Y_SMOKE nodes=2
   FONT_SMOKE font=default
   WINDOW_SMOKE frames=2 resized=true size=360x240
+
+## Task 6 compiler v3 emission and goldens
+
+- Compiler HMI layout emits drawTextV3 with font "default"; diagnostics 218 now accepts UTF-8 1..=1024 bytes without NUL.
+- snapshotHmiBinary accepts versions 2 and 3; tag 9 validated (font id chars/length, UTF-8 text length 1..=1024, no NUL).
+- Regenerated golden packages (deterministic, recompile diff empty):
+  - compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin (380 bytes) sha256 4edcb349b58e4dbd961a36f75ca7adc8f1d150c9e4668c3077a31231d015ad44
+  - compiler/tests/golden-output/semantic-nested-dev/pages/index/index.hmi.bin (483 bytes) sha256 7b79d811097462cc17df2359abb3c02d5d8365428d49ffa560e2b583a3f117ca
+  - manifest.json and manifest.sig updated in both golden directories (sig sha256: hmi-static-card-dev 8abb970a77f00330b1f4c164c012015605dbdd8d6022017297fad0ca6c159a0e; semantic-nested-dev 0a19dda5824f2c994a207d305bb44a10cd6228dd78938999fd344c7215e6641f).
+- New render golden: crates/omnilet-hmi-render/tests/golden/d4-compiler-card.png (5391 bytes, 375x667) sha256 720b47e50f0003347248be9a68c45aefdb96054841ba1d1e470c172eaedd937a.
+- pixi run pnpm --dir compiler test -> 26 files, 241 tests passed.
+- pixi run cargo test -p omnilet-displaylist -> pass; pixi run cargo test -p omnilet-hmi-render -> pass; pixi run check-goldens -> pass.

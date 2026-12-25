@@ -13,10 +13,10 @@ fn assert_golden(
     assert_eq!(&bytes[..4], b"OMDL");
     assert_eq!(
         u16::from_le_bytes([bytes[4], bytes[5]]),
-        2,
-        "HMI golden must be DisplayList v2"
+        3,
+        "HMI golden must be DisplayList v3"
     );
-    let list = decode(bytes).expect("compiler golden decodes as DisplayList v2");
+    let list = decode(bytes).expect("compiler golden decodes as DisplayList v3");
     assert_eq!(list.width, 375);
     assert_eq!(list.height, 667);
 
@@ -36,7 +36,7 @@ fn assert_golden(
                 assert!(depth > 0, "golden pop node at depth zero");
                 depth -= 1;
             }
-            Op::DrawText { text, .. } => texts.push(text.as_str()),
+            Op::DrawTextV3 { text, .. } => texts.push(text.as_str()),
             _ => {}
         }
     }
@@ -66,7 +66,7 @@ fn compiler_hmi_static_card_golden_decodes_cross_language() {
         ],
         &["Static Card", "+1"],
     );
-    assert_eq!(list.ops.iter().filter(|op| matches!(op, Op::DrawText { .. })).count(), 2);
+    assert_eq!(list.ops.iter().filter(|op| matches!(op, Op::DrawTextV3 { .. })).count(), 2);
 }
 
 #[test]

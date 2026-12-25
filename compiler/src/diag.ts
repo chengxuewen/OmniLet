@@ -132,8 +132,8 @@ export const HMI_DIAGNOSTICS: Record<HmiDiagCode, { message: string; hint: strin
     hint: '替代：为每个非根元素声明正整数 px 的 width 和 height',
   },
   218: {
-    message: 'HMI 文本必须是 1..256 字节可打印 ASCII',
-    hint: '替代：改用 0x20..0x7E 的 ASCII 文本并控制在 256 字节以内；真字体排版属 D3',
+    message: 'HMI 文本必须是 1..1024 字节 UTF-8 且不含 NUL',
+    hint: '替代：改用 UTF-8 文本并控制在 1024 字节以内、不含 NUL 字符',
   },
   219: {
     message: 'HMI 布局要求整数 px 且主轴线不得溢出',
