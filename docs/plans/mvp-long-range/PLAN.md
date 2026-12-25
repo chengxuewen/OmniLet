@@ -185,7 +185,7 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 
 ## Phase D — Post-MVP Track H: HMI self-draw renderer (requires new decision / gate)
 
-Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: D1 delivered/archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; D2 delivered/archived as `docs/plans/_archive/track-h-d2-compiler-hmi-target/PLAN.md`; D3 delivered/archived as `docs/plans/_archive/track-h-d3-hmi-host-surface/PLAN.md` (host-surface slice on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/A/A/A; real text shaping and local WebView OSR remain separate later rounds).
+Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening Track H requires a new decision if MVP scope changes. D51 (2026-12-23) makes this track the B foundation (performance runtime) and prerequisite for the C industrial HMI/configuration wedge; A1 is the renderer-level benchmark gate. **Opened by D55 (2026-12-24) for Task D1 only**: D1 delivered/archived as `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`; D2 delivered/archived as `docs/plans/_archive/track-h-d2-compiler-hmi-target/PLAN.md`; D3 delivered/archived as `docs/plans/_archive/track-h-d3-hmi-host-surface/PLAN.md` (host-surface slice on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/A/A/A); D4 planning opened as `docs/plans/track-h-d4-font-shaping/PLAN.md` (real font loading/shaping/multilingual text on fixed Linux X11; adjudications 1-5 ruled 2026-12-25 A/A/C/A/A; execution gate NOT opened); local WebView OSR remains a separate later round.
 
 ### Task D1: DisplayList v1 and deterministic headless renderer proof
 
@@ -211,6 +211,14 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 - **Verification**: owning round plan UI/input/OSR tests on supported hosts; unsupported platforms blocked.
 - **Exit**: Track H host surface verified or its remaining platform gaps explicitly blocked.
 
+### Task D4: Real fonts, text shaping, and multilingual text
+
+- **Status (2026-12-25)**: planning round opened as `docs/plans/track-h-d4-font-shaping/PLAN.md` (status planned; adjudications 1-5 ruled 2026-12-25 A/A/C/A/A and folded in; scope = real font loading, cosmic-text shaping, multilingual text on fixed Linux X11 via additive DisplayList v3 text op, bundled OFL default font + explicit font registry without system scan, Skia glyph raster, compiler v3 emission; execution gate NOT opened).
+- **Depends on**: Tasks D1-D3.
+- **Deliverables**: real font loading, deterministic shaping/multilingual rendering, v3 tagged text contract, compiler/rendering/host proof; later rounds cover paragraphs/OS IME/OSR/non-X11 surfaces.
+- **Verification**: owning round plan tests, golden PNGs and X11 smoke evidence on fixed Linux host.
+- **Exit**: real text renders deterministically from compiler to host with explicit font policy and evidence; blocked gaps explicitly recorded.
+
 ---
 
 ## Dependency graph
@@ -232,7 +240,7 @@ Phase C/D (conditional / post-MVP):
   C1 (Windows resource) -> feeds platform/acceptance rows
   B4 -> C3 (runbook) -> feeds checklist status (never auto-pass)
   C4/C5/C6 -> independent triggers, not on the critical path
-  D1 -> D2 -> D3 -> post-MVP Track H (new decision / gate)
+  D1 -> D2 -> D3 -> D4 -> post-MVP Track H (new decision / gate)
 ```
 
 ## Program acceptance
