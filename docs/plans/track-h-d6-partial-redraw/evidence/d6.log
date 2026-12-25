@@ -41,3 +41,18 @@ D1-D5 golden hashes (unchanged baseline):
 - `pixi run cargo test -p omnilet-hmi-host --test gpu -- --ignored` -> 14 passed; 0 failed (lavapipe Vulkan)
 - `pixi run cargo test -p omnilet-hmi-host` -> 48 passed; 0 failed; 15 ignored adapter tests
 - `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` -> exit 0
+
+## Task 5 pre-change smoke capture (2026-12-25)
+- Command: DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke
+- Exit 0; output had INPUT/A11Y/FONT/DYNAMIC/WINDOW lines; PARTIAL_SMOKE missing (expected RED against D6 six-line contract).
+
+## Task 5 verification (2026-12-25)
+- Command: DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke
+- Exit 0; stdout lines in exact order:
+  INPUT_SMOKE active=2 ime_bytes=2
+  A11Y_SMOKE nodes=2
+  FONT_SMOKE font=default
+  DYNAMIC_SMOKE taps=1 patches=1
+  PARTIAL_SMOKE partial=1 empty=0 full=0
+  WINDOW_SMOKE frames=2 resized=true size=360x240
+- `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` -> exit 0

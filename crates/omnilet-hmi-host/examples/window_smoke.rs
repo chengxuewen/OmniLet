@@ -11,7 +11,8 @@ use omnilet_hmi_host::session::DynamicSession;
 use omnilet_hmi_render::dynamic::ViewportSize;
 use omnilet_hmi_host::window::{HostAction, HostWindowEvent, WindowState};
 use omnilet_hmi_render::layout::HitRegion;
-use omnilet_render::{RenderCommands, Renderer, SurfaceHandle, SurfaceSize};
+use omnilet_hmi_render::renderer::FrameMode;
+use omnilet_render::{DamageReport, RenderCommands, Renderer, SurfaceHandle, SurfaceSize};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;
@@ -224,6 +225,18 @@ impl Smoke {
         let mut session = DynamicSession::load(DYNAMIC_SCRIPT, ViewportSize { width: 360, height: 240 })
             .map_err(|error| format!("dynamic load={error}"))?;
         let initial_frame = session.frame().clone();
+        let initial_bytes = encode(session.display_list())
+            .map_err(|error| format!("dynamic initial encode={error:?}"))?;
+        {
+            let Some(renderer) = self.renderer.as_mut() else {
+                return Err("renderer missing".to_owned());
+            };
+            renderer.report_damage(DamageReport { full_redraw: true });
+            renderer
+                .submit(RenderCommands { payload: &initial_bytes })
+                .map_err(|error| format!("dynamic initial submit={error:?}"))?;
+        }
+
         let tap = session
             .tap_at(20.0, 20.0)
             .map_err(|error| format!("dynamic tap={error}"))?;
@@ -239,7 +252,39 @@ impl Smoke {
         if session.frame() == &initial_frame || session.frame_rgba().is_empty() {
             return Err("dynamic frame did not update".to_owned());
         }
+        let updated_bytes = encode(session.display_list())
+            .map_err(|error| format!("dynamic updated encode={error:?}"))?;
+        let Some(renderer) = self.renderer.as_mut() else {
+            return Err("renderer missing".to_owned());
+        };
+        let before = renderer.stats();
+        let expected_uploaded: u64 = session
+            .damage_rects()
+            .iter()
+            .map(|rect| u64::from(rect.width) * u64::from(rect.height) * 4)
+            .sum();
+        session.report_damage_to(renderer);
+        renderer
+            .submit(RenderCommands { payload: &updated_bytes })
+            .map_err(|error| format!("dynamic partial submit={error:?}"))?;
+        let after = renderer.stats();
+        let partial_delta = after.partial - before.partial;
+        let empty_delta = after.empty - before.empty;
+        let full_delta = after.full - before.full;
+        let uploaded_delta = after.uploaded_bytes - before.uploaded_bytes;
+        if partial_delta != 1
+            || empty_delta != 0
+            || full_delta != 0
+            || renderer.last_mode() != Some(FrameMode::Partial)
+            || uploaded_delta != expected_uploaded
+        {
+            return Err(format!(
+                "partial smoke partial={partial_delta} empty={empty_delta} full={full_delta} uploaded={uploaded_delta} expected_uploaded={expected_uploaded} mode={:?}",
+                renderer.last_mode()
+            ));
+        }
         println!("DYNAMIC_SMOKE taps=1 patches=1");
+        println!("PARTIAL_SMOKE partial=1 empty=0 full=0");
         Ok(())
     }
 
