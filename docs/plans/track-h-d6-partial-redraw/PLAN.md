@@ -1,6 +1,6 @@
 # Track H D6 — Damage-Rect Partial Redraw and Renderer Performance Baseline Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-25 | adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | re-review 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | execution gate: **NOT opened** — nothing below runs until the user says go
+> Status: ▶ active | opened 2026-12-25 | adjudications 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | re-review 1-6 ruled 2026-12-25 (A/A/A/A/A/A) | execution gate: **OPENED** 2026-12-25 by explicit user instruction (`开工track-h-d6-partial-redraw`)
 > Goal: use D5 damage rects to repaint only damaged CPU regions and upload only damaged GPU texture regions, preserving byte-identical output and safe full-redraw fallback, and record a reproducible HMI renderer performance baseline on the fixed Linux X11 host.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D15-1/D15-2/D15-3 (key-path patches, backpressure, seq/view_seq ordering); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); Adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Adjudication record); Re-review adjudications 1-6 (2026-12-25, user-adjudicated one by one; A/A/A/A/A/A; see Re-review adjudication record).
