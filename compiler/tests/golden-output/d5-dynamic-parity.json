@@ -1,0 +1,658 @@
+{
+  "states": [
+    {
+      "name": "initial",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Count: 0",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "Hello",
+                      "style": {
+                        "color": "#000000",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#eeeeee"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "A",
+                      "style": {
+                        "color": "#222222",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "role": "button",
+                  "style": {
+                    "fill": "#cc0000"
+                  },
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "-",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#3366ff"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "+1",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#00aa00"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "add",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "after_tap_1",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Count: 1",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "Hello",
+                      "style": {
+                        "color": "#000000",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#eeeeee"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "A",
+                      "style": {
+                        "color": "#222222",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "role": "button",
+                  "style": {
+                    "fill": "#cc0000"
+                  },
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "-",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#3366ff"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "+1",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#00aa00"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "add",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "after_tap_2",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Count: 2",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "Hello",
+                      "style": {
+                        "color": "#000000",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#eeeeee"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "A",
+                      "style": {
+                        "color": "#222222",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "role": "button",
+                  "style": {
+                    "fill": "#cc0000"
+                  },
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "-",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#3366ff"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "+1",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#00aa00"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "add",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "after_list_add",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Count: 2",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "Hello",
+                      "style": {
+                        "color": "#000000",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#eeeeee"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "A",
+                      "style": {
+                        "color": "#222222",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "role": "button",
+                  "style": {
+                    "fill": "#cc0000"
+                  },
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "-",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#eeeeee"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "B",
+                      "style": {
+                        "color": "#222222",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "role": "button",
+                  "style": {
+                    "fill": "#cc0000"
+                  },
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "-",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#3366ff"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "+1",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#00aa00"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "add",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "after_list_remove",
+      "tree": [
+        {
+          "role": "box",
+          "style": {
+            "fill": "#f0f0f0"
+          },
+          "children": [
+            {
+              "role": "text",
+              "children": [
+                {
+                  "role": "text",
+                  "text": "Count: 2",
+                  "style": {
+                    "color": "#112233",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#ffffff",
+                "stroke": "#cccccc"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "Hello",
+                      "style": {
+                        "color": "#000000",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "box",
+              "style": {
+                "fill": "#eeeeee"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "A",
+                      "style": {
+                        "color": "#222222",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "role": "button",
+                  "style": {
+                    "fill": "#cc0000"
+                  },
+                  "children": [
+                    {
+                      "role": "text",
+                      "text": "-",
+                      "style": {
+                        "color": "#ffffff",
+                        "fontSize": 14
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#3366ff"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "+1",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "role": "button",
+              "style": {
+                "fill": "#00aa00"
+              },
+              "children": [
+                {
+                  "role": "text",
+                  "text": "add",
+                  "style": {
+                    "color": "#ffffff",
+                    "fontSize": 16
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

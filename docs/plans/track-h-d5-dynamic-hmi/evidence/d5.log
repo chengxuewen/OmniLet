@@ -54,3 +54,19 @@ D1-D4 golden hashes captured for regression protection (sha256):
   - FONT_SMOKE font=default
   - DYNAMIC_SMOKE taps=1 patches=1
   - WINDOW_SMOKE frames=2 resized=true size=360x240
+
+## Task 5 web/HMI dynamic semantic parity fixture and shared golden
+- Added fixture compiler/tests/fixtures/dynamic-hmi-card (counter/conditional/list/buttons; HMI fixed-box CSS).
+- Added compiler/src/hmi-dynamic-parity.test.ts: compiles fixture web+hmi, runs real web index.js + omnilet-runtime.js in jsdom 30.1.3, asserts 5 state snapshots against the shared golden and fails unsupported syntax 215; static HMI golden package unchanged.
+- Added crates/omnilet-hmi-host/tests/dynamic_parity.rs: compiles fixture HMI script via compiler CLI, runs DynamicSession through same tap sequence, converts committed dynamic tree with dynamic_tree_to_sem_json, asserts equality with the same golden; duplicate-key fail-closed case keeps last good frame; record env for golden: OMNILET_RECORD_D5_PARITY=1 (normal tests compare bytes/values).
+- Shared golden: compiler/tests/golden-output/d5-dynamic-parity.json
+  - 17134 bytes, 5 states (initial, after_tap_1, after_tap_2, after_list_add, after_list_remove)
+  - sha256: 67d3fa0886a221b1180e86262f39c1780475dd21afc293894f765e948ad6e009
+- Commands:
+  - pixi run pnpm --dir compiler exec vitest run src/hmi-dynamic-parity.test.ts -> 3 passed
+  - pixi run pnpm --dir compiler test -> 28 files, 250 tests passed
+  - pixi run pnpm --dir compiler exec tsc --noEmit -> exit 0
+  - pixi run cargo test -p omnilet-hmi-host --test dynamic_parity -> 2 passed
+  - pixi run cargo test -p omnilet-hmi-host -> all pass
+  - pixi run check-goldens -> pass (web golden baseline unchanged)
+  - pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings -> exit 0

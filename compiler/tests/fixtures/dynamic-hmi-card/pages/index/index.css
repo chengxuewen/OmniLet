@@ -1,0 +1,9 @@
+.root { display: flex; flex-direction: column; width: 375px; height: 667px; padding: 8px; gap: 8px; background-color: #f0f0f0; }
+.title { display: flex; flex-direction: column; width: 359px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 16px; }
+.panel { display: flex; flex-direction: row; width: 359px; height: 40px; padding: 4px; gap: 0px; background-color: #ffffff; border: 1px solid #cccccc; }
+.msg { display: flex; flex-direction: column; width: 351px; height: 32px; padding: 0px; gap: 0px; color: #000000; font-size: 14px; }
+.row { display: flex; flex-direction: row; width: 359px; height: 36px; padding: 2px; gap: 4px; background-color: #eeeeee; }
+.item { display: flex; flex-direction: column; width: 200px; height: 32px; padding: 0px; gap: 0px; color: #222222; font-size: 14px; }
+.del { display: flex; flex-direction: row; width: 100px; height: 32px; padding: 0px; gap: 0px; background-color: #cc0000; color: #ffffff; font-size: 14px; }
+.inc { display: flex; flex-direction: row; width: 359px; height: 40px; padding: 0px; gap: 0px; background-color: #3366ff; color: #ffffff; font-size: 16px; }
+.add { display: flex; flex-direction: row; width: 359px; height: 40px; padding: 0px; gap: 0px; background-color: #00aa00; color: #ffffff; font-size: 16px; }

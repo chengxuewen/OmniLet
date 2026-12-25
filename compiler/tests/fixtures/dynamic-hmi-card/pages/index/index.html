@@ -1,0 +1,10 @@
+<view class="root">
+  <text class="title">Count: {{ count }}</text>
+  <view v-if="show" class="panel"><text class="msg">{{ title }}</text></view>
+  <view v-for="(item, idx) in list" :key="item.id" class="row">
+    <text class="item">{{ item.name }}</text>
+    <button class="del" @tap="remove">-</button>
+  </view>
+  <button class="inc" bindtap="inc">+1</button>
+  <button class="add" @tap="add">add</button>
+</view>
