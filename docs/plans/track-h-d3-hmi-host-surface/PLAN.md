@@ -1,6 +1,6 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered.
+> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered.
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
@@ -129,7 +129,7 @@ git commit -m "feat(hmi): preflight pinned wgpu and winit host dependencies"
   - `RenderError` gains additive variants `SurfaceLost` and `SurfaceOutdated` (existing `AttachFailed`/`CommandsRejected` and the three frozen `Renderer` method signatures stay unchanged); renderers use them to let a host distinguish surface acquisition failure from a malformed command stream.
   - `HeadlessRenderer` overrides: `resize` errors with `AttachFailed("attach before resize")` if detached or `AttachFailed("invalid surface size")` outside `1..=MAX_DIMENSION`, updates the surface size, clears the stored frame, and validates nothing else at resize time; `detach` clears surface and frame and is idempotent; `device_lost` clears the stored frame while keeping the attached surface so the next submit succeeds; `report_damage_rects` replaces the stored rect list with the given slice in order, sets `full_redraw = false`, and `pub fn damage_rects(&self) -> &[DamageRect]` exposes it; `report_damage(DamageReport { full_redraw })` still sets `full_redraw`, and when `full_redraw` is true it clears stored partial rects (full redraw supersedes partial damage); zero-size rects are preserved as reported, not silently filtered.
 
-- [ ] **Step 1: Write failing extension-slot and lifecycle tests**
+- [x] **Step 1: Write failing extension-slot and lifecycle tests**
 
 ```rust
 struct MinimalRenderer;
@@ -154,16 +154,16 @@ fn frozen_three_ops_unchanged_and_default_slots_are_optional() {
 
 Also add headless lifecycle tests: `resize_before_attach_fails`, `resize_rejects_invalid_dimensions`, `resize_clears_frame_and_rejects_old_dimensions` (submit a 16x16 list, resize to 24x16, assert `frame()` is None, old 16x16 submit is `CommandsRejected`, and 24x16 submit succeeds), `detach_blocks_submit_until_reattach`, `device_lost_clears_frame_but_allows_next_submit`, `damage_rects_are_replaced_in_order_and_clear_full_redraw`, `full_redraw_clears_partial_rects`, `zero_size_damage_rects_are_preserved`, `surface_error_variants_are_additive`, and `report_damage_full_redraw_is_unchanged`.
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run cargo test -p omnilet-render extension_slots` and `pixi run cargo test -p omnilet-hmi-render lifecycle`
 Expected: FAIL — new types/methods do not exist yet.
 
-- [ ] **Step 3: Implement the extension slots and headless lifecycle overrides**
+- [x] **Step 3: Implement the extension slots and headless lifecycle overrides**
 
 Add the types and default methods with `#[doc(hidden)] ext-slot` comments in `omnilet-render`; keep the three frozen ops untouched. Implement the overrides in `HeadlessRenderer` without changing `attach`/`submit`/`report_damage` behavior for existing callers.
 
-- [ ] **Step 4: Run it and watch it pass**
+- [x] **Step 4: Run it and watch it pass**
 
 Run:
 ```bash
@@ -173,7 +173,7 @@ pixi run cargo clippy -p omnilet-render -p omnilet-hmi-render --all-targets -- -
 ```
 Expected: PASS — all existing plus new tests green, clippy clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-render crates/omnilet-hmi-render

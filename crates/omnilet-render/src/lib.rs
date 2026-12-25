@@ -30,6 +30,22 @@ pub struct DamageReport {
     pub full_redraw: bool,
 }
 
+/// Surface dimensions passed to the lifecycle extension slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SurfaceSize {
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Dirty region in surface pixels passed to `report_damage_rects`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DamageRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
 /// The one Renderer trait (S-2). Object-safe; backend-agnostic; zero wgpu/wry/skia types.
 pub trait Renderer: Send {
     /// 1. Bind to the host window surface. Lifecycle: exactly once before submit.
@@ -43,6 +59,31 @@ pub trait Renderer: Send {
     /// 3. Report changed regions since last frame (Dirty-Rect input for HMI mode;
     ///    full_redraw = true is always a legal answer).
     fn report_damage(&mut self, damage: DamageReport);
+
+    /// ext-slot: resize the attached surface; backends without surfaces may ignore.
+    #[doc(hidden)]
+    fn resize(&mut self, size: SurfaceSize) -> Result<(), RenderError> {
+        let _ = size;
+        Ok(())
+    }
+
+    /// ext-slot: release the bound surface; idempotent by contract.
+    #[doc(hidden)]
+    fn detach(&mut self) -> Result<(), RenderError> {
+        Ok(())
+    }
+
+    /// ext-slot: notify that the device was lost and resources must be rebuilt.
+    #[doc(hidden)]
+    fn device_lost(&mut self) -> Result<(), RenderError> {
+        Ok(())
+    }
+
+    /// ext-slot: replace the explicit dirty rectangles for the next frame.
+    #[doc(hidden)]
+    fn report_damage_rects(&mut self, rects: &[DamageRect]) {
+        let _ = rects;
+    }
 }
 
 #[derive(Debug)]
@@ -51,6 +92,10 @@ pub enum RenderError {
     AttachFailed(&'static str),
     /// Command stream malformed for this backend (version/schema mismatch).
     CommandsRejected(&'static str),
+    /// The host surface was lost and must be recreated.
+    SurfaceLost,
+    /// The host surface configuration is outdated and must be reconfigured.
+    SurfaceOutdated,
 }
 
 #[cfg(test)]

@@ -4,7 +4,9 @@
 //! and paint objects are created and dropped inside each `submit` call.
 
 use omnilet_displaylist::{Color, DisplayList, Op, Rect, decode};
-use omnilet_render::{DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle};
+use omnilet_render::{
+    DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
+};
 use skia_safe::{
     AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, ImageInfo, Paint, PaintStyle,
     Rect as SkRect, surfaces,
@@ -28,6 +30,7 @@ pub struct HeadlessRenderer {
     surface: Option<HeadlessSurface>,
     frame: Option<Frame>,
     full_redraw: bool,
+    damage_rects: Vec<DamageRect>,
 }
 
 impl Default for HeadlessRenderer {
@@ -38,7 +41,7 @@ impl Default for HeadlessRenderer {
 
 impl HeadlessRenderer {
     pub fn new() -> Self {
-        Self { surface: None, frame: None, full_redraw: false }
+        Self { surface: None, frame: None, full_redraw: false, damage_rects: Vec::new() }
     }
 
     pub fn frame(&self) -> Option<&Frame> {
@@ -47,6 +50,10 @@ impl HeadlessRenderer {
 
     pub fn full_redraw(&self) -> bool {
         self.full_redraw
+    }
+
+    pub fn damage_rects(&self) -> &[DamageRect] {
+        &self.damage_rects
     }
 }
 
@@ -187,5 +194,41 @@ impl Renderer for HeadlessRenderer {
 
     fn report_damage(&mut self, damage: DamageReport) {
         self.full_redraw = damage.full_redraw;
+        if damage.full_redraw {
+            self.damage_rects.clear();
+        }
+    }
+
+    fn resize(&mut self, size: SurfaceSize) -> Result<(), RenderError> {
+        let Some(surface) = self.surface.as_mut() else {
+            return Err(RenderError::AttachFailed("attach before resize"));
+        };
+        if size.width == 0
+            || size.height == 0
+            || size.width > omnilet_displaylist::MAX_DIMENSION
+            || size.height > omnilet_displaylist::MAX_DIMENSION
+        {
+            return Err(RenderError::AttachFailed("invalid surface size"));
+        }
+        surface.width = size.width;
+        surface.height = size.height;
+        self.frame = None;
+        Ok(())
+    }
+
+    fn detach(&mut self) -> Result<(), RenderError> {
+        self.surface = None;
+        self.frame = None;
+        Ok(())
+    }
+
+    fn device_lost(&mut self) -> Result<(), RenderError> {
+        self.frame = None;
+        Ok(())
+    }
+
+    fn report_damage_rects(&mut self, rects: &[DamageRect]) {
+        self.damage_rects = rects.to_vec();
+        self.full_redraw = false;
     }
 }
