@@ -2,6 +2,8 @@
 //! and accessibility models over the deterministic CPU renderer.
 
 pub mod accessibility;
+#[doc(hidden)]
+pub mod benchmark;
 pub mod gpu;
 pub mod ime;
 pub mod input;

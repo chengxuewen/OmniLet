@@ -61,3 +61,8 @@ D1-D5 golden hashes (unchanged baseline):
 - Baseline attempt OOM-killed: repeated full raster with default-font text grew RSS ~16.7MB per text op per frame because draw_v3_text created a fresh Skia Typeface from 16MB font bytes each call; Skia glyph caches retained each typeface.
 - Fix: FontRegistry parses/stores one skia_safe::Typeface per registered face; draw_v3_text clones the cached typeface instead of creating FontMgr/Typeface per call. Frame PNG encoding uses the premultiplied RGBA pixmap alpha type.
 - Verification: `pixi run cargo test -p omnilet-hmi-render` -> 63 passed; partial_raster 6 passed; clippy clean; check-goldens pass (D1-D5 unchanged).
+
+## Task 6 verification (2026-12-25)
+- `pixi run cargo test -p omnilet-hmi-host --test benchmark_fixture` -> 2 passed; 0 failed
+- `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` -> exit 0
+- `pixi run cargo run -p omnilet-hmi-host --release --example hmi_render_bench -- --out docs/plans/track-h-d6-partial-redraw/evidence/hmi-renderer-baseline.json` -> exit 0; wrote baseline JSON + record md; GPU status pass (llvmpipe Vulkan); all samples asserted Partial/Empty/Full mode deltas and uploaded bytes.
