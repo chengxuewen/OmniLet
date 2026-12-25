@@ -10,11 +10,13 @@ use omnilet_displaylist::{
 use omnilet_render::DamageRect;
 use serde_json::Value;
 
+use crate::font::FontRegistry;
 use crate::layout::HitRegion;
+pub use crate::dynamic_input::{DynamicInput, InputRenderState, input_damage_rects};
 
 const MAX_FONT_SIZE: u32 = 128;
-const DEFAULT_FONT_SIZE: u32 = 16;
-const DEFAULT_TEXT_COLOR: &str = "#000000";
+pub(crate) const DEFAULT_FONT_SIZE: u32 = 16;
+pub(crate) const DEFAULT_TEXT_COLOR: &str = "#000000";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewportSize {
@@ -49,6 +51,7 @@ pub struct DynamicNode {
     pub style: DynamicStyle,
     pub text: Option<String>,
     pub tap: Option<String>,
+    pub input: Option<DynamicInput>,
     pub children: Vec<DynamicNode>,
 }
 
@@ -74,6 +77,7 @@ pub enum DynamicLayoutError {
     DuplicateUid(String),
     InvalidStyle(String),
     InvalidText(String),
+    InvalidInput(String),
     LayoutOverflow,
 }
 
@@ -87,6 +91,7 @@ impl fmt::Display for DynamicLayoutError {
             Self::DuplicateUid(uid) => write!(f, "duplicate dynamic uid: {uid}"),
             Self::InvalidStyle(msg) => write!(f, "invalid dynamic style: {msg}"),
             Self::InvalidText(uid) => write!(f, "invalid dynamic text for uid {uid}"),
+            Self::InvalidInput(msg) => write!(f, "invalid dynamic input: {msg}"),
             Self::LayoutOverflow => write!(f, "dynamic layout overflow"),
         }
     }
@@ -103,7 +108,7 @@ fn is_canonical_hex(value: &str) -> bool {
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b))
 }
 
-fn hex_color(value: &str) -> Color {
+pub(crate) fn hex_color(value: &str) -> Color {
     let byte = |offset: usize| -> u8 {
         u8::from_str_radix(&value[offset..offset + 2], 16).unwrap_or(0)
     };
@@ -168,13 +173,14 @@ fn validate_node(node: &DynamicNode, seen: &mut HashSet<String>) -> Result<(), D
             return Err(DynamicLayoutError::InvalidText(node.uid.clone()));
         }
     }
+    crate::dynamic_input::validate_node_input(node)?;
     for child in &node.children {
         validate_node(child, seen)?;
     }
     Ok(())
 }
 
-fn push_op(ops: &mut Vec<Op>, op: Op) -> Result<(), DynamicLayoutError> {
+pub(crate) fn push_op(ops: &mut Vec<Op>, op: Op) -> Result<(), DynamicLayoutError> {
     if ops.len() as u64 >= u64::from(MAX_OPS) {
         return Err(DynamicLayoutError::LayoutOverflow);
     }
@@ -187,6 +193,8 @@ struct Emitter<'a> {
     hits: Vec<HitRegion>,
     nodes: Vec<RenderedNode>,
     fonts: &'a HashSet<String>,
+    input_state: Option<&'a InputRenderState>,
+    font_registry: Option<&'a FontRegistry>,
 }
 
 fn emit_node(node: &DynamicNode, x: i32, y: i32, emitter: &mut Emitter<'_>) -> Result<(), DynamicLayoutError> {
@@ -213,7 +221,16 @@ fn emit_node(node: &DynamicNode, x: i32, y: i32, emitter: &mut Emitter<'_>) -> R
             Op::StrokeRect { rect, color: hex_color(stroke), width: width as f32 },
         )?;
     }
-    if let Some(text) = &node.text {
+    if let Some(input) = &node.input {
+        crate::dynamic_input::emit_input_content(
+            node,
+            input,
+            rect,
+            emitter.input_state,
+            emitter.font_registry,
+            &mut emitter.ops,
+        )?;
+    } else if let Some(text) = &node.text {
         let color = style.text_color.as_deref().unwrap_or(DEFAULT_TEXT_COLOR);
         if !emitter.fonts.contains(DEFAULT_FONT_ID) {
             return Err(DynamicLayoutError::InvalidStyle("default font unavailable".into()));
@@ -268,6 +285,16 @@ fn emit_node(node: &DynamicNode, x: i32, y: i32, emitter: &mut Emitter<'_>) -> R
 
 /// Lay out a validated dynamic tree into a deterministic DisplayList v3 and hit regions.
 pub fn layout_dynamic(root: &DynamicNode, viewport: ViewportSize) -> Result<DynamicFrame, DynamicLayoutError> {
+    layout_dynamic_with_input(root, viewport, None, None)
+}
+
+/// Lay out a dynamic tree with optional focused/cursor/preedit input render state.
+pub fn layout_dynamic_with_input(
+    root: &DynamicNode,
+    viewport: ViewportSize,
+    input_state: Option<&InputRenderState>,
+    font_registry: Option<&FontRegistry>,
+) -> Result<DynamicFrame, DynamicLayoutError> {
     if viewport.width == 0
         || viewport.height == 0
         || viewport.width > MAX_DIMENSION
@@ -277,9 +304,17 @@ pub fn layout_dynamic(root: &DynamicNode, viewport: ViewportSize) -> Result<Dyna
     }
     let mut seen = HashSet::new();
     validate_node(root, &mut seen)?;
+    crate::dynamic_input::validate_input_state(root, input_state, font_registry)?;
     let mut fonts = HashSet::new();
     fonts.insert(DEFAULT_FONT_ID.to_string());
-    let mut emitter = Emitter { ops: Vec::new(), hits: Vec::new(), nodes: Vec::new(), fonts: &fonts };
+    let mut emitter = Emitter {
+        ops: Vec::new(),
+        hits: Vec::new(),
+        nodes: Vec::new(),
+        fonts: &fonts,
+        input_state,
+        font_registry,
+    };
     push_op(&mut emitter.ops, Op::Clear { color: Color { r: 255, g: 255, b: 255, a: 255 } })?;
     emit_node(root, 0, 0, &mut emitter)?;
     let list = DisplayList {
@@ -501,7 +536,11 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
     let obj = value
         .as_object()
         .ok_or_else(|| DynamicLayoutError::InvalidTree("node must be an object".into()))?;
-    reject_unknown_fields(obj, &["uid", "role", "style", "text", "tap", "children"], "node")?;
+    reject_unknown_fields(
+        obj,
+        &["uid", "role", "style", "text", "tap", "input", "children"],
+        "node",
+    )?;
     let uid = require_field(obj, "uid")?
         .as_str()
         .ok_or_else(|| DynamicLayoutError::InvalidTree("uid must be a string".into()))?
@@ -509,15 +548,29 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
     let role_str = require_field(obj, "role")?
         .as_str()
         .ok_or_else(|| DynamicLayoutError::InvalidTree("role must be a string".into()))?;
-    let role = match role_str {
-        "box" => NodeRole::Box,
-        "text" => NodeRole::Text,
-        "button" => NodeRole::Button,
+    let (role, is_input) = match role_str {
+        "box" => (NodeRole::Box, false),
+        "text" => (NodeRole::Text, false),
+        "button" => (NodeRole::Button, false),
+        "input" => (NodeRole::Box, true),
         other => return Err(DynamicLayoutError::UnknownRole(other.to_string())),
     };
     let style = parse_style(require_field(obj, "style")?)?;
     let text = parse_opt_string(obj, "text")?;
     let tap = parse_opt_string(obj, "tap")?;
+    let input = if is_input {
+        let value = obj.get("input").ok_or_else(|| {
+            DynamicLayoutError::InvalidInput("input role requires input metadata".into())
+        })?;
+        Some(crate::dynamic_input::parse_dynamic_input(value)?)
+    } else {
+        if obj.contains_key("input") {
+            return Err(DynamicLayoutError::InvalidInput(
+                "input metadata is only allowed on input roles".into(),
+            ));
+        }
+        None
+    };
     let children_value = require_field(obj, "children")?;
     let children_arr = children_value
         .as_array()
@@ -526,7 +579,12 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
     for child in children_arr {
         children.push(parse_node(child)?);
     }
-    Ok(DynamicNode { uid, role, style, text, tap, children })
+    if is_input && (text.is_some() || tap.is_some() || !children.is_empty()) {
+        return Err(DynamicLayoutError::InvalidInput(
+            "input nodes must be childless without text or tap".into(),
+        ));
+    }
+    Ok(DynamicNode { uid, role, style, text, tap, input, children })
 }
 
 /// Parse and validate a Task 1 normalized dynamic tree JSON document.

@@ -51,6 +51,7 @@ fn sample_tree() -> DynamicNode {
         style: root_style,
         text: None,
         tap: None,
+        input: None,
         children: vec![
             DynamicNode {
                 uid: "2".into(),
@@ -58,6 +59,7 @@ fn sample_tree() -> DynamicNode {
                 style: text_style,
                 text: Some("Hello".into()),
                 tap: None,
+                input: None,
                 children: vec![],
             },
             DynamicNode {
@@ -66,6 +68,7 @@ fn sample_tree() -> DynamicNode {
                 style: row_style,
                 text: None,
                 tap: None,
+                input: None,
                 children: vec![
                     DynamicNode {
                         uid: "4".into(),
@@ -73,6 +76,7 @@ fn sample_tree() -> DynamicNode {
                         style: red_style,
                         text: None,
                         tap: None,
+                        input: None,
                         children: vec![],
                     },
                     DynamicNode {
@@ -81,6 +85,7 @@ fn sample_tree() -> DynamicNode {
                         style: button_style,
                         text: Some("OK".into()),
                         tap: Some("ok".into()),
+                        input: None,
                         children: vec![],
                     },
                 ],
