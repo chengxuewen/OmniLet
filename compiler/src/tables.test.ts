@@ -37,12 +37,12 @@ const withDir = (rows: RawTableSet['directiveMap']): RawTableSet => ({
   directiveMap: rows,
 })
 
-describe('loadTables happy path (real wechat table)', () => {
-  it('loads the shipped wechat table without throwing; tagMap=3, directive=5, event=1, lifecycle=5, whitelist=10, style=5, capability=1', () => {
+describe('loadTables happy path (real web table)', () => {
+  it('loads the shipped web table without throwing; tagMap=4, directive=5, event=5, lifecycle=5, whitelist=10, style=5, capability=1', () => {
     const set = loadTables(webTables)
-    expect(set.tagMap.map((r) => r.s)).toEqual(['view', 'text', 'button'])
+    expect(set.tagMap.map((r) => r.s)).toEqual(['view', 'text', 'button', 'input'])
     expect(set.directiveMap.map((r) => r.s)).toEqual(['v-if', 'v-for', ':key', ':class', ':style'])
-    expect(set.eventMap.map((r) => r.s)).toEqual(['@tap'])
+    expect(set.eventMap.map((r) => r.s)).toEqual(['@tap', '@input', '@confirm', '@focus', '@blur'])
     expect(set.lifecycleMap.map((r) => r.s)).toEqual(['onLoad', 'onShow', 'onHide', 'onUnload', 'onLaunch'])
     expect(set.exprWhitelist.map((r) => r.s)).toEqual([
       'Identifier',

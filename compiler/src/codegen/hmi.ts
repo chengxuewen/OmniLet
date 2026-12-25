@@ -457,7 +457,7 @@ export function compileHmiPage(
   diagnostics.push(...tagWithFile(ir.diagnostics, htmlFile))
   let dynamic = false
   if (ir.diagnostics.length === 0) {
-    const check = validateHmiTemplate(ir.ast, htmlFile)
+    const check = validateHmiTemplate(ir.ast, htmlFile, page.html)
     diagnostics.push(...check.diagnostics)
     dynamic = check.dynamic && check.diagnostics.length === 0
   }

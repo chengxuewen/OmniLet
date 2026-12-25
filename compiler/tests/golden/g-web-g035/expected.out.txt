@@ -1,0 +1,2 @@
+<input blur="onBlur" data-omnilet-input-key="1">
+</input>

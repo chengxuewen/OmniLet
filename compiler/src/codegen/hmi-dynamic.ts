@@ -13,6 +13,7 @@ import type { Diag } from '../types'
 const HANDLER_RE = /^[A-Za-z_$][\w$]*$/
 const FOR_HEADER_RE = /^\(?\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)?\s+in\s+([\s\S]+)$/
 const SUPPORTED_TAGS = new Set(['view', 'text', 'button'])
+const INPUT_EVENTS = new Set(['input', 'confirm', 'focus', 'blur'])
 
 type VueExp = { content?: string } | undefined
 type VueProp = {
@@ -37,14 +38,24 @@ type ForHeader = { item: string; index: string; listRaw: string }
 
 export type DynamicTextPart = { lit: string } | { expr: ExprNode }
 
+export type DynamicInputTemplate = {
+  value: DynamicTextPart[]
+  placeholder?: DynamicTextPart[]
+  input: string
+  confirm?: string
+  focus?: string
+  blur?: string
+}
+
 export type DynamicTemplateNode = {
   id: number
-  role: HmiRole
+  role: HmiRole | 'input'
   style: DynamicStyle
   tap?: string
   ifExpr?: ExprNode
   loop?: { list: ExprNode; item: string; index: string; key: ExprNode }
   text?: DynamicTextPart[]
+  input?: DynamicInputTemplate
   children: DynamicTemplateNode[]
 }
 
@@ -120,12 +131,127 @@ function validateEventProp(p: VueProp, dynamic: { value: boolean }, fail: (what:
   }
 }
 
+function parseInputAttrParts(
+  raw: string,
+): { ok: true; parts: DynamicTextPart[] } | { ok: false; reason: string } {
+  const parts: DynamicTextPart[] = []
+  let i = 0
+  while (i < raw.length) {
+    const open = raw.indexOf('{{', i)
+    if (open < 0) {
+      parts.push({ lit: raw.slice(i) })
+      break
+    }
+    if (open > i) parts.push({ lit: raw.slice(i, open) })
+    const close = raw.indexOf('}}', open + 2)
+    if (close < 0) return { ok: false, reason: 'unterminated interpolation' }
+    const exprRaw = raw.slice(open + 2, close).trim()
+    if (exprRaw === '') return { ok: false, reason: 'empty interpolation' }
+    const parsed = parseExpr(exprRaw)
+    if (!parsed.ok) return { ok: false, reason: parsed.reason }
+    parts.push({ expr: parsed.node })
+    i = close + 2
+  }
+  return { ok: true, parts }
+}
+
+function inputHasChildren(source: string): boolean {
+  const openRe = /<input\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi
+  let match: RegExpExecArray | null
+  while ((match = openRe.exec(source)) !== null) {
+    const after = match.index + match[0].length
+    const nextOpen = source.slice(after).search(/<input\b/i)
+    const limit = nextOpen < 0 ? source.length : after + nextOpen
+    const closeRel = source.slice(after, limit).search(/<\/input\s*>/i)
+    if (closeRel >= 0 && source.slice(after, after + closeRel).trim() !== '') return true
+  }
+  return false
+}
+
+function validateInputProps(props: VueProp[], fail: (what: string) => void): void {
+  const seen = new Map<string, string>()
+  for (const p of props) {
+    if (p.type === 7) {
+      if (isIfProp(p) || isForProp(p) || isKeyProp(p)) continue
+      if (p.name === 'on') {
+        const arg = p.arg?.content ?? ''
+        if (!INPUT_EVENTS.has(arg)) {
+          fail(`event directive '${propRawName(p)}' is outside the input event subset`)
+          continue
+        }
+        if ((p.modifiers ?? []).length > 0) {
+          fail(`event modifier on '${propRawName(p)}' is outside the input subset`)
+        }
+        const raw = (p.exp?.content ?? '').trim()
+        if (!HANDLER_RE.test(raw)) {
+          fail(`${arg} handler '${raw}' must be a bare page method name`)
+        }
+        if (seen.has(arg)) fail(`duplicate ${arg} binding on <input>`)
+        else seen.set(arg, propRawName(p))
+        continue
+      }
+      if (p.name === 'model') {
+        fail('v-model is not supported on <input>')
+        continue
+      }
+      fail(`dynamic directive '${propRawName(p)}' is outside the input subset`)
+      continue
+    }
+    if (p.type !== 6) continue
+    const name = p.name ?? ''
+    const value = p.value?.content ?? ''
+    if (name === 'class' || name === 'ol:requires') continue
+    if (name.startsWith('bind')) {
+      const ev = name.slice(4)
+      if (!INPUT_EVENTS.has(ev)) {
+        fail(`event attribute '${name}' is outside the input event subset`)
+        continue
+      }
+      if (!HANDLER_RE.test(value.trim())) {
+        fail(`${name} handler '${value.trim()}' must be a bare page method name`)
+      }
+      if (seen.has(ev)) fail(`duplicate ${ev} binding on <input>`)
+      else seen.set(ev, name)
+      continue
+    }
+    if (name === 'value' || name === 'placeholder') {
+      const parsed = parseInputAttrParts(value)
+      if (!parsed.ok) {
+        fail(`invalid ${name} interpolation: ${parsed.reason}`)
+        continue
+      }
+      if (parsed.parts.some((part) => 'lit' in part && part.lit.includes('\0'))) {
+        fail(`${name} must not contain NUL`)
+        continue
+      }
+      const allLit = parsed.parts.every((part) => 'lit' in part)
+      const literalBytes = parsed.parts.reduce(
+        (sum, part) => sum + ('lit' in part ? Buffer.byteLength(part.lit, 'utf8') : 0),
+        0,
+      )
+      if (allLit && literalBytes > HMI_MAX_TEXT_BYTES) {
+        fail(`${name} must be 0..=1024 UTF-8 bytes`)
+      }
+      continue
+    }
+    fail(`attribute '${name}' is outside the input subset`)
+  }
+  if (!seen.has('input')) fail('input requires a bare @input or bindinput handler')
+}
+
 /** Structural HMI template gate shared by static and dynamic pages. */
-export function validateHmiTemplate(ast: unknown, file: string): { diagnostics: Diag[]; dynamic: boolean } {
+export function validateHmiTemplate(
+  ast: unknown,
+  file: string,
+  source?: string,
+): { diagnostics: Diag[]; dynamic: boolean } {
   const diagnostics: Diag[] = []
   const dynamic = { value: false }
   const fail = (what: string): void => {
     diagnostics.push(hmiDiag(215, what, { file, line: 0, col: 0 }))
+  }
+  if (source !== undefined && inputHasChildren(source)) {
+    fail('input must not contain children or text')
   }
   const walk = (node: VueNode): void => {
     if (node.type === 5) {
@@ -134,16 +260,15 @@ export function validateHmiTemplate(ast: unknown, file: string): { diagnostics: 
     }
     if (node.type !== 1) return
     const tag = node.tag ?? ''
-    if (tag === 'template' || !SUPPORTED_TAGS.has(tag)) {
+    const isInput = tag === 'input'
+    if (tag === 'template' || (!SUPPORTED_TAGS.has(tag) && !isInput)) {
       fail(`tag <${tag}> is outside the dynamic HMI subset`)
     }
+    if (isInput) dynamic.value = true
     const props = node.props ?? []
     const ifProps = props.filter(isIfProp)
     const forProps = props.filter(isForProp)
     const keyProps = props.filter(isKeyProp)
-    const tapProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content === 'tap')
-    const otherOnProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content !== 'tap')
-    let bindtapCount = 0
 
     if (ifProps.length > 1 || forProps.length > 1 || keyProps.length > 1) {
       fail(`duplicate directive on <${tag}>`)
@@ -169,44 +294,51 @@ export function validateHmiTemplate(ast: unknown, file: string): { diagnostics: 
       fail(`v-if and v-for on the same element <${tag}> are not supported`)
     }
 
-    for (const p of props) {
-      if (p.type === 7) {
-        if (isIfProp(p) || isForProp(p) || isKeyProp(p)) continue
-        if (p.name === 'on' && p.arg?.content === 'tap') continue
-        if (p.name === 'on') {
-          fail(`event directive '${propRawName(p)}' is outside the dynamic tap subset`)
-          continue
-        }
-        fail(`dynamic directive '${propRawName(p)}' is outside the dynamic HMI subset`)
-      } else if (p.type === 6) {
-        const name = p.name ?? ''
-        const value = p.value?.content ?? ''
-        if (name === 'class' || name === 'ol:requires') continue
-        if (name === 'bindtap') {
-          dynamic.value = true
-          bindtapCount++
-          if (!HANDLER_RE.test(value.trim())) {
-            fail(`bindtap handler '${value.trim()}' must be a bare page method name`)
+    if (isInput) {
+      validateInputProps(props, fail)
+    } else {
+      const tapProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content === 'tap')
+      const otherOnProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content !== 'tap')
+      let bindtapCount = 0
+      for (const p of props) {
+        if (p.type === 7) {
+          if (isIfProp(p) || isForProp(p) || isKeyProp(p)) continue
+          if (p.name === 'on' && p.arg?.content === 'tap') continue
+          if (p.name === 'on') {
+            fail(`event directive '${propRawName(p)}' is outside the dynamic tap subset`)
+            continue
           }
-          continue
-        }
-        if (name === 'click' || name.startsWith('catch') || name.startsWith('bind') || name.startsWith('@') || name.startsWith('v-')) {
-          fail(`event/dynamic attribute '${name}' is outside the dynamic tap subset`)
-          continue
-        }
-        if (/\{\{/.test(value)) {
-          fail(`dynamic attribute '${name}' is not supported`)
+          fail(`dynamic directive '${propRawName(p)}' is outside the dynamic HMI subset`)
+        } else if (p.type === 6) {
+          const name = p.name ?? ''
+          const value = p.value?.content ?? ''
+          if (name === 'class' || name === 'ol:requires') continue
+          if (name === 'bindtap') {
+            dynamic.value = true
+            bindtapCount++
+            if (!HANDLER_RE.test(value.trim())) {
+              fail(`bindtap handler '${value.trim()}' must be a bare page method name`)
+            }
+            continue
+          }
+          if (name === 'click' || name.startsWith('catch') || name.startsWith('bind') || name.startsWith('@') || name.startsWith('v-')) {
+            fail(`event/dynamic attribute '${name}' is outside the dynamic tap subset`)
+            continue
+          }
+          if (/\{\{/.test(value)) {
+            fail(`dynamic attribute '${name}' is not supported`)
+          }
         }
       }
-    }
-    for (const p of otherOnProps) {
-      fail(`event directive '${propRawName(p)}' is outside the dynamic tap subset`)
-    }
-    if (tapProps.length + bindtapCount > 1) {
-      fail(`duplicate tap binding on <${tag}>`)
-    }
-    if (tapProps.length > 0) {
-      for (const p of tapProps) validateEventProp(p, dynamic, fail)
+      for (const p of otherOnProps) {
+        fail(`event directive '${propRawName(p)}' is outside the dynamic tap subset`)
+      }
+      if (tapProps.length + bindtapCount > 1) {
+        fail(`duplicate tap binding on <${tag}>`)
+      }
+      if (tapProps.length > 0) {
+        for (const p of tapProps) validateEventProp(p, dynamic, fail)
+      }
     }
     for (const child of node.children ?? []) walk(child)
   }
@@ -215,16 +347,18 @@ export function validateHmiTemplate(ast: unknown, file: string): { diagnostics: 
   return { diagnostics, dynamic: dynamic.value }
 }
 
-function tagRole(tag: string): HmiRole | null {
+function tagRole(tag: string): HmiRole | 'input' | null {
   if (tag === 'view') return 'box'
   if (tag === 'text') return 'text'
   if (tag === 'button') return 'button'
+  if (tag === 'input') return 'input'
   return null
 }
 
 function mappedTag(tag: string): string {
   if (tag === 'view') return 'div'
   if (tag === 'text') return 'span'
+  if (tag === 'input') return 'input'
   return 'button'
 }
 
@@ -260,11 +394,15 @@ export function buildDynamicTemplate(
       return null
     }
     const props = node.props ?? []
+    const isInput = tag === 'input'
     let classes: string[] = []
     let tap: string | undefined
     let ifRaw: string | undefined
     let forRaw: string | undefined
     let keyRaw: string | undefined
+    const valueParts: DynamicTextPart[] = []
+    let placeholderParts: DynamicTextPart[] | undefined
+    const inputHandlers: Partial<Record<'input' | 'confirm' | 'focus' | 'blur', string>> = {}
     for (const p of props) {
       if (p.type === 6) {
         const name = p.name ?? ''
@@ -274,7 +412,28 @@ export function buildDynamicTemplate(
           classes = classPrefix(value, tables).trim().split(/\s+/).filter((s) => s !== '')
           continue
         }
-        if (name === 'bindtap') {
+        if (isInput) {
+          if (name === 'value' || name === 'placeholder') {
+            const parsed = parseInputAttrParts(value)
+            if (!parsed.ok) {
+              diagnostics.push(hmiDiag(215, `invalid ${name} interpolation: ${parsed.reason}`, { file, line: 0, col: 0 }))
+              return null
+            }
+            if (name === 'value') {
+              valueParts.push(...parsed.parts)
+            } else if (!(parsed.parts.every((part) => 'lit' in part) && parsed.parts.map((part) => ('lit' in part ? part.lit : '')).join('') === '')) {
+              placeholderParts = parsed.parts
+            }
+            continue
+          }
+          if (name.startsWith('bind')) {
+            const ev = name.slice(4)
+            if (INPUT_EVENTS.has(ev)) {
+              inputHandlers[ev as 'input' | 'confirm' | 'focus' | 'blur'] = value.trim()
+              continue
+            }
+          }
+        } else if (name === 'bindtap') {
           tap = value.trim()
           continue
         }
@@ -285,7 +444,19 @@ export function buildDynamicTemplate(
         if (isIfProp(p)) ifRaw = p.exp?.content ?? ''
         else if (isForProp(p)) forRaw = p.exp?.content ?? ''
         else if (isKeyProp(p)) keyRaw = p.exp?.content ?? ''
-        else if (isTapProp(p)) tap = (p.exp?.content ?? '').trim()
+        else if (p.name === 'on' && p.arg?.content && INPUT_EVENTS.has(p.arg.content)) {
+          if (!isInput) {
+            diagnostics.push(hmiDiag(215, `event directive '${propRawName(p)}' is outside the input subset`, { file, line: 0, col: 0 }))
+            return null
+          }
+          inputHandlers[p.arg.content as 'input' | 'confirm' | 'focus' | 'blur'] = (p.exp?.content ?? '').trim()
+        } else if (isTapProp(p)) {
+          if (isInput) {
+            diagnostics.push(hmiDiag(215, '@tap is not supported on <input>', { file, line: 0, col: 0 }))
+            return null
+          }
+          tap = (p.exp?.content ?? '').trim()
+        }
       }
     }
     const resolved = resolveStyle(mappedTag(tag), classes)
@@ -353,6 +524,10 @@ export function buildDynamicTemplate(
     }
     const textParts: DynamicTextPart[] = []
     const children: DynamicTemplateNode[] = []
+    if (isInput && (node.children ?? []).length > 0) {
+      diagnostics.push(hmiDiag(215, 'input must not contain children or text', { file, line: 0, col: 0 }))
+      return null
+    }
     for (const child of node.children ?? []) {
       if (child.type === 2) {
         textParts.push({ lit: String(child.content ?? '') })
@@ -400,6 +575,22 @@ export function buildDynamicTemplate(
         text = textParts
       }
     }
+    let inputMeta: DynamicInputTemplate | undefined
+    if (isInput) {
+      const inputHandler = inputHandlers.input
+      if (inputHandler === undefined) {
+        diagnostics.push(hmiDiag(215, 'input requires a bare @input or bindinput handler', { file, line: 0, col: 0 }))
+        return null
+      }
+      inputMeta = {
+        value: valueParts,
+        ...(placeholderParts !== undefined ? { placeholder: placeholderParts } : {}),
+        input: inputHandler,
+        ...(inputHandlers.confirm !== undefined ? { confirm: inputHandlers.confirm } : {}),
+        ...(inputHandlers.focus !== undefined ? { focus: inputHandlers.focus } : {}),
+        ...(inputHandlers.blur !== undefined ? { blur: inputHandlers.blur } : {}),
+      }
+    }
     return {
       id,
       role,
@@ -408,6 +599,7 @@ export function buildDynamicTemplate(
       ...(ifExpr !== undefined ? { ifExpr } : {}),
       ...(loop !== undefined ? { loop } : {}),
       ...(text !== undefined ? { text } : {}),
+      ...(inputMeta !== undefined ? { input: inputMeta } : {}),
       children,
     }
   }
@@ -569,6 +761,27 @@ export function emitDynamicRenderJs(root: DynamicTemplateNode): string {
       const textVar = fresh('text')
       lines.push(`${pad}var ${textVar} = (${emitTextExpr(node.text, scopes)}).trim();`)
       lines.push(`${pad}if (${textVar} !== "") { ${nodeVar}.text = ${textVar}; }`)
+    }
+    if (node.input !== undefined) {
+      const inputVar = fresh('input')
+      lines.push(`${pad}var ${inputVar} = {};`)
+      lines.push(`${pad}${inputVar}.value = ${emitTextExpr(node.input.value, scopes)};`)
+      if (node.input.placeholder !== undefined) {
+        const phParts = node.input.placeholder
+        if (phParts.every((part) => 'lit' in part)) {
+          const joined = phParts.map((part) => ('lit' in part ? part.lit : '')).join('')
+          if (joined !== '') lines.push(`${pad}${inputVar}.placeholder = ${JSON.stringify(joined)};`)
+        } else {
+          const phVar = fresh('ph')
+          lines.push(`${pad}var ${phVar} = ${emitTextExpr(phParts, scopes)};`)
+          lines.push(`${pad}if (${phVar} !== "") { ${inputVar}.placeholder = ${phVar}; }`)
+        }
+      }
+      lines.push(`${pad}${inputVar}.input = ${JSON.stringify(node.input.input)};`)
+      if (node.input.confirm !== undefined) lines.push(`${pad}${inputVar}.confirm = ${JSON.stringify(node.input.confirm)};`)
+      if (node.input.focus !== undefined) lines.push(`${pad}${inputVar}.focus = ${JSON.stringify(node.input.focus)};`)
+      if (node.input.blur !== undefined) lines.push(`${pad}${inputVar}.blur = ${JSON.stringify(node.input.blur)};`)
+      lines.push(`${pad}${nodeVar}.input = ${inputVar};`)
     }
     lines.push(`${pad}${nodeVar}.children = [];`)
     for (const child of node.children) {

@@ -321,7 +321,17 @@ export function rewrite(ast: RootNode, tables: TableSet): RewriteResult {
     ...tables.eventMap.map((r, i) => [r.s, tables.directiveMap.length + i] as const),
   ])
   const whitelist = buildExprWhitelist(tables.exprWhitelist)
-  const ctx: RewriteCtx = { tables, tagIdx, dirIdx, evIdx, emissionRank, whitelist, diagnostics: [], pathSet: new Set() }
+  const ctx: RewriteCtx = {
+    tables,
+    tagIdx,
+    dirIdx,
+    evIdx,
+    emissionRank,
+    whitelist,
+    diagnostics: [],
+    pathSet: new Set(),
+    nextElementId: 1,
+  }
   const root = ast as unknown as PRoot
   const outAst = walkChildren(root.children ?? [], null, ctx)
   return {
@@ -340,6 +350,7 @@ type RewriteCtx = {
   whitelist: ExprWhitelist
   diagnostics: Diag[]
   pathSet: Set<string>
+  nextElementId: number
 }
 
 function walkChildren(children: PNode[], scope: ForScope, ctx: RewriteCtx): OutNode[] {
@@ -385,6 +396,7 @@ function walkElement(el: PNode, outerScope: ForScope, ctx: RewriteCtx): OutNode 
     ctx.diagnostics.push(TAG_UNKNOWN(tag))
     return null // 表外即拒: whole subtree dropped, diagnostic collected
   }
+  const elementId = ctx.nextElementId++
 
   const props = el.props ?? []
   const mapped: { rank: number; attrs: OutAttr[] }[] = []
@@ -473,6 +485,9 @@ function walkElement(el: PNode, outerScope: ForScope, ctx: RewriteCtx): OutNode 
       continue
     }
     plain.push({ k: p.name, v: p.name === 'class' ? classPrefix(v, ctx.tables) : v })
+  }
+  if (tag === 'input') {
+    plain.push({ k: 'data-omnilet-input-key', v: String(elementId) })
   }
 
   const attrs = [

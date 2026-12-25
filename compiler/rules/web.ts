@@ -24,6 +24,7 @@ export const webTables: RawTableSet = {
     { kind: 'tagMap', s: 'view', t: 'div', primitive: 'passthrough', golden: 'g-web-g001' },
     { kind: 'tagMap', s: 'text', t: 'span', primitive: 'passthrough', golden: 'g-web-g002' },
     { kind: 'tagMap', s: 'button', t: 'button', primitive: 'passthrough', golden: 'g-web-g003' },
+    { kind: 'tagMap', s: 'input', t: 'input', primitive: 'passthrough', golden: 'g-web-g031' },
   ],
   directiveMap: [
     { kind: 'directiveMap', s: 'v-if', t: 'data-if', primitive: 'rename', wrap: true, golden: 'g-web-g004' },
@@ -45,6 +46,10 @@ export const webTables: RawTableSet = {
   ],
   eventMap: [
     { kind: 'eventMap', s: '@tap', t: 'click', primitive: 'valueMap', golden: 'g-web-g007' },
+    { kind: 'eventMap', s: '@input', t: 'input', primitive: 'valueMap', golden: 'g-web-g032' },
+    { kind: 'eventMap', s: '@confirm', t: 'confirm', primitive: 'valueMap', golden: 'g-web-g033' },
+    { kind: 'eventMap', s: '@focus', t: 'focus', primitive: 'valueMap', golden: 'g-web-g034' },
+    { kind: 'eventMap', s: '@blur', t: 'blur', primitive: 'valueMap', golden: 'g-web-g035' },
   ],
   // Web timing (spec §3.1 / F9): onLoad at page init; onLaunch ONCE at FIRST
   // page mount — app-level word on a static single-entry package, NOT per
