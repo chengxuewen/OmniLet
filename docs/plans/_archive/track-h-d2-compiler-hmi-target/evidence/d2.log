@@ -1,4 +1,4 @@
-# Track H D2 verification log (2026-12-25)
+# Track H D2 verification log (2026-12-25; final post-review state)
 
 ## Tool versions
 pixi: pixi 0.77.1
@@ -46,13 +46,13 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 === cargo clippy --workspace --all-targets -- -D warnings
 RC=0
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.15s
 
 === compiler test
 RC=0
  Test Files  25 passed (25)
-      Tests  232 passed (232)
-   Duration  4.19s (transform 435ms, setup 0ms, collect 3.01s, tests 6.95s, environment 3ms, prepare 1.49s)
+      Tests  235 passed (235)
+   Duration  4.27s (transform 487ms, setup 0ms, collect 3.13s, tests 7.11s, environment 3ms, prepare 1.46s)
 
 === check-goldens (web-only baseline)
 RC=0
@@ -63,8 +63,8 @@ RC=0
 RC=0
 console test:  Test Files  8 passed (8)
 console test:       Tests  22 passed (22)
-console test:    Start at  10:19:49
-console test:    Duration  9.80s (transform 322ms, setup 0ms, collect 648ms, tests 6.83s, environment 1ms, prepare 439ms)
+console test:    Start at  10:26:04
+console test:    Duration  11.03s (transform 303ms, setup 0ms, collect 577ms, tests 7.83s, environment 1ms, prepare 476ms)
 console test: Done
 
 === agent-sync

@@ -60,11 +60,6 @@ product output, not documentation prose).
 - WXSS selector subset: class/tag selectors and a restricted pseudo-class set (details enumerated into the style rule table as compiler slices land — routed per D9 S-3)
 - Style isolation: the `omnilet-` prefix convention (D5 add3-1; the compiler adds prefixes automatically; hand-written business code stays prefix-free)
 
-## 4. Units and Measures
-
-- rpx semantics: aligned with WeChat (proportional to the 750-design-draft width) — conversion rules live in the style rule table (same duty as postcss-pxtransform; Taro precedent)
-- Web-target conversion = **px as the fixed base (1rpx = 0.5px @375px viewport, hard-coded)** (D22 Card 3, 2026-10-26; vw/rem keep a re-open trigger: a new ruling when a genuine multi-screen adaptation fixture demand appears)
-
 ### 3.1 HMI static target subset (Track H D2, 2026-12-25)
 
 The `hmi` compiler target emits DisplayList v2 binaries for a static template
@@ -79,7 +74,7 @@ target-specific diagnostics 215-219.
   complex selectors are rejected.
 - CSS values: colors only `#rgb`/`#rrggbb` (normalized lowercase `#rrggbb`);
   `border` only `<int>px solid <hex>` or `border-width` + `border-color` with
-  width in `1..=min(width, height)`; `font-size` positive integer px; lengths
+  width in `1..=min(width, height)`; `font-size` positive integer px in 1..=128; lengths
   integer px/rpx (1rpx = 0.5px at the 375px viewport). Supported declarations:
   `display: flex`, `flex-direction`, `width`, `height`, `padding`, `gap`,
   `background-color`, `color`, `font-size`, `border`, `border-width`,
@@ -99,6 +94,11 @@ Target-specific diagnostics (outside the §2 negative table):
 | 217 | non-root element missing explicit width/height |
 | 218 | text not 1..=256 printable ASCII bytes |
 | 219 | fractional px/rpx, non-positive size, overflow, or invalid stroke width |
+
+## 4. Units and Measures
+
+- rpx semantics: aligned with WeChat (proportional to the 750-design-draft width) — conversion rules live in the style rule table (same duty as postcss-pxtransform; Taro precedent)
+- Web-target conversion = **px as the fixed base (1rpx = 0.5px @375px viewport, hard-coded)** (D22 Card 3, 2026-10-26; vw/rem keep a re-open trigger: a new ruling when a genuine multi-screen adaptation fixture demand appears)
 
 ## 5. File-Level Platform Overrides (D9 routing)
 

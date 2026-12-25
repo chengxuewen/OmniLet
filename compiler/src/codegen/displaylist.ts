@@ -4,6 +4,8 @@
 
 export const HMI_MAGIC = 'OMDL'
 export const HMI_VERSION = 2
+export const HMI_MAX_OPS = 65536
+export const HMI_MAX_FONT_SIZE = 128
 
 export const NodeRole = { Box: 0, Text: 1, Button: 2 } as const
 export type NodeRoleValue = (typeof NodeRole)[keyof typeof NodeRole]

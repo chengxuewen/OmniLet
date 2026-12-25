@@ -9,7 +9,7 @@ import { buildTemplateAst } from '../ir'
 import { classPrefixPolicy, rewrite, type OutNode } from '../rewrite'
 import { RPX_BASIS, prefixClasses } from './css'
 import { emitPageJsWeb } from './js'
-import { encodeDisplayListV2 } from './displaylist'
+import { HMI_MAX_FONT_SIZE, encodeDisplayListV2 } from './displaylist'
 import {
   HMI_VIEWPORT,
   layoutHmi,
@@ -170,8 +170,10 @@ function parseDeclarations(
           continue
         }
         const size = Number(m[1])
-        if (!Number.isInteger(size) || size <= 0) {
-          diagnostics.push(hmiDiag(216, `font-size '${value}' must be positive integer px`, loc))
+        if (!Number.isInteger(size) || size <= 0 || size > HMI_MAX_FONT_SIZE) {
+          diagnostics.push(
+            hmiDiag(216, `font-size '${value}' must be positive integer px in 1..=${HMI_MAX_FONT_SIZE}`, loc),
+          )
           continue
         }
         out.push({ kind: 'fontSize', value: size })
@@ -236,6 +238,16 @@ export function parseHmiCss(cssText: string | null, file: string, tables: TableS
     at.remove()
   })
   root.walkRules((rule) => {
+    const nestedChild = (rule.nodes ?? []).some(
+      (node) => node.type === 'rule' || node.type === 'atrule',
+    )
+    const nestedRule = rule.parent !== undefined && rule.parent.type !== 'root'
+    if (nestedChild || nestedRule) {
+      diagnostics.push(
+        hmiDiag(216, `nested rule '${rule.selector}' is outside the flat static subset`, locOf(file, rule.source)),
+      )
+      return
+    }
     const declarationNodes = (rule.nodes ?? []).filter(
       (node): node is postcss.Declaration => node.type === 'decl',
     )
@@ -361,7 +373,13 @@ function checkOriginalTemplate(ast: unknown, file: string, diagnostics: Diag[]):
           fail(`dynamic/event directive '${prop.rawName ?? prop.name ?? ''}' is not supported`)
         } else if (prop.type === 6) {
           const name = prop.name ?? ''
-          if (name === 'click' || name.startsWith('catch') || name.startsWith('@') || name.startsWith('v-')) {
+          if (
+            name === 'click' ||
+            name.startsWith('catch') ||
+            name.startsWith('bind') ||
+            name.startsWith('@') ||
+            name.startsWith('v-')
+          ) {
             fail(`event/dynamic attribute '${name}' is not supported`)
           }
           if (/\{\{/.test(prop.value?.content ?? '')) fail(`dynamic attribute '${name}' is not supported`)
@@ -397,7 +415,7 @@ function buildHmiNode(
   }
   let classes: string[] = []
   for (const attr of out.attrs) {
-    if (DYNAMIC_ATTRS.has(attr.k) || attr.k.startsWith('catch')) {
+    if (DYNAMIC_ATTRS.has(attr.k) || attr.k.startsWith('catch') || attr.k.startsWith('bind')) {
       diagnostics.push(hmiDiag(215, `dynamic/event attribute '${attr.k}' is not supported`, { file, line: 0, col: 0 }))
       return null
     }
@@ -498,13 +516,13 @@ export function compileHmiPage(
   diagnostics.push(...css.diagnostics)
   if (css.diagnostics.length > 0) return null
 
-  const rootEl = rw.outAst.find((n) => n.kind === 'el')
+  const rootEls = rw.outAst.filter((n): n is Extract<OutNode, { kind: 'el' }> => n.kind === 'el')
   const stray = rw.outAst.some((n) => n.kind !== 'el' && !(n.kind === 'text' && n.value.trim() === ''))
-  if (!rootEl || rootEl.kind !== 'el' || stray) {
+  if (rootEls.length !== 1 || stray) {
     diagnostics.push(hmiDiag(216, 'HMI template requires exactly one static root element', { file: htmlFile, line: 0, col: 0 }))
     return null
   }
-  const root = buildHmiNode(rootEl, css.rules, true, htmlFile, diagnostics)
+  const root = buildHmiNode(rootEls[0]!, css.rules, true, htmlFile, diagnostics)
   if (root === null) return null
 
   const beforeLayout = diagnostics.length

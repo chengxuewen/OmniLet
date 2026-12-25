@@ -144,6 +144,7 @@ describe('compiler HMI static target', () => {
       '<view class="root"><text class="a">{{count}}</text></view>',
       '<view class="root"><button class="a" @tap="inc">+1</button></view>',
       '<view class="root"><button class="a" click="inc">+1</button></view>',
+      '<view class="root"><button class="a" bindtap="inc">+1</button></view>',
     ]
     for (const html of cases) {
       const p = writeProject({ html })
@@ -167,6 +168,7 @@ describe('compiler HMI static target', () => {
       `${ROOT_CSS}.a { display: flex; width: 40px; height: 24px; transform: rotate(1deg); }\n`,
       `${ROOT_CSS}.root .a { display: flex; width: 40px; height: 24px; }\n`,
       `${ROOT_CSS}.a:hover { display: flex; width: 40px; height: 24px; }\n`,
+      `${ROOT_CSS}.a { display: flex; width: 40px; height: 24px; .b { width: 10px; height: 10px; } }\n`,
     ]
     for (const css of badCss) {
       const res = await compileInline({ css })
@@ -174,6 +176,29 @@ describe('compiler HMI static target', () => {
       expect(res.artifacts).toEqual([])
       expect(res.diagnostics.map((d) => d.code)).toContain(216)
     }
+  })
+
+  it('rejects multiple root elements with 216 and writes nothing', async () => {
+    const res = await compileInline({
+      html: '<view class="root"></view>\n<view class="a"></view>\n',
+    })
+    expect(res.ok).toBe(false)
+    expect(res.artifacts).toEqual([])
+    expect(res.diagnostics.map((d) => d.code)).toContain(216)
+  })
+
+  it('rejects invalid app TS and unregistered capabilities', async () => {
+    const badApp = await compileInline({
+      appTs: `enum E { A }\nexport default { onLaunch() {} }\n`,
+    })
+    expect(badApp.ok).toBe(false)
+    expect(badApp.diagnostics.map((d) => d.code)).toContain(204)
+    const badCap = await compileInline({
+      html: '<view class="root" ol:requires="camera"><view class="a"></view></view>',
+    })
+    expect(badCap.ok).toBe(false)
+    expect(badCap.artifacts).toEqual([])
+    expect(badCap.diagnostics.map((d) => d.code)).toContain(401)
   })
 
   it('rejects missing explicit width/height with 217', async () => {
@@ -284,6 +309,7 @@ describe('compiler HMI static target', () => {
       '.a { border: 1px dashed #000; }',
       '.a { border: 1px solid rgba(0,0,0,0.5); }',
       '.a { font-size: 0px; }',
+      '.a { font-size: 129px; }',
     ]
     for (const css of bad) {
       const res = parse(css)

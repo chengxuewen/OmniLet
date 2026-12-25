@@ -1,7 +1,6 @@
 # HMI Compiler Target and DisplayList v2 — Track H D2
 
-**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A)
-| **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
+**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A) | **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
 
 D2 adds a static `hmi` compiler target that emits DisplayList v2 binaries,
 extends the DisplayList contract and deterministic headless renderer with
@@ -12,7 +11,7 @@ scene parity against the standard web target on fixed fixtures.
 
 - `--target hmi` (CLI) / `compileProject({ target: 'hmi' })`; default remains `web`.
 - Reuses existing `webTables` via `loadTables(webTables)`; there is no
-  `compiler/rules/hmi.ts` and no `g-hmi-*` golden volume. HMI-specific subset
+  HMI-specific rule table and no `g-hmi-*` golden volume. HMI-specific subset
   gates live in `compiler/src/codegen/hmi*.ts`.
 - Ingest uses `platform: 'hmi'`; capability gate (`ol:requires`), manifest
   envelope hashing/signing, and page/app TypeScript validation
@@ -43,7 +42,7 @@ scene parity against the standard web target on fixed fixtures.
   1) override tag selectors (priority 0) regardless of order.
 - Strict values: colors only `#rgb`/`#rrggbb` normalized to lowercase
   `#rrggbb`; `border` only `<int>px solid <hex>` or `border-width: <int>px` plus
-  `border-color: <hex>`; `font-size` positive integer px; lengths integer px or
+  `border-color: <hex>`; `font-size` positive integer px in 1..=128; lengths integer px or
   rpx where 1rpx = 0.5px at the 375px viewport (`RPX_BASIS = 750`). Other
   declarations/values fail with 216; fractional lengths, negative spacing,
   invalid strokes, and overflow fail with 219.
@@ -69,7 +68,9 @@ scene parity against the standard web target on fixed fixtures.
 integer-pixel fixed-box flex subset: root at `(0,0)`, parent padding plus
 preceding child main-axis extents and gaps, column/row offsets, absolute rects.
 It emits pre-order DisplayList v2 ops with deterministic node ids `1..n`
-(synthesized text children get ids in pre-order) and a `Clear` white op first.
+(synthesized text children get ids in pre-order) and a `Clear` white op first;
+op count is capped at 65536 and font sizes at 128 to stay decodable by the
+Rust v2 contract.
 
 ## DisplayList v2 wire format
 
@@ -145,7 +146,7 @@ length before allocation.
 pixi run cargo test -p omnilet-displaylist      # 27 tests (contract 12, v1_compat 4, v2_contract 9, compiler_golden 2)
 pixi run cargo test -p omnilet-hmi-render       # 23 tests (unit 2, preflight 1, layout 4, renderer 7, renderer_v2 5, frozen_renderer 1, input 3)
 pixi run cargo clippy --workspace --all-targets -- -D warnings
-pixi run pnpm --dir compiler test               # 232 tests (25 files)
+pixi run pnpm --dir compiler test               # 235 tests (25 files)
 pixi run test-unit
 pixi run ci-all                                 # 23/23 checks green
 pixi run accept-mvp                             # pass

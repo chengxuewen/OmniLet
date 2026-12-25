@@ -114,6 +114,21 @@ describe('HMI TS layout mirrors D1 on the integer-pixel subset', () => {
     expect(out.hits.map((h) => h.id)).toEqual([1, 2, 3])
   })
 
+  it('rejects op counts beyond DisplayList MAX_OPS with 219', () => {
+    const gridRow = () =>
+      box(
+        8192,
+        1,
+        { flexDirection: 'row' },
+        Array.from({ length: 8192 }, () => box(1, 1)),
+      )
+    const root = box(8192, 8192, { flexDirection: 'column' }, [gridRow(), gridRow(), gridRow(), gridRow()])
+    const diagnostics: Diag[] = []
+    const out = layoutHmi(root, { width: 8192, height: 8192 }, diagnostics)
+    expect(out.ops.length).toBeLessThanOrEqual(65536)
+    expect(diagnostics.map((d) => d.code)).toContain(219)
+  })
+
   it('rejects fractional lengths, negative padding, overflow, and invalid strokes with 219', () => {
     const cases: HmiNode[] = [
       box(100.5, 40),
@@ -124,6 +139,7 @@ describe('HMI TS layout mirrors D1 on the integer-pixel subset', () => {
       box(100, 40, { stroke: '#000000', strokeWidth: 0 }),
       box(100, 40, { stroke: '#000000', strokeWidth: 41 }),
       box(100, 40, { stroke: '#000000', strokeWidth: 1.5 }),
+      box(100, 40, { fontSize: 129 }),
     ]
     for (const root of cases) {
       const diagnostics: Diag[] = []
