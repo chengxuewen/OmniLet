@@ -2,4 +2,6 @@
 //! and accessibility models over the deterministic CPU renderer.
 
 pub mod gpu;
+pub mod ime;
+pub mod input;
 pub mod window;

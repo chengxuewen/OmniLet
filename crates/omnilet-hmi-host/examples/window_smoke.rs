@@ -4,7 +4,10 @@ use std::sync::Arc;
 
 use omnilet_displaylist::{Color, DisplayList, NodeRole, Op, Rect, encode};
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
+use omnilet_hmi_host::ime::ImeState;
+use omnilet_hmi_host::input::InputRouter;
 use omnilet_hmi_host::window::{HostAction, HostWindowEvent, WindowState};
+use omnilet_hmi_render::layout::HitRegion;
 use omnilet_render::{RenderCommands, Renderer, SurfaceHandle, SurfaceSize};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
@@ -92,6 +95,10 @@ impl Smoke {
                 self.frames += 1;
                 self.last_submitted = Some((width, height));
                 if self.frames == 2 && self.resized {
+                    if let Err(error) = self.input_smoke() {
+                        self.fail(event_loop, &error);
+                        return;
+                    }
                     println!(
                         "WINDOW_SMOKE frames={} resized={} size={}x{}",
                         self.frames, self.resized, width, height
@@ -107,6 +114,29 @@ impl Smoke {
                 event_loop.exit();
             }
         }
+    }
+
+    fn input_smoke(&mut self) -> Result<(), String> {
+        let mut router = InputRouter::new(vec![HitRegion {
+            id: 2,
+            rect: Rect { x: 0.0, y: 0.0, width: 40.0, height: 20.0 },
+        }]);
+        let down = router.down(15.0, 5.0);
+        let active = router.up(15.0, 5.0);
+        let Some(active_id) = active else {
+            return Err(format!("input down={down:?} active={active:?}"));
+        };
+        if down != Some(active_id) {
+            return Err(format!("input down={down:?} active={active:?}"));
+        }
+        let mut ime = ImeState::new();
+        let committed = ime.commit("hi").map_err(|error| format!("ime={error:?}"))?;
+        let ime_bytes = committed.map(|text| text.len()).unwrap_or(0);
+        if ime_bytes != 2 {
+            return Err(format!("ime_bytes={ime_bytes}"));
+        }
+        println!("INPUT_SMOKE active={active_id} ime_bytes={ime_bytes}");
+        Ok(())
     }
 
     fn reattach(&mut self, event_loop: &ActiveEventLoop) {

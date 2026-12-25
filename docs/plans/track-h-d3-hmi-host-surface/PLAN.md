@@ -1,6 +1,6 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered; Task 3 X11 window surface smoke delivered (360x240 resize).
+> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered; Task 3 X11 window surface smoke delivered (360x240 resize); Task 4 input router and IME state delivered.
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
@@ -356,7 +356,7 @@ git commit -m "feat(hmi): add windowed X11 host surface smoke"
   - `input.rs`: `pub struct InputRouter { /* hits, pressed */ }` with `pub fn new(hits: Vec<HitRegion>) -> Self`, `pub fn replace_hits(&mut self, hits: Vec<HitRegion>)` (clears any armed press), `pub fn down(&mut self, x: f32, y: f32) -> Option<u32>` (records the topmost hit as armed), `pub fn up(&mut self, x: f32, y: f32) -> Option<u32>` (returns the activated id only when an armed press exists and the same id is topmost at release, then clears the press), `pub fn cancel(&mut self)`, and `pub fn pressed(&self) -> Option<u32>`;
   - `ime.rs`: `pub const IME_MAX_BYTES: usize = 256`, `#[derive(Debug, Clone, PartialEq, Eq)] pub struct ImeComposition { pub text: String, pub cursor: Option<usize> }`, `#[derive(Debug, Clone, PartialEq, Eq)] pub enum ImeError { TooLong { max_bytes: usize }, InvalidCursor }`, `pub struct ImeState` with `pub fn new() -> Self`, `pub fn preedit(&mut self, text: &str, cursor: Option<usize>) -> Result<(), ImeError>` (rejects `> IME_MAX_BYTES` bytes or a cursor that is not a char boundary within `0..=text.len()` without mutating state), `pub fn commit(&mut self, text: &str) -> Result<Option<String>, ImeError>` (rejects too-long text without mutating state; clears composition; returns `None` for an empty commit and `Some(text.to_owned())` otherwise), `pub fn cancel(&mut self)`, and `pub fn composition(&self) -> Option<&ImeComposition>`.
 
-- [ ] **Step 1: Write failing input and IME tests**
+- [x] **Step 1: Write failing input and IME tests**
 
 ```rust
 #[test]
@@ -396,16 +396,16 @@ fn ime_preedit_commit_is_bounded_and_clears_state() {
 
 Also add: `down_outside_or_non_finite_returns_none`, `replace_hits_clears_armed_press`, `cancel_clears_press_and_composition`, `preedit_rejects_invalid_cursor_and_retains_state`, `commit_without_preedit_returns_text_and_clears_composition`, and `empty_commit_returns_none`.
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run cargo test -p omnilet-hmi-host --test input_ime`
 Expected: FAIL — `input` and `ime` modules do not exist yet.
 
-- [ ] **Step 3: Implement the input router and IME state, and wire synthetic events into the window smoke**
+- [x] **Step 3: Implement the input router and IME state, and wire synthetic events into the window smoke**
 
 Reuse `hit_test` for hit resolution; keep the router and IME logic free of winit types so they are pure and testable. Extend `examples/window_smoke.rs` (after its two rendered frames) to feed one synthetic pointer down/up through `InputRouter` over a fixture `HitRegion { id: 2, rect: (0,0,40,20) }` at `(15.0, 5.0)` and one `ImeState::commit("hi")`, printing `INPUT_SMOKE active=2 ime_bytes=2` so the smoke exercises the host input path rather than only the renderer.
 
-- [ ] **Step 4: Run it and watch it pass**
+- [x] **Step 4: Run it and watch it pass**
 
 Run:
 ```bash
@@ -415,7 +415,7 @@ DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo ru
 ```
 Expected: PASS — router/IME tests green, clippy clean; smoke exits 0 and prints `WINDOW_SMOKE frames=2 resized=true size=360x240` and `INPUT_SMOKE active=2 ime_bytes=2`; if the display is unavailable, record the smoke as blocked in `evidence/d3.log` and do not claim it passed.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-hmi-host
