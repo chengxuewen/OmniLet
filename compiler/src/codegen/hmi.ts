@@ -9,7 +9,7 @@ import { buildTemplateAst } from '../ir'
 import { classPrefixPolicy, rewrite, type OutNode } from '../rewrite'
 import { RPX_BASIS, prefixClasses } from './css'
 import { emitPageJsWeb } from './js'
-import { HMI_MAX_FONT_SIZE, encodeDisplayListV2 } from './displaylist'
+import { HMI_MAX_FONT_SIZE, encodeDisplayList } from './displaylist'
 import {
   HMI_VIEWPORT,
   layoutHmi,
@@ -529,7 +529,7 @@ export function compileHmiPage(
   const layout = layoutHmi(root, HMI_VIEWPORT, diagnostics, htmlFile)
   if (diagnostics.length > beforeLayout) return null
 
-  const bytes = encodeDisplayListV2({
+  const bytes = encodeDisplayList({
     width: HMI_VIEWPORT.width,
     height: HMI_VIEWPORT.height,
     ops: layout.ops,
