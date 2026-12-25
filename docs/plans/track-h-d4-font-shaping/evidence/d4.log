@@ -1,0 +1,35 @@
+# Track H D4 evidence log
+
+Date: 2026-12-25
+Host: Ubuntu 20.04 x86_64, fixed Linux X11 baseline
+
+## Task 0 preflight
+
+Font asset:
+- Source: https://raw.githubusercontent.com/googlefonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf (accessed 2026-12-25)
+- Path: crates/omnilet-hmi-render/assets/fonts/NotoSansCJKsc-Regular.otf
+- Size: 16437364 bytes
+- sha256: 2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b
+- Signature: OTTO (CFF OpenType)
+
+License:
+- Upstream path: googlefonts/noto-cjk main Sans/LICENSE (SIL Open Font License 1.1)
+- Fetched via jsdelivr mirror https://cdn.jsdelivr.net/gh/googlefonts/noto-cjk@main/Sans/LICENSE on 2026-12-25 after raw.githubusercontent.com returned HTTP 503
+- Path: crates/omnilet-hmi-render/assets/fonts/LICENSE-NotoSansCJK.txt
+- sha256: 6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2
+
+Dependency pins added to crates/omnilet-hmi-render/Cargo.toml and Cargo.lock:
+- cosmic-text =0.19.0 (crates.io checksum be17b688510d934ce13f48a2beba700e11583e281e0fda99c22bb256a14eda73)
+- fontdb =0.23.0 (crates.io checksum 457e789b3d1202543297a350643cf459f836cade38934e7a4cf6a39e7cde2905)
+
+Fetched-source API confirmation (registry source for cosmic-text 0.19.0 / fontdb 0.23.0):
+- fontdb::Database::new() starts empty; load_font_data(Vec<u8>) / load_font_source(Source) load only supplied bytes; faces() yields FaceInfo { id, families, ... }.
+- cosmic_text::FontSystem::new_with_locale_and_db(locale: String, db: fontdb::Database) consumes an explicit database only; no system font loading unless load_system_fonts() is called.
+- Buffer::new(&mut FontSystem, Metrics::new(font_size, line_height)); set_size(Some(max_width), None); set_text(text, &Attrs, Shaping::Advanced, None); shape_until_scroll(&mut FontSystem, false); layout_runs() yields LayoutRun { line_y, line_top, line_height, line_w, glyphs: &[LayoutGlyph] }.
+- LayoutGlyph fields: font_id: fontdb::ID, glyph_id: u16, x, y, x_offset, y_offset, w, font_size.
+- Skia (skia-safe 0.159.0): FontMgr::new().new_from_bytes(&bytes, None) -> Option<Typeface>; Font::from_typeface(typeface, size); Canvas::draw_glyphs_at(glyphs: &[GlyphId], positions, origin, font, paint).
+
+Commands:
+- pixi run cargo test -p omnilet-hmi-render --test font_preflight -> ok. 1 passed; 0 failed.
+- pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings -> exit 0.
+- pixi run gate-cargo-deny -> exit 0; "advisories ok, bans ok, licenses ok, sources ok" (pre-existing warnings unchanged: unused MPL-2.0 allowance; yanked transitive owned_ttf_parser 0.25.1 via ab_glyph/sctk-adwaita/winit).

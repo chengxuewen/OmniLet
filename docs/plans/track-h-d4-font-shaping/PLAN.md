@@ -1,6 +1,6 @@
 # Track H D4 — Real Fonts, Text Shaping, and Multilingual Text Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/C/A/A) | execution gate: **NOT opened** — nothing below runs until the user says go.
+> Status: 🔄 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/C/A/A) | execution gate: OPENED 2026-12-25 by user instruction (start D4).
 > Goal: prove real font loading, deterministic text shaping and multilingual rendering on the fixed Linux X11 baseline: additive DisplayList v3 styled text op, bundled pinned Open Font License default font plus explicit caller-provided font registration with no system font discovery, cosmic-text shaping/layout drawn through the existing Skia CPU raster path, compiler HMI target emitting v3 text, and host X11/GPU smoke evidence.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remained D3/later); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); Adjudications 1-5 (2026-12-25, user-adjudicated one by one; A/A/C/A/A; see Adjudication record); D28 (plan shape), D33/C4 (English-only), D12-add4 (frozen Renderer ops), C2 (no circled glyphs). Round-planning instruction: user, 2026-12-25.
