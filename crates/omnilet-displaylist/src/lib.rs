@@ -1,15 +1,25 @@
-//! DisplayList v1 — the append-only binary render-command contract (D55).
+//! DisplayList v1/v2 — the append-only binary render-command contract (D55).
 //!
 //! Wire layout: magic `OMDL` (4 bytes) + version `u16` LE + width `u32` LE +
 //! height `u32` LE + op count `u32` LE, followed by op-count records. Every
 //! float is an IEEE-754 `f32` stored as little-endian bits.
+//!
+//! Version 2 additively adds structural node ops (`PushNode`/`PopNode`) and
+//! deterministic ASCII text (`DrawText`). `encode` writes version 1 bytes
+//! unchanged unless the op list contains a v2-only op; tag 6-8 in a version 1
+//! payload are rejected.
 
 #![forbid(unsafe_code)]
 
+use std::collections::HashSet;
+
 pub const MAGIC: [u8; 4] = *b"OMDL";
 pub const VERSION: u16 = 1;
+pub const VERSION_V2: u16 = 2;
 pub const MAX_DIMENSION: u32 = 8192;
 pub const MAX_OPS: u32 = 65536;
+pub const MAX_TEXT_LEN: usize = 256;
+pub const MAX_FONT_SIZE: f32 = 128.0;
 
 const HEADER_LEN: usize = 18;
 
@@ -29,6 +39,32 @@ pub struct Rect {
     pub height: f32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeRole {
+    Box,
+    Text,
+    Button,
+}
+
+impl NodeRole {
+    fn to_u8(self) -> u8 {
+        match self {
+            Self::Box => 0,
+            Self::Text => 1,
+            Self::Button => 2,
+        }
+    }
+
+    fn from_u8(raw: u8) -> Result<Self, DisplayListError> {
+        match raw {
+            0 => Ok(Self::Box),
+            1 => Ok(Self::Text),
+            2 => Ok(Self::Button),
+            other => Err(DisplayListError::InvalidRole(other)),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Op {
     Clear { color: Color },
@@ -36,6 +72,9 @@ pub enum Op {
     StrokeRect { rect: Rect, color: Color, width: f32 },
     PushClip { rect: Rect },
     PopClip,
+    PushNode { id: u32, role: NodeRole },
+    PopNode,
+    DrawText { rect: Rect, color: Color, font_size: f32, text: String },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -56,6 +95,11 @@ pub enum DisplayListError {
     InvalidBounds,
     TooManyOps,
     UnbalancedClip,
+    UnbalancedNode,
+    InvalidRole(u8),
+    InvalidText,
+    InvalidNodeId,
+    DuplicateNodeId,
 }
 
 fn validate_rect(rect: &Rect) -> Result<(), DisplayListError> {
@@ -71,6 +115,17 @@ fn validate_rect(rect: &Rect) -> Result<(), DisplayListError> {
     Ok(())
 }
 
+fn validate_text(text: &str) -> Result<(), DisplayListError> {
+    let bytes = text.as_bytes();
+    if bytes.is_empty()
+        || bytes.len() > MAX_TEXT_LEN
+        || !bytes.iter().all(|b| (0x20..=0x7E).contains(b))
+    {
+        return Err(DisplayListError::InvalidText);
+    }
+    Ok(())
+}
+
 fn validate(list: &DisplayList) -> Result<(), DisplayListError> {
     if list.width == 0
         || list.width > MAX_DIMENSION
@@ -82,7 +137,9 @@ fn validate(list: &DisplayList) -> Result<(), DisplayListError> {
     if list.ops.len() as u64 > MAX_OPS as u64 {
         return Err(DisplayListError::TooManyOps);
     }
-    let mut depth = 0usize;
+    let mut clip_depth = 0usize;
+    let mut node_depth = 0usize;
+    let mut node_ids = HashSet::new();
     for op in &list.ops {
         match op {
             Op::Clear { .. } => {}
@@ -98,20 +155,57 @@ fn validate(list: &DisplayList) -> Result<(), DisplayListError> {
             }
             Op::PushClip { rect } => {
                 validate_rect(rect)?;
-                depth += 1;
+                clip_depth += 1;
             }
             Op::PopClip => {
-                if depth == 0 {
+                if clip_depth == 0 {
                     return Err(DisplayListError::UnbalancedClip);
                 }
-                depth -= 1;
+                clip_depth -= 1;
+            }
+            Op::PushNode { id, .. } => {
+                if *id == 0 {
+                    return Err(DisplayListError::InvalidNodeId);
+                }
+                if !node_ids.insert(*id) {
+                    return Err(DisplayListError::DuplicateNodeId);
+                }
+                node_depth += 1;
+            }
+            Op::PopNode => {
+                if node_depth == 0 {
+                    return Err(DisplayListError::UnbalancedNode);
+                }
+                node_depth -= 1;
+            }
+            Op::DrawText { rect, font_size, text, .. } => {
+                validate_rect(rect)?;
+                if rect.width <= 0.0 || rect.height <= 0.0 {
+                    return Err(DisplayListError::InvalidBounds);
+                }
+                if !font_size.is_finite() {
+                    return Err(DisplayListError::InvalidNumber);
+                }
+                if *font_size <= 0.0 || *font_size > MAX_FONT_SIZE {
+                    return Err(DisplayListError::InvalidBounds);
+                }
+                validate_text(text)?;
             }
         }
     }
-    if depth != 0 {
+    if clip_depth != 0 {
         return Err(DisplayListError::UnbalancedClip);
     }
+    if node_depth != 0 {
+        return Err(DisplayListError::UnbalancedNode);
+    }
     Ok(())
+}
+
+fn contains_v2_op(list: &DisplayList) -> bool {
+    list.ops.iter().any(|op| {
+        matches!(op, Op::PushNode { .. } | Op::PopNode | Op::DrawText { .. })
+    })
 }
 
 fn push_f32(out: &mut Vec<u8>, value: f32) {
@@ -120,9 +214,10 @@ fn push_f32(out: &mut Vec<u8>, value: f32) {
 
 pub fn encode(list: &DisplayList) -> Result<Vec<u8>, DisplayListError> {
     validate(list)?;
+    let version = if contains_v2_op(list) { VERSION_V2 } else { VERSION };
     let mut out = Vec::with_capacity(HEADER_LEN + list.ops.len() * 17);
     out.extend_from_slice(&MAGIC);
-    out.extend_from_slice(&VERSION.to_le_bytes());
+    out.extend_from_slice(&version.to_le_bytes());
     out.extend_from_slice(&list.width.to_le_bytes());
     out.extend_from_slice(&list.height.to_le_bytes());
     out.extend_from_slice(&(list.ops.len() as u32).to_le_bytes());
@@ -157,6 +252,23 @@ pub fn encode(list: &DisplayList) -> Result<Vec<u8>, DisplayListError> {
                 push_f32(&mut out, rect.height);
             }
             Op::PopClip => out.push(5),
+            Op::PushNode { id, role } => {
+                out.push(6);
+                out.extend_from_slice(&id.to_le_bytes());
+                out.push(role.to_u8());
+            }
+            Op::PopNode => out.push(7),
+            Op::DrawText { rect, color, font_size, text } => {
+                out.push(8);
+                push_f32(&mut out, rect.x);
+                push_f32(&mut out, rect.y);
+                push_f32(&mut out, rect.width);
+                push_f32(&mut out, rect.height);
+                out.extend_from_slice(&[color.r, color.g, color.b, color.a]);
+                push_f32(&mut out, *font_size);
+                out.extend_from_slice(&(text.len() as u32).to_le_bytes());
+                out.extend_from_slice(text.as_bytes());
+            }
         }
     }
     Ok(out)
@@ -215,7 +327,7 @@ pub fn decode(bytes: &[u8]) -> Result<DisplayList, DisplayListError> {
         return Err(DisplayListError::BadMagic);
     }
     let version = u16::from_le_bytes([bytes[4], bytes[5]]);
-    if version != VERSION {
+    if version != VERSION && version != VERSION_V2 {
         return Err(DisplayListError::UnsupportedVersion(version));
     }
     let mut reader = Reader { bytes, cursor: 6 };
@@ -246,6 +358,28 @@ pub fn decode(bytes: &[u8]) -> Result<DisplayList, DisplayListError> {
             }
             4 => Op::PushClip { rect: reader.rect()? },
             5 => Op::PopClip,
+            6 if version == VERSION_V2 => {
+                let id = reader.u32()?;
+                let role = NodeRole::from_u8(reader.u8()?)?;
+                Op::PushNode { id, role }
+            }
+            7 if version == VERSION_V2 => Op::PopNode,
+            8 if version == VERSION_V2 => {
+                let rect = reader.rect()?;
+                let color = reader.color()?;
+                let font_size = reader.f32()?;
+                let len = reader.u32()? as usize;
+                if len == 0 || len > MAX_TEXT_LEN {
+                    return Err(DisplayListError::InvalidText);
+                }
+                let raw = reader.take(len)?;
+                if !raw.iter().all(|b| (0x20..=0x7E).contains(b)) {
+                    return Err(DisplayListError::InvalidText);
+                }
+                let text = String::from_utf8(raw.to_vec())
+                    .map_err(|_| DisplayListError::InvalidText)?;
+                Op::DrawText { rect, color, font_size, text }
+            }
             other => return Err(DisplayListError::InvalidOp(other)),
         };
         ops.push(op);
