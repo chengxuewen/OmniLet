@@ -1,11 +1,11 @@
 # Track H D2 — Compiler HMI Target and Shared Semantic Fixtures Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-24 | execution gate: **NOT opened** — nothing below runs until the user says go; proposed contract/scope decisions require adjudication before the gate opens.
-> Goal: add an `hmi` compiler target that emits validated DisplayList v2 binaries for a static template/style subset, extend DisplayList/headless rendering with structural node ops and deterministic ASCII text, and prove shared semantic parity against the standard web target on fixed fixtures.
+> Status: ⏳ planned | opened 2026-12-24 | adjudications 1-5 ruled 2026-12-25 | execution gate: **NOT opened** — nothing below runs until the user says go.
+> Goal: add an `hmi` compiler target that emits validated DisplayList v2 binaries for a static template/style subset, extend DisplayList/headless rendering with structural node ops and deterministic ASCII text, and prove shared static scene parity against the standard web target on fixed fixtures.
 > Attachments: none — PLAN.md only
-> Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 is the next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); anchors D3 (DisplayList mapping), D5 (table-driven compiler + lite flavor), D9 (file override routing), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-24.
+> Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 is the next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one; see Adjudication record); anchors D3 (DisplayList mapping), D5 (table-driven compiler + lite flavor), D9 (file override routing), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-24.
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D Task D2 (depends on delivered D1 `docs/plans/_archive/track-h-displaylist-v1/PLAN.md`).
-> Proposed decisions (to walk one by one before gate): static-only HMI subset with diagnostic codes 215/216/217; DisplayList v2 adding PushNode/PopNode/DrawText with deterministic built-in 5x7 ASCII text and v1 compatibility; TypeScript fixed-box flex layout mirroring D1 rules; semantic parity defined as normalized role/text tree + literal geometry oracle + cross-language golden binary decode.
+> Adjudicated decisions (2026-12-25): reuse existing `webTables` and `g-web-*` golden volumes (no HMI rule table, no `g-hmi-*`); static-only subset with diagnostics 215-219 and existing TS/template/capability gates; additive DisplayList v2 node/ASCII text ops with built-in 5x7 bitmap fallback; integer-pixel non-overflow fixed-box TS layout; static scene parity with roles/text/styles, explicit template-block extraction, separate geometry oracle, no browser runtime comparison.
 
 ## Global Constraints
 
@@ -16,9 +16,11 @@
 - Cargo manifest changes ship with `Cargo.lock`; TypeScript changes ship with `pnpm-lock.yaml` if dependencies change (none planned).
 - DisplayList v1 decode/encode bytes and the existing D1 golden PNG remain unchanged; v2 is additive and selected only when a v2-only op is present.
 - Frozen `Renderer` three ops (`attach`, `submit`, `report_damage`) do not change; structural node ops are validated by decode and are drawing no-ops; lifecycle extension slots stay D3.
-- HMI target is static-only in D2: no `v-if`, `v-for`, interpolation, event attributes, or script-driven state computation; unsupported constructs fail closed with diagnostics, never silently dropped.
-- HMI layout is the fixed-box subset mirroring D1 `omnilet-hmi-render::layout` rules (explicit px/rpx sizes, flex row/column, padding, gap); no percent/auto sizing, margins, wrapping, or text shaping.
-- Text in D2 is ASCII printable (0x20..=0x7E) rendered by the deterministic 5x7 bitmap fallback; real fonts/shaping and wgpu presentation are D3 (or a later ruling).
+- HMI target is static-only in D2: no `v-if`, `v-for`, interpolation, event attributes, or script-driven state computation; unsupported constructs fail closed with diagnostics 215-219, never silently dropped. The HMI path still runs existing page/app TS, template, rewrite, capability and manifest gates (emitted JS is validated then discarded).
+- HMI target reuses existing `webTables` via `loadTables(webTables)`; no `compiler/rules/hmi.ts`, no `g-hmi-*` golden volumes, no edits to `compiler/tests/gates.test.ts` P5.
+- HMI layout is the fixed-box subset restricted to integer-pixel, non-overflowing boxes mirroring D1 `omnilet-hmi-render::layout` on that subset (explicit integer px sizes after rpx conversion, flex row/column, integer padding/gap; child main-axis extent + gaps <= container content extent); fractional px or overflow fails with diagnostic 219. No percent/auto sizing, margins, wrapping, or text shaping.
+- Text in D2 is ASCII printable (0x20..=0x7E, 1..=256 bytes) rendered by the deterministic 5x7 bitmap fallback; non-ASCII or too-long text fails with diagnostic 218; real fonts/shaping and wgpu presentation are D3 (or a later ruling).
+- Node ids are deterministic pre-order integers starting at 1; `PushNode` wire record is 6 bytes total (tag 1 + id 4 + role 1).
 - HMI viewport is fixed at 375 x 667 px (`HMI_VIEWPORT`); `rpx` conversion reuses `RPX_BASIS` (1rpx = 0.5px at 375 width, D22 card 3).
 - Existing web target artifacts and `compiler/tests/golden-output/counter-web-dev/` bytes stay unchanged; all existing web tests stay green.
 - Plan state authority is the header line plus the `docs/plans/README.md` row (D28), never checkbox counts.
@@ -26,10 +28,10 @@
 
 ## Review Focus
 
-1. **DisplayList v2 breaks v1 consumers or accepts malformed structural/text payloads** — v1 bytes/golden must stay identical; v2 node stack balance, role range, text length/ASCII, font bounds and finite geometry must fail with typed errors before allocation; pinned by `crates/omnilet-displaylist/tests/v2_contract.rs` and `tests/v1_compat.rs`.
-2. **Compiler silently drops dynamic or unsupported constructs** — `v-if`, `v-for`, `{{ }}`, events, unsupported CSS declarations/selectors, or missing fixed sizes must fail closed with codes 215/216/217 and zero emitted package files; pinned by `compiler/src/hmi-target.test.ts`.
-3. **TS layout drifts from D1 Rust layout or is non-deterministic** — the same fixture tree must produce identical rects and pre-order ops via the TS layout oracle and the D1 Rust `layout_tree` numbers; two HMI compiles must produce byte-identical packages; pinned by `compiler/src/hmi-layout.test.ts` and cross-language decode `crates/omnilet-displaylist/tests/compiler_golden.rs`.
-4. **Semantic parity suite can pass vacuously** — normalized trees must include roles, nesting, text order/content and fail on a planted one-text/one-role mismatch; standard-side extraction must read the compiled web artifact, not the source template; pinned by `compiler/src/hmi-parity.test.ts` planted-bad cases.
+1. **DisplayList v2 breaks v1 consumers or accepts malformed structural/text payloads** — v1 bytes/golden must stay identical; v2 node stack balance, role range, nonzero unique node ids, text length/ASCII, font bounds and finite geometry must fail with typed errors before allocation; pinned by `crates/omnilet-displaylist/tests/v2_contract.rs` and `tests/v1_compat.rs`.
+2. **Compiler silently drops dynamic or unsupported constructs** — `v-if`, `v-for`, `{{ }}`, events, unsupported CSS declarations/selectors, missing fixed sizes, non-ASCII/overlong text, fractional pixels or overflowing fixed boxes, and invalid page/app TS must fail closed with codes 215/216/217/218/219 or existing TS diags, with zero emitted package files; pinned by `compiler/src/hmi-target.test.ts` and `compiler/src/d51-cleanup.test.ts`.
+3. **TS layout drifts from D1 Rust layout or is non-deterministic** — on the integer-pixel non-overflow subset the same fixture tree must produce identical rects and pre-order ops via the TS layout oracle and the D1 Rust `layout_tree` numbers; two HMI compiles must produce byte-identical packages; pinned by `compiler/src/hmi-layout.test.ts` and cross-language decode `crates/omnilet-displaylist/tests/compiler_golden.rs`.
+4. **Static scene parity suite can pass vacuously** — normalized trees must include roles, nesting, text order/content and supported static style fields (fill/stroke/color/font-size) and fail on planted text/role/style mismatches; standard-side extraction must read the compiled web package (template block extracted by `data-page` plus compiled CSS class styles), not the source template; pinned by `compiler/src/hmi-parity.test.ts` planted-bad cases.
 5. **HMI packaging bypasses existing fail-closed gates or alters web output** — capability gate, TS/template/style validation, manifest hashing/signing must run for HMI; compile must fail with any diagnostic and emit nothing; web golden snapshot remains byte-identical; pinned by `compiler/src/hmi-target.test.ts`, `compiler/src/golden-whitelist.test.ts`, and `compiler/src/same-source.test.ts`.
 
 ---
@@ -47,10 +49,10 @@
   - `pub const VERSION_V2: u16 = 2;`
   - `#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub enum NodeRole { Box, Text, Button }` with wire values `0`, `1`, `2`
   - `Op` gains: `PushNode { id: u32, role: NodeRole }`, `PopNode`, `DrawText { rect: Rect, color: Color, font_size: f32, text: String }`
-  - `DisplayListError` gains: `UnbalancedNode`, `InvalidRole(u8)`, `InvalidText`
+  - `DisplayListError` gains: `UnbalancedNode`, `InvalidRole(u8)`, `InvalidText`, `InvalidNodeId`, `DuplicateNodeId`
   - version selection: `encode` writes version 2 iff the op list contains `PushNode`, `PopNode`, or `DrawText`; otherwise it writes version 1 bytes exactly as today; `decode` accepts versions 1 and 2 and returns the same `DisplayList` shape.
 
-Wire layout for v2 (same 18-byte header with version field = 2): tag `6` = `PushNode { id: u32 LE, role: u8 }` (13 bytes total); tag `7` = `PopNode` (1 byte); tag `8` = `DrawText { rect: 4 x f32 LE, color: 4 x u8, font_size: f32 LE, text_len: u32 LE, text: text_len UTF-8 bytes }`. Validation: role byte in `{0,1,2}` else `InvalidRole`; node push/pop balanced with no pop at depth zero else `UnbalancedNode`; `DrawText` text length in `1..=256`, every byte printable ASCII `0x20..=0x7E` else `InvalidText`; finite rect/size, `rect.width > 0`, `rect.height > 0`, finite `font_size` in `(0, 128]` else `InvalidNumber`/`InvalidBounds`; version 1 payloads containing tags 6-8 reject as `InvalidOp(tag)`.
+Wire layout for v2 (same 18-byte header with version field = 2): tag `6` = `PushNode { id: u32 LE, role: u8 }` (6 bytes total: 1 tag + 4 id + 1 role; `id` must be nonzero and unique among `PushNode` records in the list); tag `7` = `PopNode` (1 byte); tag `8` = `DrawText { rect: 4 x f32 LE, color: 4 x u8, font_size: f32 LE, text_len: u32 LE, text: text_len UTF-8 bytes }`. Validation: role byte in `{0,1,2}` else `InvalidRole`; node push/pop balanced with no pop at depth zero else `UnbalancedNode`; `id == 0` -> `InvalidNodeId`, duplicate nonzero id -> `DuplicateNodeId`; `DrawText` text length in `1..=256`, every byte printable ASCII `0x20..=0x7E` else `InvalidText`; finite rect/size, `rect.width > 0`, `rect.height > 0`, finite `font_size` in `(0, 128]` else `InvalidNumber`/`InvalidBounds`; version 1 payloads containing tags 6-8 reject as `InvalidOp(tag)`.
 
 - [ ] **Step 1: Write failing v1 compatibility and v2 contract tests**
 
@@ -85,7 +87,7 @@ fn v2_roundtrips_nodes_and_ascii_text() {
 }
 ```
 
-Also add: `v1_decode_rejects_v2_only_tags`, `v2_rejects_unbalanced_nodes`, `v2_rejects_invalid_role_and_text` (empty, control byte, non-ASCII, 257 bytes), `v2_rejects_bad_font_size_and_rect`, `v2_rejects_every_truncation`, `v2_rejects_trailing_bytes`.
+Also add: `v1_decode_rejects_v2_only_tags`, `v2_rejects_unbalanced_nodes`, `v2_rejects_invalid_role_and_text` (empty, control byte, non-ASCII, 257 bytes), `v2_rejects_zero_and_duplicate_node_ids`, `v2_rejects_bad_font_size_and_rect`, `v2_rejects_every_truncation`, `v2_rejects_trailing_bytes`.
 
 - [ ] **Step 2: Run it and watch it fail**
 
@@ -94,7 +96,7 @@ Expected: FAIL — new variants/constants do not exist yet.
 
 - [ ] **Step 3: Implement v2 encode/decode and validation**
 
-Keep the v1 byte writer path unchanged for lists without v2 ops; add a single `contains_v2_op` version selector, v2 header version, tag arms, text length check before allocation (`text_len <= 256`), and extend shared validation with node-stack depth. Update body comments and keep zero dependencies.
+Keep the v1 byte writer path unchanged for lists without v2 ops; add a single `contains_v2_op` version selector, v2 header version, tag arms, text length check before allocation (`text_len <= 256`), and extend shared validation with node-stack depth plus nonzero unique node-id tracking. Update body comments and keep zero dependencies.
 
 - [ ] **Step 4: Run it and watch it pass**
 
@@ -179,28 +181,28 @@ git commit -m "feat(hmi): render DisplayList v2 ASCII text deterministically"
 ### Task 3: Compiler `hmi` target for the static subset
 
 **Files:**
-- Create: `compiler/rules/hmi.ts`
 - Create: `compiler/src/codegen/displaylist.ts`
 - Create: `compiler/src/codegen/hmi-layout.ts`
 - Create: `compiler/src/codegen/hmi.ts`
 - Modify: `compiler/src/compileProject.ts`
 - Modify: `compiler/src/cli.ts`
 - Modify: `compiler/src/diag.ts`
+- Modify: `compiler/src/d51-cleanup.test.ts` (CLI error text expectation)
 - Create: `compiler/src/hmi-layout.test.ts`
 - Create: `compiler/src/hmi-target.test.ts`
 - Create: `compiler/tests/fixtures/hmi-static-card/{app.json,pages/index/index.html,pages/index/index.ts,pages/index/index.css,pages/index/index.json}`
 - Create: `compiler/tests/golden-output/hmi-static-card-dev/...` (generated baseline)
 
 **Interfaces:**
-- Consumes: existing `ingest(root, { platform: 'hmi' })`, `buildTemplateAst`, `loadTables`/`webTables` validation behavior, `emitManifest`, `emitManifestEnvelope`, `emitManifestSignature`, `emitDts`, `loadCapabilities`/`checkCapabilities`, `RPX_BASIS`.
+- Consumes: existing `ingest(root, { platform: 'hmi' })`, `buildTemplateAst`, `loadTables(webTables)` (existing web rule table; no HMI-specific table), `emitPageJsWeb`/`emitAppEntryJs` (validation only), `emitManifest`, `emitManifestEnvelope`, `emitManifestSignature`, `emitDts`, `loadCapabilities`/`checkCapabilities`, `RPX_BASIS`.
 - Produces:
   - `export type CompileTarget = 'web' | 'hmi'`; `parseArgs` accepts `--target hmi` and rejects others with `--target takes web|hmi (got '<v>')`; `compileProject` defaults target to `'web'`.
-  - `compiler/rules/hmi.ts` exports `hmiTables: RawTableSet` with the same DSL vocabulary rows as `webTables` using golden namespace `g-hmi-*` (validated through `loadTables`; no new tag/directive/event vocabulary).
-  - `compiler/src/codegen/displaylist.ts` exports `HMI_MAGIC = 'OMDL'`, `HMI_VERSION = 2`, `NodeRole` values `Box=0, Text=1, Button=2`, and `encodeDisplayListV2(list): Buffer` (TS mirror of Task 1 wire format; floats little-endian f32; text UTF-8 length-prefixed; deterministic byte output).
-  - `compiler/src/codegen/hmi-layout.ts` exports `HMI_VIEWPORT = { width: 375, height: 667 }`, `HmiStyle` (fixed px width/height, flexDirection `'row'|'column'`, padding, gap, fill?, stroke?, textColor?, fontSize), `HmiNode` (`role`, `id?`, `style`, `text?`, `children`), and `layoutHmi(root: HmiNode, viewport) -> { ops: HmiOp[], hits: Array<{id:number,x:number,y:number,width:number,height:number}> }` mirroring D1 rules: pre-order `PushNode`/fill/stroke/`DrawText`/children/`PopNode`, fixed width/height required, padding/gap non-negative finite, row/column flex with taffy-equivalent arithmetic for fixed boxes.
-  - `compiler/src/codegen/hmi.ts` exports `compileHmiPage(page, tables, diagnostics) -> { file: string, bytes: Buffer } | null`: runs template parse + rewrite with `hmiTables`, rejects dynamic directives/interps/events with diagnostic `215`, parses CSS with postcss and accepts only class/tag selectors (existing style whitelist) + declarations `display`, `flex-direction`, `width`, `height`, `padding`, `gap`, `background-color`, `color`, `font-size`, `border`, `border-width`, `border-color` with fixed `px`/`rpx` lengths (else `216`), requires explicit positive `width`/`height` for every element except the root (root defaults to `HMI_VIEWPORT` when absent; else `217`), maps rewritten `div`/`span`/`button` to `Box`/`Text`/`Button` roles and text/interpolation-free text nodes to `Text` children with `DrawText`; emits `pages/<name>.hmi.bin` containing version 2 DisplayList with header sized `HMI_VIEWPORT` (or root style size).
-  - `compileProject` with target `hmi` writes exactly: `manifest.json`, `manifest.sig`, `omnilet.manifest.json`, `omnilet.d.ts`, `pages/<page>.hmi.bin` (sorted artifacts); no JS/CSS/HTML/runtime vendor; any diagnostic sets `ok=false` and writes zero files; capabilities gate and manifest signing run as for web; `mode` does not alter bytes.
-  - New diagnostics in `diag.ts`: `215` dynamic construct not supported by static HMI target; `216` HMI style/selector/declaration outside static subset; `217` HMI element missing explicit width/height; each gets a hint with the replacement.
+  - No `compiler/rules/hmi.ts` and no `g-hmi-*` golden volumes: HMI target calls `loadTables(webTables)` and leaves `compiler/tests/gates.test.ts` P5 untouched; HMI-specific restrictions live in `compiler/src/codegen/hmi*.ts`.
+  - `compiler/src/codegen/displaylist.ts` exports `HMI_MAGIC = 'OMDL'`, `HMI_VERSION = 2`, `NodeRole` values `Box=0, Text=1, Button=2`, and `encodeDisplayListV2(list): Buffer` (TS mirror of Task 1 wire format; `PushNode` 6 bytes with pre-order nonzero unique id starting at 1; floats little-endian f32; text UTF-8 length-prefixed; deterministic byte output).
+  - `compiler/src/codegen/hmi-layout.ts` exports `HMI_VIEWPORT = { width: 375, height: 667 }`, `HmiStyle` (integer px width/height, flexDirection `'row'|'column'`, integer padding/gap, fill?, stroke?, textColor?, fontSize), `HmiNode` (`role`, `id`, `style`, `text?`, `children`), and `layoutHmi(root: HmiNode, viewport) -> { ops: HmiOp[], hits: Array<{id:number,x:number,y:number,width:number,height:number}> }` mirroring D1 only on the integer-pixel non-overflow subset: pre-order `PushNode`/fill/stroke/`DrawText`/children/`PopNode`, ids assigned pre-order from 1, fixed width/height required, padding/gap non-negative integers, row/column offsets accumulate parent padding + gap + preceding sizes; reject non-integer px or main-axis overflow (child extents + gaps > container content extent) with diagnostic `219`.
+  - `compiler/src/codegen/hmi.ts` exports `compileHmiPage(page, tables, diagnostics) -> { file: string, bytes: Buffer } | null`: validates page TS with existing `emitPageJsWeb` (propagate diagnostics, discard JS), runs template parse + rewrite with `webTables`/existing tables, rejects dynamic directives/interps/events with diagnostic `215`, parses CSS with postcss and accepts only class/tag selectors (existing style whitelist) + declarations `display`, `flex-direction`, `width`, `height`, `padding`, `gap`, `background-color`, `color`, `font-size`, `border`, `border-width`, `border-color` with fixed integer `px`/`rpx` lengths (else `216` or `219`), requires explicit positive integer `width`/`height` for every element except the root (root defaults to `HMI_VIEWPORT` when absent; else `217`), rejects non-ASCII/overlong text (1..=256 printable ASCII) with diagnostic `218`, maps rewritten `div`/`span`/`button` to `Box`/`Text`/`Button` roles and text nodes to `Text` children with `DrawText`; emits `pages/<name>.hmi.bin` containing version 2 DisplayList with header sized `HMI_VIEWPORT` (or root style size).
+  - `compileProject` with target `hmi` validates `page.ts` and `app.ts` with existing script gates (propagate diagnostics, discard JS output), writes exactly: `manifest.json`, `manifest.sig`, `omnilet.manifest.json`, `omnilet.d.ts`, `pages/<page>.hmi.bin` (sorted artifacts); no JS/CSS/HTML/runtime vendor; any diagnostic sets `ok=false` and writes zero files; capabilities gate and manifest signing run as for web; `mode` does not alter bytes.
+  - New diagnostics in `diag.ts`: `215` dynamic construct not supported by static HMI target; `216` HMI style/selector/declaration outside static subset; `217` HMI element missing explicit width/height; `218` HMI text must be 1..=256 printable ASCII bytes; `219` HMI layout requires integer px and no main-axis overflow; each gets a hint with the replacement.
 
 - [ ] **Step 1: Write failing HMI target and layout tests**
 
@@ -220,7 +222,7 @@ it('compiles the static fixture to exact HMI artifacts and is deterministic', as
 })
 ```
 
-Also add: golden snapshot of the fixture (checked-in hex/bytes); `rejects dynamic constructs` (`v-if`, `v-for`, `{{count}}`, `@tap`) -> `[215]`, zero files; `rejects unsupported css` (percent width, margin, id selector, `transform`) -> `[216]`; `rejects missing explicit size` -> `[217]`; `layout matches D1 fixture numbers` (`hmi-layout.test.ts` asserts the D1 320x240 row/column fixture geometry `(8,8,304,40)`, `(8,56,304,40)`, `(8,56,100,40)`, `(112,56,150,40)` and pre-order ops); `CLI accepts --target hmi and rejects unknown target`.
+Also add: golden snapshot of the fixture (checked-in hex/bytes); `rejects dynamic constructs` (`v-if`, `v-for`, `{{count}}`, `@tap`) -> `[215]`, zero files; `rejects unsupported css` (percent width, margin, id selector, `transform`) -> `[216]`; `rejects missing explicit size` -> `[217]`; `rejects non-ASCII and overlong text` -> `[218]`; `rejects fractional px/rpx and overflowing children` -> `[219]`; `rejects invalid page/app TS with existing script diagnostics` (e.g. enum -> 204, non-omnilet import -> 213); `layout matches D1 fixture numbers` (`hmi-layout.test.ts` asserts the D1 320x240 row/column fixture geometry `(8,8,304,40)`, `(8,56,304,40)`, `(8,56,100,40)`, `(112,56,150,40)`, nested padding/gap numbers, and pre-order ops including pre-order ids 1..n); `CLI accepts --target hmi and rejects unknown target`; update `compiler/src/d51-cleanup.test.ts` expectation to the new web|hmi error text.
 
 Fixture `hmi-static-card` template (exact, static only):
 ```html
@@ -235,7 +237,7 @@ Fixture `hmi-static-card` template (exact, static only):
 ```
 Dynamic rejection cases (`v-if`, `v-for`, `{{count}}`, `@tap`) live in `hmi-target.test.ts` and use inline fixture strings, not this checked-in fixture.
 
-Fixture CSS (exact): `.root { display: flex; flex-direction: column; width: 375px; height: 667px; padding: 8px; gap: 8px; background-color: #f0f0f0; }` plus fixed px sizes/colors/font-size/border for header/row/a/b/action.
+Fixture CSS (exact): `.root { display: flex; flex-direction: column; width: 375px; height: 667px; padding: 8px; gap: 8px; background-color: #f0f0f0; }` plus fixed integer px sizes/colors/font-size/border for header/row/a/b/action (no fractional rpx, no overflow; text lengths within 1..=256 ASCII).
 
 - [ ] **Step 2: Run it and watch it fail**
 
@@ -244,7 +246,7 @@ Expected: FAIL — target `hmi` and modules do not exist.
 
 - [ ] **Step 3: Implement target tables, layout, encoder, and compileProject branch**
 
-Add `hmiTables` (copy `webTables` vocabulary with `g-hmi-` golden ids; `styleRules` rpx->px/class prefix same), implement TS layout with the same arithmetic as D1 (fixed boxes only: column/row offsets accumulate padding + gap in child order), implement v2 binary writer (header/ops exactly as Task 1), parse CSS with postcss and build style maps by class/tag, walk `OutNode` to `HmiNode`, reject unknown shapes, emit package files via existing manifest envelope/signature helpers. Keep `compileProject` web path byte-identical and target branch inside one small helper.
+Reuse `loadTables(webTables)` directly (no new table, no new golden dirs); keep HMI-specific gates in `codegen/hmi*.ts`. Run existing script gates on `page.ts`/`app.ts` and propagate diagnostics while discarding JS output. Implement TS layout on the integer-pixel non-overflow subset (parent padding + gap + child order arithmetic matching D1 on that subset; reject fractional px/rpx and overflow with 219), implement v2 binary writer (header/ops exactly as Task 1 with pre-order ids from 1), parse CSS with postcss and build style maps by class/tag (reject unsupported declarations/selectors with 216, missing explicit size with 217, non-ASCII/overlong text with 218), walk `OutNode` to `HmiNode`, reject unknown shapes, emit package files via existing manifest envelope/signature helpers. Keep `compileProject` web path byte-identical and target branch inside one small helper.
 
 - [ ] **Step 4: Record the HMI golden, then verify green**
 
@@ -254,7 +256,7 @@ Expected: PASS — new HMI tests green; all existing compiler tests remain green
 - [ ] **Step 5: Commit**
 
 ```bash
-git add compiler/src compiler/rules compiler/tests/fixtures/hmi-static-card compiler/tests/golden-output/hmi-static-card-dev
+git add compiler/src compiler/tests/fixtures/hmi-static-card compiler/tests/golden-output/hmi-static-card-dev
 git commit -m "feat(compiler): add static HMI target emitting DisplayList v2"
 ```
 
@@ -265,17 +267,18 @@ git commit -m "feat(compiler): add static HMI target emitting DisplayList v2"
 **Files:**
 - Create: `compiler/src/hmi-semantic.ts`
 - Create: `compiler/src/hmi-parity.test.ts`
-- Create: `compiler/tests/fixtures/semantic-card/...` and `compiler/tests/fixtures/semantic-nested/...` (static templates + CSS, same-shape two-page/additional fixtures)
+- Create: `compiler/tests/fixtures/semantic-card/{app.json,pages/index/index.html,pages/index/index.ts,pages/index/index.css,pages/index/index.json}`
+- Create: `compiler/tests/fixtures/semantic-nested/{app.json,pages/index/index.html,pages/index/index.ts,pages/index/index.css,pages/index/index.json}`
 - Create: `crates/omnilet-displaylist/tests/compiler_golden.rs`
 
 **Interfaces:**
 - Consumes: Task 1 DisplayList v2 decoder semantics; Task 2 renderer; Task 3 `compileProject({target:'hmi'|'web'})` and v2 binary layout.
 - Produces:
-  - `compiler/src/hmi-semantic.ts` exports `type SemNode = { role: 'box'|'text'|'button'; text?: string; children: SemNode[] }`, `snapshotWebPackage(pkgDir: string): SemNode[]` (reads compiled `index.html` `text/omnilet-template` blocks via `buildTemplateAst`/walk; maps `div`->box, `span`->text, `button`->button; direct text becomes a text child; ignores comments/whitespace), and `snapshotHmiBinary(bytes: Buffer): SemNode[]` (parses v2 header/ops, builds tree from `PushNode`/`PopNode`/`DrawText`; text role node's `text` is the DrawText text; asserts no orphan DrawText). Both return canonical JSON-serializable trees with stable order.
-  - `compiler/src/hmi-parity.test.ts` compiles each fixture to both targets, reads outputs from disk, asserts `snapshotHmiBinary(hmiBytes)` equals `snapshotWebPackage(webDir)`; asserts HMI package has no unexpected artifacts; planted-bad cases mutate one text/role and must fail; asserts HMI binary golden bytes match checked-in baseline after both compiles.
-  - `crates/omnilet-displaylist/tests/compiler_golden.rs` uses `include_bytes!("../../../compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin")`, decodes with v2 `decode`, asserts header version 2, width 375, height 667, expected node roles/text (`Static Card`, `+1`), and balanced node stack.
+  - `compiler/src/hmi-semantic.ts` exports `type SemStyle = { fill?: string; stroke?: string; color?: string; fontSize?: number }`, `type SemNode = { role: 'box'|'text'|'button'; text?: string; style?: SemStyle; children: SemNode[] }`, `extractTemplateBlocks(html: string): Map<string, string>` (extracts the text inside each compiled `<script type="text/omnilet-template" data-page="...">` block before parsing; regex/slicing is sufficient because the emitter produces fixed wrappers), `snapshotWebPackage(pkgDir: string): SemNode[]` (reads compiled `index.html`, extracts blocks via `extractTemplateBlocks`, parses each block with `buildTemplateAst`/walk; maps `div`->box, `span`->text, `button`->button; resolves the supported static style declarations from the compiled web CSS class map (`pages/<page>/index.css`, prefixed class names) onto each node's `style`; direct text becomes a text child; ignores comments/whitespace), and `snapshotHmiBinary(bytes: Buffer): SemNode[]` (parses v2 header/ops, builds tree from `PushNode`/`PopNode`; attributes `FillRect`/`StrokeRect`/`DrawText` inside a node's Push/Pop scope to that node's `style`/`text`; rejects orphan draw ops and unbalanced scopes). Both return canonical JSON-serializable trees with stable order.
+  - `compiler/src/hmi-parity.test.ts` compiles each fixture to both targets, reads outputs from disk, asserts `snapshotHmiBinary(hmiBytes)` equals `snapshotWebPackage(webDir)`; asserts HMI package has no unexpected artifacts; planted-bad cases mutate one text, one role, and one style field (e.g. fill/fontSize) and must fail; asserts HMI binary golden bytes match checked-in baseline after both compiles; asserts geometry separately against literal fixture numbers (Task 3 oracle) and documents that browser runtime behavior/events are not compared.
+  - `crates/omnilet-displaylist/tests/compiler_golden.rs` uses `include_bytes!("../../../compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin")`, decodes with v2 `decode`, asserts header version 2, width 375, height 667, expected node roles/text (`Static Card`, `+1`), pre-order node ids 1..n, and balanced node stack.
 
-`semantic-card` template CSS must use the D2 static subset (fixed px/rpx sizes, flex row/column, padding/gap, colors, border, font-size); `semantic-nested` adds three-level nesting and a row with gap to catch geometry/order drift.
+`semantic-card` template CSS must use the D2 static integer-pixel subset (fixed integer px/rpx sizes with no overflow, flex row/column, padding/gap, colors, border, font-size) and include differing fills/strokes/text colors/font-sizes so the style snapshot is non-vacuous; `semantic-nested` adds three-level nesting and a row with gap to catch geometry/order drift.
 
 - [ ] **Step 1: Write failing parity and cross-language tests**
 
@@ -289,7 +292,7 @@ it('HMI and web targets produce the same semantic tree for semantic-card', async
 })
 ```
 
-Add planted-bad tests: mutate decoded text/role from HMI snapshot -> `expect(...).not.toEqual`; assert standard snapshot comes from `webDir/index.html` (not fixture source) by planting a changed template in compiled output or checking source-independence; add cross-language Rust test as above.
+Add planted-bad tests: mutate decoded text, role, and style (fill/fontSize) from HMI snapshot -> `expect(...).not.toEqual`; assert standard snapshot comes from `webDir/index.html` and its compiled CSS (not fixture source) by planting a changed template/style in compiled output or checking source-independence; add cross-language Rust test as above; keep geometry assertions on the separate literal oracle/D1 fixture numbers.
 
 - [ ] **Step 2: Run it and watch it fail**
 
@@ -298,7 +301,7 @@ Expected: FAIL — modules/golden decode not present.
 
 - [ ] **Step 3: Implement semantic snapshots and parity tests**
 
-Implement structural snapshots without reusing target-specific emitters; reject malformed HMI binaries with explicit test errors; keep text whitespace normalization identical (trim leading/trailing, collapse inter-element whitespace to nothing per `condense` parse). Add golden binary path checks.
+Implement static scene snapshots without reusing target-specific emitters; extract template blocks by `data-page` before parsing; resolve supported CSS class declarations into `SemStyle` on both sides (web compiled CSS file vs HMI decoded draw ops); reject malformed HMI binaries with explicit test errors; keep text whitespace normalization identical (trim leading/trailing, collapse inter-element whitespace to nothing per `condense` parse). Add golden binary path checks. Document parity scope in the test header: roles/nesting/text/styles, geometry via separate oracle, no browser runtime behavior/events.
 
 - [ ] **Step 4: Run it and watch it pass**
 
@@ -319,6 +322,7 @@ git commit -m "test(hmi): add web-hmi semantic parity and golden binary decode"
 **Files:**
 - Create: `docs/modules/hmi-compiler-target.md`
 - Modify: `docs/modules/README.md`
+- Modify: `docs/contracts/dsl-spec.md` (HMI target static subset and target-specific diagnostics 215-219)
 - Create: `docs/plans/track-h-d2-compiler-hmi-target/evidence/d2.log`
 - Modify: `docs/plans/track-h-d2-compiler-hmi-target/PLAN.md`
 - Modify: `docs/plans/README.md`
@@ -327,7 +331,7 @@ git commit -m "test(hmi): add web-hmi semantic parity and golden binary decode"
 
 **Interfaces:**
 - Consumes: Tasks 1-4 crate/compiler artifacts, golden bytes, parity tests; D28/D55 closeout rules.
-- Produces: living module doc with HMI target subset, diagnostics 215/216/217, wire v2 op table, semantic snapshot shape, commands, explicit non-goals; tracked `evidence/d2.log` with actual outputs and golden hashes.
+- Produces: living module doc with HMI target subset (reused `webTables`, static-only, integer px non-overflow, ASCII 1..=256, diagnostics 215-219), wire v2 op table (6-byte PushNode, nonzero unique ids), static scene snapshot shape and extraction rule, commands, explicit non-goals; `docs/contracts/dsl-spec.md` target-specific diagnostics section; tracked `evidence/d2.log` with actual outputs and golden hashes.
 
 - [ ] **Step 1: Run the full verification set and record actual output**
 
@@ -345,7 +349,7 @@ Expected: all exit 0; record command outputs, golden binary hashes (`sha256sum c
 
 - [ ] **Step 2: Write module doc and sync index/status**
 
-Write `docs/modules/hmi-compiler-target.md`, add its row to `docs/modules/README.md`, flip `docs/plans/README.md` row to `✅ delivered` only after all tasks are ticked, update `docs/plans/mvp-long-range/PLAN.md` Task D2 outcome with evidence path, and update `.agents/memorys/status.md` with measured counts.
+Write `docs/modules/hmi-compiler-target.md`, add `docs/contracts/dsl-spec.md`'s HMI target static-subset/diagnostics 215-219 section, add the module row to `docs/modules/README.md`, flip `docs/plans/README.md` row to `✅ delivered` only after all tasks are ticked, update `docs/plans/mvp-long-range/PLAN.md` Task D2 outcome with evidence path, and update `.agents/memorys/status.md` with measured counts.
 
 - [ ] **Step 3: Archive and verify gates**
 
@@ -360,15 +364,23 @@ git commit -m "docs(hmi): close Track H D2 compiler HMI target round"
 
 ---
 
-## Non-goals (D55 / D2-proposed)
+## Non-goals (D55 / adjudications 1-5)
 
 - Dynamic template semantics (`v-if`, `v-for`, interpolation), runtime state/patch delivery, events/hit dispatch, or script execution in HMI mode.
 - Real font loading/shaping/multilingual text and wgpu/windowed/OSR presentation (D3 or later ruling).
-- CSS beyond the fixed-px flex subset (percent/auto sizing, margins, wrapping, grid, transforms, animations, pseudo-classes).
+- CSS beyond the integer-px non-overflow fixed-box flex subset (percent/auto sizing, fractional pixels, overflowing children, margins, wrapping, grid, transforms, animations, pseudo-classes).
 - Changing the web target artifacts, compiler diagnostic wording contract for existing codes, or the frozen `Renderer` three ops.
 - MVP checklist/evidence status changes; T4 real-device sampling stays pending/unverified.
 - Performance claims/thresholds; A1 remains record-only evidence.
 
-## Adjudication record (pending)
+## Adjudication record (2026-12-25, user-adjudicated one by one)
 
-No cards have been walked for D2 yet. The proposed decisions in the header are the walk list; the execution gate stays **NOT opened** until the user adjudicates them (expected next step: expert-panel review then one-by-one adjudication, mirroring D1).
+| # | Decision | Key note |
+|---|---|---|
+| 1 | C | Reuse existing `webTables` and `g-web-*` golden volumes; no `compiler/rules/hmi.ts`, no `g-hmi-*`, no P5 gate edit; HMI-specific restrictions stay in `codegen/hmi*.ts`; add independent HMI table/goldens only when HMI-specific vocabulary appears. |
+| 2 | A | Keep static-only target; diagnostics 215/216/217/218/219; HMI compile still validates page/app TS through existing script gates (discard JS output) and runs template/rewrite/capability/manifest gates; document target-specific diagnostics. |
+| 3 | A | Additive DisplayList v2: `PushNode` (6 bytes, nonzero unique pre-order ids from 1), `PopNode`, `DrawText` (1..=256 printable ASCII) with built-in deterministic 5x7 bitmap fallback; v1 bytes/golden unchanged; real font shaping stays D3. |
+| 4 | A | Restrict HMI layout to integer px, non-overflow fixed boxes; TS formula mirrors D1 only on that subset; fractional px or overflow fails with 219; add nested TS/D1 exact-number tests and rejection cases. |
+| 5 | A | Static scene parity compares roles/nesting/text/supported style fields (fill/stroke/color/fontSize); standard side extracts `text/omnilet-template` blocks by `data-page` then parses compiled web CSS class styles; geometry verified by separate literal oracle/D1 numbers; browser runtime behavior/events explicitly out of scope. |
+
+Cards were walked with web-searched decision lenses on 2026-12-25 (Cargo/LLVM/TypeScript baseline, taffy rounding, compiler fail-closed diagnostics, Impeller text/shaping boundary, display-list and jsdom/browser test practice; queries recorded in session). Open items from the walk: none skipped or deferred. The execution gate remains **NOT opened** until the user gives the explicit start instruction.
