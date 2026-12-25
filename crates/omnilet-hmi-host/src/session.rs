@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use omnilet_channel::{Channel, Downstream, EventKind, UpEvent, Upstream};
 use omnilet_displaylist::DisplayList;
 use omnilet_hmi_render::dynamic::{
-    DynamicFrame, DynamicNode, ViewportSize, damage_rects, layout_dynamic, merge_damage_rects,
+    DynamicFrame, DynamicNode, InputRenderState, ViewportSize, damage_rects,
+    input_damage_rects, layout_dynamic, layout_dynamic_with_input, merge_damage_rects,
     parse_dynamic_tree,
 };
 use omnilet_hmi_render::font::FontRegistry;
@@ -16,6 +17,7 @@ use omnilet_patch::Patch;
 use omnilet_render::{DamageRect, DamageReport, Renderer};
 use serde_json::Value;
 
+use crate::editor::{EditKey, EditorCall, InputEditor};
 use crate::input::InputRouter;
 use crate::runtime::{DynamicError, DynamicRuntime, apply_patch_checked};
 
@@ -39,6 +41,18 @@ impl TapOutcome {
         Self { target: None, outcome: None }
     }
 }
+#[derive(Debug, Clone, PartialEq)]
+pub struct InputOutcome {
+    pub target: Option<String>,
+    pub focused: Option<String>,
+    pub value: Option<String>,
+    pub outcome: Option<FrameOutcome>,
+    pub damage_rects: Vec<DamageRect>,
+}
+enum PendingCall {
+    Editor(EditorCall),
+    Tap { target: String, method: String },
+}
 
 pub struct DynamicSession {
     runtime: DynamicRuntime,
@@ -52,6 +66,7 @@ pub struct DynamicSession {
     damage: Vec<DamageRect>,
     fonts: FontRegistry,
     router: InputRouter,
+    editor: InputEditor,
     last_applied_seq: u64,
     patches_applied: u64,
 }
@@ -89,6 +104,7 @@ impl DynamicSession {
             damage: Vec::new(),
             fonts,
             router,
+            editor: InputEditor::new(),
             last_applied_seq: 0,
             patches_applied: 0,
         })
@@ -130,17 +146,368 @@ impl DynamicSession {
         self.viewport
     }
 
+    pub fn editor(&self) -> &InputEditor {
+        &self.editor
+    }
+
     pub fn replace_fonts(&mut self, fonts: FontRegistry) {
-        if let Ok(rendered) = rasterize_pixels_with_fonts(&self.frame.list, &fonts) {
-            self.fonts = fonts;
-            self.pixel_frame = rendered;
-            self.damage.clear();
-        }
+        let state = Self::render_state(&self.editor);
+        let Ok(frame) = layout_dynamic_with_input(&self.tree, self.viewport, Some(&state), Some(&fonts))
+        else {
+            return;
+        };
+        let Ok(rendered) = rasterize_pixels_with_fonts(&frame.list, &fonts) else {
+            return;
+        };
+        self.fonts = fonts;
+        self.frame = frame;
+        self.pixel_frame = rendered;
+        self.router.replace_hits(self.frame.hits.clone());
+        self.damage.clear();
     }
 
     pub fn report_damage_to(&self, renderer: &mut dyn Renderer) {
         renderer.report_damage_rects(&self.damage);
         renderer.report_damage(DamageReport { full_redraw: false });
+    }
+
+    fn render_state(editor: &InputEditor) -> InputRenderState {
+        InputRenderState {
+            focused_uid: editor.focused_uid().map(str::to_string),
+            cursor: editor.cursor(),
+            preedit: editor.preedit().map(|composition| composition.text.clone()),
+        }
+    }
+
+    fn outcome_from_editor(
+        &self,
+        target: Option<String>,
+        outcome: Option<FrameOutcome>,
+        damage_rects: Vec<DamageRect>,
+    ) -> InputOutcome {
+        let focused = self.editor.focused_uid().map(str::to_string);
+        let value = focused.as_ref().map(|_| self.editor.value().to_string());
+        InputOutcome { target, focused, value, outcome, damage_rects }
+    }
+
+    fn editor_state_changed(prev: &InputEditor, next: &InputEditor) -> bool {
+        Self::render_state(prev) != Self::render_state(next) || prev.value() != next.value()
+    }
+
+    fn commit_local_editor(
+        &mut self,
+        prev_state: &InputRenderState,
+        candidate_editor: InputEditor,
+    ) -> Result<Vec<DamageRect>, DynamicError> {
+        let next_state = Self::render_state(&candidate_editor);
+        let candidate_frame = layout_dynamic_with_input(
+            &self.tree,
+            self.viewport,
+            Some(&next_state),
+            Some(&self.fonts),
+        )
+        .map_err(|e| DynamicError::Layout(e.to_string()))?;
+        let damage = input_damage_rects(
+            Some(prev_state),
+            Some(&next_state),
+            &self.frame.nodes,
+            &candidate_frame.nodes,
+            self.viewport.width,
+            self.viewport.height,
+        );
+        let candidate_pixels = match rasterize_damage_pixels_with_fonts(
+            &candidate_frame.list,
+            &self.fonts,
+            &self.pixel_frame,
+            &damage,
+        ) {
+            Ok(pixels) => pixels,
+            Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
+                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+        };
+        self.editor = candidate_editor;
+        self.frame = candidate_frame;
+        self.pixel_frame = candidate_pixels;
+        self.router.replace_hits(self.frame.hits.clone());
+        self.damage = damage.clone();
+        Ok(damage)
+    }
+
+    fn finish_local_or_noop(
+        &mut self,
+        target: Option<String>,
+        prev_editor: &InputEditor,
+        prev_state: &InputRenderState,
+        candidate_editor: InputEditor,
+    ) -> Result<InputOutcome, DynamicError> {
+        if Self::editor_state_changed(prev_editor, &candidate_editor) {
+            let damage = self.commit_local_editor(prev_state, candidate_editor)?;
+            Ok(self.outcome_from_editor(target, None, damage))
+        } else {
+            Ok(self.outcome_from_editor(target, None, Vec::new()))
+        }
+    }
+
+    fn restore_runtime_error(&mut self, error: DynamicError) -> DynamicError {
+        let committed = self.state_json.clone();
+        match self.runtime.restore_state_json(&committed) {
+            Ok(()) => error,
+            Err(restore) => DynamicError::State(format!("{error}; restore failed: {restore}")),
+        }
+    }
+
+    fn execute_grouped(
+        &mut self,
+        target: Option<String>,
+        prev_state: &InputRenderState,
+        candidate_editor: InputEditor,
+        calls: Vec<PendingCall>,
+    ) -> Result<InputOutcome, DynamicError> {
+        let result = self.execute_grouped_internal(
+            target.clone(),
+            prev_state,
+            candidate_editor,
+            calls,
+        );
+        match result {
+            Ok(outcome) => Ok(outcome),
+            Err(error) => Err(self.restore_runtime_error(error)),
+        }
+    }
+
+    fn execute_grouped_internal(
+        &mut self,
+        target: Option<String>,
+        prev_state: &InputRenderState,
+        mut candidate_editor: InputEditor,
+        calls: Vec<PendingCall>,
+    ) -> Result<InputOutcome, DynamicError> {
+        let seq = self.last_applied_seq;
+        self.runtime.set_applied_seq(seq);
+        let first_uid = calls.first().map(|call| match call {
+            PendingCall::Editor(editor) => editor.uid.clone(),
+            PendingCall::Tap { target, .. } => target.clone(),
+        });
+        for call in calls {
+            match call {
+                PendingCall::Editor(editor) => {
+                    let event_json = editor.event.to_json();
+                    self.runtime.invoke_with_event(
+                        &editor.uid,
+                        &editor.method,
+                        seq,
+                        &event_json,
+                    )?;
+                }
+                PendingCall::Tap { target, method } => {
+                    self.runtime.invoke(&target, &method, seq)?;
+                }
+            }
+        }
+        let Some(patch) = self.runtime.take_patch()? else {
+            candidate_editor.reconcile(&self.tree);
+            let damage = if Self::editor_state_changed(&self.editor, &candidate_editor) {
+                self.commit_local_editor(prev_state, candidate_editor)?
+            } else {
+                Vec::new()
+            };
+            return Ok(self.outcome_from_editor(target, None, damage));
+        };
+        let candidate_state = apply_patch_checked(&self.state, &patch)?;
+        let candidate_state_json = serde_json::to_string(&candidate_state)
+            .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
+        let tree_json = self.runtime.render_tree_json(&candidate_state_json)?;
+        let candidate_tree = parse_dynamic_tree(&tree_json)
+            .map_err(|e| DynamicError::Tree(e.to_string()))?;
+        candidate_editor.reconcile(&candidate_tree);
+        let next_state = Self::render_state(&candidate_editor);
+        let candidate_frame = layout_dynamic_with_input(
+            &candidate_tree,
+            self.viewport,
+            Some(&next_state),
+            Some(&self.fonts),
+        )
+        .map_err(|e| DynamicError::Layout(e.to_string()))?;
+        let mut raw_damage = damage_rects(
+            &self.frame.nodes,
+            &candidate_frame.nodes,
+            self.viewport.width,
+            self.viewport.height,
+        );
+        raw_damage.extend(content_damage(
+            &self.tree,
+            &candidate_tree,
+            &self.frame,
+            &candidate_frame,
+        ));
+        raw_damage.extend(input_damage_rects(
+            Some(prev_state),
+            Some(&next_state),
+            &self.frame.nodes,
+            &candidate_frame.nodes,
+            self.viewport.width,
+            self.viewport.height,
+        ));
+        let candidate_damage = merge_damage_rects(
+            &raw_damage,
+            self.viewport.width,
+            self.viewport.height,
+        );
+        let candidate_pixels = match rasterize_damage_pixels_with_fonts(
+            &candidate_frame.list,
+            &self.fonts,
+            &self.pixel_frame,
+            &candidate_damage,
+        ) {
+            Ok(pixels) => pixels,
+            Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
+                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+        };
+        let frame_target = target
+            .clone()
+            .or_else(|| candidate_editor.focused_uid().map(str::to_string))
+            .or(first_uid)
+            .unwrap_or_default();
+        self.channel.push(patch.clone());
+        let mut frames = self.channel.flush();
+        if frames.len() != 1 {
+            return Err(DynamicError::State(format!(
+                "channel flush returned {} frames",
+                frames.len()
+            )));
+        }
+        let down = frames.remove(0);
+        let new_seq = down.seq;
+        self.runtime.set_applied_seq(new_seq);
+        self.state = candidate_state;
+        self.state_json = candidate_state_json;
+        self.tree = candidate_tree;
+        self.frame = candidate_frame;
+        self.pixel_frame = candidate_pixels;
+        self.router.replace_hits(self.frame.hits.clone());
+        self.last_applied_seq = new_seq;
+        self.damage = candidate_damage.clone();
+        self.patches_applied += 1;
+        self.editor = candidate_editor;
+        let outcome = FrameOutcome {
+            target: frame_target,
+            seq: new_seq,
+            patch: down.patch,
+            damage_rects: candidate_damage.clone(),
+            full_redraw: false,
+        };
+        Ok(self.outcome_from_editor(target, Some(outcome), candidate_damage))
+    }
+
+    pub fn pointer_tap(&mut self, x: f32, y: f32) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate_editor = prev_editor.clone();
+        let _ = self.router.down(x, y);
+        let hit = self.router.up(x, y);
+        let mut calls = Vec::new();
+        let mut target = None;
+        if let Some(id) = hit {
+            if id == 0 || id as usize > self.frame.nodes.len() {
+                return Err(DynamicError::InvalidTarget(format!("hit id {id}")));
+            }
+            let uid = self.frame.nodes[id as usize - 1].uid.clone();
+            let Some(node) = find_node(&self.tree, &uid) else {
+                return Err(DynamicError::InvalidTarget(uid));
+            };
+            let is_input = node.input.is_some();
+            let tap_method = node.tap.clone();
+            if is_input {
+                target = Some(uid.clone());
+                let transition = candidate_editor.focus_uid(&self.tree, &uid)?;
+                calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
+            } else if let Some(method) = tap_method {
+                target = Some(uid.clone());
+                if candidate_editor.focused_uid().is_some() {
+                    let transition = candidate_editor.blur(&self.tree);
+                    calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
+                }
+                calls.push(PendingCall::Tap { target: uid, method });
+            } else if candidate_editor.focused_uid().is_some() {
+                let transition = candidate_editor.blur(&self.tree);
+                calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
+            }
+        } else if candidate_editor.focused_uid().is_some() {
+            let transition = candidate_editor.blur(&self.tree);
+            calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
+        }
+        if calls.is_empty() {
+            self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
+        } else {
+            self.execute_grouped(target, &prev_state, candidate_editor, calls)
+        }
+    }
+
+    pub fn handle_key(&mut self, key: EditKey) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate_editor = prev_editor.clone();
+        let transition = candidate_editor.handle_key(&self.tree, key)?;
+        let target = candidate_editor.focused_uid().map(str::to_string);
+        let calls: Vec<PendingCall> =
+            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        if calls.is_empty() {
+            self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
+        } else {
+            self.execute_grouped(target, &prev_state, candidate_editor, calls)
+        }
+    }
+
+    pub fn insert_text(&mut self, text: &str) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate_editor = prev_editor.clone();
+        let transition = candidate_editor.insert_text(&self.tree, text)?;
+        let target = candidate_editor.focused_uid().map(str::to_string);
+        let calls: Vec<PendingCall> =
+            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        if calls.is_empty() {
+            self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
+        } else {
+            self.execute_grouped(target, &prev_state, candidate_editor, calls)
+        }
+    }
+
+    pub fn ime_preedit(
+        &mut self,
+        text: &str,
+        cursor: Option<usize>,
+    ) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate_editor = prev_editor.clone();
+        candidate_editor.ime_preedit(text, cursor)?;
+        let target = candidate_editor.focused_uid().map(str::to_string);
+        self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
+    }
+
+    pub fn ime_commit(&mut self, text: &str) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate_editor = prev_editor.clone();
+        let transition = candidate_editor.ime_commit(&self.tree, text)?;
+        let target = candidate_editor.focused_uid().map(str::to_string);
+        let calls: Vec<PendingCall> =
+            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        if calls.is_empty() {
+            self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
+        } else {
+            self.execute_grouped(target, &prev_state, candidate_editor, calls)
+        }
+    }
+
+    pub fn ime_cancel(&mut self) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate_editor = prev_editor.clone();
+        candidate_editor.ime_cancel();
+        let target = candidate_editor.focused_uid().map(str::to_string);
+        self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
     }
 
     pub fn submit_event(&mut self, view_seq: u64, target: &str) -> Result<(), DynamicError> {
@@ -329,7 +696,11 @@ fn collect_rects<'a>(frame: &'a DynamicFrame, out: &mut HashMap<&'a str, DamageR
 }
 
 fn node_self_changed(a: &DynamicNode, b: &DynamicNode) -> bool {
-    a.role != b.role || a.style != b.style || a.text != b.text || a.tap != b.tap
+    a.role != b.role
+        || a.style != b.style
+        || a.text != b.text
+        || a.tap != b.tap
+        || a.input != b.input
 }
 
 fn content_damage(
