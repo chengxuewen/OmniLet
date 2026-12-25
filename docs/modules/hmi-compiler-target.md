@@ -1,0 +1,176 @@
+# HMI Compiler Target and DisplayList v2 — Track H D2
+
+**Status**: delivered 2026-12-25 (D55, adjudications 1-5 and re-review 1-3 A)
+| **Evidence**: `docs/plans/_archive/track-h-d2-compiler-hmi-target/evidence/d2.log`
+
+D2 adds a static `hmi` compiler target that emits DisplayList v2 binaries,
+extends the DisplayList contract and deterministic headless renderer with
+structural node ops and ASCII text (built-in 5x7 fallback), and proves static
+scene parity against the standard web target on fixed fixtures.
+
+## Compiler target
+
+- `--target hmi` (CLI) / `compileProject({ target: 'hmi' })`; default remains `web`.
+- Reuses existing `webTables` via `loadTables(webTables)`; there is no
+  `compiler/rules/hmi.ts` and no `g-hmi-*` golden volume. HMI-specific subset
+  gates live in `compiler/src/codegen/hmi*.ts`.
+- Ingest uses `platform: 'hmi'`; capability gate (`ol:requires`), manifest
+  envelope hashing/signing, and page/app TypeScript validation
+  (`emitPageJsWeb`/`emitAppEntryJs`, emitted JS validated then discarded) run as
+  for web. Any diagnostic fails closed and writes zero files.
+- HMI package artifacts are exactly: `manifest.json`, `manifest.sig`,
+  `omnilet.d.ts`, `omnilet.manifest.json`, `pages/<page>.hmi.bin`.
+  `mode` (`dev|prod`) does not alter HMI bytes.
+
+### Static template subset
+
+- Tags map through web tables: `view -> div`, `text -> span`, `button -> button`;
+  roles map `div -> box`, `span -> text`, `button -> button`.
+- Allowed attributes: static `class`, `ol:requires`. Any dynamic directive
+  (`v-if`, `v-for`, `:key`, `:class`, `:style`), interpolations (`{{ }}`), event
+  bindings (`@tap`, `click`, `catch*`), or other attributes fail closed.
+- Text must be 1..=256 bytes of printable ASCII (`0x20..=0x7E`). Non-ASCII or
+  overlong text fails with 218. Direct text becomes a semantic text child node.
+
+### CSS subset and diagnostics
+
+- Selectors: only simple `tag`, `.class`, or `tag.class`. CSS selectors are
+  prefixed through the shared `prefixClasses` helper (`codegen/css.ts`) using
+  the same `classPrefixPolicy` as template class rewriting, so `.root` matches
+  rewritten `omnilet-root`. Complex selectors (descendant, pseudo, universal,
+  id, multiple classes) fail with 216.
+- Cascade: source order within the same specificity; class selectors (priority
+  1) override tag selectors (priority 0) regardless of order.
+- Strict values: colors only `#rgb`/`#rrggbb` normalized to lowercase
+  `#rrggbb`; `border` only `<int>px solid <hex>` or `border-width: <int>px` plus
+  `border-color: <hex>`; `font-size` positive integer px; lengths integer px or
+  rpx where 1rpx = 0.5px at the 375px viewport (`RPX_BASIS = 750`). Other
+  declarations/values fail with 216; fractional lengths, negative spacing,
+  invalid strokes, and overflow fail with 219.
+- Supported declarations: `display: flex`, `flex-direction: row|column`,
+  `width`, `height`, `padding`, `gap`, `background-color`, `color`, `font-size`,
+  `border`, `border-width`, `border-color`.
+- Every non-root element requires explicit positive integer `width`/`height`
+  (missing -> 217). Root defaults to the fixed 375 x 667 viewport.
+- `color`/`font-size` apply to the element's own direct text child (defaults
+  `#000000` / 16). CSS inheritance is not part of the D2 subset.
+
+| Code | Meaning |
+|---|---|
+| 215 | dynamic directive/interpolation/event or event attribute outside the static HMI target |
+| 216 | selector, declaration, attribute, tag, or value outside the static subset |
+| 217 | non-root element missing explicit width/height |
+| 218 | text not 1..=256 printable ASCII bytes |
+| 219 | fractional px/rpx, non-positive size, overflow, or invalid stroke width |
+
+### Layout oracle
+
+`codegen/hmi-layout.ts` mirrors D1 `omnilet-hmi-render::layout` only on the
+integer-pixel fixed-box flex subset: root at `(0,0)`, parent padding plus
+preceding child main-axis extents and gaps, column/row offsets, absolute rects.
+It emits pre-order DisplayList v2 ops with deterministic node ids `1..n`
+(synthesized text children get ids in pre-order) and a `Clear` white op first.
+
+## DisplayList v2 wire format
+
+Version `2` is additive: `encode` writes version 1 bytes unchanged unless the
+op list contains a v2-only op; `decode` accepts versions 1 and 2, and tags 6-8
+in a version 1 payload are rejected as `InvalidOp(tag)`. v1 golden bytes are
+unchanged.
+
+| Tag | Op | Payload |
+|---|---|---|
+| 6 | `PushNode { id, role }` | id u32 LE + role u8 (0 box, 1 text, 2 button); 6 bytes total |
+| 7 | `PopNode` | none |
+| 8 | `DrawText { rect, color, font_size, text }` | rect 4xf32 LE + RGBA 4 bytes + font_size f32 LE + text_len u32 LE + ASCII bytes |
+
+Validation errors add `UnbalancedNode`, `InvalidRole(u8)`, `InvalidText`,
+`InvalidNodeId`, `DuplicateNodeId`. Node ids must be nonzero and unique; node
+scopes must balance; `DrawText` text is 1..=256 printable ASCII bytes; font size
+is finite in `(0, 128]`; rect width/height must be positive. Decode checks text
+length before allocation.
+
+## Headless renderer text fallback
+
+- `font5x7.rs` holds a built-in 5x7 glyph table for printable ASCII
+  `0x20..=0x7E` (5-bit row masks, bit 4 = leftmost column).
+- `DrawText` scales by `floor(font_size / 7).max(1.0)`, advances `6 * scale`
+  per character, and draws each set glyph bit as a `scale x scale` filled pixel
+  rect clipped to the `rect`, using the text color with anti-alias off.
+- `PushNode`/`PopNode` are drawing no-ops after decode validation. D1 golden
+  `d1-headless.png` (`c65c5d52...b650b`) stays byte-identical; D2 golden
+  `d2-text.png` sha256 is `7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10`.
+
+## Static semantic parity
+
+`compiler/src/hmi-semantic.ts` defines canonical `SemNode` / `SemStyle` trees
+(`style` fields: `fill`, `stroke`, `color`, `fontSize`; colors lowercase
+`#rrggbb`, binary alpha must be 255).
+
+- `extractTemplateBlocks(html)` slices each compiled
+  `<script type="text/omnilet-template" data-page="...">` block by `data-page`.
+- `snapshotWebPackage(pkgDir)` parses those blocks with `buildTemplateAst` and
+  resolves styles from the compiled `pages/<page>/index.css` using the same
+  strict selector/value resolver as the HMI target. It reads compiled package
+  files, never fixture sources. Direct text becomes a text child node carrying
+  `color`/`fontSize`.
+- `snapshotHmiBinary(bytes)` decodes v2 ops, builds the node tree from
+  `PushNode`/`PopNode`, attaches `FillRect`/`StrokeRect` as element `fill`/
+  `stroke`, and attaches `DrawText` as text-child `text` + `color` + `fontSize`.
+  Orphan draw ops, non-255 alpha, unknown roles, unbalanced scopes, truncation,
+  and trailing bytes throw.
+- Parity fixtures `semantic-card` and `semantic-nested` compile to both targets
+  and compare equal; planted-bad text/role/style mutations fail. Geometry is
+  verified separately by `compiler/src/hmi-layout.test.ts` against literal D1
+  numbers. Browser runtime behavior/events are explicitly not compared.
+
+## Golden guard ownership
+
+- `scripts/check_goldens.py` remains web-only and untouched
+  (`counter-web-dev` baseline).
+- HMI baselines `compiler/tests/golden-output/hmi-static-card-dev/` and
+  `semantic-nested-dev/` are guarded by compiler vitest snapshots plus Rust
+  cross-language decode in
+  `crates/omnilet-displaylist/tests/compiler_golden.rs`.
+- Golden compile tests scrub/isolate `RECORD_GOLDEN`, `OMNILET_SIGNING_KEY`, and
+  `OMNILET_SIGNING_KEY_ID` (with an env-independence self-check) before
+  compiling with the repo's TEST-ONLY `dev-1` signing key.
+- Future trigger: when an HMI package enters a release artifact or release
+  acceptance gate, add the HMI baseline to `check_goldens.py`/release-gate in a
+  separate task.
+
+## Commands and measured results (2026-12-25)
+
+```bash
+pixi run cargo test -p omnilet-displaylist      # 27 tests (contract 12, v1_compat 4, v2_contract 9, compiler_golden 2)
+pixi run cargo test -p omnilet-hmi-render       # 23 tests (unit 2, preflight 1, layout 4, renderer 7, renderer_v2 5, frozen_renderer 1, input 3)
+pixi run cargo clippy --workspace --all-targets -- -D warnings
+pixi run pnpm --dir compiler test               # 232 tests (25 files)
+pixi run test-unit
+pixi run ci-all                                 # 23/23 checks green
+pixi run accept-mvp                             # pass
+```
+
+Golden hashes:
+
+- `crates/omnilet-hmi-render/tests/golden/d2-text.png`:
+  `7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10`
+- `compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin`:
+  `984c4cbf4d44fa10a8ab27084ed3c68ddd632364adf31d352b675eb30409faa1`
+- `compiler/tests/golden-output/semantic-nested-dev/pages/index/index.hmi.bin`:
+  `cad373106eab409f719c23290a3e9e5aba901e075c09f900313a8d10c9c64b03`
+
+Tool versions: rustc/cargo 1.97.1, node 24.15.0, pnpm 11.24.0, pixi 0.77.1.
+
+## Non-goals (D55 / adjudications)
+
+- Dynamic template semantics, runtime state/patch delivery, events/hit dispatch,
+  or script execution in HMI mode.
+- Real font loading/shaping/multilingual text and wgpu/windowed/OSR presentation
+  (D3 or later ruling).
+- CSS beyond the integer-px non-overflow fixed-box flex subset; percent/auto
+  sizing, fractional pixels, margins, wrapping, grid, transforms, animations,
+  pseudo-classes, and CSS inheritance.
+- Changing web target artifacts or web golden bytes, existing diagnostic
+  wording for codes below 215, or the frozen `Renderer` three ops.
+- `scripts/check_goldens.py` coverage of HMI baselines (separate trigger above).

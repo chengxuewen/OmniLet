@@ -1,6 +1,6 @@
 # HMI Renderer — Track H D1 (DisplayList v1 and headless proof)
 
-**Status**: delivered 2026-12-24 (D55, adjudications 1-2 A) | **Evidence**: `docs/plans/_archive/track-h-displaylist-v1/evidence/d1.log`
+**Status**: D1 delivered 2026-12-24 (D55, adjudications 1-2 A); D2 extends DisplayList v2/text in [hmi-compiler-target.md](hmi-compiler-target.md) | **Evidence**: `docs/plans/_archive/track-h-displaylist-v1/evidence/d1.log`
 
 D1 proves the Track H self-draw foundation without a browser: a zero-dependency
 binary DisplayList contract, a taffy layout pass, a deterministic skia-safe CPU
@@ -92,7 +92,7 @@ renderer 7, frozen_renderer 1, input 3), clippy clean, `ci-all` 23/23.
 
 ## D1 gaps / non-goals (D55)
 
-- No text ops, shaping, or font pinning.
+- No text ops, shaping, or font pinning (superseded by D2: DisplayList v2 node ops + built-in 5x7 ASCII fallback; real shaping/font pinning remain D3).
 - No wgpu/GPU presentation, windowed surface, IME/accessibility, or OSR.
 - No compiler HMI target emission or shared semantic fixtures (D2).
 - No resize/detach/device-lost/rect-damage Renderer extension slots (D3/later).

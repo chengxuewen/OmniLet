@@ -1,0 +1,85 @@
+# Track H D2 verification log (2026-12-25)
+
+## Tool versions
+pixi: pixi 0.77.1
+rustc: rustc 1.97.1 (8bab26f4f 2026-07-14)
+cargo: cargo 1.97.1 (c980f4866 2026-06-30)
+node: v24.15.0
+pnpm: 11.24.0
+
+## Golden hashes
+7e5d076271904ecafc3b515f85ee3dd7d1d08588bcf278a520736f2607304f10  crates/omnilet-hmi-render/tests/golden/d2-text.png
+c65c5d523263e538afe048a9876406a3c4169120cc05091c174d49a57c6b650b  crates/omnilet-hmi-render/tests/golden/d1-headless.png
+984c4cbf4d44fa10a8ab27084ed3c68ddd632364adf31d352b675eb30409faa1  compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin
+cad373106eab409f719c23290a3e9e5aba901e075c09f900313a8d10c9c64b03  compiler/tests/golden-output/semantic-nested-dev/pages/index/index.hmi.bin
+=== cargo test -p omnilet-displaylist
+RC=0
+     Running unittests src/lib.rs (target/debug/deps/omnilet_displaylist-fe004ebde753c596)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/compiler_golden.rs (target/debug/deps/compiler_golden-5e9972ce19d5ee6a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/contract.rs (target/debug/deps/contract-10773d0eee194784)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/v1_compat.rs (target/debug/deps/v1_compat-eba699259a98c70d)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/v2_contract.rs (target/debug/deps/v2_contract-26f6b6310e8ad538)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== cargo test -p omnilet-hmi-render
+RC=0
+     Running unittests src/lib.rs (target/debug/deps/omnilet_hmi_render-b3bcfec78b0cfb6a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/frozen_renderer.rs (target/debug/deps/frozen_renderer-e160ce1c9d4ecff2)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/input.rs (target/debug/deps/input-b1edba10e8398eb2)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/layout.rs (target/debug/deps/layout-a8b6476112cb9735)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/preflight.rs (target/debug/deps/preflight-ccf2651df9e82274)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/renderer.rs (target/debug/deps/renderer-bf796fc500767052)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/renderer_v2.rs (target/debug/deps/renderer_v2-8d0a6f91d494b1c7)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== cargo clippy --workspace --all-targets -- -D warnings
+RC=0
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+
+=== compiler test
+RC=0
+ Test Files  25 passed (25)
+      Tests  232 passed (232)
+   Duration  4.19s (transform 435ms, setup 0ms, collect 3.01s, tests 6.95s, environment 3ms, prepare 1.49s)
+
+=== check-goldens (web-only baseline)
+RC=0
+  "baseline": "compiler/tests/golden-output/counter-web-dev",
+  "status": "pass",
+
+=== test-unit
+RC=0
+console test:  Test Files  8 passed (8)
+console test:       Tests  22 passed (22)
+console test:    Start at  10:19:49
+console test:    Duration  9.80s (transform 322ms, setup 0ms, collect 648ms, tests 6.83s, environment 1ms, prepare 439ms)
+console test: Done
+
+=== agent-sync
+RC=0
+GATE-INSTRUCTIONS ✓ all referenced instruction files exist
+GATE-SKILLS ✓ (0 action(s) applied)
+
+=== ci-all
+RC=0
+language-gate  0    
+rule-ref       0    
+----           --  
+ci-all: 0 red / 23 check tasks (no early exit)
+
+=== accept-mvp
+RC=0
+pass
+=== END

@@ -1,6 +1,6 @@
 # Track H D2 — Compiler HMI Target and Shared Semantic Fixtures Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-24 | adjudications 1-5 and re-review 1-3 ruled 2026-12-25 | execution gate: **NOT opened** — nothing below runs until the user says go.
+> Status: ✅ delivered 2026-12-25 | opened 2026-12-24 | adjudications 1-5 and re-review 1-3 ruled 2026-12-25 | execution gate: **OPENED** by explicit user start instruction to execute track-h-d2-compiler-hmi-target, 2026-12-25; Tasks 1-5 delivered: displaylist 27 tests, hmi-render 23 tests, compiler 232 tests (25 files), clippy workspace clean, test-unit green, ci-all 23/23, accept-mvp pass; HMI goldens hmi-static-card sha256 `984c4cbf...09faa1` and semantic-nested `cad37310...c64b03`; archived.
 > Goal: add an `hmi` compiler target that emits validated DisplayList v2 binaries for a static template/style subset, extend DisplayList/headless rendering with structural node ops and deterministic ASCII text, and prove shared static scene parity against the standard web target on fixed fixtures.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 is the next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 and re-review adjudications 1-3 (2026-12-25, user-adjudicated one by one; see Adjudication record); anchors D3 (DisplayList mapping), D5 (table-driven compiler + lite flavor), D9 (file override routing), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-24.
@@ -57,7 +57,7 @@
 
 Wire layout for v2 (same 18-byte header with version field = 2): tag `6` = `PushNode { id: u32 LE, role: u8 }` (6 bytes total: 1 tag + 4 id + 1 role; `id` must be nonzero and unique among `PushNode` records in the list); tag `7` = `PopNode` (1 byte); tag `8` = `DrawText { rect: 4 x f32 LE, color: 4 x u8, font_size: f32 LE, text_len: u32 LE, text: text_len UTF-8 bytes }`. Validation: role byte in `{0,1,2}` else `InvalidRole`; node push/pop balanced with no pop at depth zero else `UnbalancedNode`; `id == 0` -> `InvalidNodeId`, duplicate nonzero id -> `DuplicateNodeId`; `DrawText` text length in `1..=256`, every byte printable ASCII `0x20..=0x7E` else `InvalidText`; finite rect/size, `rect.width > 0`, `rect.height > 0`, finite `font_size` in `(0, 128]` else `InvalidNumber`/`InvalidBounds`; version 1 payloads containing tags 6-8 reject as `InvalidOp(tag)`.
 
-- [ ] **Step 1: Write failing v1 compatibility and v2 contract tests**
+- [x] **Step 1: Write failing v1 compatibility and v2 contract tests**
 
 ```rust
 #[test]
@@ -92,21 +92,21 @@ fn v2_roundtrips_nodes_and_ascii_text() {
 
 Also add: `v1_decode_rejects_v2_only_tags`, `v2_rejects_unbalanced_nodes`, `v2_rejects_invalid_role_and_text` (empty, control byte, non-ASCII, 257 bytes), `v2_rejects_zero_and_duplicate_node_ids`, `v2_rejects_bad_font_size_and_rect`, `v2_rejects_every_truncation`, `v2_rejects_trailing_bytes`.
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run cargo test -p omnilet-displaylist`
 Expected: FAIL — new variants/constants do not exist yet.
 
-- [ ] **Step 3: Implement v2 encode/decode and validation**
+- [x] **Step 3: Implement v2 encode/decode and validation**
 
 Keep the v1 byte writer path unchanged for lists without v2 ops; add a single `contains_v2_op` version selector, v2 header version, tag arms, text length check before allocation (`text_len <= 256`), and extend shared validation with node-stack depth plus nonzero unique node-id tracking. Update body comments and keep zero dependencies.
 
-- [ ] **Step 4: Run it and watch it pass**
+- [x] **Step 4: Run it and watch it pass**
 
 Run: `pixi run cargo test -p omnilet-displaylist` and `pixi run cargo clippy -p omnilet-displaylist --all-targets -- -D warnings`
 Expected: PASS — all v1 + v2 contract tests green, clippy clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-displaylist
@@ -130,7 +130,7 @@ git commit -m "feat(displaylist): add v2 node and ASCII text ops"
   - `pub(crate) fn glyph_rows(ch: u8) -> Option<[u8; 7]>` in `font5x7.rs` covering printable ASCII 0x20..=0x7E with 5-bit row masks; unit tests for `' '`, `'0'`, `'A'`, `'+'`, `'~'`.
   - `HeadlessRenderer::submit` accepts v1 and v2; `PushNode`/`PopNode` do not draw (validation already balanced); `DrawText` computes `scale = floor(font_size / 7.0).max(1.0) as f32`, draws each set glyph bit as a `scale x scale` filled pixel rect starting at `rect.x + col * 6 * scale`, `rect.y + row * scale`, clipped to `rect` (save/clip/restore), with the text color; the glyph advance is `6 * scale` per character.
 
-- [ ] **Step 1: Write failing v2 renderer tests**
+- [x] **Step 1: Write failing v2 renderer tests**
 
 ```rust
 #[test]
@@ -158,21 +158,21 @@ fn v2_text_renders_deterministically_and_matches_golden() {
 
 Also add `v1_golden_remains_byte_identical` (render D1 fixture and compare `golden/d1-headless.png`), `truncated_text_box_clips_glyphs` (text rect smaller than advance), `ascii_space_draws_nothing`, and `invalid_v2_payload_returns_commands_rejected`.
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run cargo test -p omnilet-hmi-render renderer_v2`
 Expected: FAIL — v2 ops unhandled / golden missing.
 
-- [ ] **Step 3: Implement `font5x7.rs` and renderer op handling**
+- [x] **Step 3: Implement `font5x7.rs` and renderer op handling**
 
 Add the 5x7 glyph table for printable ASCII as `const` arrays (or a match with row masks); render `DrawText` with `canvas.save()`, `clip_rect(rect)`, filled rectangles via existing `FillRect` paint style (anti-alias off), `canvas.restore()`. Keep all Skia objects local to `submit` (Send invariant).
 
-- [ ] **Step 4: Generate the v2 golden once, remove the writer, and verify**
+- [x] **Step 4: Generate the v2 golden once, remove the writer, and verify**
 
 Run `pixi run cargo test -p omnilet-hmi-render` (write golden once via a temporary writer as in D1 Task 3, remove the writer), then rerun and `pixi run cargo clippy --workspace --all-targets -- -D warnings`.
 Expected: PASS — all D1 renderer tests unchanged + v2 tests green; clippy clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-hmi-render
@@ -208,7 +208,7 @@ git commit -m "feat(hmi): render DisplayList v2 ASCII text deterministically"
   - `compileProject` with target `hmi` validates `page.ts` and `app.ts` with existing script gates (propagate diagnostics, discard JS output), writes exactly: `manifest.json`, `manifest.sig`, `omnilet.manifest.json`, `omnilet.d.ts`, `pages/<page>.hmi.bin` (sorted artifacts); no JS/CSS/HTML/runtime vendor; any diagnostic sets `ok=false` and writes zero files; capabilities gate and manifest signing run as for web; `mode` does not alter bytes.
   - New diagnostics in `diag.ts`: `215` dynamic construct not supported by static HMI target; `216` HMI style/selector/declaration/value outside static subset; `217` HMI element missing explicit width/height; `218` HMI text must be 1..=256 printable ASCII bytes; `219` HMI layout requires integer px and no main-axis overflow or invalid stroke width; each gets a hint with the replacement.
 
-- [ ] **Step 1: Write failing HMI target and layout tests**
+- [x] **Step 1: Write failing HMI target and layout tests**
 
 ```ts
 it('compiles the static fixture to exact HMI artifacts and is deterministic', async () => {
@@ -243,21 +243,21 @@ Dynamic rejection cases (`v-if`, `v-for`, `{{count}}`, `@tap`) live in `hmi-targ
 
 Fixture CSS (exact): `.root { display: flex; flex-direction: column; width: 375px; height: 667px; padding: 8px; gap: 8px; background-color: #f0f0f0; }` plus fixed integer px sizes/colors/font-size/border for header/row/a/b/action (no fractional rpx, no overflow; text lengths within 1..=256 ASCII).
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run pnpm --dir compiler exec vitest run src/hmi-layout.test.ts src/hmi-target.test.ts`
 Expected: FAIL — target `hmi` and modules do not exist.
 
-- [ ] **Step 3: Implement target tables, layout, encoder, and compileProject branch**
+- [x] **Step 3: Implement target tables, layout, encoder, and compileProject branch**
 
 Reuse `loadTables(webTables)` directly (no new table, no new golden dirs); keep HMI-specific gates in `codegen/hmi*.ts`. Run existing script gates on `page.ts`/`app.ts` and propagate diagnostics while discarding JS output. Export/reuse the shared selector-prefix helper so CSS selectors are prefixed with the same `omnilet-` policy as template classes; resolve simple `tag`/`.class`/`tag.class` selectors with source-order + class-overrides-tag cascade. Implement TS layout on the integer-pixel non-overflow subset (parent padding + gap + child order arithmetic matching D1 on that subset; reject fractional px/rpx and overflow with 219), implement v2 binary writer (header/ops exactly as Task 1 with pre-order ids from 1), parse CSS with postcss and strict value rules (colors `#rgb`/`#rrggbb` only; border `<int>px solid <hex>` or width+color with `1..=min(w,h)`; font-size positive integer px; reject others 216/219), check original AST for dynamic/event constructs before rewrite, require explicit size (`217`), validate ASCII/overlong text (`218`), walk `OutNode` to `HmiNode`, reject unknown shapes, emit package files via existing manifest envelope/signature helpers. Keep `compileProject` web path byte-identical and target branch inside one small helper.
 
-- [ ] **Step 4: Record the HMI golden, then verify green**
+- [x] **Step 4: Record the HMI golden, then verify green**
 
 Generate `compiler/tests/golden-output/hmi-static-card-dev/` from a clean compile with `RECORD_GOLDEN`/`OMNILET_SIGNING_KEY`/`OMNILET_SIGNING_KEY_ID` unset (deterministic files incl. `manifest.sig` with the TEST-ONLY dev-1 key); add a self-check test that setting those env vars to a dummy/other value does not alter `hmi-static-card` bytes; rerun `pixi run pnpm --dir compiler exec vitest run src/hmi-layout.test.ts src/hmi-target.test.ts src/d51-cleanup.test.ts src/golden-whitelist.test.ts src/same-source.test.ts`, and `pixi run pnpm --dir compiler test`.
 Expected: PASS — new HMI tests green; all existing compiler tests remain green; no web golden byte changes; `scripts/check_goldens.py` untouched and still green.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add compiler/src compiler/tests/fixtures/hmi-static-card compiler/tests/golden-output/hmi-static-card-dev
@@ -285,7 +285,7 @@ git commit -m "feat(compiler): add static HMI target emitting DisplayList v2"
 
 `semantic-card` template CSS must use the D2 static integer-pixel subset (fixed integer px/rpx sizes with no overflow, flex row/column, padding/gap, colors, border, font-size) and include differing fills/strokes/text colors/font-sizes so the style snapshot is non-vacuous; `semantic-nested` adds three-level nesting and a row with gap to catch geometry/order drift.
 
-- [ ] **Step 1: Write failing parity and cross-language tests**
+- [x] **Step 1: Write failing parity and cross-language tests**
 
 ```ts
 it('HMI and web targets produce the same semantic tree for semantic-card', async () => {
@@ -299,21 +299,21 @@ it('HMI and web targets produce the same semantic tree for semantic-card', async
 
 Add planted-bad tests: mutate decoded text, role, and style (fill/fontSize) from HMI snapshot -> `expect(...).not.toEqual`; assert standard snapshot comes from `webDir/index.html` and its compiled CSS (not fixture source) by planting a changed template/style in compiled output or checking source-independence; add color-normalization cases (`#FFF`/`#FFFFFF` both -> `#ffffff`; `rgb(...)`/named/alpha rejected by compiler); generate and check in the `semantic-nested-dev` golden baseline with env scrubbed; add cross-language Rust test decoding both goldens; keep geometry assertions on the separate literal oracle/D1 fixture numbers.
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run pnpm --dir compiler exec vitest run src/hmi-parity.test.ts`; `pixi run cargo test -p omnilet-displaylist compiler_golden`
 Expected: FAIL — modules/golden decode not present.
 
-- [ ] **Step 3: Implement semantic snapshots and parity tests**
+- [x] **Step 3: Implement semantic snapshots and parity tests**
 
 Implement static scene snapshots without reusing target-specific emitters; extract template blocks by `data-page` before parsing; resolve supported CSS class declarations into `SemStyle` on both sides (web compiled CSS file vs HMI decoded draw ops); reject malformed HMI binaries with explicit test errors; keep text whitespace normalization identical (trim leading/trailing, collapse inter-element whitespace to nothing per `condense` parse). Add golden binary path checks. Document parity scope in the test header: roles/nesting/text/styles, geometry via separate oracle, no browser runtime behavior/events.
 
-- [ ] **Step 4: Run it and watch it pass**
+- [x] **Step 4: Run it and watch it pass**
 
 Run: `pixi run pnpm --dir compiler exec vitest run src/hmi-parity.test.ts`; `pixi run cargo test -p omnilet-displaylist`; `pixi run pnpm --dir compiler test`; `pixi run cargo clippy --workspace --all-targets -- -D warnings`
 Expected: PASS — parity fixtures green, golden binary decodes in Rust, all existing tests green.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add compiler/src/hmi-semantic.ts compiler/src/hmi-parity.test.ts compiler/tests/fixtures/semantic-card compiler/tests/fixtures/semantic-nested compiler/tests/golden-output crates/omnilet-displaylist/tests/compiler_golden.rs
@@ -338,7 +338,7 @@ git commit -m "test(hmi): add web-hmi semantic parity and golden binary decode"
 - Consumes: Tasks 1-4 crate/compiler artifacts, golden bytes, parity tests; D28/D55 closeout rules.
 - Produces: living module doc with HMI target subset (reused `webTables`, static-only, integer px non-overflow, ASCII 1..=256, strict CSS prefix/selector/cascade/value rules, diagnostics 215-219), wire v2 op table (6-byte PushNode, nonzero unique ids), static scene snapshot shape and extraction rule, golden guard ownership (HMI baselines guarded by compiler vitest + Rust cross-language decode; `check-goldens` remains web-only) and signing env scrub, commands, explicit non-goals; `docs/contracts/dsl-spec.md` target-specific diagnostics section; tracked `evidence/d2.log` with actual outputs and golden hashes.
 
-- [ ] **Step 1: Run the full verification set and record actual output**
+- [x] **Step 1: Run the full verification set and record actual output**
 
 Run:
 ```bash
@@ -352,15 +352,15 @@ pixi run accept-mvp
 ```
 Expected: all exit 0; record command outputs, golden binary hashes (`sha256sum compiler/tests/golden-output/hmi-static-card-dev/pages/index/index.hmi.bin`, `d2-text.png`), and tool versions in `evidence/d2.log`.
 
-- [ ] **Step 2: Write module doc and sync index/status**
+- [x] **Step 2: Write module doc and sync index/status**
 
 Write `docs/modules/hmi-compiler-target.md`, add `docs/contracts/dsl-spec.md`'s HMI target static-subset/diagnostics 215-219 section, add the module row to `docs/modules/README.md`, flip `docs/plans/README.md` row to `✅ delivered` only after all tasks are ticked, update `docs/plans/mvp-long-range/PLAN.md` Task D2 outcome with evidence path, and update `.agents/memorys/status.md` with measured counts.
 
-- [ ] **Step 3: Archive and verify gates**
+- [x] **Step 3: Archive and verify gates**
 
 Run `git mv docs/plans/track-h-d2-compiler-hmi-target docs/plans/_archive/track-h-d2-compiler-hmi-target` after updating links, then `pixi run agent-sync`, `pixi run ci-all`, `pixi run accept-mvp` (must remain `pass`), and `git status --short` clean after commit.
 
-- [ ] **Step 4: Final commit**
+- [x] **Step 4: Final commit**
 
 ```bash
 git add compiler crates docs/modules docs/plans .agents/memorys Cargo.lock AGENTS.md
@@ -423,4 +423,4 @@ Opened/indexed primary pages (caliber: upstream source read unless noted):
 
 Documented-not-read search snippets (not cited as spec): kindatechnical golden-test pages, CSS/jsdom testing blog, refpath text-reproducibility, W3C CSS color serialization issue, Sass color spec, auto-bem, Stellar/Jest snapshot docs.
 
-Open items from the walk: none skipped or deferred. The execution gate remains **NOT opened** until the user gives the explicit start instruction.
+Open items from the walk: none skipped or deferred. The execution gate was opened 2026-12-25 by the explicit user start instruction; Tasks 1-5 delivered (see header).

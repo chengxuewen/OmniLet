@@ -65,6 +65,41 @@ product output, not documentation prose).
 - rpx semantics: aligned with WeChat (proportional to the 750-design-draft width) — conversion rules live in the style rule table (same duty as postcss-pxtransform; Taro precedent)
 - Web-target conversion = **px as the fixed base (1rpx = 0.5px @375px viewport, hard-coded)** (D22 Card 3, 2026-10-26; vw/rem keep a re-open trigger: a new ruling when a genuine multi-screen adaptation fixture demand appears)
 
+### 3.1 HMI static target subset (Track H D2, 2026-12-25)
+
+The `hmi` compiler target emits DisplayList v2 binaries for a static template
+and style subset; it reuses the web rule tables and fails closed with
+target-specific diagnostics 215-219.
+
+- Template: static tags (`view`/`text`/`button`) and static attributes only
+  (`class`, `ol:requires`); no `v-if`, `v-for`, `:key`, `:class`, `:style`,
+  interpolations (`{{ }}`), or event bindings (`@tap`, `click`, `catch*`).
+- CSS selectors: simple `tag`, `.class`, or `tag.class` only, prefixed through
+  the shared `omnilet-` class policy; source order with class overriding tag;
+  complex selectors are rejected.
+- CSS values: colors only `#rgb`/`#rrggbb` (normalized lowercase `#rrggbb`);
+  `border` only `<int>px solid <hex>` or `border-width` + `border-color` with
+  width in `1..=min(width, height)`; `font-size` positive integer px; lengths
+  integer px/rpx (1rpx = 0.5px at the 375px viewport). Supported declarations:
+  `display: flex`, `flex-direction`, `width`, `height`, `padding`, `gap`,
+  `background-color`, `color`, `font-size`, `border`, `border-width`,
+  `border-color`.
+- Layout: integer-pixel fixed-box flex row/column, non-overflowing; every
+  non-root element needs explicit positive integer `width`/`height`; root
+  defaults to the 375 x 667 viewport.
+- Text: 1..=256 bytes of printable ASCII rendered by the built-in 5x7 bitmap
+  fallback.
+
+Target-specific diagnostics (outside the §2 negative table):
+
+| Code | Meaning |
+|---|---|
+| 215 | dynamic directive/interpolation/event or event attribute outside the static HMI target |
+| 216 | selector, declaration, attribute, tag, or value outside the static subset |
+| 217 | non-root element missing explicit width/height |
+| 218 | text not 1..=256 printable ASCII bytes |
+| 219 | fractional px/rpx, non-positive size, overflow, or invalid stroke width |
+
 ## 5. File-Level Platform Overrides (D9 routing)
 
 Convention: `filename.<platform>.<suffix>` overrides the same-named file (e.g. `index.web.ts` overrides `index.ts`; same for html/css/json). **Zero `#ifdef` in artifacts** (invariant ②) — the override happens at the compile-time file-resolution layer, and in the IR stage **before** Babel lowering (D21 engineering red-line: dead-code elimination precedes lowering; the mpx regenerator pitfall is the cautionary tale).
