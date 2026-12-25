@@ -1,0 +1,10 @@
+.root { display: flex; flex-direction: column; width: 375px; height: 667px; padding: 10px; gap: 8px; background-color: #f0f0f0; }
+.panel { display: flex; flex-direction: column; width: 355px; height: 300px; padding: 8px; gap: 6px; background-color: #eeeeee; border: 1px solid #333333; }
+.row { display: flex; flex-direction: row; width: 339px; height: 120px; padding: 4px; gap: 12px; background-color: #dddddd; }
+.left { display: flex; flex-direction: row; width: 100px; height: 112px; padding: 0px; gap: 0px; background-color: #aa0000; }
+.label { display: flex; flex-direction: column; width: 100px; height: 112px; padding: 0px; gap: 0px; color: #ffffff; font-size: 14px; }
+.right { display: flex; flex-direction: row; width: 180px; height: 112px; padding: 0px; gap: 0px; background-color: #00aa00; }
+.label2 { display: flex; flex-direction: column; width: 180px; height: 112px; padding: 0px; gap: 0px; color: #000000; font-size: 12px; }
+.cta { display: flex; flex-direction: row; width: 339px; height: 40px; padding: 0px; gap: 0px; background-color: #0000ff; border: 2px solid #ffffff; color: #ffffff; font-size: 16px; }
+.footer { display: flex; flex-direction: row; width: 355px; height: 60px; padding: 4px; gap: 0px; background-color: #cccccc; }
+.foot { display: flex; flex-direction: column; width: 347px; height: 52px; padding: 0px; gap: 0px; color: #222222; font-size: 14px; }

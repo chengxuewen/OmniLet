@@ -1,0 +1,4 @@
+.root { display: flex; flex-direction: column; width: 375px; height: 667px; padding: 12px; gap: 10px; background-color: #F0F0F0; }
+.header { display: flex; flex-direction: row; width: 351px; height: 80px; padding: 6px; gap: 0px; background-color: #112233; border: 2px solid #FF0000; }
+.title { display: flex; flex-direction: column; width: 339px; height: 68px; padding: 0px; gap: 0px; color: #FFF; font-size: 18px; }
+.action { display: flex; flex-direction: row; width: 351px; height: 48px; padding: 4px; gap: 0px; background-color: #3366ff; border: 1px solid #000000; color: #ABCDEF; font-size: 16px; }
