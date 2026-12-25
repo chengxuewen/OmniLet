@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-25 | Phase 5 delivered and archived (iOS Simulator E2E green via D52-D54; accept-mvp pass; Linux ci-all 23/23 + release-gate pass; T4 real-device pending/unverified); Track H D1-D5 delivered 2026-12-24/25 (archived; D4 A/A/C/A/A; D5 A/A/A/A/A/A + re-review A/A/A/A/A/A); D6 planned 2026-12-25 (A/A/A/A/A/A; gate NOT opened) | Branch: master
+**Generated**: 2026-12-25 | Phase 5 delivered and archived (iOS Simulator E2E green via D52-D54; accept-mvp pass; Linux ci-all 23/23 + release-gate pass; T4 real-device pending/unverified); Track H D1-D5 delivered 2026-12-24/25 (archived; D4 A/A/C/A/A; D5 A/A/A/A/A/A + re-review A/A/A/A/A/A); D6 planned 2026-12-25 (A/A/A/A/A/A + re-review A/A/A/A/A/A; gate NOT opened) | Branch: master
 
 ## Overview
 
@@ -28,7 +28,7 @@
 
 ## Next steps
 
-> **Long-range remaining sequence planned 2026-12-18** (`docs/plans/mvp-long-range/PLAN.md`): Phase 4 delivered/archived 2026-12-18 with D44 blocked set (Tasks 4.1-4.5/4.7 evidenced; Task 4.6 macOS-gated/blocked); Phase 5 delivered/archived 2026-12-24 (B0 review D46; execution gate OPENED 2026-12-18; Tasks 5.1-5.4 + D52-D54 executed; T4 pending), conditional C1-C6 tracks (Windows, Mac, human gates, deferred testlab/compile human tiers, backlog triggers), post-MVP Track H D1-D5 delivered/archived (D4/D5 2026-12-25), D6 planned with gate NOT opened; sequencing only, `mvp-roadmap` and phase plans remain authority; Phase 5 gate OPENED 2026-12-18. Panel review 2026-12-18: 10 findings + 1 conflict adjudicated one by one (9 A, 1 C); fixes landed in long-range/phase4/phase5 plans.
+> **Long-range remaining sequence planned 2026-12-18** (`docs/plans/mvp-long-range/PLAN.md`): Phase 4 delivered/archived 2026-12-18 with D44 blocked set (Tasks 4.1-4.5/4.7 evidenced; Task 4.6 macOS-gated/blocked); Phase 5 delivered/archived 2026-12-24 (B0 review D46; execution gate OPENED 2026-12-18; Tasks 5.1-5.4 + D52-D54 executed; T4 pending), conditional C1-C6 tracks (Windows, Mac, human gates, deferred testlab/compile human tiers, backlog triggers), post-MVP Track H D1-D5 delivered/archived (D4/D5 2026-12-25), D6 planned (re-review done) with gate NOT opened; sequencing only, `mvp-roadmap` and phase plans remain authority; Phase 5 gate OPENED 2026-12-18. Panel review 2026-12-18: 10 findings + 1 conflict adjudicated one by one (9 A, 1 C); fixes landed in long-range/phase4/phase5 plans.
 1. **Phase 4 delivered 2026-12-18** (`docs/plans/_archive/mvp-phase4/PLAN.md`), **Phase 3 delivered 2026-12-17** (`mvp-phase3`), **Phase 5 Tasks 5.1-5.4 executed** with G1 lite / G2 standard V8 baselines per D47, R2/R3/R1-F2-F3 green per D49, F1 CI per D48, A2 closed per D50. Details in the archived plans and `docs/plans/mvp-roadmap/evidence/`.
 2. T7 bridge lane LIVE (D20-A, 6f18578: facade render-local, hits=3 echo=true); eval result-channel stays T7+ event-surface extension
 3. **Track H D1-D5 delivered 2026-12-24/25 (D55; D5 adjudications/re-review A/A/A/A/A/A)**: archived `docs/plans/_archive/track-h-*/PLAN.md` (displaylist-v1, d2, d3, d4, d5-dynamic-hmi); displaylist 33, render 2, hmi-render 52, hmi-host 44 default + 11 ignored, compiler 250; dynamic parity golden + X11 smoke INPUT/A11Y/FONT/DYNAMIC/WINDOW lines; ci-all 23/23, accept-mvp pass; gaps: WPE/WebView2 OSR, Wayland/Windows/macOS, OS IME/AT-SPI.
