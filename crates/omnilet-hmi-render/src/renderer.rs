@@ -70,7 +70,8 @@ fn sk_rect(rect: Rect) -> SkRect {
     SkRect::from_xywh(rect.x, rect.y, rect.width, rect.height)
 }
 
-fn render_list(list: &DisplayList) -> Result<Frame, RenderError> {
+/// Deterministically rasterize a DisplayList to an RGBA frame and PNG bytes.
+pub fn rasterize(list: &DisplayList) -> Result<Frame, RenderError> {
     let width = list.width;
     let height = list.height;
     let mut surface = surfaces::raster_n32_premul((width as i32, height as i32))
@@ -188,7 +189,7 @@ impl Renderer for HeadlessRenderer {
         if list.width != surface.width || list.height != surface.height {
             return Err(RenderError::CommandsRejected("display list dimensions mismatch"));
         }
-        self.frame = Some(render_list(&list)?);
+        self.frame = Some(rasterize(&list)?);
         Ok(())
     }
 

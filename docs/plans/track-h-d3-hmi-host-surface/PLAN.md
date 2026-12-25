@@ -1,6 +1,6 @@
 # Track H D3 — HMI Host Surface Foundation Implementation Plan
 
-> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered.
+> Status: 🔨 in progress | opened 2026-12-25 | adjudications 1-5 ruled 2026-12-25 (A/A/A/A/A) | execution gate: **OPENED** by explicit user start instruction to execute track-h-d3-hmi-host-surface, 2026-12-25; Task 0 preflight delivered; Task 1 extension slots delivered; Task 2 offscreen wgpu parity delivered.
 > Goal: prove the Track H HMI host-surface foundation on the fixed Linux X11 host: additive `Renderer` lifecycle extension slots, deterministic CPU raster upload plus wgpu presentation with offscreen pixel parity, a minimal winit/X11 windowed smoke, and host input/IME/accessibility basics, while leaving real text shaping and local WebView OSR to later slices.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened with Task D1 only; D2 next round; new DisplayList ops need a new version or later ruling; text shaping/wgpu/lifecycle slots remain D3/later); Adjudications 1-5 (2026-12-25, user-adjudicated one by one, all A; see Adjudication record); anchors D3 (dual mode / wgpu HMI mode + OSR), D12-add4 (frozen-contract extension-slot discipline), D28 (plan shape), D33/C4 (English-only), D51 (B/C/D positioning). Round-planning instruction: user, 2026-12-25.
@@ -198,7 +198,7 @@ git commit -m "feat(render): add additive lifecycle extension slots"
   - `pub struct GpuRenderer` with `pub fn new() -> Result<Self, RenderError>` (creates the wgpu instance; adapter/device/queue are requested during `attach` so a window target can pass its compatible surface; software fallback accepted; missing adapter returns `AttachFailed("no wgpu adapter")`) and `pub fn frame_rgba(&self) -> Option<&[u8]>`;
   - `impl Renderer for GpuRenderer`: `attach` downcasts `GpuSurface::Offscreen`, rejects invalid dimensions/already attached, requests adapter/device/queue, stores target; `submit` decodes, requires matching dimensions, calls `rasterize`, uploads RGBA bytes to an `Rgba8Unorm` texture, draws one fullscreen quad with nearest sampling into an `Rgba8Unorm` offscreen target, copies the target to a readback buffer with `bytes_per_row = align_up(4 * width, 256)` (wgpu copy alignment, confirmed from fetched source in Task 0), strips the padding rows into `frame_rgba`, and ensures the stored `Vec` is exactly `width * height * 4` bytes; `resize` validates/updates target and clears frame; `detach` clears target/frame and is idempotent; `device_lost` clears frame/device resources and marks `reattach_required`, making `submit` return `AttachFailed("device lost; reattach required")` until a new `attach` recreates resources; window-target acquisition errors map `wgpu` lost -> `RenderError::SurfaceLost` (clear frame and require reattach) and outdated -> `RenderError::SurfaceOutdated` (clear frame, no device loss) in Task 3, while other acquisition errors map to `CommandsRejected("surface acquire failed")`; `report_damage`/`report_damage_rects` store flags/rects with `full_redraw()` / `damage_rects()` getters and follow the Task 1 replacement/clearing semantics.
 
-- [ ] **Step 1: Write failing CPU/GPU parity and lifecycle tests**
+- [x] **Step 1: Write failing CPU/GPU parity and lifecycle tests**
 
 Use a `375 x 48` fixture list (whose 4-byte-row size is 1500 bytes, deliberately not a multiple of 256) covering `Clear`, `FillRect`, `StrokeRect`, `PushNode`/`PopNode`, and `DrawText` so the padded readback path is exercised. All tests in `tests/gpu.rs` carry `#[ignore = "requires wgpu adapter (hardware or lavapipe)"]`.
 
@@ -228,16 +228,16 @@ fn gpu_offscreen_matches_cpu_raster_byte_for_byte() {
 
 Also add: `gpu_offscreen_rejects_wrong_dimensions_and_malformed_payload`, `gpu_offscreen_resize_clears_frame_and_accepts_new_size`, `gpu_offscreen_detach_blocks_submit_until_reattach`, `gpu_offscreen_device_lost_requires_reattach`, `gpu_offscreen_records_damage_rects`, and `gpu_offscreen_strips_row_padding_for_375_width`.
 
-- [ ] **Step 2: Run it and watch it fail**
+- [x] **Step 2: Run it and watch it fail**
 
 Run: `pixi run cargo test -p omnilet-hmi-host --test gpu gpu_ -- --ignored`
 Expected: FAIL — `GpuRenderer`, `rasterize`, and `GpuSurface` do not exist yet.
 
-- [ ] **Step 3: Implement the shared raster API and `GpuRenderer` offscreen path**
+- [x] **Step 3: Implement the shared raster API and `GpuRenderer` offscreen path**
 
 Expose `rasterize` in `omnilet-hmi-render` and delegate `HeadlessRenderer::submit` to it without altering output. Implement `GpuRenderer` in `src/gpu.rs` with the confirmed wgpu 31 APIs from Task 0, keeping the shader/pipeline minimal (one fullscreen triangle/quad, one texture bind group, no blending/anti-alias/color conversion) and stripping 256-byte-aligned readback row padding into the exact CPU-sized RGBA buffer.
 
-- [ ] **Step 4: Run it and watch it pass**
+- [x] **Step 4: Run it and watch it pass**
 
 Run:
 ```bash
@@ -248,7 +248,7 @@ pixi run cargo clippy -p omnilet-hmi-render -p omnilet-hmi-host --all-targets --
 ```
 Expected: PASS — non-ignored tests green; the explicit `--ignored` GPU suite passes when an adapter is available (if not, record blocked in `evidence/d3.log` and stop); GPU offscreen readback equals CPU bytes, lifecycle tests green, clippy clean.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-hmi-render crates/omnilet-hmi-host

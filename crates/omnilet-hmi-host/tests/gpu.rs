@@ -1,0 +1,199 @@
+use omnilet_displaylist::{Color, DisplayList, NodeRole, Op, Rect, encode};
+use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
+use omnilet_hmi_render::renderer::rasterize;
+use omnilet_render::{
+    DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
+};
+use std::sync::{Mutex, MutexGuard};
+
+// llvmpipe/lavapipe segfaults when multiple wgpu devices initialize concurrently.
+static GPU_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+fn lock_gpu() -> MutexGuard<'static, ()> {
+    GPU_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+
+fn fixture_list() -> DisplayList {
+    DisplayList {
+        width: 375,
+        height: 48,
+        ops: vec![
+            Op::Clear { color: Color { r: 255, g: 255, b: 255, a: 255 } },
+            Op::FillRect {
+                rect: Rect { x: 0.0, y: 0.0, width: 375.0, height: 48.0 },
+                color: Color { r: 240, g: 240, b: 240, a: 255 },
+            },
+            Op::PushNode { id: 1, role: NodeRole::Box },
+            Op::FillRect {
+                rect: Rect { x: 8.0, y: 8.0, width: 60.0, height: 16.0 },
+                color: Color { r: 255, g: 0, b: 0, a: 255 },
+            },
+            Op::StrokeRect {
+                rect: Rect { x: 8.0, y: 28.0, width: 60.0, height: 12.0 },
+                color: Color { r: 0, g: 0, b: 255, a: 255 },
+                width: 2.0,
+            },
+            Op::PushNode { id: 2, role: NodeRole::Text },
+            Op::DrawText {
+                rect: Rect { x: 80.0, y: 12.0, width: 120.0, height: 24.0 },
+                color: Color { r: 0, g: 0, b: 0, a: 255 },
+                font_size: 14.0,
+                text: "HMI 123".into(),
+            },
+            Op::PopNode,
+            Op::PopNode,
+        ],
+    }
+}
+
+fn attached_offscreen(width: u32, height: u32) -> GpuRenderer {
+    let mut renderer = GpuRenderer::new().expect("wgpu instance");
+    renderer
+        .attach(SurfaceHandle(Box::new(GpuSurface::Offscreen { width, height })))
+        .expect("attach offscreen");
+    renderer
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_matches_cpu_raster_byte_for_byte() {
+    let _guard = lock_gpu();
+    let list = fixture_list();
+    let expected = rasterize(&list).expect("cpu frame");
+    let bytes = encode(&list).expect("encode");
+    let mut renderer = GpuRenderer::new().expect("wgpu instance");
+    renderer
+        .attach(SurfaceHandle(Box::new(GpuSurface::Offscreen {
+            width: list.width,
+            height: list.height,
+        })))
+        .expect("attach offscreen");
+    renderer
+        .submit(RenderCommands { payload: &bytes })
+        .expect("submit");
+    assert_eq!(
+        renderer.frame_rgba().expect("gpu readback"),
+        expected.rgba.as_slice()
+    );
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_rejects_wrong_dimensions_and_malformed_payload() {
+    let _guard = lock_gpu();
+    let mut renderer = attached_offscreen(375, 48);
+    let wrong = DisplayList {
+        width: 100,
+        height: 48,
+        ops: vec![Op::Clear { color: Color { r: 0, g: 0, b: 0, a: 255 } }],
+    };
+    let wrong_bytes = encode(&wrong).expect("encode wrong");
+    assert!(matches!(
+        renderer.submit(RenderCommands { payload: &wrong_bytes }),
+        Err(RenderError::CommandsRejected(_))
+    ));
+    assert!(matches!(
+        renderer.submit(RenderCommands { payload: b"not-a-display-list" }),
+        Err(RenderError::CommandsRejected(_))
+    ));
+    assert!(renderer.frame_rgba().is_none());
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_resize_clears_frame_and_accepts_new_size() {
+    let _guard = lock_gpu();
+    let mut renderer = attached_offscreen(375, 48);
+    let old_bytes = encode(&fixture_list()).expect("encode old");
+    renderer.submit(RenderCommands { payload: &old_bytes }).expect("submit old");
+    assert!(renderer.frame_rgba().is_some());
+    renderer.resize(SurfaceSize { width: 320, height: 48 }).expect("resize");
+    assert!(renderer.frame_rgba().is_none());
+    assert!(matches!(
+        renderer.submit(RenderCommands { payload: &old_bytes }),
+        Err(RenderError::CommandsRejected(_))
+    ));
+    let resized = DisplayList {
+        width: 320,
+        height: 48,
+        ops: vec![Op::Clear { color: Color { r: 10, g: 20, b: 30, a: 255 } }],
+    };
+    let resized_bytes = encode(&resized).expect("encode resized");
+    renderer.submit(RenderCommands { payload: &resized_bytes }).expect("submit resized");
+    assert_eq!(renderer.frame_rgba().expect("frame").len(), 320 * 48 * 4);
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_detach_blocks_submit_until_reattach() {
+    let _guard = lock_gpu();
+    let mut renderer = attached_offscreen(375, 48);
+    let bytes = encode(&fixture_list()).expect("encode");
+    renderer.submit(RenderCommands { payload: &bytes }).expect("submit");
+    renderer.detach().expect("detach");
+    assert!(renderer.frame_rgba().is_none());
+    renderer.detach().expect("idempotent detach");
+    assert!(matches!(
+        renderer.submit(RenderCommands { payload: &bytes }),
+        Err(RenderError::AttachFailed(_))
+    ));
+    renderer
+        .attach(SurfaceHandle(Box::new(GpuSurface::Offscreen { width: 375, height: 48 })))
+        .expect("reattach");
+    renderer.submit(RenderCommands { payload: &bytes }).expect("submit after reattach");
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_device_lost_requires_reattach() {
+    let _guard = lock_gpu();
+    let mut renderer = attached_offscreen(375, 48);
+    let bytes = encode(&fixture_list()).expect("encode");
+    renderer.submit(RenderCommands { payload: &bytes }).expect("submit");
+    renderer.device_lost().expect("device lost");
+    assert!(renderer.frame_rgba().is_none());
+    assert!(matches!(
+        renderer.submit(RenderCommands { payload: &bytes }),
+        Err(RenderError::AttachFailed("device lost; reattach required"))
+    ));
+    renderer
+        .attach(SurfaceHandle(Box::new(GpuSurface::Offscreen { width: 375, height: 48 })))
+        .expect("reattach");
+    renderer.submit(RenderCommands { payload: &bytes }).expect("submit after reattach");
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_records_damage_rects() {
+    let _guard = lock_gpu();
+    let mut renderer = attached_offscreen(375, 48);
+    renderer.report_damage(DamageReport { full_redraw: true });
+    assert!(renderer.full_redraw());
+    let rects = [
+        DamageRect { x: 1, y: 2, width: 3, height: 4 },
+        DamageRect { x: 0, y: 0, width: 0, height: 0 },
+    ];
+    renderer.report_damage_rects(&rects);
+    assert_eq!(renderer.damage_rects(), &rects);
+    assert!(!renderer.full_redraw());
+    renderer.report_damage(DamageReport { full_redraw: true });
+    assert!(renderer.full_redraw());
+    assert!(renderer.damage_rects().is_empty());
+}
+
+#[test]
+#[ignore = "requires wgpu adapter (hardware or lavapipe)"]
+fn gpu_offscreen_strips_row_padding_for_375_width() {
+    let _guard = lock_gpu();
+    let list = fixture_list();
+    let expected = rasterize(&list).expect("cpu frame");
+    let bytes = encode(&list).expect("encode");
+    let mut renderer = attached_offscreen(375, 48);
+    renderer.submit(RenderCommands { payload: &bytes }).expect("submit");
+    let gpu = renderer.frame_rgba().expect("gpu readback");
+    assert_eq!(gpu.len(), 375 * 48 * 4);
+    assert_eq!(gpu, expected.rgba.as_slice());
+    let last_row_start = 375 * 47 * 4;
+    assert_eq!(&gpu[last_row_start..], &expected.rgba[last_row_start..]);
+}
