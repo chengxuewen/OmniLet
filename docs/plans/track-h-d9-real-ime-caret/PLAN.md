@@ -190,12 +190,13 @@ git commit -m "feat(hmi-render): add caret geometry query and pixel conversion"
 - Modify: `crates/omnilet-hmi-host/src/session.rs`
 - Modify: `crates/omnilet-hmi-host/src/host_input.rs`
 - Modify: `crates/omnilet-hmi-host/tests/host_input.rs`
+- Create: `crates/omnilet-hmi-host/tests/host_input_caret.rs` (new caret tests split out to stay under the 800-line cap)
 
 **Interfaces:**
 - Consumes: Task 2 `InputCaretPixels`, `input_caret_rect`, `input_caret_pixels`; `DynamicSession::{tree, frame, editor, render_state}`; D8 `HostInputAdapter`, `ImeCursorArea`, `HostWindowAction`, `HostImeEvent`.
 - Produces: `DynamicSession::input_caret(&self) -> Result<Option<InputCaretPixels>, DynamicError>`; `HostInputAdapter` caret-marker `SetImeCursorArea` actions from both `dispatch_ime(Enabled)` and `resync`.
 
-- [ ] **Step 1: Write failing adapter/session tests**
+- [x] **Step 1: Write failing adapter/session tests**
 Update `crates/omnilet-hmi-host/tests/host_input.rs` for caret-marker expectations and add `caret_x_tracks_cursor_text_and_preedit_actions`:
 - first input focus emits `SetImeCursorArea { x: 16, y: 16, width: 1, height: 24 }` (inner rect of first 8x8-padded input), tap outside emits `SetImeAllowed(false)`;
 - insert `a`/`b` changes area x; Left/Home/End/Right move caret x and emit area actions only when x changes; Backspace/Delete update x; preedit `ni` includes preedit width in x; commit/cancel update x; second input focus action sequence ends in new caret area with y 64/height 24; repeated unchanged event emits no duplicate area;
@@ -204,12 +205,12 @@ Update `crates/omnilet-hmi-host/tests/host_input.rs` for caret-marker expectatio
 Run: `pixi run cargo test -p omnilet-hmi-host --test host_input caret_x`
 Expected: FAIL — old full-rect area assertions fail/missing session caret method.
 
-- [ ] **Step 2: Implement `DynamicSession::input_caret` and adapter switch**
+- [x] **Step 2: Implement `DynamicSession::input_caret` and adapter switch**
 Add `input_caret` in `session.rs` using current editor render state/tree/frame/fonts and Task 2 query/helper, mapping errors to `DynamicError`; replace `focused_area` in `host_input.rs` with session caret lookup mapping `InputCaretPixels` to `ImeCursorArea`, call it from both `dispatch_ime(Enabled)` and `resync`; preserve D8 focus-authority/error-atomicity/last_area change-only behavior; remove old node-rect area path.
 Run: `pixi run cargo test -p omnilet-hmi-host --test host_input`
 Expected: PASS all host_input tests.
 
-- [ ] **Step 3: Run owning tests and clippy**
+- [x] **Step 3: Run owning tests and clippy**
 Run:
 ```bash
 pixi run cargo test -p omnilet-hmi-host
@@ -218,7 +219,7 @@ pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings
 ```
 Expected: PASS and clippy clean.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 ```bash
 git add crates/omnilet-hmi-host/src/session.rs crates/omnilet-hmi-host/src/host_input.rs crates/omnilet-hmi-host/tests/host_input.rs
 git commit -m "feat(hmi-host): emit caret-marker IME cursor areas"

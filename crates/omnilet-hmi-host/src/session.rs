@@ -5,9 +5,9 @@ use std::collections::HashMap;
 use omnilet_channel::{Channel, Downstream, EventKind, UpEvent, Upstream};
 use omnilet_displaylist::DisplayList;
 use omnilet_hmi_render::dynamic::{
-    DynamicFrame, DynamicNode, InputRenderState, ViewportSize, damage_rects,
-    input_damage_rects, layout_dynamic, layout_dynamic_with_input, merge_damage_rects,
-    parse_dynamic_tree,
+    DynamicFrame, DynamicNode, InputCaretPixels, InputRenderState, ViewportSize, damage_rects,
+    input_caret_pixels, input_caret_rect, input_damage_rects, layout_dynamic,
+    layout_dynamic_with_input, merge_damage_rects, parse_dynamic_tree,
 };
 use omnilet_hmi_render::font::FontRegistry;
 use omnilet_hmi_render::renderer::{
@@ -148,6 +148,18 @@ impl DynamicSession {
 
     pub fn editor(&self) -> &InputEditor {
         &self.editor
+    }
+
+    pub fn input_caret(&self) -> Result<Option<InputCaretPixels>, DynamicError> {
+        let state = Self::render_state(&self.editor);
+        let Some(caret) = input_caret_rect(&self.tree, &self.frame, &state, &self.fonts)
+            .map_err(|error| DynamicError::Layout(error.to_string()))?
+        else {
+            return Ok(None);
+        };
+        let pixels = input_caret_pixels(caret)
+            .map_err(|error| DynamicError::Layout(error.to_string()))?;
+        Ok(Some(pixels))
     }
 
     pub fn replace_fonts(&mut self, fonts: FontRegistry) {

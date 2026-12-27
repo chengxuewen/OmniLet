@@ -160,6 +160,10 @@ fn center(session: &DynamicSession, uid: &str) -> (f32, f32) {
 }
 
 fn area_of(session: &DynamicSession, uid: &str) -> ImeCursorArea {
+    if session.editor().focused_uid() == Some(uid) {
+        let pixels = session.input_caret().expect("caret query").expect("focused caret");
+        return ImeCursorArea { x: pixels.x, y: pixels.y, width: pixels.width, height: pixels.height };
+    }
     let rect = session
         .frame()
         .nodes
@@ -168,10 +172,10 @@ fn area_of(session: &DynamicSession, uid: &str) -> ImeCursorArea {
         .unwrap_or_else(|| panic!("missing node {uid}"))
         .rect;
     ImeCursorArea {
-        x: u32::try_from(rect.x).expect("nonnegative x"),
-        y: u32::try_from(rect.y).expect("nonnegative y"),
-        width: rect.width,
-        height: rect.height,
+        x: u32::try_from(rect.x + 8).expect("nonnegative x"),
+        y: u32::try_from(rect.y + 8).expect("nonnegative y"),
+        width: 1,
+        height: rect.height - 16,
     }
 }
 
@@ -473,7 +477,7 @@ fn ime_lifecycle_notifications_and_preedit_precedence() {
         )
         .expect("preedit");
     assert!(preedit.input.is_some());
-    assert!(preedit.actions.is_empty());
+    assert_eq!(preedit.actions, vec![HostWindowAction::SetImeCursorArea(area_of(&session, "2"))]);
     assert!(adapter.composing());
     assert_eq!(state(&session)["inputCount"], json!(0));
     let ignored_text = adapter
@@ -507,6 +511,7 @@ fn ime_lifecycle_notifications_and_preedit_precedence() {
         )
         .expect("empty preedit cancels");
     assert!(cancel.input.is_some());
+    assert_eq!(cancel.actions, vec![HostWindowAction::SetImeCursorArea(first_area)]);
     assert!(!adapter.composing());
     assert_eq!(session.editor().preedit(), None);
     adapter
@@ -520,7 +525,7 @@ fn ime_lifecycle_notifications_and_preedit_precedence() {
         .expect("commit");
     let commit_input = committed.input.expect("commit input");
     assert_eq!(commit_input.value.as_deref(), Some("\u{4f60}"));
-    assert!(committed.actions.is_empty());
+    assert_eq!(committed.actions, vec![HostWindowAction::SetImeCursorArea(area_of(&session, "2"))]);
     assert!(!adapter.composing());
     assert_eq!(state(&session)["inputCount"], json!(1));
     adapter
@@ -542,7 +547,7 @@ fn ime_lifecycle_notifications_and_preedit_precedence() {
         .handle(&mut session, HostInputEvent::Ime(HostImeEvent::Enabled))
         .expect("reenabled");
     assert!(reenabled.input.is_none());
-    assert_eq!(reenabled.actions, vec![HostWindowAction::SetImeCursorArea(first_area)]);
+    assert_eq!(reenabled.actions, vec![HostWindowAction::SetImeCursorArea(area_of(&session, "2"))]);
     assert!(adapter.ime_allowed());
     let enabled_again = adapter
         .handle(&mut session, HostInputEvent::Ime(HostImeEvent::Enabled))
@@ -687,7 +692,6 @@ fn session_errors_are_atomic_and_following_valid_events_recover() {
     adapter
         .handle(&mut session, HostInputEvent::Modifiers(shifted))
         .expect("shift modifiers");
-    let area = area_of(&session, "2");
     let baseline_state = session.state_json().to_string();
     let baseline_seq = session.last_applied_seq();
     let baseline_frame = session.frame().clone();
@@ -716,7 +720,7 @@ fn session_errors_are_atomic_and_following_valid_events_recover() {
         recovered.actions,
         vec![
             HostWindowAction::SetImeAllowed(true),
-            HostWindowAction::SetImeCursorArea(area),
+            HostWindowAction::SetImeCursorArea(area_of(&session, "2")),
         ]
     );
     assert_eq!(session.editor().value(), "abc");
@@ -744,7 +748,7 @@ fn session_errors_are_atomic_and_following_valid_events_recover() {
         valid_preedit.actions,
         vec![
             HostWindowAction::SetImeAllowed(true),
-            HostWindowAction::SetImeCursorArea(area),
+            HostWindowAction::SetImeCursorArea(area_of(&session, "2")),
         ]
     );
     assert!(adapter.composing());

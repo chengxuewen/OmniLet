@@ -64,20 +64,12 @@ impl Default for HostInputAdapter {
     }
 }
 
-fn focused_area(session: &DynamicSession, uid: &str) -> Result<ImeCursorArea, DynamicError> {
-    let node = session
-        .frame()
-        .nodes
-        .iter()
-        .find(|node| node.uid == uid)
-        .ok_or_else(|| DynamicError::InvalidTarget(format!("focused input {uid} has no node")))?;
-    let x = u32::try_from(node.rect.x)
-        .map_err(|_| DynamicError::Layout(format!("focused input {uid} has negative x")))?;
-    let y = u32::try_from(node.rect.y)
-        .map_err(|_| DynamicError::Layout(format!("focused input {uid} has negative y")))?;
-    Ok(ImeCursorArea { x, y, width: node.rect.width, height: node.rect.height })
+fn caret_area(session: &DynamicSession) -> Result<ImeCursorArea, DynamicError> {
+    let pixels = session
+        .input_caret()?
+        .ok_or_else(|| DynamicError::InvalidTarget("focused input caret missing".into()))?;
+    Ok(ImeCursorArea { x: pixels.x, y: pixels.y, width: pixels.width, height: pixels.height })
 }
-
 impl HostInputAdapter {
     pub fn new() -> Self {
         Self {
@@ -179,10 +171,8 @@ impl HostInputAdapter {
             HostImeEvent::Enabled => {
                 let new_focused = session.editor().focused_uid().map(str::to_string);
                 let new_composing = session.editor().preedit().is_some();
-                let actions = if self.window_focused
-                    && let Some(uid) = new_focused.as_deref()
-                {
-                    let area = focused_area(session, uid)?;
+                let actions = if self.window_focused && new_focused.is_some() {
+                    let area = caret_area(session)?;
                     if self.last_area == Some(area) {
                         Vec::new()
                     } else {
@@ -229,7 +219,7 @@ impl HostInputAdapter {
         let mut allowed = self.ime_allowed;
         let mut area_marker = self.last_area;
         if self.window_focused && let Some(uid) = new_focused.as_deref() {
-            let area = focused_area(session, uid)?;
+            let area = caret_area(session)?;
             let switched = matches!(self.focused_uid.as_deref(), Some(previous) if previous != uid);
             if switched && allowed {
                 actions.push(HostWindowAction::SetImeAllowed(false));
