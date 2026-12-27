@@ -259,6 +259,14 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 - **Verification**: hmi-render/hmi-host caret and adapter tests, fixed-X11 nine-line smoke with system ibus/libpinyin and candidate screenshot evidence, D1-D8 goldens/contracts unchanged, workspace tests/clippy, ci-all 23/23, accept-mvp, language-gate, memory budget.
 - **Exit**: real ibus/libpinyin preedit/commit and candidate-window presence verified through the winit XIM path with exact caret-x IME area updates; exact preedit internal cursor geometry and candidate placement assertion remain follow-up non-goals.
 
+### Task D10: Input editing closure (selection, pointer drag, undo/redo)
+
+- **Status (2026-12-27)**: topic adjudications 1-5 recorded A/B/A/A/A in `docs/plans/track-h-d10-input-edit-closure/PLAN.md` (execution gate NOT opened; detailed task plan and panel review pending). Scope: single-line selection with keyboard + pointer click/drag, per-input coalesced undo/redo, minimal shortcuts (Ctrl+A/Z/Y, Ctrl+Shift+Z, Shift+movement), existing DisplayList v3 selection highlight, and fixed-X11 tenth `EDIT_CLOSURE_SMOKE` line; system clipboard, word movement, multiline, AT-SPI deferred.
+- **Depends on**: Task D9.
+- **Deliverables**: renderer selection/hit-test geometry, editor/session selection and per-input history, adapter pointer drag and minimal shortcut mapping, selection highlight via existing v3 ops, tests, fixed-X11 tenth-line smoke + evidence, living docs.
+- **Verification**: hmi-render/hmi-host tests, D1-D9 goldens/contracts unchanged, fixed-X11 ten-line smoke, workspace tests/clippy, ci-all 23/23, accept-mvp, language-gate, memory budget.
+- **Exit**: single-line selection and undo/redo proven end to end on fixed X11; clipboard, word movement and multiline remain follow-up non-goals.
+
 ---
 
 ## Dependency graph
@@ -280,7 +288,7 @@ Phase C/D (conditional / post-MVP):
   C1 (Windows resource) -> feeds platform/acceptance rows
   B4 -> C3 (runbook) -> feeds checklist status (never auto-pass)
   C4/C5/C6 -> independent triggers, not on the critical path
-  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> D9 (delivered/archived 2026-12-27) -> post-MVP Track H (new decision / gate)
+  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> D9 (delivered/archived 2026-12-27) -> D10 (planned, gate NOT opened) -> post-MVP Track H (new decision / gate)
 ```
 
 ## Program acceptance
