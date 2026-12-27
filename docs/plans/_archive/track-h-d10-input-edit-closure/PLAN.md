@@ -1,11 +1,11 @@
 # Track H D10 — Input Editing Closure (selection, pointer drag, undo/redo) Implementation Plan
 
-> Status: ⏳ in progress | opened 2026-12-27 | detailed task plan revised 2026-12-27
+> Status: ✅ delivered 2026-12-27 | opened 2026-12-27 | archived 2026-12-27 at `docs/plans/_archive/track-h-d10-input-edit-closure/PLAN.md` | evidence `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`
 > Goal: close the single-line input editing loop on the fixed Linux X11 baseline with keyboard and pointer (click-to-caret + live drag) selection, per-input coalesced undo/redo, minimal editing shortcuts, selection highlighting through existing DisplayList v3 ops, and a tenth fixed-X11 smoke line proving selection and undo/redo end to end.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); D9 delivered (`docs/plans/_archive/track-h-d9-real-ime-caret/PLAN.md`); Adjudications 1-5 (2026-12-27, user-adjudicated one by one; A/B/A/A/A; see Adjudication record).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D Task D10; delivered dependency `docs/plans/_archive/track-h-d9-real-ime-caret/PLAN.md`.
-> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d10-input-edit-closure` after panel re-review; Tasks 0-5 below execute in order.
+> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d10-input-edit-closure` after panel re-review; Tasks 0-5 delivered and archived 2026-12-27; evidence `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`.
 
 ## Adjudication record (2026-12-27, user-adjudicated one by one)
 
@@ -273,7 +273,7 @@ Baseline counts at plan revision (2026-12-27): hmi-render 72 tests, hmi-host 78 
 - Modify: `crates/omnilet-hmi-host/examples/support/host_stage.rs` (extract free `start`/`process_event` helpers to keep `window_smoke.rs` under 800 lines, behavior unchanged)
 - Modify: `crates/omnilet-hmi-host/examples/window_smoke.rs`
 - Modify: `crates/omnilet-hmi-host/examples/support/x11_inject.rs`
-- Create: `docs/plans/track-h-d10-input-edit-closure/evidence/d10.log` (moves with plan on archive)
+- Create: `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log` (moves with plan on archive)
 
 **Interfaces:**
 - Consumes: Task 0-3 APIs; existing `HostSmokeEvent`, `Tick`, `WinitInputState`, `HostInputAdapter`, `DynamicSession`, `HostStage`, `ImeStage`, `edit_helpers::submit_edit_partial`, `x11_inject` guard helpers, `scripts/run_fixed_x11_ime.sh`.
@@ -310,7 +310,7 @@ Baseline counts at plan revision (2026-12-27): hmi-render 72 tests, hmi-host 78 
 
 - [ ] **Step 4: Commit**
   ```bash
-  git add crates/omnilet-hmi-host/examples/window_smoke.rs crates/omnilet-hmi-host/examples/support/edit_closure_stage.rs crates/omnilet-hmi-host/examples/support/host_stage.rs crates/omnilet-hmi-host/examples/support/x11_inject.rs docs/plans/track-h-d10-input-edit-closure/evidence/d10.log
+  git add crates/omnilet-hmi-host/examples/window_smoke.rs crates/omnilet-hmi-host/examples/support/edit_closure_stage.rs crates/omnilet-hmi-host/examples/support/host_stage.rs crates/omnilet-hmi-host/examples/support/x11_inject.rs docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log
   git commit -m "test(hmi-host): prove editing closure with tenth X11 smoke line"
   ```
 
@@ -320,8 +320,8 @@ Baseline counts at plan revision (2026-12-27): hmi-render 72 tests, hmi-host 78 
 
 **Files:**
 - Modify: `docs/modules/hmi-input.md`, `docs/modules/hmi-host.md`, `docs/modules/hmi-dynamic.md`, `docs/modules/hmi-partial.md`, `docs/modules/README.md`
-- Modify: `docs/plans/mvp-long-range/PLAN.md`, `docs/plans/README.md`, `docs/plans/track-h-d10-input-edit-closure/PLAN.md`, `.agents/memorys/status.md`, `.agents/memorys/pitfalls.md` (if new pitfalls)
-- Modify (append): `docs/plans/track-h-d10-input-edit-closure/evidence/d10.log` (then archive by `git mv` to `docs/plans/_archive/track-h-d10-input-edit-closure/`)
+- Modify: `docs/plans/mvp-long-range/PLAN.md`, `docs/plans/README.md`, `docs/plans/_archive/track-h-d10-input-edit-closure/PLAN.md`, `.agents/memorys/status.md`, `.agents/memorys/pitfalls.md` (if new pitfalls)
+- Modify (append): `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log` (then archive by `git mv` to `docs/plans/_archive/track-h-d10-input-edit-closure/`)
 
 **Interfaces:**
 - Consumes: Task 0-4 code/tests/smoke/evidence; D9 living docs; plan index; long-range Phase D Task D10.
@@ -348,7 +348,7 @@ Baseline counts at plan revision (2026-12-27): hmi-render 72 tests, hmi-host 78 
 
 - [ ] **Step 3: Archive and commit**
   ```bash
-  git mv docs/plans/track-h-d10-input-edit-closure docs/plans/_archive/track-h-d10-input-edit-closure
+  git mv docs/plans/_archive/track-h-d10-input-edit-closure docs/plans/_archive/track-h-d10-input-edit-closure
   git add docs .agents/memorys/status.md .agents/memorys/pitfalls.md AGENTS.md
   git commit -m "docs(hmi): close Track H D10 input editing closure round"
   ```

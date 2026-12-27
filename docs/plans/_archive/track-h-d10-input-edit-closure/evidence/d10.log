@@ -76,3 +76,23 @@ pixi run gate-cargo-deny                     -> advisories/bans/licenses/sources
 pixi run check-goldens                       -> status pass (D1-D9 goldens unchanged)
 
 File limits: window_smoke.rs 797 lines, x11_inject.rs 783, edit_closure_stage.rs 412, host_stage.rs 280.
+
+## Task 5 closeout verification (2026-12-27)
+
+Commands and results (all rc=0 unless noted):
+pixi run cargo test --workspace      -> 315 passed, 0 failed, 15 ignored (D9 297 + 18 D10 tests)
+pixi run cargo clippy --workspace --all-targets -- -D warnings -> clean
+pixi run check-goldens               -> status pass, D1-D9 goldens unchanged, d7-input.png unchanged
+pixi run test-unit                   -> pass (compiler 267 tests / 31 files; console 22 tests / 8 files; workspace gates)
+pixi run ci-all                      -> 0 red / 23 check tasks (after archive move; pre-archive gate-prose path check resolved by git mv)
+pixi run accept-mvp                  -> pass
+pixi run language-gate               -> pass (774 files scanned at pre-archive run)
+python3 scripts/check-memory-budget.py -> 17945 tokens <= 18000
+fixed-X11 wrapper smoke              -> rc=0, exact ten lines, one IME_CANDIDATE, zero edit errors, engine restored xkb:us::eng
+
+Archive closeout:
+- plan directory moved by git mv to docs/plans/_archive/track-h-d10-input-edit-closure/
+- living docs updated: docs/modules/hmi-input.md, hmi-host.md, hmi-dynamic.md, hmi-partial.md, README.md
+- plan index docs/plans/README.md and docs/plans/mvp-long-range/PLAN.md updated with D10 delivered/archived row
+- .agents/memorys/status.md updated within budget; agent-sync regenerated projections
+- no stale active plan path remains in docs/, .agents/, or AGENTS.md

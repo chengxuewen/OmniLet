@@ -1,6 +1,6 @@
 # HMI Dynamic — Track H D5 (dynamic template, runtime facade, events, updates)
 
-**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25); D6 wires session pixels into partial raster and adds `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds the input control/editor/session/parity contract and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds real host input adapter/winit wiring and the `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md); D9 adds real fixed-X11 ibus/libpinyin IME candidate/caret proof and the `IME_SMOKE` ninth line in [hmi-input.md](hmi-input.md) | **Evidence**: D5 `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`
+**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25); D6 wires session pixels into partial raster and adds `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds the input control/editor/session/parity contract and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds real host input adapter/winit wiring and the `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md); D9 adds real fixed-X11 ibus/libpinyin IME candidate/caret proof and the `IME_SMOKE` ninth line in [hmi-input.md](hmi-input.md); D10 adds selection/undo/redo editing closure and the tenth `EDIT_CLOSURE_SMOKE` line in [hmi-input.md](hmi-input.md) | **Evidence**: D5 `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`; D10 `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`
 
 D5 turns the static HMI renderer into a reactive single-page surface on the fixed
 Linux X11 baseline: a controlled dynamic template subset compiles to an HMI page
@@ -173,7 +173,7 @@ the same sequence, and converts the committed tree via
 record mode is `OMNILET_RECORD_D5_PARITY=1`. `scripts/check_goldens.py` and
 `compiler/src/golden-whitelist.test.ts` stay web-only and unchanged.
 
-## Fixed Linux X11 smoke and verification (2026-12-25; D7/D8 smoke outputs historical/superseded by D9)
+## Fixed Linux X11 smoke and verification (2026-12-25; D7/D8/D9 smoke outputs historical/superseded by D10)
 
 `crates/omnilet-hmi-host/examples/window_smoke.rs` embeds a minimal dynamic
 page script and taps its button through `DynamicSession`, printing exact order:
@@ -190,9 +190,13 @@ WINDOW_SMOKE frames=2 resized=true size=360x240
 
 D8 appended `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` as
 the exact eighth line after the unchanged seven above (historical/superseded
-by D9's nine-line output). D9 appends
+by D9's nine-line and D10's ten-line output). D9 appended
 `IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact` as the ninth line after
-the unchanged D8 eight-line prefix, with one `IME_CANDIDATE` stderr metric line.
+the unchanged D8 eight-line prefix, with one `IME_CANDIDATE` stderr metric line
+(D9 nine-line output historical/superseded by D10). D10 appends
+`EDIT_CLOSURE_SMOKE select_all=3 shift=2 drag=3 undo=ok redo=ok caret=exact` as
+the exact tenth line after the unchanged D9 nine-line prefix, proving
+selection/undo/redo editing closure on fixed X11 with zero edit errors.
 Measured D7 results (historical, superseded by D8/D9): `omnilet-displaylist` 33,
 `omnilet-render` 2, `omnilet-hmi-render` 69, `omnilet-hmi-host` 61 default
 (+15 ignored adapter tests; preflight 1 and GPU 14 explicit pass), compiler 267
@@ -201,17 +205,22 @@ clean, `ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0 with the seven
 lines. Measured D8 results (historical, superseded by D9): displaylist 33,
 render 2, hmi-render 69, hmi-host 75 default + 15 ignored, compiler 267 tests,
 `check-goldens` pass, `test-unit` pass, workspace clippy clean, `ci-all` 23/23,
-`accept-mvp` pass, X11 smoke exit 0 with the eight lines. Measured D9 results
-supersede those counts: displaylist 33, render 2, hmi-render 72, hmi-host 78
-default + 15 ignored, compiler 267 tests, workspace tests pass, `check-goldens`
-pass with D1-D8 hashes unchanged, `test-unit` pass, workspace clippy clean,
-`ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0 with the nine lines and
-candidate metrics.
+`accept-mvp` pass, X11 smoke exit 0 with the eight lines. Measured D9 results (historical, superseded by D10): displaylist 33, render 2,
+hmi-render 72, hmi-host 78 default + 15 ignored, compiler 267 tests, workspace
+tests pass, `check-goldens` pass with D1-D8 hashes unchanged, `test-unit` pass,
+workspace clippy clean, `ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0
+with the nine lines and candidate metrics. Measured D10 results supersede those
+counts: displaylist 33, render 2, hmi-render 77, hmi-host 91 default + 15
+ignored, compiler 267 tests, workspace tests pass, `check-goldens` pass with
+D1-D9 hashes unchanged, `test-unit` pass, workspace clippy clean, `ci-all`
+23/23, `accept-mvp` pass, X11 smoke exit 0 with the exact ten lines, one
+`IME_CANDIDATE` line, and zero edit errors.
 D5 evidence is in `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`;
 D6 evidence is in `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`;
 D7 evidence is in `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`;
 D8 evidence is in `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`;
-D9 evidence is in `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`.
+D9 evidence is in `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`;
+D10 evidence is in `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`.
 
 ## Non-goals (D5)
 
@@ -221,8 +230,9 @@ multiple pages/navigation/page stack, full app lifecycle, event
 bubbling/capture/modifiers/inline handlers, drag/press/hover events, preedit
 internal composition-cursor geometry, exact candidate placement, direct
 IBus D-Bus/custom candidate windows, AT-SPI (D7 delivers the logical
-input/focus/IME editor, D8 the host input adapter/winit edge, and D9 the fixed
-X11 ibus/libpinyin IME candidate/caret proof in [hmi-input.md](hmi-input.md)),
+input/focus/IME editor, D8 the host input adapter/winit edge, D9 the fixed
+X11 ibus/libpinyin IME candidate/caret proof, and D10 the selection/undo/redo
+editing closure in [hmi-input.md](hmi-input.md)),
 D5-only partial pixel rasterization or
 performance thresholds (D6 delivers partial pixels/baseline but no thresholds),
 DisplayList v4 or native GPU primitives, non-X11 host surfaces
