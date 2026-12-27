@@ -8,8 +8,7 @@ use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
 use omnilet_hmi_host::session::DynamicSession;
 use omnilet_hmi_host::window::{HostAction, HostWindowEvent, WindowState};
 use omnilet_hmi_render::dynamic::ViewportSize;
-use omnilet_hmi_render::font::FontRegistry;
-use omnilet_hmi_render::renderer::{FrameMode, rasterize_pixels_with_fonts};
+use omnilet_hmi_render::renderer::FrameMode;
 use omnilet_render::{DamageReport, RenderCommands, Renderer, SurfaceHandle, SurfaceSize};
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
@@ -21,18 +20,25 @@ use winit::window::{Window, WindowId};
 mod edit_closure_stage;
 #[path = "support/edit_helpers.rs"]
 mod edit_helpers;
+#[path = "support/edit_smoke.rs"]
+mod edit_smoke;
 #[path = "support/host_stage.rs"]
 mod host_stage;
 #[path = "support/ime_stage.rs"]
 mod ime_stage;
+#[path = "support/input_followup_stage.rs"]
+mod input_followup_stage;
 #[path = "support/smoke_basics.rs"]
 mod smoke_basics;
+#[path = "support/x11_followup.rs"]
+mod x11_followup;
 #[path = "support/x11_inject.rs"]
 mod x11_inject;
 use edit_closure_stage::EditClosureStage;
-use edit_helpers::{edit_center, find_input_value, fixture, submit_edit_step};
+use edit_helpers::fixture;
 use host_stage::{HostSmokeEvent, HostStage, Tick};
 use ime_stage::ImeStage;
+use input_followup_stage::InputFollowupStage;
 
 const DYNAMIC_SCRIPT: &str = r#"
 const { reactive, createPage } = require('omnilet-hmi-runtime.js')
@@ -154,6 +160,7 @@ struct Smoke {
     host: Option<HostStage>,
     ime: Option<ImeStage>,
     edit_closure: Option<EditClosureStage>,
+    input_followup: Option<InputFollowupStage>,
     proxy: EventLoopProxy<HostSmokeEvent>,
 }
 
@@ -174,6 +181,7 @@ impl Smoke {
             host: None,
             ime: None,
             edit_closure: None,
+            input_followup: None,
             proxy,
         })
     }
@@ -190,6 +198,7 @@ impl Smoke {
             || self.host.is_some()
             || self.ime.is_some()
             || self.edit_closure.is_some()
+            || self.input_followup.is_some()
         {
             return;
         }
@@ -229,7 +238,7 @@ impl Smoke {
                         self.fail(event_loop, &error);
                         return;
                     }
-                    if let Err(error) = self.edit_smoke() {
+                    if let Err(error) = edit_smoke::edit_smoke(&mut self.renderer, EDIT_SCRIPT) {
                         self.fail(event_loop, &error);
                         return;
                     }
@@ -336,131 +345,6 @@ impl Smoke {
         println!("PARTIAL_SMOKE partial=1 empty=0 full=0");
         Ok(())
     }
-    fn edit_smoke(&mut self) -> Result<(), String> {
-        let mut session = DynamicSession::load(
-            EDIT_SCRIPT,
-            ViewportSize {
-                width: 360,
-                height: 240,
-            },
-        )
-        .map_err(|error| format!("edit load={error}"))?;
-        let initial_bytes = encode(session.display_list())
-            .map_err(|error| format!("edit initial encode={error:?}"))?;
-        {
-            let renderer = self
-                .renderer
-                .as_mut()
-                .ok_or_else(|| "renderer missing".to_owned())?;
-            renderer.report_damage(DamageReport { full_redraw: true });
-            renderer
-                .submit(RenderCommands {
-                    payload: &initial_bytes,
-                })
-                .map_err(|error| format!("edit initial submit={error:?}"))?;
-        }
-        let stats_before = self
-            .renderer
-            .as_ref()
-            .ok_or_else(|| "renderer missing".to_owned())?
-            .stats();
-        let full_before = stats_before.full;
-        let partial_before = stats_before.partial;
-        let mut partial_steps = 0u32;
-
-        let (x, y) = edit_center(&session, "2")?;
-        let focus = session
-            .pointer_tap(x, y)
-            .map_err(|error| format!("edit focus={error}"))?;
-        if focus.focused.as_deref() != Some("2") {
-            return Err(format!("edit focus target={:?}", focus.focused));
-        }
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        session
-            .insert_text("ab")
-            .map_err(|error| format!("edit insert ab={error}"))?;
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        session
-            .ime_preedit("ni", None)
-            .map_err(|error| format!("edit preedit={error}"))?;
-        let preedit_before_commit = session.editor().preedit().is_some();
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        session
-            .ime_commit("\u{4f60}")
-            .map_err(|error| format!("edit ime commit={error}"))?;
-        let preedit_after_commit = session.editor().preedit().is_none();
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        session
-            .handle_key(omnilet_hmi_host::editor::EditKey::Backspace)
-            .map_err(|error| format!("edit backspace={error}"))?;
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        session
-            .insert_text("c")
-            .map_err(|error| format!("edit insert c={error}"))?;
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        session
-            .handle_key(omnilet_hmi_host::editor::EditKey::Tab)
-            .map_err(|error| format!("edit tab={error}"))?;
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        session
-            .handle_key(omnilet_hmi_host::editor::EditKey::Enter)
-            .map_err(|error| format!("edit enter={error}"))?;
-        submit_edit_step(&session, &mut self.renderer, &mut partial_steps)?;
-
-        let focused = session
-            .editor()
-            .focused_uid()
-            .ok_or_else(|| "edit focused uid missing".to_owned())?;
-        let first = find_input_value(session.tree(), "2")
-            .ok_or_else(|| "edit first input missing".to_owned())?;
-        let state_json: serde_json::Value = serde_json::from_str(session.state_json())
-            .map_err(|error| format!("edit state parse={error}"))?;
-        let input_calls = state_json["inputCalls"].as_u64().unwrap_or(0);
-        let confirm_calls = state_json["confirmCalls"].as_u64().unwrap_or(0);
-        let ime_commits = u32::from(preedit_before_commit && preedit_after_commit);
-        if focused != "3"
-            || first != "abc"
-            || input_calls != 4
-            || confirm_calls != 1
-            || ime_commits != 1
-        {
-            return Err(format!(
-                "edit focus={focused} first={first} input={input_calls} confirm={confirm_calls} ime={ime_commits}"
-            ));
-        }
-        let full = rasterize_pixels_with_fonts(session.display_list(), &FontRegistry::new())
-            .map_err(|error| format!("edit full raster={error:?}"))?;
-        if session.frame_rgba() != full.rgba.as_slice() {
-            return Err("edit session pixels differ from full raster".to_owned());
-        }
-        let renderer = self
-            .renderer
-            .as_ref()
-            .ok_or_else(|| "renderer missing".to_owned())?;
-        if renderer.last_mode() != Some(FrameMode::Partial) {
-            return Err(format!("edit final mode={:?}", renderer.last_mode()));
-        }
-        let stats = renderer.stats();
-        if partial_steps == 0 || stats.full != full_before || stats.partial <= partial_before {
-            return Err(format!(
-                "edit partial={partial_steps} partial_delta={} full_delta={}",
-                stats.partial - partial_before,
-                stats.full - full_before
-            ));
-        }
-        println!(
-            "EDIT_SMOKE focus={focused} first={first} input={input_calls} confirm={confirm_calls} ime={ime_commits}"
-        );
-        Ok(())
-    }
-
     fn reattach(&mut self, event_loop: &ActiveEventLoop) {
         let Some(window) = self.window.as_ref() else {
             self.fail(event_loop, "window missing for recreate");
@@ -627,6 +511,26 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
                 return;
             }
         }
+        if self.input_followup.is_some() && !self.done && !self.failed {
+            let result = input_followup_stage::process_event(
+                &mut self.input_followup,
+                self.window.as_deref(),
+                &mut self.renderer,
+                &event,
+            );
+            match result {
+                Ok(Some(line)) => {
+                    println!("{line}");
+                    self.done = true;
+                    event_loop.exit();
+                }
+                Ok(None) => {}
+                Err(error) => self.fail(event_loop, &format!("input_followup {error}")),
+            }
+            if self.done || self.failed {
+                return;
+            }
+        }
         match event {
             WindowEvent::Resized(size) => {
                 self.width = size.width;
@@ -663,7 +567,12 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
         }
         match event {
             HostSmokeEvent::Failed(message) => {
-                if let Some(stage) = self.edit_closure.as_ref() {
+                if let Some(stage) = self.input_followup.as_ref() {
+                    eprintln!(
+                        "WINDOW_SMOKE_ERROR input_followup {message} {}",
+                        stage.paths()
+                    );
+                } else if let Some(stage) = self.edit_closure.as_ref() {
                     eprintln!(
                         "WINDOW_SMOKE_ERROR edit_closure {message} {}",
                         stage.paths()
@@ -679,7 +588,9 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
                 event_loop.exit();
             }
             HostSmokeEvent::Completed => {
-                if let Some(edit) = self.edit_closure.as_mut() {
+                if let Some(stage) = self.input_followup.as_mut() {
+                    stage.mark_completed();
+                } else if let Some(edit) = self.edit_closure.as_mut() {
                     edit.mark_completed();
                 } else if let Some(host) = self.host.as_mut() {
                     host.mark_completed();
@@ -693,7 +604,10 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if self.done
             || self.failed
-            || (self.host.is_none() && self.ime.is_none() && self.edit_closure.is_none())
+            || (self.host.is_none()
+                && self.ime.is_none()
+                && self.edit_closure.is_none()
+                && self.input_followup.is_none())
         {
             return;
         }
@@ -750,6 +664,22 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
             }
             return;
         }
+        if self.input_followup.is_some() {
+            let next = match self.input_followup.as_mut() {
+                Some(stage) => stage.tick(&window, proxy, Instant::now()),
+                None => return,
+            };
+            match next {
+                Ok(Tick::Wait(at)) => event_loop.set_control_flow(ControlFlow::WaitUntil(at)),
+                Ok(Tick::Complete(line)) => {
+                    println!("{line}");
+                    self.done = true;
+                    event_loop.exit();
+                }
+                Err(error) => self.fail(event_loop, &format!("input_followup {error}")),
+            }
+            return;
+        }
         let next = match self.edit_closure.as_mut() {
             Some(stage) => stage.tick(&window, proxy, Instant::now()),
             None => return,
@@ -758,8 +688,16 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
             Ok(Tick::Wait(at)) => event_loop.set_control_flow(ControlFlow::WaitUntil(at)),
             Ok(Tick::Complete(line)) => {
                 println!("{line}");
-                self.done = true;
-                event_loop.exit();
+                let started = input_followup_stage::start(
+                    &mut self.edit_closure,
+                    &mut self.input_followup,
+                    &mut self.renderer,
+                    self.window.as_ref(),
+                    event_loop,
+                );
+                if let Err(error) = started {
+                    self.fail(event_loop, &format!("input_followup {error}"));
+                }
             }
             Err(error) => self.fail(event_loop, &format!("edit_closure {error}")),
         }

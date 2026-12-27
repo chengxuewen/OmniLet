@@ -67,7 +67,7 @@ fn inject_inner(window_xid: u64, first_target: (i32, i32)) -> Result<(), String>
     result
 }
 
-fn resolve_key(xlib: &Xlib, display: *mut Display, name: &str) -> Result<u8, String> {
+pub(crate) fn resolve_key(xlib: &Xlib, display: *mut Display, name: &str) -> Result<u8, String> {
     let c_name = CString::new(name).map_err(|_| format!("keymap={name} name has NUL"))?;
     let keysym = unsafe { (xlib.XStringToKeysym)(c_name.as_ptr()) };
     if keysym == 0 {
@@ -108,7 +108,7 @@ fn validate_keymap(xlib: &Xlib, display: *mut Display) -> Result<Keymap, String>
     })
 }
 
-fn check_xtest(xtest: &Xtest, display: *mut Display) -> Result<(), String> {
+pub(crate) fn check_xtest(xtest: &Xtest, display: *mut Display) -> Result<(), String> {
     let mut event_base: c_int = 0;
     let mut error_base: c_int = 0;
     let mut major: c_int = 0;
@@ -417,7 +417,7 @@ fn check_pointer_target(
     check_topmost_normal(xlib, display, window_xid, root, &children, target)
 }
 
-fn guard_before_event(
+pub(crate) fn guard_before_event(
     xlib: &Xlib,
     display: *mut Display,
     window_xid: u64,
@@ -434,7 +434,7 @@ enum Step {
     Key(u8, bool),
 }
 
-fn flush(xlib: &Xlib, display: *mut Display) -> Result<(), String> {
+pub(crate) fn flush(xlib: &Xlib, display: *mut Display) -> Result<(), String> {
     let ok = unsafe { (xlib.XFlush)(display) };
     if ok == 0 {
         return Err("inject=flush failed".into());
@@ -780,4 +780,12 @@ fn inject_edit_closure_with_display(
         }
     }
     result
+}
+
+pub(crate) fn run_input_followup_sequence(
+    proxy: EventLoopProxy<HostSmokeEvent>,
+    window_xid: u64,
+    click_target: (i32, i32),
+) {
+    crate::x11_followup::run(proxy, window_xid, click_target);
 }

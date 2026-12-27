@@ -1,0 +1,83 @@
+Track H D11 evidence log (2026-12-27)
+
+=== Task 4 Step 1: failure placeholder proof ===
+
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke
+
+Result: rc=1; stdout lines=10; no EDIT_FOLLOWUP_SMOKE line
+
+stdout:
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
+WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
+EDIT_CLOSURE_SMOKE select_all=3 shift=2 drag=3 undo=ok redo=ok caret=exact
+
+stderr:
+[run_fixed_x11_ime] old_engine=xkb:us::eng XMODIFIERS=@im=ibus IBUS_ENABLE_SYNC_MODE=1
+[run_fixed_x11_ime] engine switch returned rc=1 but active engine is libpinyin
+[run_fixed_x11_ime] active_engine=libpinyin
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running `target/debug/examples/window_smoke`
+libEGL warning: DRI2: failed to create dri screen
+WARNING: lavapipe is not a conformant vulkan implementation, testing use only.
+IME_CANDIDATE input_rect=201,145,344,40 bbox=[168,153,463,456] outside_bbox=[168,376,463,456] inside_pixels=292 outside_pixels=20204 offset=-33,231
+WINDOW_SMOKE_ERROR input_followup placeholder
+WINDOW_SMOKE_ERROR incomplete frames=2 failed=true
+[run_fixed_x11_ime] restored engine=xkb:us::eng
+
+=== Task 4 Step 2: full D11 stage success (repeated 3 times, stdout identical) ===
+
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke
+
+Result: rc=0; stdout lines=11; exact eleventh line:
+EDIT_FOLLOWUP_SMOKE word=ok copy=ok cut=ok paste=ok keymap=ok caret=exact
+
+stdout:
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
+WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
+EDIT_CLOSURE_SMOKE select_all=3 shift=2 drag=3 undo=ok redo=ok caret=exact
+EDIT_FOLLOWUP_SMOKE word=ok copy=ok cut=ok paste=ok keymap=ok caret=exact
+
+stderr (IME_CANDIDATE count=1; engine restored line included):
+[run_fixed_x11_ime] old_engine=xkb:us::eng XMODIFIERS=@im=ibus IBUS_ENABLE_SYNC_MODE=1
+[run_fixed_x11_ime] engine switch returned rc=1 but active engine is libpinyin
+[run_fixed_x11_ime] active_engine=libpinyin
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running `target/debug/examples/window_smoke`
+libEGL warning: DRI2: failed to create dri screen
+WARNING: lavapipe is not a conformant vulkan implementation, testing use only.
+[run_fixed_x11_ime] restored engine=xkb:us::eng
+
+IME_CANDIDATE:
+IME_CANDIDATE input_rect=201,145,344,40 bbox=[168,153,463,456] outside_bbox=[168,376,463,456] inside_pixels=292 outside_pixels=20204 offset=-33,231
+
+Repeats: runs 1-3 each rc=0, 11 stdout lines, full stdout byte-identical to the run above.
+
+Clipboard residual: stage clears the system clipboard before its XTEST sequence, leaves CLIPBOARD at final "ab cdab cd", verifies internal+system clipboard equality and releases selection ownership on Drop; shared desktop must be quiescent.
+
+=== Task 4 Step 3: gates ===
+
+pixi run cargo test -p omnilet-hmi-host -> 110 passed, 0 failed, 15 ignored
+
+pixi run cargo test -p omnilet-hmi-render -> 77 passed, 0 failed (D1-D10 baseline preserved)
+
+pixi run cargo clippy --workspace --all-targets -- -D warnings -> exit 0
+
+pixi run check-goldens -> exit 0
+
+pixi run gate-cargo-deny -> exit 0 (advisories ok, bans ok, licenses ok, sources ok)

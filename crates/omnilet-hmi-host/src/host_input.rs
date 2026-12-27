@@ -130,6 +130,9 @@ impl HostInputAdapter {
     pub fn keybindings(&self) -> &KeybindingSet {
         &self.keybindings
     }
+    pub fn clipboard_internal(&self) -> Option<&str> {
+        self.clipboard.internal()
+    }
 
     pub fn handle(
         &mut self,
