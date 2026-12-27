@@ -20,7 +20,7 @@ use serde_json::Value;
 use crate::editor::{EditKey, EditorCall, InputEditor};
 use crate::input::InputRouter;
 use crate::runtime::{DynamicError, DynamicRuntime, apply_patch_checked};
-
+mod edit;
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameOutcome {
     pub target: String,
@@ -38,7 +38,10 @@ pub struct TapOutcome {
 
 impl TapOutcome {
     fn ignored() -> Self {
-        Self { target: None, outcome: None }
+        Self {
+            target: None,
+            outcome: None,
+        }
     }
 }
 #[derive(Debug, Clone, PartialEq)]
@@ -88,7 +91,8 @@ impl DynamicSession {
             .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
         let tree_json = runtime.render_tree_json(&state_json)?;
         let tree = parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
-        let frame = layout_dynamic(&tree, viewport).map_err(|e| DynamicError::Layout(e.to_string()))?;
+        let frame =
+            layout_dynamic(&tree, viewport).map_err(|e| DynamicError::Layout(e.to_string()))?;
         let rendered = rasterize_pixels_with_fonts(&frame.list, &fonts)
             .map_err(|e| DynamicError::Render(format!("initial raster failed: {e:?}")))?;
         let router = InputRouter::new(frame.hits.clone());
@@ -157,14 +161,15 @@ impl DynamicSession {
         else {
             return Ok(None);
         };
-        let pixels = input_caret_pixels(caret)
-            .map_err(|error| DynamicError::Layout(error.to_string()))?;
+        let pixels =
+            input_caret_pixels(caret).map_err(|error| DynamicError::Layout(error.to_string()))?;
         Ok(Some(pixels))
     }
 
     pub fn replace_fonts(&mut self, fonts: FontRegistry) {
         let state = Self::render_state(&self.editor);
-        let Ok(frame) = layout_dynamic_with_input(&self.tree, self.viewport, Some(&state), Some(&fonts))
+        let Ok(frame) =
+            layout_dynamic_with_input(&self.tree, self.viewport, Some(&state), Some(&fonts))
         else {
             return;
         };
@@ -200,7 +205,13 @@ impl DynamicSession {
     ) -> InputOutcome {
         let focused = self.editor.focused_uid().map(str::to_string);
         let value = focused.as_ref().map(|_| self.editor.value().to_string());
-        InputOutcome { target, focused, value, outcome, damage_rects }
+        InputOutcome {
+            target,
+            focused,
+            value,
+            outcome,
+            damage_rects,
+        }
     }
 
     fn editor_state_changed(prev: &InputEditor, next: &InputEditor) -> bool {
@@ -276,12 +287,8 @@ impl DynamicSession {
         candidate_editor: InputEditor,
         calls: Vec<PendingCall>,
     ) -> Result<InputOutcome, DynamicError> {
-        let result = self.execute_grouped_internal(
-            target.clone(),
-            prev_state,
-            candidate_editor,
-            calls,
-        );
+        let result =
+            self.execute_grouped_internal(target.clone(), prev_state, candidate_editor, calls);
         match result {
             Ok(outcome) => Ok(outcome),
             Err(error) => Err(self.restore_runtime_error(error)),
@@ -330,8 +337,8 @@ impl DynamicSession {
         let candidate_state_json = serde_json::to_string(&candidate_state)
             .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
         let tree_json = self.runtime.render_tree_json(&candidate_state_json)?;
-        let candidate_tree = parse_dynamic_tree(&tree_json)
-            .map_err(|e| DynamicError::Tree(e.to_string()))?;
+        let candidate_tree =
+            parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
         candidate_editor.reconcile(&candidate_tree);
         let next_state = Self::render_state(&candidate_editor);
         let candidate_frame = layout_dynamic_with_input(
@@ -361,11 +368,8 @@ impl DynamicSession {
             self.viewport.width,
             self.viewport.height,
         ));
-        let candidate_damage = merge_damage_rects(
-            &raw_damage,
-            self.viewport.width,
-            self.viewport.height,
-        );
+        let candidate_damage =
+            merge_damage_rects(&raw_damage, self.viewport.width, self.viewport.height);
         let candidate_pixels = match rasterize_damage_pixels_with_fonts(
             &candidate_frame.list,
             &self.fonts,
@@ -413,47 +417,7 @@ impl DynamicSession {
     }
 
     pub fn pointer_tap(&mut self, x: f32, y: f32) -> Result<InputOutcome, DynamicError> {
-        let prev_editor = self.editor.clone();
-        let prev_state = Self::render_state(&prev_editor);
-        let mut candidate_editor = prev_editor.clone();
-        let _ = self.router.down(x, y);
-        let hit = self.router.up(x, y);
-        let mut calls = Vec::new();
-        let mut target = None;
-        if let Some(id) = hit {
-            if id == 0 || id as usize > self.frame.nodes.len() {
-                return Err(DynamicError::InvalidTarget(format!("hit id {id}")));
-            }
-            let uid = self.frame.nodes[id as usize - 1].uid.clone();
-            let Some(node) = find_node(&self.tree, &uid) else {
-                return Err(DynamicError::InvalidTarget(uid));
-            };
-            let is_input = node.input.is_some();
-            let tap_method = node.tap.clone();
-            if is_input {
-                target = Some(uid.clone());
-                let transition = candidate_editor.focus_uid(&self.tree, &uid)?;
-                calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
-            } else if let Some(method) = tap_method {
-                target = Some(uid.clone());
-                if candidate_editor.focused_uid().is_some() {
-                    let transition = candidate_editor.blur(&self.tree);
-                    calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
-                }
-                calls.push(PendingCall::Tap { target: uid, method });
-            } else if candidate_editor.focused_uid().is_some() {
-                let transition = candidate_editor.blur(&self.tree);
-                calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
-            }
-        } else if candidate_editor.focused_uid().is_some() {
-            let transition = candidate_editor.blur(&self.tree);
-            calls.extend(transition.calls.into_iter().map(PendingCall::Editor));
-        }
-        if calls.is_empty() {
-            self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
-        } else {
-            self.execute_grouped(target, &prev_state, candidate_editor, calls)
-        }
+        edit::pointer_tap(self, x, y)
     }
 
     pub fn blur_input(&mut self) -> Result<InputOutcome, DynamicError> {
@@ -461,8 +425,11 @@ impl DynamicSession {
         let prev_state = Self::render_state(&prev_editor);
         let mut candidate_editor = prev_editor.clone();
         let transition = candidate_editor.blur(&self.tree);
-        let calls: Vec<PendingCall> =
-            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        let calls: Vec<PendingCall> = transition
+            .calls
+            .into_iter()
+            .map(PendingCall::Editor)
+            .collect();
         if calls.is_empty() {
             self.finish_local_or_noop(None, &prev_editor, &prev_state, candidate_editor)
         } else {
@@ -475,8 +442,11 @@ impl DynamicSession {
         let mut candidate_editor = prev_editor.clone();
         let transition = candidate_editor.handle_key(&self.tree, key)?;
         let target = candidate_editor.focused_uid().map(str::to_string);
-        let calls: Vec<PendingCall> =
-            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        let calls: Vec<PendingCall> = transition
+            .calls
+            .into_iter()
+            .map(PendingCall::Editor)
+            .collect();
         if calls.is_empty() {
             self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
         } else {
@@ -490,8 +460,11 @@ impl DynamicSession {
         let mut candidate_editor = prev_editor.clone();
         let transition = candidate_editor.insert_text(&self.tree, text)?;
         let target = candidate_editor.focused_uid().map(str::to_string);
-        let calls: Vec<PendingCall> =
-            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        let calls: Vec<PendingCall> = transition
+            .calls
+            .into_iter()
+            .map(PendingCall::Editor)
+            .collect();
         if calls.is_empty() {
             self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
         } else {
@@ -518,8 +491,11 @@ impl DynamicSession {
         let mut candidate_editor = prev_editor.clone();
         let transition = candidate_editor.ime_commit(&self.tree, text)?;
         let target = candidate_editor.focused_uid().map(str::to_string);
-        let calls: Vec<PendingCall> =
-            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        let calls: Vec<PendingCall> = transition
+            .calls
+            .into_iter()
+            .map(PendingCall::Editor)
+            .collect();
         if calls.is_empty() {
             self.finish_local_or_noop(target, &prev_editor, &prev_state, candidate_editor)
         } else {
@@ -594,15 +570,26 @@ impl DynamicSession {
             return Err(DynamicError::InvalidTarget(format!("hit id {id}")));
         }
         let target = self.frame.nodes[id as usize - 1].uid.clone();
-        if find_node(&self.tree, &target).and_then(|node| node.tap.as_ref()).is_none() {
+        if find_node(&self.tree, &target)
+            .and_then(|node| node.tap.as_ref())
+            .is_none()
+        {
             return Ok(TapOutcome::ignored());
         }
         self.submit_event(self.last_applied_seq, &target)?;
         let outcome = match self.drain_event()? {
             Some(outcome) => Some(outcome),
-            None => return Ok(TapOutcome { target: Some(target), outcome: None }),
+            None => {
+                return Ok(TapOutcome {
+                    target: Some(target),
+                    outcome: None,
+                });
+            }
         };
-        Ok(TapOutcome { target: Some(target), outcome })
+        Ok(TapOutcome {
+            target: Some(target),
+            outcome,
+        })
     }
 
     fn dispatch_target(&mut self, target: &str) -> Result<FrameOutcome, DynamicError> {
@@ -640,8 +627,8 @@ impl DynamicSession {
         let candidate_state_json = serde_json::to_string(&candidate_state)
             .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
         let tree_json = self.runtime.render_tree_json(&candidate_state_json)?;
-        let candidate_tree = parse_dynamic_tree(&tree_json)
-            .map_err(|e| DynamicError::Tree(e.to_string()))?;
+        let candidate_tree =
+            parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
         let candidate_frame = layout_dynamic(&candidate_tree, self.viewport)
             .map_err(|e| DynamicError::Layout(e.to_string()))?;
         let mut raw_damage = damage_rects(
@@ -656,11 +643,8 @@ impl DynamicSession {
             &self.frame,
             &candidate_frame,
         ));
-        let candidate_damage = merge_damage_rects(
-            &raw_damage,
-            self.viewport.width,
-            self.viewport.height,
-        );
+        let candidate_damage =
+            merge_damage_rects(&raw_damage, self.viewport.width, self.viewport.height);
         let candidate_pixels = match rasterize_damage_pixels_with_fonts(
             &candidate_frame.list,
             &self.fonts,
