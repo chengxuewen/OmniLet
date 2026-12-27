@@ -443,6 +443,19 @@ impl DynamicSession {
         }
     }
 
+    pub fn blur_input(&mut self) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate_editor = prev_editor.clone();
+        let transition = candidate_editor.blur(&self.tree);
+        let calls: Vec<PendingCall> =
+            transition.calls.into_iter().map(PendingCall::Editor).collect();
+        if calls.is_empty() {
+            self.finish_local_or_noop(None, &prev_editor, &prev_state, candidate_editor)
+        } else {
+            self.execute_grouped(None, &prev_state, candidate_editor, calls)
+        }
+    }
     pub fn handle_key(&mut self, key: EditKey) -> Result<InputOutcome, DynamicError> {
         let prev_editor = self.editor.clone();
         let prev_state = Self::render_state(&prev_editor);

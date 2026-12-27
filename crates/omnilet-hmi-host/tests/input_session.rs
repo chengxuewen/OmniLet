@@ -647,3 +647,41 @@ fn snapshot_editor(editor: &InputEditor) -> (Option<String>, String, usize, Opti
         editor.preedit().map(|p| p.text.clone()),
     )
 }
+#[test]
+fn blur_input_emits_handler_and_local_damage() {
+    let mut session = session();
+    let first_rect = rect_of(&session, "2");
+    let (x, y) = center(&session, "2");
+    session.pointer_tap(x, y).expect("focus first");
+    session.insert_text("ab").expect("insert ab");
+    let blurred = session.blur_input().expect("blur input");
+    assert_eq!(blurred.target, None);
+    assert_eq!(blurred.focused, None);
+    assert_eq!(blurred.value, None);
+    let outcome = blurred.outcome.expect("blur handler patch");
+    assert_eq!(outcome.seq, 3);
+    assert_eq!(state(&session)["blurCount"], json!(1));
+    assert_eq!(state(&session)["lastType"], json!("blur"));
+    assert_eq!(state(&session)["lastValue"], json!("ab"));
+    assert_eq!(session.editor().focused_uid(), None);
+    assert!(!blurred.damage_rects.is_empty());
+    assert!(covers(&blurred.damage_rects, first_rect));
+    assert_pixels_match_full(&session);
+}
+#[test]
+fn blur_input_without_focus_is_noop() {
+    let mut session = session();
+    let before_seq = session.last_applied_seq();
+    let before_patches = session.patches_applied();
+    for _ in 0..2 {
+        let blurred = session.blur_input().expect("blur noop");
+        assert_eq!(blurred.target, None);
+        assert_eq!(blurred.focused, None);
+        assert_eq!(blurred.value, None);
+        assert_eq!(blurred.outcome, None);
+        assert!(blurred.damage_rects.is_empty());
+    }
+    assert_eq!(session.editor().focused_uid(), None);
+    assert_eq!(session.last_applied_seq(), before_seq);
+    assert_eq!(session.patches_applied(), before_patches);
+}
