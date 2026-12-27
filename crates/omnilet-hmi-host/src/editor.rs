@@ -1,8 +1,8 @@
 //! Track H D7: logical focus and single-line input editor state machine.
-use std::collections::{HashMap, VecDeque};
-use omnilet_hmi_render::dynamic::DynamicNode;
 use crate::ime::{IME_MAX_BYTES, ImeComposition, ImeError, ImeState};
 use crate::runtime::DynamicError;
+use omnilet_hmi_render::dynamic::DynamicNode;
+use std::collections::{HashMap, VecDeque};
 const MAX_VALUE_BYTES: usize = 1024;
 pub const MAX_HISTORY_ENTRIES: usize = 64;
 pub const MAX_HISTORY_BYTES: usize = 64 * 1024;
@@ -18,7 +18,13 @@ pub enum EditKey {
     Escape,
     Tab,
     BackTab,
+    WordLeft,
+    WordRight,
+    DeleteWordLeft,
+    DeleteWordRight,
 }
+mod word;
+use word::{floor_boundary, next_boundary, prev_boundary};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputEventType {
     Input,
@@ -137,27 +143,6 @@ fn make_call(uid: &str, method: &str, event_type: InputEventType, value: &str) -
             event_type,
             value: value.to_string(),
         },
-    }
-}
-fn floor_boundary(value: &str, offset: usize) -> usize {
-    let mut offset = offset.min(value.len());
-    while offset > 0 && !value.is_char_boundary(offset) {
-        offset -= 1;
-    }
-    offset
-}
-fn prev_boundary(value: &str, offset: usize) -> usize {
-    value[..offset]
-        .char_indices()
-        .next_back()
-        .map(|(index, _)| index)
-        .unwrap_or(0)
-}
-fn next_boundary(value: &str, offset: usize) -> usize {
-    if let Some(ch) = value[offset..].chars().next() {
-        offset + ch.len_utf8()
-    } else {
-        offset
     }
 }
 impl InputEditor {
@@ -437,6 +422,10 @@ impl InputEditor {
         let input_method = input.input.clone();
         let confirm_method = input.confirm.clone();
         match key {
+            EditKey::WordLeft => Ok(self.move_word(true)),
+            EditKey::WordRight => Ok(self.move_word(false)),
+            EditKey::DeleteWordLeft => self.delete_word(tree, true),
+            EditKey::DeleteWordRight => self.delete_word(tree, false),
             EditKey::Left => {
                 self.break_coalescing();
                 if let Some((start, _)) = self.selection() {
