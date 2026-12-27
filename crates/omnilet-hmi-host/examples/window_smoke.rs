@@ -1,15 +1,16 @@
 //! Minimal X11 windowed smoke over the wgpu host surface.
 
 use std::sync::Arc;
+use std::time::Instant;
 
-use omnilet_displaylist::{Color, DEFAULT_FONT_ID, DisplayList, NodeRole, Op, Rect, encode};
+use omnilet_displaylist::{DEFAULT_FONT_ID, Op, Rect, encode};
 use omnilet_hmi_host::accessibility::snapshot;
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
 use omnilet_hmi_host::ime::ImeState;
 use omnilet_hmi_host::input::InputRouter;
 use omnilet_hmi_host::session::DynamicSession;
-use omnilet_hmi_render::dynamic::ViewportSize;
 use omnilet_hmi_host::window::{HostAction, HostWindowEvent, WindowState};
+use omnilet_hmi_render::dynamic::ViewportSize;
 use omnilet_hmi_render::font::FontRegistry;
 use omnilet_hmi_render::layout::HitRegion;
 use omnilet_hmi_render::renderer::{FrameMode, rasterize_pixels_with_fonts};
@@ -17,8 +18,17 @@ use omnilet_render::{DamageReport, RenderCommands, Renderer, SurfaceHandle, Surf
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;
-use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::{Window, WindowId};
+
+#[path = "support/edit_helpers.rs"]
+mod edit_helpers;
+#[path = "support/host_stage.rs"]
+mod host_stage;
+#[path = "support/x11_inject.rs"]
+mod x11_inject;
+use edit_helpers::{edit_center, find_input_value, fixture, submit_edit_step};
+use host_stage::{HostSmokeEvent, HostStage, Tick};
 
 const DYNAMIC_SCRIPT: &str = r#"
 const { reactive, createPage } = require('omnilet-hmi-runtime.js')
@@ -126,87 +136,6 @@ globalThis.__omniletRender = function (stateJson) {
 }
 "#;
 
-fn find_input_value<'a>(
-    node: &'a omnilet_hmi_render::dynamic::DynamicNode,
-    uid: &str,
-) -> Option<&'a str> {
-    if node.uid == uid {
-        return node.input.as_ref().map(|input| input.value.as_str());
-    }
-    node.children
-        .iter()
-        .find_map(|child| find_input_value(child, uid))
-}
-
-fn submit_edit_partial(
-    session: &DynamicSession,
-    renderer: &mut GpuRenderer,
-) -> Result<Option<FrameMode>, String> {
-    let bytes = encode(session.display_list()).map_err(|error| format!("edit encode={error:?}"))?;
-    session.report_damage_to(renderer);
-    renderer
-        .submit(RenderCommands { payload: &bytes })
-        .map_err(|error| format!("edit submit={error:?}"))?;
-    Ok(renderer.last_mode())
-}
-
-fn submit_edit_step(
-    session: &DynamicSession,
-    renderer: &mut Option<GpuRenderer>,
-    partial_steps: &mut u32,
-) -> Result<(), String> {
-    let renderer = renderer
-        .as_mut()
-        .ok_or_else(|| "renderer missing".to_owned())?;
-    if submit_edit_partial(session, renderer)? == Some(FrameMode::Partial) {
-        *partial_steps += 1;
-    }
-    Ok(())
-}
-
-fn edit_center(session: &DynamicSession, uid: &str) -> Result<(f32, f32), String> {
-    let rect = session
-        .frame()
-        .nodes
-        .iter()
-        .find(|node| node.uid == uid)
-        .ok_or_else(|| format!("edit missing node {uid}"))?
-        .rect;
-    Ok((
-        rect.x as f32 + rect.width as f32 / 2.0,
-        rect.y as f32 + rect.height as f32 / 2.0,
-    ))
-}
-
-fn fixture(width: u32, height: u32) -> DisplayList {
-    DisplayList {
-        width,
-        height,
-        ops: vec![
-            Op::Clear { color: Color { r: 255, g: 255, b: 255, a: 255 } },
-            Op::FillRect {
-                rect: Rect { x: 0.0, y: 0.0, width: width as f32, height: height as f32 },
-                color: Color { r: 20, g: 40, b: 60, a: 255 },
-            },
-            Op::PushNode { id: 1, role: NodeRole::Box },
-            Op::FillRect {
-                rect: Rect { x: 8.0, y: 8.0, width: 120.0, height: 40.0 },
-                color: Color { r: 200, g: 200, b: 200, a: 255 },
-            },
-            Op::PushNode { id: 2, role: NodeRole::Text },
-            Op::DrawTextV3 {
-                rect: Rect { x: 16.0, y: 16.0, width: 120.0, height: 32.0 },
-                color: Color { r: 0, g: 0, b: 0, a: 255 },
-                font_size: 14.0,
-                font: DEFAULT_FONT_ID.into(),
-                text: "hi 你好".into(),
-            },
-            Op::PopNode,
-            Op::PopNode,
-        ],
-    }
-}
-
 struct Smoke {
     state: WindowState,
     renderer: Option<GpuRenderer>,
@@ -218,10 +147,12 @@ struct Smoke {
     resized: bool,
     done: bool,
     failed: bool,
+    host: Option<HostStage>,
+    proxy: EventLoopProxy<HostSmokeEvent>,
 }
 
 impl Smoke {
-    fn new() -> Result<Self, String> {
+    fn new(proxy: EventLoopProxy<HostSmokeEvent>) -> Result<Self, String> {
         let state = WindowState::new(320, 240).map_err(|error| format!("{error:?}"))?;
         Ok(Self {
             state,
@@ -234,6 +165,8 @@ impl Smoke {
             resized: false,
             done: false,
             failed: false,
+            host: None,
+            proxy,
         })
     }
 
@@ -244,7 +177,7 @@ impl Smoke {
     }
 
     fn submit_size(&mut self, width: u32, height: u32, event_loop: &ActiveEventLoop) {
-        if self.done || self.failed {
+        if self.done || self.failed || self.host.is_some() {
             return;
         }
         if self.last_submitted == Some((width, height)) && self.frames > 0 {
@@ -291,8 +224,9 @@ impl Smoke {
                         "WINDOW_SMOKE frames={} resized={} size={}x{}",
                         self.frames, self.resized, width, height
                     );
-                    self.done = true;
-                    event_loop.exit();
+                    if let Err(error) = self.start_host_stage(event_loop) {
+                        self.fail(event_loop, &format!("host_input {error}"));
+                    }
                 }
             }
             Err(error) => {
@@ -307,7 +241,12 @@ impl Smoke {
     fn input_smoke(&mut self) -> Result<(), String> {
         let mut router = InputRouter::new(vec![HitRegion {
             id: 2,
-            rect: Rect { x: 0.0, y: 0.0, width: 40.0, height: 20.0 },
+            rect: Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 40.0,
+                height: 20.0,
+            },
         }]);
         let down = router.down(15.0, 5.0);
         let active = router.up(15.0, 5.0);
@@ -359,8 +298,14 @@ impl Smoke {
     }
 
     fn dynamic_smoke(&mut self) -> Result<(), String> {
-        let mut session = DynamicSession::load(DYNAMIC_SCRIPT, ViewportSize { width: 360, height: 240 })
-            .map_err(|error| format!("dynamic load={error}"))?;
+        let mut session = DynamicSession::load(
+            DYNAMIC_SCRIPT,
+            ViewportSize {
+                width: 360,
+                height: 240,
+            },
+        )
+        .map_err(|error| format!("dynamic load={error}"))?;
         let initial_frame = session.frame().clone();
         let initial_bytes = encode(session.display_list())
             .map_err(|error| format!("dynamic initial encode={error:?}"))?;
@@ -370,15 +315,21 @@ impl Smoke {
             };
             renderer.report_damage(DamageReport { full_redraw: true });
             renderer
-                .submit(RenderCommands { payload: &initial_bytes })
+                .submit(RenderCommands {
+                    payload: &initial_bytes,
+                })
                 .map_err(|error| format!("dynamic initial submit={error:?}"))?;
         }
 
         let tap = session
             .tap_at(20.0, 20.0)
             .map_err(|error| format!("dynamic tap={error}"))?;
-        let target = tap.target.ok_or_else(|| "dynamic tap missed button".to_owned())?;
-        let outcome = tap.outcome.ok_or_else(|| "dynamic tap produced no frame".to_owned())?;
+        let target = tap
+            .target
+            .ok_or_else(|| "dynamic tap missed button".to_owned())?;
+        let outcome = tap
+            .outcome
+            .ok_or_else(|| "dynamic tap produced no frame".to_owned())?;
         if target != "2" || outcome.seq != 1 || outcome.patch.ops.len() != 1 {
             return Err(format!(
                 "dynamic target={target} seq={} ops={}",
@@ -402,7 +353,9 @@ impl Smoke {
             .sum();
         session.report_damage_to(renderer);
         renderer
-            .submit(RenderCommands { payload: &updated_bytes })
+            .submit(RenderCommands {
+                payload: &updated_bytes,
+            })
             .map_err(|error| format!("dynamic partial submit={error:?}"))?;
         let after = renderer.stats();
         let partial_delta = after.partial - before.partial;
@@ -425,8 +378,14 @@ impl Smoke {
         Ok(())
     }
     fn edit_smoke(&mut self) -> Result<(), String> {
-        let mut session = DynamicSession::load(EDIT_SCRIPT, ViewportSize { width: 360, height: 240 })
-            .map_err(|error| format!("edit load={error}"))?;
+        let mut session = DynamicSession::load(
+            EDIT_SCRIPT,
+            ViewportSize {
+                width: 360,
+                height: 240,
+            },
+        )
+        .map_err(|error| format!("edit load={error}"))?;
         let initial_bytes = encode(session.display_list())
             .map_err(|error| format!("edit initial encode={error:?}"))?;
         {
@@ -436,7 +395,9 @@ impl Smoke {
                 .ok_or_else(|| "renderer missing".to_owned())?;
             renderer.report_damage(DamageReport { full_redraw: true });
             renderer
-                .submit(RenderCommands { payload: &initial_bytes })
+                .submit(RenderCommands {
+                    payload: &initial_bytes,
+                })
                 .map_err(|error| format!("edit initial submit={error:?}"))?;
         }
         let stats_before = self
@@ -528,10 +489,7 @@ impl Smoke {
             return Err(format!("edit final mode={:?}", renderer.last_mode()));
         }
         let stats = renderer.stats();
-        if partial_steps == 0
-            || stats.full != full_before
-            || stats.partial <= partial_before
-        {
+        if partial_steps == 0 || stats.full != full_before || stats.partial <= partial_before {
             return Err(format!(
                 "edit partial={partial_steps} partial_delta={} full_delta={}",
                 stats.partial - partial_before,
@@ -542,6 +500,44 @@ impl Smoke {
             "EDIT_SMOKE focus={focused} first={first} input={input_calls} confirm={confirm_calls} ime={ime_commits}"
         );
         Ok(())
+    }
+
+    fn start_host_stage(&mut self, event_loop: &ActiveEventLoop) -> Result<(), String> {
+        let renderer = self
+            .renderer
+            .as_mut()
+            .ok_or_else(|| "renderer missing".to_owned())?;
+        let stage = HostStage::new(renderer)?;
+        let window = self
+            .window
+            .as_ref()
+            .ok_or_else(|| "window missing".to_owned())?;
+        self.host = Some(stage);
+        window.focus_window();
+        event_loop.set_control_flow(ControlFlow::WaitUntil(Instant::now()));
+        Ok(())
+    }
+
+    fn process_host_event(&mut self, event: &WindowEvent, event_loop: &ActiveEventLoop) {
+        let result = match (
+            self.host.as_mut(),
+            self.window.as_ref(),
+            self.renderer.as_mut(),
+        ) {
+            (Some(host), Some(window), Some(renderer)) => {
+                host.handle_window_event(event, window, renderer)
+            }
+            _ => return,
+        };
+        match result {
+            Ok(Some(line)) => {
+                println!("{line}");
+                self.done = true;
+                event_loop.exit();
+            }
+            Ok(None) => {}
+            Err(error) => self.fail(event_loop, &format!("host_input {error}")),
+        }
     }
 
     fn reattach(&mut self, event_loop: &ActiveEventLoop) {
@@ -575,17 +571,13 @@ impl Smoke {
             match action {
                 HostAction::Configure { width, height } => {
                     if let Some(renderer) = self.renderer.as_mut() {
-                        if let Err(error) =
-                            renderer.resize(SurfaceSize { width, height })
-                        {
+                        if let Err(error) = renderer.resize(SurfaceSize { width, height }) {
                             self.fail(event_loop, &format!("resize={error:?}"));
                             break;
                         }
                     }
                 }
-                HostAction::Submit { width, height } => {
-                    self.submit_size(width, height, event_loop)
-                }
+                HostAction::Submit { width, height } => self.submit_size(width, height, event_loop),
                 HostAction::RecreateSurface => self.reattach(event_loop),
                 HostAction::Exit => event_loop.exit(),
             }
@@ -600,7 +592,7 @@ impl Smoke {
     }
 }
 
-impl ApplicationHandler for Smoke {
+impl ApplicationHandler<HostSmokeEvent> for Smoke {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
             return;
@@ -615,6 +607,11 @@ impl ApplicationHandler for Smoke {
                 return;
             }
         };
+        let scale = window.scale_factor();
+        if scale != 1.0 {
+            self.fail(event_loop, &format!("host_input scale={scale}"));
+            return;
+        }
         let mut renderer = match GpuRenderer::new() {
             Ok(renderer) => renderer,
             Err(error) => {
@@ -649,31 +646,87 @@ impl ApplicationHandler for Smoke {
         _window_id: WindowId,
         event: WindowEvent,
     ) {
+        if self.host.is_some() && !self.done && !self.failed {
+            self.process_host_event(&event, event_loop);
+            if self.done || self.failed {
+                return;
+            }
+        }
         match event {
             WindowEvent::Resized(size) => {
                 self.width = size.width;
                 self.height = size.height;
+                if let Some(window) = self.window.as_ref() {
+                    let scale = window.scale_factor();
+                    if scale != 1.0 {
+                        self.fail(event_loop, &format!("host_input scale={scale}"));
+                        return;
+                    }
+                }
                 if size.width == 360 && size.height == 240 {
                     self.resized = true;
                 }
                 self.route(
-                    HostWindowEvent::Resized { width: size.width, height: size.height },
+                    HostWindowEvent::Resized {
+                        width: size.width,
+                        height: size.height,
+                    },
                     event_loop,
                 );
             }
             WindowEvent::RedrawRequested => {
                 self.route(HostWindowEvent::RedrawRequested, event_loop)
             }
-            WindowEvent::CloseRequested => {
-                self.route(HostWindowEvent::CloseRequested, event_loop)
-            }
+            WindowEvent::CloseRequested => self.route(HostWindowEvent::CloseRequested, event_loop),
             _ => {}
+        }
+    }
+
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: HostSmokeEvent) {
+        if self.done || self.failed {
+            return;
+        }
+        match event {
+            HostSmokeEvent::Failed(message) => {
+                eprintln!("WINDOW_SMOKE_ERROR host_input {message}");
+                self.failed = true;
+                event_loop.exit();
+            }
+            HostSmokeEvent::Completed => {
+                if let Some(host) = self.host.as_mut() {
+                    host.mark_completed();
+                }
+            }
+        }
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if self.done || self.failed || self.host.is_none() {
+            return;
+        }
+        let Some(window) = self.window.as_ref().map(Arc::clone) else {
+            self.fail(event_loop, "host_input window missing");
+            return;
+        };
+        let proxy = self.proxy.clone();
+        let next = match self.host.as_mut() {
+            Some(host) => host.tick(&window, proxy, Instant::now()),
+            None => return,
+        };
+        match next {
+            Ok(Tick::Wait(at)) => event_loop.set_control_flow(ControlFlow::WaitUntil(at)),
+            Ok(Tick::Complete(line)) => {
+                println!("{line}");
+                self.done = true;
+                event_loop.exit();
+            }
+            Err(error) => self.fail(event_loop, &format!("host_input {error}")),
         }
     }
 }
 
 fn main() {
-    let event_loop = match EventLoop::new() {
+    let event_loop = match EventLoop::<HostSmokeEvent>::with_user_event().build() {
         Ok(event_loop) => event_loop,
         Err(error) => {
             eprintln!("WINDOW_SMOKE_ERROR event_loop={error}");
@@ -681,7 +734,8 @@ fn main() {
         }
     };
     event_loop.set_control_flow(ControlFlow::Wait);
-    let mut smoke = match Smoke::new() {
+    let proxy = event_loop.create_proxy();
+    let mut smoke = match Smoke::new(proxy) {
         Ok(smoke) => smoke,
         Err(error) => {
             eprintln!("WINDOW_SMOKE_ERROR state={error}");

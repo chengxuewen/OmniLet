@@ -1,0 +1,55 @@
+# Track H D8 fixed-X11 smoke and Task 4 gate evidence (2026-12-27)
+
+Environment: Ubuntu 20.04 x86_64, DISPLAY=:0, XAUTHORITY=/run/user/1000/gdm/Xauthority
+
+## Commands
+
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke
+pixi run cargo test -p omnilet-hmi-host
+pixi run cargo test -p omnilet-hmi-render
+pixi run cargo clippy --workspace --all-targets -- -D warnings
+pixi run gate-cargo-deny
+pixi run check-goldens
+```
+
+## Fixed-X11 smoke stdout (exit 0, eight lines in order)
+
+```text
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
+WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+```
+
+## Fixed-X11 smoke stderr (expected renderer/host diagnostics only)
+
+```text
+libEGL warning: DRI2: failed to create dri screen
+WARNING: lavapipe is not a conformant vulkan implementation, testing use only.
+```
+
+## Test summary counts
+
+- `pixi run cargo test -p omnilet-hmi-host`: 75 passed, 0 failed, 15 ignored (baseline 61 default + 15 ignored; new: 5 winit unit tests, 7 host_input adapter tests, 2 input_session blur tests)
+- `pixi run cargo test -p omnilet-hmi-render`: 69 passed, 0 failed, 0 ignored (D1-D7 golden/parity assertions unchanged)
+
+## Gate results
+
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings`: exit 0
+- `pixi run gate-cargo-deny`: exit 0 (`advisories ok, bans ok, licenses ok, sources ok`)
+- `pixi run check-goldens`: exit 0 (`status: pass`, `diff: []`, `errors: []`, `whitelisted: []`)
+
+## Implementation notes
+
+- Fixed desktop exposes a GNOME composite overlay window: a screen-sized override-redirect window returned by `XQueryPointer` as root child but omitted from `XQueryTree`. The guard only accepts that child when it matches the override-redirect full-screen overlay shape, then verifies the topmost normal `XQueryTree` root child under the target is the smoke window or an ancestor, aborting on any normal occluder.
+- The helper sends `HostSmokeEvent::Completed` after the final key release and event delay, so the smoke does not exit before the full press/release sequence lands (preventing a stuck Return key in the shared X server).
+- Three consecutive fixed-X11 smoke runs passed after the completion/release handshake (`HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1`).
+
+## Residual shared-desktop side effects
+
+`focus_window()` steals desktop focus; `XWarpPointer` and XTEST move the real pointer and emit pointer events; a guard failure after `XWarpPointer` may leave the pointer moved without a click/key; a small check-to-event race remains; the shared `DISPLAY=:0` smoke requires a dedicated or quiescent X11 desktop.
