@@ -4,7 +4,7 @@
 > Goal: sequence the remaining MVP program and post-MVP track after Phase 4 delivery (Tasks 4.1-4.5 and 4.7 evidenced; Task 4.6 blocked under D44) into explicit phases, tasks, gates, evidence and blocked-track triggers.
 > Attachments: none — PLAN.md only
 > Rulings: D36, D39, D40, D41, D42, D43, D44, D45, D51; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/_archive/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan. D51 (2026-12-23) revised positioning: external mini-program targets retired; B performance runtime foundation, C industrial HMI/configuration wedge, D one runtime across OS/hosts; A1 repurposed to renderer-level benchmark.
-> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D8 are delivered/archived (D4 closed real text; D5 delivered dynamic HMI semantics; D6 delivered partial redraw and baseline; D7 delivered logical input editing and Web/HMI parity; D8 delivered real host input wiring with fixed-X11 `HOST_INPUT_SMOKE`); later Track H rounds need new decisions and gates. Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
+> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D8 are delivered/archived (D4 closed real text; D5 delivered dynamic HMI semantics; D6 delivered partial redraw and baseline; D7 delivered logical input editing and Web/HMI parity; D8 delivered real host input wiring with fixed-X11 `HOST_INPUT_SMOKE`); D9 real X11 IME service/candidate-window/caret-x is planned with execution gate NOT opened; later Track H rounds need new decisions and gates. Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
 > Panel review: 2026-12-18, 5-role sequential; 10 findings + 1 conflict, all adjudicated one by one (see Adjudication record).
 
 ## Baseline (measured 2026-12-18)
@@ -251,6 +251,14 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 - **Verification**: adapter/bridge tests, fixed-X11 smoke eight lines (seven unchanged + appended), D1-D7 goldens unchanged, workspace tests/clippy, ci-all 23/23, accept-mvp, language-gate, memory budget.
 - **Exit**: real X11 pointer/keyboard/window-focus events route through winit into the D7 editor and session with exact smoke state; OS IME service/candidate window, caret-x geometry, clipboard/selection/undo remain non-goals for later rounds.
 
+### Task D9: Real X11 IME service, candidate window, and caret-x geometry
+
+- **Status (2026-12-27)**: adjudicated 1-6 A/A/A/A/A/A and recorded as `docs/plans/track-h-d9-real-ime-caret/PLAN.md` (execution gate NOT opened; detailed task breakdown and expert-panel review pending). Fixed-X11 system ibus/libpinyin via winit XIM, command-level engine save/switch/restore, shared `omnilet-hmi-render` caret-x geometry, caret marker area with change-only updates, D8 lifecycle policy preserved, and ninth `IME_SMOKE` line with screenshot-diff candidate-window presence.
+- **Depends on**: Task D8.
+- **Deliverables**: shared caret query API, caret-marker IME area actions/tests, real ibus/libpinyin smoke stage + ninth `IME_SMOKE` line + candidate screenshot evidence, documented XIM/lifecycle boundaries, living docs/evidence.
+- **Verification**: hmi-render/hmi-host caret and adapter tests, fixed-X11 nine-line smoke with system ibus/libpinyin and candidate screenshot evidence, D1-D8 goldens/contracts unchanged, workspace tests/clippy, ci-all 23/23, accept-mvp, language-gate, memory budget.
+- **Exit**: real ibus/libpinyin preedit/commit and candidate-window presence verified through the winit XIM path with exact caret-x IME area updates; exact preedit internal cursor geometry and candidate placement assertion remain follow-up non-goals.
+
 ---
 
 ## Dependency graph
@@ -272,7 +280,7 @@ Phase C/D (conditional / post-MVP):
   C1 (Windows resource) -> feeds platform/acceptance rows
   B4 -> C3 (runbook) -> feeds checklist status (never auto-pass)
   C4/C5/C6 -> independent triggers, not on the critical path
-  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> post-MVP Track H (new decision / gate)
+  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> D9 (planned, gate NOT opened) -> post-MVP Track H (new decision / gate)
 ```
 
 ## Program acceptance
