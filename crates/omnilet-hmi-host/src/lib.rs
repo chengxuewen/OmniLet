@@ -10,6 +10,7 @@ mod gpu_probe;
 pub mod host_input;
 pub mod ime;
 pub mod input;
+pub mod keymap;
 pub mod runtime;
 pub mod session;
 pub mod window;
