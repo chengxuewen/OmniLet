@@ -123,7 +123,9 @@ impl HostStage {
             .map_err(|error| format!("adapter={error}"))?;
         for action in outcome.actions {
             match action {
-                HostWindowAction::SetImeAllowed(allowed) => window.set_ime_allowed(allowed),
+                // D9 runs this stage with real ibus active; only ImeStage applies
+                // SetImeAllowed so D8 keyboard injection stays deterministic.
+                HostWindowAction::SetImeAllowed(_) => {}
                 HostWindowAction::SetImeCursorArea(area) => {
                     let x =
                         i32::try_from(area.x).map_err(|_| "cursor area x overflow".to_owned())?;

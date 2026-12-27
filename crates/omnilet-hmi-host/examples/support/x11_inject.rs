@@ -10,6 +10,8 @@ use x11_dl::xlib::{self, Display, Xlib};
 use x11_dl::xtest::Xf86vmode as Xtest;
 
 const EVENT_DELAY_MS: u64 = 40;
+const IME_CLICK_SETTLE_MS: u64 = 250;
+const IME_SPACE_DELAY_MS: u64 = 800;
 
 pub(crate) fn run(
     proxy: EventLoopProxy<HostSmokeEvent>,
@@ -24,6 +26,33 @@ pub(crate) fn run(
             let _ = proxy.send_event(HostSmokeEvent::Failed(error));
         }
     }
+}
+
+pub(crate) fn run_ime_sequence(
+    proxy: EventLoopProxy<HostSmokeEvent>,
+    window_xid: u64,
+    first_target: (i32, i32),
+) {
+    match inject_ime_inner(window_xid, first_target) {
+        Ok(()) => {
+            let _ = proxy.send_event(HostSmokeEvent::Completed);
+        }
+        Err(error) => {
+            let _ = proxy.send_event(HostSmokeEvent::Failed(error));
+        }
+    }
+}
+
+fn inject_ime_inner(window_xid: u64, first_target: (i32, i32)) -> Result<(), String> {
+    let xlib = Xlib::open().map_err(|e| format!("guard=xlib open failed: {e}"))?;
+    let xtest = Xtest::open().map_err(|e| format!("guard=xtest open failed: {e}"))?;
+    let display = unsafe { (xlib.XOpenDisplay)(ptr::null()) };
+    if display.is_null() {
+        return Err("guard=display unavailable".into());
+    }
+    let result = inject_ime_with_display(&xlib, &xtest, display, window_xid, first_target);
+    unsafe { (xlib.XCloseDisplay)(display) };
+    result
 }
 
 fn inject_inner(window_xid: u64, first_target: (i32, i32)) -> Result<(), String> {
@@ -471,5 +500,79 @@ fn inject_with_display(
         flush(xlib, display)?;
         thread::sleep(Duration::from_millis(EVENT_DELAY_MS));
     }
+    Ok(())
+}
+
+fn inject_ime_with_display(
+    xlib: &Xlib,
+    xtest: &Xtest,
+    display: *mut Display,
+    window_xid: u64,
+    target: (i32, i32),
+) -> Result<(), String> {
+    check_xtest(xtest, display)?;
+    let n = resolve_key(xlib, display, "n")?;
+    let i = resolve_key(xlib, display, "i")?;
+    let space = resolve_key(xlib, display, "space")?;
+    check_target_inside(xlib, display, window_xid, target)?;
+    check_focus(xlib, display, window_xid)?;
+    let screen = unsafe { (xlib.XDefaultScreen)(display) };
+    // D9 runs after D8 left the pointer on the same target; move off-target first
+    // so winit reliably emits CursorMoved before the click.
+    let away = if target.0 > 0 {
+        (target.0 - 1, target.1)
+    } else {
+        (target.0 + 1, target.1)
+    };
+    if unsafe { (xtest.XTestFakeMotionEvent)(display, screen, away.0, away.1, 0) } == 0 {
+        return Err("inject=motion away failed".into());
+    }
+    flush(xlib, display)?;
+    thread::sleep(Duration::from_millis(EVENT_DELAY_MS));
+    if unsafe { (xtest.XTestFakeMotionEvent)(display, screen, target.0, target.1, 0) } == 0 {
+        return Err("inject=motion target failed".into());
+    }
+    flush(xlib, display)?;
+    thread::sleep(Duration::from_millis(EVENT_DELAY_MS));
+    check_pointer_target(xlib, display, window_xid, target)?;
+    let send = |step: Step| -> Result<(), String> {
+        guard_before_event(xlib, display, window_xid, target)?;
+        match step {
+            Step::Motion => {
+                let ok =
+                    unsafe { (xtest.XTestFakeMotionEvent)(display, screen, target.0, target.1, 0) };
+                if ok == 0 {
+                    return Err("inject=motion failed".into());
+                }
+            }
+            Step::Button(press) => {
+                let ok = unsafe { (xtest.XTestFakeButtonEvent)(display, 1, i32::from(press), 0) };
+                if ok == 0 {
+                    return Err("inject=button failed".into());
+                }
+            }
+            Step::Key(keycode, press) => {
+                let ok = unsafe {
+                    (xtest.XTestFakeKeyEvent)(display, c_uint::from(keycode), i32::from(press), 0)
+                };
+                if ok == 0 {
+                    return Err("inject=key failed".into());
+                }
+            }
+        }
+        flush(xlib, display)?;
+        thread::sleep(Duration::from_millis(EVENT_DELAY_MS));
+        Ok(())
+    };
+    send(Step::Button(true))?;
+    send(Step::Button(false))?;
+    thread::sleep(Duration::from_millis(IME_CLICK_SETTLE_MS));
+    for keycode in [n, i] {
+        send(Step::Key(keycode, true))?;
+        send(Step::Key(keycode, false))?;
+    }
+    thread::sleep(Duration::from_millis(IME_SPACE_DELAY_MS));
+    send(Step::Key(space, true))?;
+    send(Step::Key(space, false))?;
     Ok(())
 }

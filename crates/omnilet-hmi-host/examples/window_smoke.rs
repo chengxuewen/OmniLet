@@ -25,10 +25,13 @@ use winit::window::{Window, WindowId};
 mod edit_helpers;
 #[path = "support/host_stage.rs"]
 mod host_stage;
+#[path = "support/ime_stage.rs"]
+mod ime_stage;
 #[path = "support/x11_inject.rs"]
 mod x11_inject;
 use edit_helpers::{edit_center, find_input_value, fixture, submit_edit_step};
 use host_stage::{HostSmokeEvent, HostStage, Tick};
+use ime_stage::ImeStage;
 
 const DYNAMIC_SCRIPT: &str = r#"
 const { reactive, createPage } = require('omnilet-hmi-runtime.js')
@@ -148,6 +151,7 @@ struct Smoke {
     done: bool,
     failed: bool,
     host: Option<HostStage>,
+    ime: Option<ImeStage>,
     proxy: EventLoopProxy<HostSmokeEvent>,
 }
 
@@ -166,6 +170,7 @@ impl Smoke {
             done: false,
             failed: false,
             host: None,
+            ime: None,
             proxy,
         })
     }
@@ -177,7 +182,7 @@ impl Smoke {
     }
 
     fn submit_size(&mut self, width: u32, height: u32, event_loop: &ActiveEventLoop) {
-        if self.done || self.failed || self.host.is_some() {
+        if self.done || self.failed || self.host.is_some() || self.ime.is_some() {
             return;
         }
         if self.last_submitted == Some((width, height)) && self.frames > 0 {
@@ -646,6 +651,15 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
         _window_id: WindowId,
         event: WindowEvent,
     ) {
+        if self.ime.is_some() && !self.done && !self.failed {
+            let result = ime_stage::process_event(&mut self.ime, self.window.as_deref(), &mut self.renderer, &event);
+            match result {
+                Ok(Some(line)) => { println!("{line}"); self.done = true; event_loop.exit(); }
+                Ok(None) => {}
+                Err(error) => self.fail(event_loop, &format!("ime {error}")),
+            }
+            if self.done || self.failed { return; }
+        }
         if self.host.is_some() && !self.done && !self.failed {
             self.process_host_event(&event, event_loop);
             if self.done || self.failed {
@@ -688,20 +702,24 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
         }
         match event {
             HostSmokeEvent::Failed(message) => {
-                eprintln!("WINDOW_SMOKE_ERROR host_input {message}");
+                let prefix = if self.host.is_some() { "host_input" } else { "ime" };
+                let paths = self.ime.as_ref().map(|ime| ime.paths()).unwrap_or_default();
+                eprintln!("WINDOW_SMOKE_ERROR {prefix} {message} {paths}");
                 self.failed = true;
                 event_loop.exit();
             }
             HostSmokeEvent::Completed => {
                 if let Some(host) = self.host.as_mut() {
                     host.mark_completed();
+                } else if let Some(ime) = self.ime.as_mut() {
+                    ime.mark_completed();
                 }
             }
         }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        if self.done || self.failed || self.host.is_none() {
+        if self.done || self.failed || (self.host.is_none() && self.ime.is_none()) {
             return;
         }
         let Some(window) = self.window.as_ref().map(Arc::clone) else {
@@ -709,8 +727,28 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
             return;
         };
         let proxy = self.proxy.clone();
-        let next = match self.host.as_mut() {
-            Some(host) => host.tick(&window, proxy, Instant::now()),
+        if self.host.is_some() {
+            let next = match self.host.as_mut() {
+                Some(host) => host.tick(&window, proxy, Instant::now()),
+                None => return,
+            };
+            match next {
+                Ok(Tick::Wait(at)) => event_loop.set_control_flow(ControlFlow::WaitUntil(at)),
+                Ok(Tick::Complete(line)) => {
+                    println!("{line}");
+                    let started = ime_stage::start(
+                        &mut self.host, &mut self.ime, &mut self.renderer, self.window.as_ref(), event_loop,
+                    );
+                    if let Err(error) = started {
+                        self.fail(event_loop, &format!("ime {error}"));
+                    }
+                }
+                Err(error) => self.fail(event_loop, &format!("host_input {error}")),
+            }
+            return;
+        }
+        let next = match self.ime.as_mut() {
+            Some(ime) => ime.tick(&window, proxy, Instant::now()),
             None => return,
         };
         match next {
@@ -720,7 +758,7 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
                 self.done = true;
                 event_loop.exit();
             }
-            Err(error) => self.fail(event_loop, &format!("host_input {error}")),
+            Err(error) => self.fail(event_loop, &format!("ime {error}")),
         }
     }
 }

@@ -1,0 +1,89 @@
+# Track H D9 Task 4 fixed-X11 IME smoke evidence (2026-12-27)
+
+Environment supplied by caller:
+- `DISPLAY=:0`
+- `XAUTHORITY=/run/user/1000/gdm/Xauthority`
+
+## Step 1 lifecycle fail-closed proof
+
+Before implementing the real `ImeStage`, a placeholder returned an error after the
+eighth line. Command:
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke
+```
+Observed: exit code 1; stdout contained only the unchanged eight D8 lines (ending
+`HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1`); stderr contained
+`WINDOW_SMOKE_ERROR ime placeholder ImeStage not implemented`; no `IME_SMOKE`
+line was printed.
+
+## Owning tests and gates
+
+Commands and results:
+- `pixi run cargo test -p omnilet-hmi-host`: exit 0; 78 passed, 0 failed, 15 ignored
+- `pixi run cargo test -p omnilet-hmi-render`: exit 0; 72 passed, 0 failed
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings`: exit 0
+- `pixi run gate-cargo-deny`: exit 0 (`advisories ok, bans ok, licenses ok, sources ok`)
+- `pixi run check-goldens`: exit 0 (`status: pass`, `diff: []`, `errors: []`,
+  `whitelisted: []`; D1-D8 golden hashes unchanged)
+
+## Final fixed-X11 IME smoke
+
+Command:
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke
+```
+Result:
+- exit code 0
+- stderr contained exactly one `IME_CANDIDATE` diagnostic
+- temp before/during PNG removal after success: 0 remaining files
+- ibus engine before and after: `xkb:us::eng`
+- three repeated runs: rc=0, 9 stdout lines, 1 candidate diagnostic each, ~5 s each
+
+stdout (exactly nine lines; first eight unchanged):
+```text
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
+WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
+```
+
+stderr:
+```text
+[run_fixed_x11_ime] old_engine=xkb:us::eng XMODIFIERS=@im=ibus IBUS_ENABLE_SYNC_MODE=1
+[run_fixed_x11_ime] engine switch returned rc=1 but active engine is libpinyin
+[run_fixed_x11_ime] active_engine=libpinyin
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running `target/debug/examples/window_smoke`
+libEGL warning: DRI2: failed to create dri screen
+WARNING: lavapipe is not a conformant vulkan implementation, testing use only.
+IME_CANDIDATE input_rect=201,145,344,40 bbox=[168,153,463,456] outside_bbox=[168,376,463,456] inside_pixels=292 outside_pixels=20204 offset=-33,231
+[run_fixed_x11_ime] restored engine=xkb:us::eng
+```
+
+Candidate metrics:
+- input rect (focused uid 2 in root coords): `201,145,344,40`
+- full diff bbox: `[168,153,463,456]`
+- outside-input bbox: `[168,376,463,456]`
+- inside-input changed pixels: `292` (preedit text inside the excluded input rect)
+- outside-input changed pixels: `20204` (>= 16 threshold)
+- candidate offset relative to input rect top-left: `-33,231`
+- candidate placement is recorded, not asserted (XIM position boundary)
+
+## Implementation notes measured during Task 4
+
+- The D8 host stage now leaves window IME disabled (it still computes adapter
+  `SetImeAllowed` actions in tests), because the smoke runs with real ibus/libpinyin
+  active; otherwise D8's XTEST-injected letters enter the IME preedit and the
+  eight-line prefix stops matching. `ImeStage` owns applying `SetImeAllowed` and
+  `SetImeCursorArea` to the window.
+- Because D8 leaves the pointer already on the first input center, the D9 XTEST
+  sequence moves one pixel away and back before clicking; without that winit
+  emits no `CursorMoved` and the fresh `WinitInputState` click lands at 0,0.
+- `IME_CANDIDATE` shape is one stderr line with input rect, bbox, outside bbox,
+  inside/outside pixel counts, and offset; the real smoke succeeds only when
+  outside_bbox is present and outside_pixels >= 16.

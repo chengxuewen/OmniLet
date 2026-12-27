@@ -233,18 +233,19 @@ git commit -m "feat(hmi-host): emit caret-marker IME cursor areas"
 - Create: `crates/omnilet-hmi-host/examples/support/ime_stage.rs`
 - Modify: `crates/omnilet-hmi-host/examples/window_smoke.rs`
 - Modify: `crates/omnilet-hmi-host/examples/support/x11_inject.rs`
+- Modify: `crates/omnilet-hmi-host/examples/support/host_stage.rs` (D8 host stage leaves window IME disabled while real ibus is active; ImeStage owns window IME actions)
 - Create: `docs/plans/track-h-d9-real-ime-caret/evidence/d9.log`
 
 **Interfaces:**
 - Consumes: Task 0 `scripts/ime_screenshot_diff.py`, Task 0 wrapper, Task 1 probe findings/constants, Task 2/3 caret query/actions, existing `HostStage`/`Tick`/`HostSmokeEvent`, `WinitInputState`, `HostInputAdapter`, `DynamicSession`, `edit_helpers::submit_edit_partial`, `x11_inject` guard helpers.
 - Produces: `ImeStage::{new, tick, handle_window_event, mark_completed}` in `support/ime_stage.rs`; `x11_inject::run_ime_sequence(proxy, window_xid, first_target)`; `Smoke` two-phase host→IME lifecycle; exact ninth line `IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact`; `IME_CANDIDATE ...` stderr diagnostic and `evidence/d9.log`.
 
-- [ ] **Step 1: Add lifecycle transition placeholder and prove failure path**
+- [x] **Step 1: Add lifecycle transition placeholder and prove failure path**
 Add `ImeStage` module skeleton returning an error after eighth line; modify `Smoke` so `HostStage` completion prints the unchanged eighth line and transitions without exiting, and a placeholder IME failure prints `WINDOW_SMOKE_ERROR ime ...` and exits nonzero with no ninth line. Keep existing D8 eight-line prefix output intact.
 Run: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke`
 Expected: FAIL nonzero with the exact first eight lines on stdout, `WINDOW_SMOKE_ERROR ime ...` on stderr, and no `IME_SMOKE` line (proves lifecycle transition and fail-closed contract).
 
-- [ ] **Step 2: Implement `ImeStage`, XTEST IME sequence, candidate screenshot, and ninth-line completion**
+- [x] **Step 2: Implement `ImeStage`, XTEST IME sequence, candidate screenshot, and ninth-line completion**
 Implement `ImeStage` per Global Constraints:
 - precheck screenshot/Pillow tools; load fresh `EDIT_SCRIPT` session 360x240, submit full initial frame; capture before screenshot; focus-gate and spawn XTEST helper (`click first input`, wait 250 ms, `n`, `i`, wait 800 ms, `space`, `Completed`; guard checks/keymap validation for `n`, `i`, `space`; failures via `HostSmokeEvent::Failed`).
 - process winit events through `WinitInputState`/`HostInputAdapter`; apply `SetImeAllowed` and verify every `SetImeCursorArea` matches `session.input_caret()` before applying `set_ime_cursor_area`; submit partial frame on damage/outcome.
@@ -253,7 +254,7 @@ Implement `ImeStage` per Global Constraints:
 Run: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke`
 Expected: PASS exit 0 with exactly nine stdout lines (first eight unchanged + `IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact`) and stderr containing exactly one `IME_CANDIDATE` JSON/metrics diagnostic.
 
-- [ ] **Step 3: Run owning tests, render golden tests, clippy, deny, and record evidence**
+- [x] **Step 3: Run owning tests, render golden tests, clippy, deny, and record evidence**
 Run:
 ```bash
 pixi run cargo test -p omnilet-hmi-host
@@ -265,7 +266,7 @@ DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_
 ```
 Expected: hmi-host tests pass (including Task 2-3 tests), hmi-render tests pass with D1-D8 golden/parity assertions unchanged, clippy/deny/goldens pass, wrapper smoke exit 0 with nine lines and candidate metrics; create `docs/plans/track-h-d9-real-ime-caret/evidence/d9.log` with exact commands, full nine-line stdout/stderr, `IME_CANDIDATE` metrics, and test summary counts.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 ```bash
 git add crates/omnilet-hmi-host/examples/window_smoke.rs crates/omnilet-hmi-host/examples/support/ime_stage.rs crates/omnilet-hmi-host/examples/support/x11_inject.rs docs/plans/track-h-d9-real-ime-caret/evidence/d9.log
 git commit -m "test(hmi-host): prove real ibus IME candidate and caret-x smoke"
