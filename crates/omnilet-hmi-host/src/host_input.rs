@@ -1,5 +1,7 @@
 //! Track H D8: platform-neutral host input adapter over the D7 editor session.
+use crate::clipboard::{ClipboardBackend, HostClipboard};
 pub use crate::editor::EditKey;
+use crate::keymap::{EditAction, KeyChord, KeybindingSet};
 use crate::runtime::DynamicError;
 use crate::session::{DynamicSession, InputOutcome};
 pub const DRAG_THRESHOLD_PX: f32 = 4.0;
@@ -41,6 +43,10 @@ pub enum HostInputEvent {
         shortcut: HostShortcut,
         repeat: bool,
     },
+    Chord {
+        chord: KeyChord,
+        repeat: bool,
+    },
     Modifiers(HostModifiers),
     Key {
         key: Option<EditKey>,
@@ -79,6 +85,8 @@ pub struct HostInputAdapter {
     composing: bool,
     ime_allowed: bool,
     last_area: Option<ImeCursorArea>,
+    keybindings: KeybindingSet,
+    clipboard: HostClipboard,
 }
 
 impl Default for HostInputAdapter {
@@ -107,7 +115,20 @@ impl HostInputAdapter {
             composing: false,
             ime_allowed: false,
             last_area: None,
+            keybindings: KeybindingSet::default_editing(),
+            clipboard: HostClipboard::new(),
         }
+    }
+    pub fn with_keybindings(mut self, keybindings: KeybindingSet) -> Self {
+        self.keybindings = keybindings;
+        self
+    }
+    pub fn with_clipboard_backend(mut self, backend: Box<dyn ClipboardBackend>) -> Self {
+        self.clipboard = HostClipboard::with_backend(backend);
+        self
+    }
+    pub fn keybindings(&self) -> &KeybindingSet {
+        &self.keybindings
     }
 
     pub fn handle(
@@ -150,6 +171,10 @@ impl HostInputAdapter {
                 let input = self.dispatch_shortcut(session, shortcut, repeat)?;
                 self.resync(session, input)
             }
+            HostInputEvent::Chord { chord, repeat } => {
+                let input = self.dispatch_chord(session, chord, repeat)?;
+                self.resync(session, input)
+            }
             HostInputEvent::Focused(focused) => {
                 self.window_focused = focused;
                 let input = if focused {
@@ -179,11 +204,85 @@ impl HostInputAdapter {
         if session.editor().preedit().is_some() {
             return Ok(None);
         }
-        let outcome = match shortcut {
-            HostShortcut::SelectAll => session.select_all()?,
-            HostShortcut::Undo => session.undo()?,
-            HostShortcut::Redo => session.redo()?,
+        let action = match shortcut {
+            HostShortcut::SelectAll => EditAction::SelectAll,
+            HostShortcut::Undo => EditAction::Undo,
+            HostShortcut::Redo => EditAction::Redo,
         };
+        self.dispatch_action(session, action)
+    }
+    fn dispatch_chord(
+        &mut self,
+        session: &mut DynamicSession,
+        chord: KeyChord,
+        repeat: bool,
+    ) -> Result<Option<InputOutcome>, DynamicError> {
+        let Some(action) = self.keybindings.action_for(&chord) else {
+            return Ok(None);
+        };
+        if repeat || session.editor().preedit().is_some() {
+            return Ok(None);
+        }
+        self.dispatch_action(session, action)
+    }
+    fn dispatch_action(
+        &mut self,
+        session: &mut DynamicSession,
+        action: EditAction,
+    ) -> Result<Option<InputOutcome>, DynamicError> {
+        match action {
+            EditAction::SelectAll => Ok(Some(session.select_all()?)),
+            EditAction::Undo => Ok(Some(session.undo()?)),
+            EditAction::Redo => Ok(Some(session.redo()?)),
+            EditAction::WordLeft => Ok(Some(session.handle_key(EditKey::WordLeft)?)),
+            EditAction::WordRight => Ok(Some(session.handle_key(EditKey::WordRight)?)),
+            EditAction::DeleteWordLeft => Ok(Some(session.handle_key(EditKey::DeleteWordLeft)?)),
+            EditAction::DeleteWordRight => Ok(Some(session.handle_key(EditKey::DeleteWordRight)?)),
+            EditAction::Copy => {
+                self.copy_selection(session);
+                Ok(None)
+            }
+            EditAction::Cut => self.cut_selection(session),
+            EditAction::Paste => self.paste_clipboard(session),
+        }
+    }
+    fn copy_selection(&mut self, session: &DynamicSession) {
+        if let Some(text) = session
+            .editor()
+            .selected_text()
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+        {
+            self.clipboard.write(&text);
+        }
+    }
+    fn cut_selection(
+        &mut self,
+        session: &mut DynamicSession,
+    ) -> Result<Option<InputOutcome>, DynamicError> {
+        let Some(text) = session
+            .editor()
+            .selected_text()
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+        else {
+            return Ok(None);
+        };
+        let outcome = session.handle_key(EditKey::Backspace)?;
+        self.clipboard.write(&text);
+        Ok(Some(outcome))
+    }
+    fn paste_clipboard(
+        &mut self,
+        session: &mut DynamicSession,
+    ) -> Result<Option<InputOutcome>, DynamicError> {
+        let Some(text) = self.clipboard.read() else {
+            return Ok(None);
+        };
+        if text.is_empty() {
+            return Ok(None);
+        }
+        let outcome = session.paste_text(&text)?;
         Ok(Some(outcome))
     }
     fn dispatch_key(
