@@ -1,6 +1,6 @@
 # Track H D11 — Scope and Fallback Priority Adjudication Plan
 
-> Status: ⏳ planned | opened 2026-12-27 | scope adjudications drafted; awaiting user rulings
+> Status: ⏳ planned | opened 2026-12-27 | Adjudications 1-2 ruled A/A one by one (2026-12-27); detailed Tasks/acceptance and panel review pending
 > Goal: settle the Track H D11 scope and the fallback priority order for the remaining post-D10 candidates in one plan before any implementation plan is detailed or any execution gate opens.
 > Attachments: none — PLAN.md only; this single document holds the scope adjudications, fallback priority and the future resolved record/Tasks/acceptance extension.
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation, C industrial HMI/configuration wedge design-partner gated, D one runtime across OS/hosts); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs), C11 (decision-lenses web search); D10 delivered/archived (`docs/plans/_archive/track-h-d10-input-edit-closure/PLAN.md`).
@@ -14,7 +14,9 @@
 - The remaining post-plan candidates are the open Track H/Track-slice directions named in the repo: binary-envelope performance (`docs/plans/_archive/mvp-phase4/PLAN.md:17`, `docs/plans/_archive/mvp-phase4/PLAN.md:28`), winmac-wry (`docs/plans/container-core-wry/tasks.md:72`; external runners still unconfirmed per `docs/plans/mvp-long-range/PLAN.md:16`), HMI-Renderer consumer, plus the D11 input-editing follow-up. D51 makes B the performance/HMI foundation and C the design-partner-gated industrial wedge (`docs/plans/mvp-long-range/PLAN.md:27`; `.agents/memorys/status.md:35`).
 - Single-plan rule (user request): both scope and fallback priority stay in this `PLAN.md`. After rulings are recorded, append the resolved Adjudication record and the detailed Tasks/acceptance/review sections here; do not create a second D11 plan document. An evidence directory is added only if a delivered task earns one.
 
-## Proposed adjudication 1/2: D11 primary scope
+## Adjudication 1/2: D11 primary scope
+
+> Ruling (2026-12-27, user-adjudicated one by one): **A — input editing follow-up**. Scope boundary is system/internal clipboard, word movement/deletion and a configurable keybinding layer; detailed Tasks/acceptance are appended to this plan after both rulings are written back.
 
 **One-sentence version:** choose what the next Track H round should actually build — finish the input editor, prove a real HMI consumer, measure binary patch transport performance, or start the Windows/macOS host lane.
 
@@ -86,7 +88,9 @@ Choosing A extends the existing editor/host contracts and likely adds a clipboar
 
 Reply: Adjudication 1 -- A / B / C / D (or state your own scope)
 
-## Proposed adjudication 2/2: fallback priority order
+## Adjudication 2/2: fallback priority order
+
+> Ruling (2026-12-27, user-adjudicated one by one): **A — trigger-aware product-first order**. HMI-Renderer consumer runs when a design-partner/demo trigger exists; otherwise binary-envelope performance runs next; winmac-wry stays last until Windows/macOS runners/resources are confirmed.
 
 **One-sentence version:** decide which of the remaining candidate slices gets picked up first after D11, and when an external trigger changes that order.
 
@@ -138,6 +142,24 @@ This card only orders future work. A trigger-aware order keeps HMI consumer dema
 
 Reply: Adjudication 2 -- A / B / C (or state your own ordering)
 
+## Adjudication record (2026-12-27, user-adjudicated one by one)
+
+| # | Decision | Key note |
+|---|---|---|
+| 1 | D11 primary scope: input editing follow-up (A) | System/internal clipboard, word movement/deletion, configurable keybinding layer; detailed Tasks/acceptance are the next in-plan extension |
+| 2 | Fallback priority order: trigger-aware product-first (A) | HMI-Renderer consumer when a design-partner/demo trigger exists; otherwise binary-envelope performance; winmac-wry last until Windows/macOS runners/resources are confirmed |
+
+### Resolved fallback priority ledger
+
+| Priority | Candidate | Trigger |
+|---|---|---|
+| D11 primary | Input editing follow-up | Ruled A (2026-12-27); detailed plan pending |
+| Fallback 1 | HMI-Renderer consumer | Named design-partner or concrete demo scenario exists |
+| Fallback 2 | binary-envelope performance | No partner/demo trigger, or a measured transport bottleneck calls for it |
+| Fallback 3 | winmac-wry | Windows/macOS runners and resources confirmed and platform CI cost accepted |
+
+Open items: none skipped in the two adjudications; detailed Tasks/acceptance and panel review remain open below.
+
 ## Resolution and next-step protocol
 
 1. User rules Adjudication 1 and Adjudication 2 (both can be answered in one message; a request for a one-card-at-a-time walkthrough is also supported).
@@ -146,11 +168,11 @@ Reply: Adjudication 2 -- A / B / C (or state your own ordering)
 4. Run panel review/re-review and record findings in this plan.
 5. Execution gate stays **NOT opened** until the user explicitly authorizes start after review; never start from this draft automatically.
 
-## Open items (before rulings and before execution)
+## Open items (after adjudications, before execution)
 
-- Adjudication 1 (D11 primary scope): pending.
-- Adjudication 2 (fallback priority order): pending.
-- Detailed D11 Tasks/acceptance matrix: not yet written; will be appended in this plan after rulings.
+- Adjudication 1 (D11 primary scope): ruled A on 2026-12-27 (input editing follow-up).
+- Adjudication 2 (fallback priority order): ruled A on 2026-12-27 (trigger-aware product-first).
+- Detailed D11 Tasks/acceptance matrix: not yet written; next in-plan extension (same `PLAN.md`).
 - Panel review: not yet run; will be recorded after the detailed plan revision.
-- Execution gate: NOT opened; no source/test/doc implementation for D11 has started.
+- Execution gate: NOT opened; no source/test implementation for D11 has started.
 - Out of scope of this adjudication plan: choosing exact clipboard dependency/implementation, exact word/delete key semantics, exact configurable keybinding schema, demo scenario content, benchmark thresholds, platform build config, new DisplayList ops/version, or any MVP checklist change.
