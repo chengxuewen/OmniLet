@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-27 | Phase 5 delivered and archived (iOS Simulator E2E green via D52-D54; accept-mvp pass; Linux ci-all 23/23 + release-gate pass; T4 real-device pending/unverified); Track H D1-D8 delivered 2026-12-24/27 (archived; D4 A/A/C/A/A; D5/D6/D7/D8 adjudications and re-review A/A/A/A/A/A each, D8 panel findings 1-8 A/A/A/A/A/A/A/A and re-review R1-R3 A/A/A; hmi-host 75 default + 15 ignored); D9 real X11 IME/caret-x adjudicated 1-6 A/A/A/A/A/A, planned (gate NOT opened) | Branch: master
+**Generated**: 2026-12-27 | Phase 5 delivered and archived (iOS Simulator E2E green via D52-D54; accept-mvp pass; Linux ci-all 23/23 + release-gate pass; T4 real-device pending/unverified); Track H D1-D8 delivered 2026-12-24/27 (archived; D4 A/A/C/A/A; D5/D6/D7/D8 adjudications and re-review A/A/A/A/A/A each, D8 panel findings 1-8 A/A/A/A/A/A/A/A and re-review R1-R3 A/A/A; hmi-host 75 default + 15 ignored); D9 real X11 IME/caret-x adjudicated 1-6 and panel F1-F6 A/A/A/A/A/A, planned (gate NOT opened) | Branch: master
 
 ## Overview
 
