@@ -227,8 +227,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
 - archive (rotated out): `.agents/memorys/pitfalls-archived.md`
-- ... 8 older entries omitted (read the full file)
-- PIT-21: Appending to an active ledger without measuring char headroom crosses the rotation limit (2026-12-16, D35 write-back)
+- ... 9 older entries omitted (read the full file)
 - PIT-22: A raw HTML line marker in YAML frontmatter breaks quoted descriptions and naive parsers keep it as text (2026-12-16, language marker migration)
 - PIT-23: Updating a yanked transitive crate to the next patch can break a pinned downstream dependency (2026-12-16, Task 16 lockfile cleanup)
 - PIT-24: CEF native window mode must drop headless/windowless settings; OSR resize needs was_resized() (2026-12-17, Phase 1 spike)
@@ -243,6 +242,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-33: Keyboard-only D8 smoke is intercepted when real ibus engine is active (2026-12-27, Track H D9 Task 4)
 - PIT-34: XTEST motion to the pointer's current coordinates emits no CursorMoved (2026-12-27, Track H D9 Task 4)
 - PIT-35: ibus engine switch rc is not a success signal and pixi python shadows Pillow (2026-12-27, Track H D9 Task 0/1)
+- PIT-36: rustfmt invoked on lib.rs recursively formats sibling module files (2026-12-27, Track H D11 Task 0)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

@@ -4,7 +4,7 @@
 > Goal: sequence the remaining MVP program and post-MVP track after Phase 4 delivery (Tasks 4.1-4.5 and 4.7 evidenced; Task 4.6 blocked under D44) into explicit phases, tasks, gates, evidence and blocked-track triggers.
 > Attachments: none — PLAN.md only
 > Rulings: D36, D39, D40, D41, D42, D43, D44, D45, D51; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/_archive/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan. D51 (2026-12-23) revised positioning: external mini-program targets retired; B performance runtime foundation, C industrial HMI/configuration wedge, D one runtime across OS/hosts; A1 repurposed to renderer-level benchmark.
-> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D10 are delivered/archived (D4 closed real text; D5 delivered dynamic HMI semantics; D6 delivered partial redraw and baseline; D7 delivered logical input editing and Web/HMI parity; D8 delivered real host input wiring with fixed-X11 `HOST_INPUT_SMOKE`; D9 delivered real X11 IME service/candidate-window/caret-x; D10 delivered selection/pointer drag/undo/redo editing closure with the tenth `EDIT_CLOSURE_SMOKE` line); later Track H rounds need new decisions and gates. Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
+> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D11 are delivered/archived (D4 closed real text; D5 delivered dynamic HMI semantics; D6 delivered partial redraw and baseline; D7 delivered logical input editing and Web/HMI parity; D8 delivered real host input wiring with fixed-X11 `HOST_INPUT_SMOKE`; D9 delivered real X11 IME service/candidate-window/caret-x; D10 delivered selection/pointer drag/undo/redo editing closure with the tenth `EDIT_CLOSURE_SMOKE` line); later Track H rounds need new decisions and gates. Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
 > Panel review: 2026-12-18, 5-role sequential; 10 findings + 1 conflict, all adjudicated one by one (see Adjudication record).
 
 ## Baseline (measured 2026-12-18)
@@ -266,6 +266,12 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 - **Deliverables**: renderer selection/hit-test geometry, editor/session selection and per-input history, adapter pointer drag and minimal shortcut mapping, selection highlight via existing v3 ops, tests, fixed-X11 tenth-line smoke + evidence, living docs.
 - **Verification**: hmi-render/hmi-host tests, D1-D9 goldens/contracts unchanged, fixed-X11 ten-line smoke, workspace tests/clippy, ci-all 23/23, accept-mvp, language-gate, memory budget.
 - **Exit**: single-line selection and undo/redo proven end to end on fixed X11; clipboard, word movement and multiline remain follow-up non-goals.
+### Task D11: Input editing follow-up (keymaps, word editing, clipboard)
+- **Status (2026-12-27)**: delivered and archived as `docs/plans/_archive/track-h-d11-scope/PLAN.md` (adjudications 1-2 A/A: scope = input editing follow-up, fallback = trigger-aware product-first; detailed Tasks 0-5 and test/acceptance review pass; execution gate opened per user start authorization; evidence `docs/plans/_archive/track-h-d11-scope/evidence/d11.log`). Delivered: internal/system clipboard with X11 CLIPBOARD/UTF8_STRING backend, deterministic word movement/deletion, configurable programmatic keybinding layer with Chord winit edge, eleventh fixed-X11 `EDIT_FOLLOWUP_SMOKE` line; persisted keybinding config, rich clipboard formats, multiline and non-X11 hosts remain non-goals.
+- **Depends on**: Task D10.
+- **Deliverables**: keymap/word/clipboard contracts and tests, winit Chord + adapter routing, X11 clipboard backend, `InputFollowupStage`/guarded XTEST sequence/eleventh-line smoke + evidence, living docs.
+- **Verification**: hmi-host keymap/word/session/adapter tests (110 default + 15 ignored), workspace 334 passed + 15 ignored, D1-D10 goldens/parity unchanged, clippy, ci-all 23/23, accept-mvp, language-gate, memory budget, exact eleven-line fixed-X11 smoke three times.
+- **Exit**: word editing, configurable keymaps and clipboard proven end to end on fixed X11; fallback order for future Track H work: HMI-Renderer consumer on design-partner/demo trigger, else binary-envelope performance, winmac-wry last until Windows/macOS runners/resources confirmed.
 
 ---
 
@@ -288,7 +294,7 @@ Phase C/D (conditional / post-MVP):
   C1 (Windows resource) -> feeds platform/acceptance rows
   B4 -> C3 (runbook) -> feeds checklist status (never auto-pass)
   C4/C5/C6 -> independent triggers, not on the critical path
-  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> D9 (delivered/archived 2026-12-27) -> D10 (delivered/archived 2026-12-27) -> post-MVP Track H (new decision / gate)
+  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> D9 (delivered/archived 2026-12-27) -> D10 (delivered/archived 2026-12-27) -> D11 (delivered/archived 2026-12-27) -> post-MVP Track H (new decision / gate)
 ```
 
 ## Program acceptance

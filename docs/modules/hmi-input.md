@@ -1,5 +1,5 @@
-# HMI Input — Track H D7/D8/D9/D10 (input controls, logical editor, real host input, IME, editing closure)
-**Status**: D7 delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each); D8 delivered 2026-12-27 (real host input adapter + winit edge + fixed-X11 `HOST_INPUT_SMOKE`; adjudications 1-6 A/A/A/A/A/A, panel findings 1-8 A/A/A/A/A/A/A/A, re-review R1-R3 A/A/A); D9 delivered 2026-12-27 (real fixed-X11 winit XIM + system ibus/libpinyin IME, screenshot-diff candidate proof, caret-x IME cursor area; adjudications 1-6 A/A/A/A/A/A, panel findings F1-F6 A/A/A/A/A/A); D10 delivered 2026-12-27 (editing closure: keyboard + pointer click/live-drag selection, per-input coalesced bounded undo/redo, minimal editing shortcuts, v3 selection highlight, tenth fixed-X11 `EDIT_CLOSURE_SMOKE` line; adjudications 1-5 A/B/A/A/A, panel re-review pass) | **Evidence**: D7 `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`; D10 `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`
+# HMI Input — Track H D7/D8/D9/D10/D11 (input controls, logical editor, real host input, IME, editing closure, editing follow-up)
+**Status**: D7 delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each); D8 delivered 2026-12-27 (real host input adapter + winit edge + fixed-X11 `HOST_INPUT_SMOKE`; adjudications 1-6 A/A/A/A/A/A, panel findings 1-8 A/A/A/A/A/A/A/A, re-review R1-R3 A/A/A); D9 delivered 2026-12-27 (real fixed-X11 winit XIM + system ibus/libpinyin IME, screenshot-diff candidate proof, caret-x IME cursor area; adjudications 1-6 A/A/A/A/A/A, panel findings F1-F6 A/A/A/A/A/A); D10 delivered 2026-12-27 (editing closure: keyboard + pointer click/live-drag selection, per-input coalesced bounded undo/redo, minimal editing shortcuts, v3 selection highlight, tenth fixed-X11 `EDIT_CLOSURE_SMOKE` line; adjudications 1-5 A/B/A/A/A, panel re-review pass); D11 delivered 2026-12-27 (editing follow-up: internal/system clipboard, word movement/deletion, configurable keybinding layer, eleventh fixed-X11 `EDIT_FOLLOWUP_SMOKE` line; adjudications 1-2 A/A, review pass) | **Evidence**: D7 `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`; D10 `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`; D11 `docs/plans/_archive/track-h-d11-scope/evidence/d11.log`
 D7 adds one controlled single-line input control to the Web and dynamic HMI
 targets, a host-local logical focus/keyboard/IME editor on the fixed Linux X11
 baseline, and shared semantic parity with a fixed-X11 `EDIT_SMOKE` proof. D8
@@ -11,10 +11,13 @@ replaces D8's full input-box IME cursor area with a renderer-derived caret
 marker. D10 closes the single-line editing loop with selection, pointer
 click/live-drag selection, per-input coalesced undo/redo, minimal editing
 shortcuts, selection highlighting via existing v3 ops, and a tenth fixed-X11
-smoke line. System/internal clipboard, word movement/deletion, a configurable
-keybinding layer, multiline controls, AT-SPI, preedit internal composition-cursor
-geometry, exact candidate-window placement, direct IBus D-Bus/custom candidate
-windows, non-X11 hosts, and DisplayList v4 remain out of scope.
+smoke line. D11 completes the input-editing follow-up with internal/system
+clipboard copy/cut/paste, deterministic word movement/deletion, a configurable
+programmatic keybinding layer, Chord-based winit routing, and an eleventh
+fixed-X11 smoke line. Multiline controls, AT-SPI, preedit internal
+composition-cursor geometry, exact candidate-window placement, direct IBus
+D-Bus/custom candidate windows, non-X11 hosts, and DisplayList v4 remain out of
+scope.
 ## Control subset and compiler contract
 - Template `<input>` is a childless single-line control accepted by Web and
   dynamic HMI pages. Allowed attributes: static `class`, `ol:requires`,
@@ -108,8 +111,9 @@ windows, non-X11 hosts, and DisplayList v4 remain out of scope.
 - `DynamicSession` owns an `InputEditor` (`editor()`), with D7/D8
   `pointer_tap`, `handle_key`, `insert_text`, `ime_preedit`, `ime_commit`, and
   `ime_cancel`, plus D10 `select_all`, `undo`, `redo`, `handle_key_extend`, and
-  `pointer_drag`, all returning `InputOutcome { target, focused, value, outcome,
-  damage_rects }`.
+  `pointer_drag`, D11 `paste_text` (with `InputEditor::selected_text` and
+  `InputEditor::paste_text`), all returning `InputOutcome { target, focused,
+  value, outcome, damage_rects }`.
 - Handler-driven changes run all collected calls in order (`invoke_with_event`
   with `{type,value}` for input calls, zero-arg `invoke` for tap calls), take
   one patch, reconcile the candidate editor against the candidate tree, layout
@@ -138,7 +142,10 @@ windows, non-X11 hosts, and DisplayList v4 remain out of scope.
   `HostWindowAction::{SetImeAllowed(bool), SetImeCursorArea(ImeCursorArea)}`;
   `HostInputOutcome { input, actions }`. `HostModifiers` tracks
   shift/control/alt/super; adapter getters expose `ime_allowed()`,
-  `composing()`, and `modifiers()`.
+  `composing()`, and `modifiers()`. D11 adds `HostInputEvent::Chord { chord,
+  repeat }` plus `with_keybindings`, `with_clipboard_backend`, `keybindings()`
+  and `clipboard_internal()`; legacy `Shortcut` events remain accepted and
+  legacy control/alt/super `Key` events remain no-ops (see D11 section).
 - Adapter rules: initial state is window-focused, default modifiers, IME not
   allowed, no cursor area, not composing. Ctrl/Alt/Super held ignores any
   `Key`; while composing only `EditKey::Escape` is allowed from `Key`; repeat
@@ -347,17 +354,18 @@ editing-closure behavior is single-line and host-local.
   clears that input's history and selection (same-value reconcile clamps and
   collapses invalid selection); no-op edits add no history. Session errors roll
   back state/frame/pixels/history/selection atomically.
-- **Shortcut allowlist and no-op policy**: the winit edge maps exactly Ctrl+A
-  (select all), Ctrl+Z (undo), Ctrl+Y and Ctrl+Shift+Z (redo) to `Shortcut`
-  events and swallows every other Ctrl combination, including Ctrl+C/X/V;
-  Alt or Super with a character/key is swallowed. The adapter independently
-  ignores `Key` events while control/alt/super is held (so Ctrl+C/X/V and
-  Alt/Super cannot insert text, delete, or alter selection), ignores repeated
-  shortcuts (`repeat=true`), and ignores shortcuts while IME preedit exists
-  (only Escape cancel remains allowed, D8 precedence). Shift+Left/Right/Home/End
-  route to selection extension; unsupported keys and word movement/deletion
-  stay no-ops. System clipboard, internal clipboard, and a configurable
-  keybinding layer remain follow-up non-goals.
+- **Shortcut allowlist and no-op policy (D10 historical; D11 supersedes the
+  winit edge and clipboard/word parts)**: D10's winit edge mapped exactly
+  Ctrl+A (select all), Ctrl+Z (undo), Ctrl+Y and Ctrl+Shift+Z (redo) to
+  `Shortcut` events and swallowed every other Ctrl combination, including
+  Ctrl+C/X/V; Alt or Super with a character/key was swallowed. D11 replaces
+  that edge with `Chord { chord, repeat }` emission and configurable
+  keybindings (see D11 section), so Ctrl+C/X/V perform copy/cut/paste and word
+  chords work. Legacy `Shortcut` events stay accepted; legacy `Key` events
+  while control/alt/super is held remain no-ops; repeated shortcuts and
+  shortcuts during preedit remain ignored (only non-repeat Escape cancels
+  preedit); Shift+Left/Right/Home/End still extend selection; unbound chords
+  and keys stay no-ops.
 - **Fixed-X11 tenth line**: after D9 `ImeStage` succeeds, the same event loop
   transitions to a fresh 8 s `EditClosureStage` (`EDIT_SCRIPT` 360x240) that
   explicitly calls `window.set_ime_allowed(false)`, ignores `SetImeAllowed`
@@ -387,6 +395,103 @@ editing-closure behavior is single-line and host-local.
   dedicated or quiescent X11 display); the helper attempts key/button release
   cleanup on failure as well as explicit releases before `Completed`.
 
+## Editing follow-up: keymaps, word editing, clipboard (D11)
+D11 keeps DisplayList v3, the frozen `Renderer` ops, and the shared Web/HMI
+parity fixture/golden unchanged; all D11 behavior is single-line and
+HMI-local.
+- **Configurable keybinding layer**: `crates/omnilet-hmi-host/src/keymap.rs`
+  defines `BindingKey::{Char(char), Named(EditKey)}`, `KeyChord { key,
+  modifiers }` (`KeyChord::new` accepts ASCII alphabetic chars normalized to
+  lowercase and named keys; non-ASCII/non-letter chars fail with
+  `KeybindingError::InvalidKey`), `EditAction::{SelectAll, Undo, Redo, Copy,
+  Cut, Paste, WordLeft, WordRight, DeleteWordLeft, DeleteWordRight}`, and
+  `KeybindingSet::{empty, default_editing, bind, unbind, action_for}`. Exact
+  modifiers are matched (Ctrl+Alt+Z is not Ctrl+Z; unbound Alt/Super chords
+  are no-ops); binding an existing chord fails with
+  `KeybindingError::DuplicateChord`. `default_editing` binds Ctrl+A select
+  all, Ctrl+Z undo, Ctrl+Y and Ctrl+Shift+Z redo, Ctrl+C copy, Ctrl+X cut,
+  Ctrl+V paste, Ctrl+Left/Right word movement, Ctrl+Backspace/Delete word
+  deletion. Configuration is programmatic only (`HostInputAdapter::
+  with_keybindings`); no persisted keybinding file/manifest is added. Any
+  bound action with `repeat=true` is ignored, any bound action while a
+  non-empty preedit exists is ignored (only non-repeat Escape cancels
+  preedit), and unbound chords never insert text, delete, or alter selection.
+- **Winit chord edge and adapter**: `WinitInputState` emits `HostInputEvent::
+  Chord { chord, repeat }` for pressed non-modifier keys while control/alt/
+  super is held: ASCII alphabetic characters become lowercase `Char`, named
+  Left/Right/Home/End/Backspace/Delete/Enter/Tab(BackTab with shift)/Escape
+  become `Named(EditKey)`; unknown/non-ASCII chords are swallowed;
+  shift-only text/key paths are unchanged; repeat is preserved. The adapter
+  resolves bound chords through its `KeybindingSet` and routes all actions;
+  legacy `HostInputEvent::Shortcut` remains accepted with repeat/alt/super/
+  preedit gates, and legacy `Key` events with control/alt/super remain no-ops.
+- **Word movement and deletion**: `EditKey` gains `WordLeft`, `WordRight`,
+  `DeleteWordLeft`, `DeleteWordRight`; helpers live in
+  `src/editor/word.rs`. Deterministic segmentation: a word is a run of ASCII
+  alphanumeric/`_`; each non-ASCII Unicode scalar is its own word unit; ASCII
+  whitespace/punctuation are separators; offsets stay on UTF-8 boundaries.
+  `WordLeft` collapses selection to its start or scans backward over
+  separators then word units; `WordRight` collapses selection to its end or
+  moves to the current/next word end. Deletions remove the selection or the
+  computed left/right word span, record one history snapshot, clear redo and
+  selection, cancel preedit, emit one input callback, and leave
+  value/cursor/selection/history unchanged on invalid/no-op calls. Movement
+  and deletion break coalescing; no-op edits produce no callback.
+- **Clipboard contract**: `src/clipboard.rs` defines `ClipboardBackend`
+  (`Send`, `read_text`, `write_text`), `ClipboardError::{Unavailable, Io}` and
+  `HostClipboard`. Internal clipboard is authoritative and updated on every
+  successful Copy/Cut; an optional system backend is a best-effort mirror
+  (mirror errors never fail/roll back actions). Paste prefers non-empty
+  readable system text, otherwise falls back to internal clipboard; both
+  absent/empty is a no-op. Copy requires a non-empty selection, preserves
+  value/cursor/selection and emits no callback/history; Cut captures the
+  selection, deletes it through one session transaction (one callback, one
+  history step, frame/pixels/damage atomic), then updates internal and mirror
+  clipboard only after deletion succeeds; Paste validates NUL and the
+  1024-byte result cap fail-closed, replaces a selection or inserts at the
+  cursor as one history step, breaks coalescing, clears selection, cancels
+  preedit, emits one callback, and leaves state/frame/pixels/history/clipboard
+  unchanged on validation or handler error. `DynamicSession::paste_text` uses
+  the same grouped transactional path; `paste` uses edit origin `Paste`.
+- **X11 system clipboard backend**: pinned `x11-dl = "=2.21.0"` is promoted
+  from dev-dependency to dependency (no new crate/version) and
+  `src/x11_clipboard.rs` implements `ClipboardBackend` over X11 `CLIPBOARD`/
+  `UTF8_STRING`. A dedicated worker thread owns the selection, serves
+  `SelectionRequest` (UTF8_STRING and TARGETS), reads via
+  `XConvertSelection`/`SelectionNotify` with bounded timeout/size checks,
+  replaces text and releases ownership on Drop; errors map to
+  `ClipboardError`. The fixed-X11 stage wires it through
+  `HostInputAdapter::with_clipboard_backend` with a custom
+  Ctrl+Shift+C -> Copy binding.
+- **Fixed-X11 eleventh line**: after D10 `EditClosureStage` prints its tenth
+  line, the same event loop transitions without exiting to a fresh 8 s
+  `InputFollowupStage` (`EDIT_SCRIPT` 360x240). The stage clears the system
+  clipboard, disables window IME (`set_ime_allowed(false)`), ignores
+  `SetImeAllowed`, verifies every `SetImeCursorArea` equals
+  `session.input_caret()`, and submits partial updates with full-raster pixel
+  equality. The guarded XTEST helper (`run_input_followup_sequence`) validates
+  XTEST and keymap `a,b,c,d,v,x,space,Left,Right,Home,End,BackSpace,Delete,
+  Control_L,Shift_L`, focus, target containment and topmost ownership, then:
+  click first input center; type `a,b,space,c,d`; Ctrl+Left, Ctrl+Right,
+  Ctrl+Backspace; Home; Ctrl+Delete; Ctrl+A + Backspace; type `a,b,space,c,d`;
+  Ctrl+A; custom Ctrl+Shift+C copy; End; Ctrl+V paste; Ctrl+A; Ctrl+X cut;
+  Ctrl+V paste; release every key and button before `Completed`. Observed
+  states require word-left cursor 3, word-right cursor 5, delete-left value
+  `ab `, delete-right value ` `, cleared value empty, copy followed by paste
+  value `ab cdab cd`, cut to empty, final paste value `ab cdab cd`, focused
+  uid 2, final cursor 10, selection none, `inputCalls == 16`, exact final
+  caret, partial updates observed, final pixels equal to full raster, and
+  internal plus independently probed system clipboard equal `ab cdab cd`.
+  Success prints exactly `EDIT_FOLLOWUP_SMOKE word=ok copy=ok cut=ok
+  paste=ok keymap=ok caret=exact` as the eleventh line; any stage/helper/
+  guard/timeout/caret/state/clipboard failure prints `WINDOW_SMOKE_ERROR
+  input_followup ...` to stderr, exits nonzero, and emits no eleventh line.
+  The first ten lines remain byte-identical. Residual shared-desktop side
+  effects: the stage clears then leaves the system clipboard at `ab cdab cd`,
+  briefly owns the X11 CLIPBOARD selection (released on Drop), and still
+  requires a dedicated or quiescent X11 desktop; the worker timeout/cleanup is
+  proven through this fixed-X11 stage, not a separate failure harness.
+
 ## Web/HMI parity and fixed-X11 smoke
 Shared fixture `compiler/tests/fixtures/input-hmi-card` has root uid 1, first
 input uid 2 using `@*` events, second input uid 3 using `bind*` events, and text
@@ -401,9 +506,10 @@ Record mode is `OMNILET_RECORD_D7_PARITY=1`; default tests are read-only.
 jsdom and `crates/omnilet-hmi-host/tests/input_parity.rs` drives the compiled
 HMI session; host-local caret/preedit geometry is proven by HMI tests and
 `window_smoke` rather than shared snapshots.
-Fixed-X11 `window_smoke` output order (D10 delivered: ten lines; D9's
-nine-line output, D8's eight-line output, and D6/D7 six/seven-line outputs are
-historical/superseded by D10):
+Fixed-X11 `window_smoke` output order (D11 delivered: eleven lines; D10's
+ten-line output is the byte-identical historical prefix preserved by D11,
+while D9's nine-line, D8's eight-line, and D6/D7 six/seven-line outputs are
+historical/superseded):
 ```text
 INPUT_SMOKE active=2 ime_bytes=2
 A11Y_SMOKE nodes=2
@@ -415,6 +521,7 @@ WINDOW_SMOKE frames=2 resized=true size=360x240
 HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
 IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
 EDIT_CLOSURE_SMOKE select_all=3 shift=2 drag=3 undo=ok redo=ok caret=exact
+EDIT_FOLLOWUP_SMOKE word=ok copy=ok cut=ok paste=ok keymap=ok caret=exact
 ```
 `EDIT_SMOKE` drives tap first input, insert `ab`, preedit `ni`, IME commit,
 Backspace, insert `c`, Tab, Enter; it asserts focused uid 3, first value `abc`,
@@ -430,8 +537,11 @@ screenshot candidate proof, then the exact ninth line above.
 `EDIT_CLOSURE_SMOKE` drives the D10 `EditClosureStage`: XTEST `a,b,c`, Ctrl+Z,
 Ctrl+Y, Ctrl+A, Left, Shift+Right twice, and live pointer drag right-inner to
 left-inner, with exact caret-action verification and full-vs-partial pixel
-equality, then the exact tenth line above.
-## Verification (2026-12-27, D10 delivered)
+equality, then the exact tenth line above. `EDIT_FOLLOWUP_SMOKE` drives the
+D11 `InputFollowupStage`: guarded XTEST word editing, custom Ctrl+Shift+C copy,
+system/internal clipboard paste/cut/paste and full-raster/caret checks, then
+the exact eleventh line above.
+## Verification (2026-12-27, D11 delivered)
 D7 historical measurements (superseded by D8 counts): displaylist 33, render 2,
 hmi-render 69, hmi-host 61 default + 15 ignored, compiler 267 tests in 31 files,
 ci-all 23/23, accept-mvp pass, fixed-X11 smoke seven lines; commands and outputs
@@ -449,8 +559,9 @@ D9 historical measurements (superseded by D10 counts): `omnilet-displaylist`
 `language-gate` pass; memory budget <= 18000 tokens; fixed-X11 smoke exact nine
 lines with one `IME_CANDIDATE` line; evidence
 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`.
-D10 measured: `omnilet-displaylist` 33; `omnilet-render` 2; `omnilet-hmi-render`
-77 (D9 72 + 5 input_selection); `omnilet-hmi-host` 91 default + 15 ignored
+D10 historical measurements (superseded by D11 counts): `omnilet-displaylist`
+33; `omnilet-render` 2; `omnilet-hmi-render` 77 (D9 72 + 5
+input_selection); `omnilet-hmi-host` 91 default + 15 ignored
 (D9 78 + 4 input_editor_d10 + 4 input_session_d10 + 3 host_input_d10 + 2 winit
 lib); compiler 267 tests; workspace tests pass; workspace clippy `-D warnings`
 clean; `check-goldens` pass with D1-D9 goldens unchanged and `d7-input.png`
@@ -459,11 +570,21 @@ unchanged; `test-unit` pass; `ci-all` 0 red / 23 tasks; `accept-mvp` pass;
 lines with one `IME_CANDIDATE` line and zero edit errors (three repeated runs
 exact); evidence
 `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`.
-## Non-goals (D7/D8/D9/D10)
+D11 measured: `omnilet-displaylist` 33; `omnilet-render` 2; `omnilet-hmi-render`
+77; `omnilet-hmi-host` 110 default + 15 ignored (D10 91 + 4 keymap_d11 + 5
+input_word_d11 + 5 input_session_d11 + 5 host_input_d11); compiler 267 tests;
+workspace 334 passed + 15 ignored; workspace clippy `-D warnings` clean;
+`check-goldens` pass with D1-D10 goldens unchanged; `test-unit` pass; `ci-all`
+0 red / 23 tasks; `accept-mvp` pass; `language-gate` pass; memory budget <=
+18000 tokens; fixed-X11 smoke exact eleven lines with one `IME_CANDIDATE`
+line and zero input_followup/edit_closure errors (three repeated runs exact);
+evidence `docs/plans/_archive/track-h-d11-scope/evidence/d11.log`.
+## Non-goals (D7/D8/D9/D10/D11)
 Preedit internal composition-cursor rendering/geometry, exact candidate-window
 placement assertion, direct IBus D-Bus client or custom candidate window, AT-SPI,
-system clipboard, internal clipboard, configurable keybinding layer, global
-shortcuts beyond the D10 allowlist, word movement/deletion, multiline editing,
+persisted keybinding configuration file/manifest, Shift+Ctrl word selection,
+Primary-selection middle-click paste, rich clipboard formats/images/HTML,
+global shortcuts beyond the D11 keybinding layer, multiline editing,
 `textarea`/`select`/`checkbox`/`radio`, `v-model`, input types/validation/
 maxlength, DisplayList v4 or new ops, multi-page navigation, non-X11/Wayland/
 Windows/macOS hosts, local WebView OSR, CSS/font manifest changes, complex

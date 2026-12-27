@@ -1,11 +1,11 @@
 # Track H D11 — Scope and Fallback Priority Adjudication Plan
 
-> Status: 🚧 in progress | opened 2026-12-27 | Adjudications 1-2 ruled A/A one by one; detailed Tasks 0-5 and test/acceptance re-review recorded; execution gate OPENED 2026-12-27 after explicit user authorization
+> Status: ✅ delivered/archived 2026-12-27 | opened 2026-12-27 | Adjudications 1-2 ruled A/A one by one; Tasks 0-5 delivered; test/acceptance re-review pass; evidence `docs/plans/_archive/track-h-d11-scope/evidence/d11.log`
 > Goal: settle the Track H D11 scope and the fallback priority order for the remaining post-D10 candidates in one plan before any implementation plan is detailed or any execution gate opens.
 > Attachments: none — PLAN.md only; this single document holds the scope adjudications, fallback priority and the future resolved record/Tasks/acceptance extension.
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation, C industrial HMI/configuration wedge design-partner gated, D one runtime across OS/hosts); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs), C11 (decision-lenses web search); D10 delivered/archived (`docs/plans/_archive/track-h-d10-input-edit-closure/PLAN.md`).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D; delivered predecessor `docs/plans/_archive/track-h-d10-input-edit-closure/PLAN.md`.
-> Execution gate: **OPENED 2026-12-27** — user explicitly authorized start after adjudications, detailed Tasks/acceptance, and review record; execute Tasks 0-5 in order.
+> Execution gate: **OPENED 2026-12-27** (user explicit start authorization) and closed by delivery/archive 2026-12-27 — Tasks 0-5 executed in order.
 
 ## Drafting baseline (2026-12-27)
 
@@ -174,7 +174,7 @@ Open items: none skipped in the two adjudications; detailed Tasks/acceptance and
 - Adjudication 2 (fallback priority order): ruled A on 2026-12-27 (trigger-aware product-first).
 - Detailed D11 Tasks/acceptance matrix: written in this same `PLAN.md` (Tasks 0-5 and Automated Test Acceptance matrix).
 - Test/acceptance re-review: recorded above (pass with no CRITICAL/HIGH/MEDIUM blocking findings; one LOW boundary note).
-- Execution gate: OPENED 2026-12-27 (user explicit start authorization); Tasks 0-5 execution in progress.
+- Execution gate: OPENED 2026-12-27 (user explicit start authorization); closed by delivery/archive 2026-12-27; Tasks 0-5 delivered.
 - Out of scope of this adjudication plan: choosing exact clipboard dependency/implementation, exact word/delete key semantics, exact configurable keybinding schema, demo scenario content, benchmark thresholds, platform build config, new DisplayList ops/version, or any MVP checklist change.
 
 ## Detailed D11 implementation plan (proposed, execution gate NOT opened)
@@ -231,15 +231,15 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
 
 **Interfaces:** consumes `EditKey` and `HostModifiers`; produces `BindingKey`, `KeyChord`, `EditAction`, `KeybindingError`, `KeybindingSet::{default_editing, bind, unbind, action_for}`.
 
-- [ ] **Step 1: Write failing keymap tests** with `keymap_defaults_preserve_and_extend`, `keymap_bind_unbind_rejects_duplicates`, `keymap_case_and_modifier_exactness`, `keymap_rejects_invalid_keys`.
+- [x] **Step 1: Write failing keymap tests** with `keymap_defaults_preserve_and_extend`, `keymap_bind_unbind_rejects_duplicates`, `keymap_case_and_modifier_exactness`, `keymap_rejects_invalid_keys`.
   Run: `pixi run cargo test -p omnilet-hmi-host --test keymap_d11`
   Expected: FAIL compile (module/types missing).
-- [ ] **Step 2: Implement keymap module and exports**, including default table, exact modifier matching, ASCII alpha normalization, duplicate conflict rejection, unbind, tests passing.
+- [x] **Step 2: Implement keymap module and exports**, including default table, exact modifier matching, ASCII alpha normalization, duplicate conflict rejection, unbind, tests passing.
   Run: same command. Expected: PASS.
-- [ ] **Step 3: Owning crate tests and clippy**
+- [x] **Step 3: Owning crate tests and clippy**
   Run: `pixi run cargo test -p omnilet-hmi-host --lib` and `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings`
   Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   `git add crates/omnilet-hmi-host/src/keymap.rs crates/omnilet-hmi-host/src/lib.rs crates/omnilet-hmi-host/tests/keymap_d11.rs`
   `git commit -m "feat(hmi-host): add configurable editing keybinding set"`
 
@@ -252,16 +252,16 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
 
 **Interfaces:** consumes `InputEditor` selection/cursor/history/IME helpers; produces `EditKey::{WordLeft, WordRight, DeleteWordLeft, DeleteWordRight}` and deterministic word-boundary/deletion behavior per D11 contract pins; session dispatches through `handle_key`.
 
-- [ ] **Step 1: Write failing word tests** with `word_movement_ascii_cjk_bounds`, `word_selection_collapse_and_delete`, `word_delete_left_right_history_callbacks`, `word_actions_noop_preedit_and_coalescing`, `word_limits_utf8_safe`.
+- [x] **Step 1: Write failing word tests** with `word_movement_ascii_cjk_bounds`, `word_selection_collapse_and_delete`, `word_delete_left_right_history_callbacks`, `word_actions_noop_preedit_and_coalescing`, `word_limits_utf8_safe`.
   Run: `pixi run cargo test -p omnilet-hmi-host --test input_word_d11`
   Expected: FAIL (missing variants/behavior).
-- [ ] **Step 2: Implement word boundaries, movement, deletion, history/IME/selection integration**; keep file limits; preserve D7-D10 cursor/selection behavior.
+- [x] **Step 2: Implement word boundaries, movement, deletion, history/IME/selection integration**; keep file limits; preserve D7-D10 cursor/selection behavior.
   Run: same command. Expected: PASS.
-- [ ] **Step 3: Owning editor/session regression and clippy**
+- [x] **Step 3: Owning editor/session regression and clippy**
   Run: `pixi run cargo test -p omnilet-hmi-host --test input_editor --test input_editor_d10 --test input_session --test input_session_d10 --test input_word_d11`
   Run: `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings`
   Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   `git add crates/omnilet-hmi-host/src/editor.rs crates/omnilet-hmi-host/src/editor/word.rs crates/omnilet-hmi-host/tests/input_word_d11.rs`
   `git commit -m "feat(hmi-host): add word movement and deletion editing actions"`
 
@@ -274,16 +274,16 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
 
 **Interfaces:** consumes `InputEditor`, `DynamicSession` transaction helpers; produces `ClipboardBackend`, `ClipboardError`, `HostClipboard`, `InputEditor::{selected_text, paste_text}`, `DynamicSession::paste_text`.
 
-- [ ] **Step 1: Write failing clipboard/session tests** with `clipboard_internal_system_precedence_and_fallback`, `paste_replaces_selection_and_breaks_coalescing`, `paste_rejects_nul_and_1025_bytes_atomically`, `cut_delete_error_atomicity`, `selected_text_utf8_exact`.
+- [x] **Step 1: Write failing clipboard/session tests** with `clipboard_internal_system_precedence_and_fallback`, `paste_replaces_selection_and_breaks_coalescing`, `paste_rejects_nul_and_1025_bytes_atomically`, `cut_delete_error_atomicity`, `selected_text_utf8_exact`.
   Run: `pixi run cargo test -p omnilet-hmi-host --test input_session_d11`
   Expected: FAIL (missing types/methods).
-- [ ] **Step 2: Implement clipboard module, editor/session paste path**, one history step, callback and validation rules; keep transactional errors untouched.
+- [x] **Step 2: Implement clipboard module, editor/session paste path**, one history step, callback and validation rules; keep transactional errors untouched.
   Run: same command. Expected: PASS.
-- [ ] **Step 3: Owning session/editor/IME regression and clippy**
+- [x] **Step 3: Owning session/editor/IME regression and clippy**
   Run: `pixi run cargo test -p omnilet-hmi-host --test input_session --test input_session_d10 --test input_ime --test host_input_caret --test input_session_d11`
   Run: `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings`
   Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   `git add crates/omnilet-hmi-host/src/clipboard.rs crates/omnilet-hmi-host/src/lib.rs crates/omnilet-hmi-host/src/editor.rs crates/omnilet-hmi-host/src/session.rs crates/omnilet-hmi-host/src/session/edit.rs crates/omnilet-hmi-host/tests/input_session_d11.rs`
   `git commit -m "feat(hmi-host): add clipboard contract and transactional paste"`
 
@@ -296,17 +296,17 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
 
 **Interfaces:** consumes Task 0-2 types; produces `HostInputEvent::Chord { chord, repeat }`, adapter `with_keybindings`, `with_clipboard_backend`, action dispatch for all `EditAction` variants, legacy `Shortcut` acceptance, exact caret/action resync.
 
-- [ ] **Step 1: Write failing chord/adapter tests** with `winit_chord_emission_and_case`, `adapter_default_and_custom_keybindings`, `adapter_clipboard_actions_and_caret_actions`, `adapter_preedit_repeat_and_unbound_noop`, `adapter_legacy_shortcut_compatibility`.
+- [x] **Step 1: Write failing chord/adapter tests** with `winit_chord_emission_and_case`, `adapter_default_and_custom_keybindings`, `adapter_clipboard_actions_and_caret_actions`, `adapter_preedit_repeat_and_unbound_noop`, `adapter_legacy_shortcut_compatibility`.
   Run: `pixi run cargo test -p omnilet-hmi-host --test host_input_d11` and `pixi run cargo test -p omnilet-hmi-host --lib`
   Expected: FAIL (Chord/builder/action routing missing).
-- [ ] **Step 2: Implement winit chord translation and adapter routing**; update only superseded D10 expectation tests with documented replacements; preserve plain Key/Shift behavior, D8 focus/IME policy and exact caret-action derivation.
+- [x] **Step 2: Implement winit chord translation and adapter routing**; update only superseded D10 expectation tests with documented replacements; preserve plain Key/Shift behavior, D8 focus/IME policy and exact caret-action derivation.
   Run: `pixi run cargo test -p omnilet-hmi-host --test host_input --test host_input_d10 --test host_input_caret --test host_input_d11` and `pixi run cargo test -p omnilet-hmi-host --lib`
   Expected: PASS.
-- [ ] **Step 3: Owning adapter/IME regression and clippy**
+- [x] **Step 3: Owning adapter/IME regression and clippy**
   Run: `pixi run cargo test -p omnilet-hmi-host --test input_parity --test input_ime --test host_input --test host_input_caret --test host_input_d10 --test host_input_d11`
   Run: `pixi run cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings`
   Expected: PASS.
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   `git add crates/omnilet-hmi-host/src/host_input.rs crates/omnilet-hmi-host/src/winit_input.rs crates/omnilet-hmi-host/tests/host_input_d11.rs crates/omnilet-hmi-host/tests/host_input_d10.rs`
   `git commit -m "feat(hmi-host): route configurable keybindings and clipboard actions"`
 
@@ -321,9 +321,9 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
 
 **Interfaces:** consumes Task 0-3 adapter/clipboard/keymap APIs; produces `X11ClipboardBackend`, `InputFollowupStage::{new, tick, handle_window_event, mark_completed, paths}`, `x11_inject::run_input_followup_sequence`, exact eleven-line success output and fail-closed eleventh-line absence.
 
-- [ ] **Step 1: Refactor stage glue and add fail-closed placeholder**: extract D8-D10 event/tick transition glue to keep `window_smoke.rs <=800`; wire D10 `EditClosureStage` tenth-line success to `InputFollowupStage` placeholder that returns an error after tenth line without exiting. Run wrapper command (same fixed-X11 command as D10). Expected: rc nonzero; stdout exact D10 ten lines; stderr contains `WINDOW_SMOKE_ERROR input_followup ...`; no `EDIT_FOLLOWUP_SMOKE` line. Record failure proof in `evidence/d11.log`.
-- [ ] **Step 2: Implement X11ClipboardBackend and full InputFollowupStage/XTEST sequence** per contract pins; guarded keymap/pointer/focus/topmost checks, PIT-32 release cleanup, exact observations; run wrapper command. Expected: rc=0, exact eleven lines, one `IME_CANDIDATE` line, zero input_followup/edit_closure errors, engine restored; repeat 3 times exact. Verify file limits <=800.
-- [ ] **Step 3: Owning tests, workspace gates and evidence**:
+- [x] **Step 1: Refactor stage glue and add fail-closed placeholder**: extract D8-D10 event/tick transition glue to keep `window_smoke.rs <=800`; wire D10 `EditClosureStage` tenth-line success to `InputFollowupStage` placeholder that returns an error after tenth line without exiting. Run wrapper command (same fixed-X11 command as D10). Expected: rc nonzero; stdout exact D10 ten lines; stderr contains `WINDOW_SMOKE_ERROR input_followup ...`; no `EDIT_FOLLOWUP_SMOKE` line. Record failure proof in `evidence/d11.log`.
+- [x] **Step 2: Implement X11ClipboardBackend and full InputFollowupStage/XTEST sequence** per contract pins; guarded keymap/pointer/focus/topmost checks, PIT-32 release cleanup, exact observations; run wrapper command. Expected: rc=0, exact eleven lines, one `IME_CANDIDATE` line, zero input_followup/edit_closure errors, engine restored; repeat 3 times exact. Verify file limits <=800.
+- [x] **Step 3: Owning tests, workspace gates and evidence**:
   `pixi run cargo test -p omnilet-hmi-host`
   `pixi run cargo test -p omnilet-hmi-render`
   `pixi run cargo clippy --workspace --all-targets -- -D warnings`
@@ -331,7 +331,7 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
   `pixi run check-goldens`
   `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke`
   Expected: all rc=0; write `evidence/d11.log` with failure proof, commands, exact stdout/stderr, counts, repeats, clipboard cleanup note.
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   `git add ...` including Cargo.toml/Cargo.lock, library, examples, evidence
   `git commit -m "test(hmi-host): prove editing follow-up with eleventh X11 smoke line"`
 
@@ -341,10 +341,10 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
 
 **Interfaces:** consumes Tasks 0-4; produces documented D11 keybindings/word/clipboard/tenth-to-eleventh smoke contract, synced indexes/status, tracked evidence, archived plan, clean tree.
 
-- [ ] **Step 1: Update living docs/index/status/plan header**: document keybinding table and custom binding API, word segmentation and deletion semantics, clipboard backend/internal-system fallback and paste validation, D10 Ctrl+C/X/V supersession, eleven-line smoke/failure semantics, residual clipboard/desktop side effects; update D10 historical statements; update plan index and long-range D11 row; keep status <=18000 tokens; update D11 plan header delivered/archived.
-- [ ] **Step 2: Run full gates**:
+- [x] **Step 1: Update living docs/index/status/plan header**: document keybinding table and custom binding API, word segmentation and deletion semantics, clipboard backend/internal-system fallback and paste validation, D10 Ctrl+C/X/V supersession, eleven-line smoke/failure semantics, residual clipboard/desktop side effects; update D10 historical statements; update plan index and long-range D11 row; keep status <=18000 tokens; update D11 plan header delivered/archived.
+- [x] **Step 2: Run full gates**:
   `pixi run cargo test --workspace`, `pixi run cargo clippy --workspace --all-targets -- -D warnings`, `pixi run check-goldens`, `pixi run test-unit`, `pixi run ci-all`, `pixi run accept-mvp`, `pixi run language-gate`, `python3 scripts/check-memory-budget.py`, fixed-X11 wrapper smoke. Expected all rc=0; workspace tests >= baseline 315 passed/15 ignored plus D11; ci-all 0 red/23; accept-mvp pass; memory <=18000; exact eleven lines with one `IME_CANDIDATE`; append exact outputs/counts to `evidence/d11.log`.
-- [ ] **Step 3: Archive and commit**: `git mv docs/plans/track-h-d11-scope docs/plans/_archive/track-h-d11-scope`; run `pixi run agent-sync` after status changes; ensure no stale active plan path; `git add ...`; commit `docs(hmi): close Track H D11 input follow-up round`; push and confirm clean tree.
+- [x] **Step 3: Archive and commit**: `git mv docs/plans/track-h-d11-scope docs/plans/_archive/track-h-d11-scope`; run `pixi run agent-sync` after status changes; ensure no stale active plan path; `git add ...`; commit `docs(hmi): close Track H D11 input follow-up round`; push and confirm clean tree.
 
 ## Review Focus
 
@@ -359,3 +359,16 @@ Baseline counts at D11 plan revision (2026-12-27): hmi-render 77, hmi-host 91 de
 Sequential review roles: Test & Acceptance officer, Correctness officer, Evidence & Integration officer. The first pass on the D11 extension identified the following gaps and all were folded into this plan: F1 word-selection extension scope was ambiguous -> explicitly deferred and selection collapse/delete pinned; F2 clipboard backend failure/atomicity semantics were under-specified -> internal-authoritative/system-mirror, fallback, cut rollback and paste validation pinned; F3 D10 Ctrl+C/X/V no-op tests would conflict with D11 -> superseded test list and preserved D1-D9/D10 invariants pinned; F4 eleventh smoke line/failure path and `window_smoke.rs` 800-line pressure were under-specified -> exact line, first-ten prefix, fail-closed path, file-budget extraction and XTEST observations pinned; F5 keybinding persistence/dependency uncertainty -> programmatic-only scope and existing pinned `x11-dl` promotion pinned; F6 acceptance matrix lacked exact test names/commands/counts -> matrix and baseline guard added.
 
 Verdict: **pass with no CRITICAL/HIGH/MEDIUM blocking findings** on test and acceptance coverage; one LOW residual note remains: real system clipboard behavior depends on X11 selection ownership and the shared desktop, so backend timeout/ownership cleanup is verified through the fixed-X11 stage and not scripted as a separate failure harness. Execution gate remains **NOT opened** pending explicit user start authorization after this plan review.
+
+## Closeout record (2026-12-27, delivered and archived)
+
+- **Delivery**: Tasks 0-5 executed in order.
+  - Task 0: `keymap.rs` (`BindingKey`, `KeyChord`, `EditAction`, `KeybindingError`, `KeybindingSet`) + `tests/keymap_d11.rs` (4 tests).
+  - Task 1: word movement/deletion (`EditKey::WordLeft/Right/DeleteWordLeft/Right`, `editor/word.rs`) + `tests/input_word_d11.rs` (5 tests).
+  - Task 2: clipboard contract (`clipboard.rs`), `InputEditor::{selected_text, paste_text}`, `DynamicSession::paste_text` + `tests/input_session_d11.rs` (5 tests).
+  - Task 3: winit `Chord` emission, adapter keybinding/clipboard routing, legacy shortcut compatibility + `tests/host_input_d11.rs` (5 tests), winit chord test supersession.
+  - Task 4: X11 CLIPBOARD/UTF8_STRING backend (`x11_clipboard.rs`, pinned `x11-dl = "=2.21.0"` promoted, no new crate/version), `InputFollowupStage`, `x11_followup.rs` guarded sequence, failure placeholder proof, exact eleventh fixed-X11 line, evidence `evidence/d11.log`.
+  - Task 5: living docs (`hmi-input.md`, `hmi-host.md`, module index, plans index, long-range plan), full gates, archive move, status/memory sync.
+- **Measured results**: hmi-render 77; hmi-host 110 default + 15 ignored; workspace 334 passed + 15 ignored; compiler 267; workspace clippy `-D warnings` clean; `check-goldens` pass with D1-D10 hashes unchanged; `test-unit` pass; `ci-all` 0 red / 23 tasks; `accept-mvp` pass; `language-gate` pass; memory budget <= 18000 tokens; fixed-X11 smoke exact eleven lines with one `IME_CANDIDATE` line, three repeated runs byte-identical; failure placeholder proof rc=1 with ten stdout lines and `WINDOW_SMOKE_ERROR input_followup placeholder` and no eleventh line.
+- **Residual**: shared-desktop clipboard side effects (stage clears then leaves system clipboard `ab cdab cd`, briefly owns CLIPBOARD selection, releases ownership on Drop, requires dedicated/quiescent X11 desktop); worker timeout/cleanup proven through fixed-X11 stage rather than separate failure harness; persisted keybinding config, rich clipboard formats, multiline, Shift+Ctrl word selection, Primary middle-click paste, direct IBus/AT-SPI and non-X11 hosts remain non-goals.
+- **Archived path**: `docs/plans/_archive/track-h-d11-scope/PLAN.md`; evidence `docs/plans/_archive/track-h-d11-scope/evidence/d11.log`.

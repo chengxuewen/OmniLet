@@ -1,6 +1,6 @@
 # HMI Host — Track H D3 (host surface foundation)
 
-**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md); D5 adds runtime facade, `DynamicRuntime`, `DynamicSession`, and `DYNAMIC_SMOKE` in [hmi-dynamic.md](hmi-dynamic.md); D6 adds partial GPU upload, session partial pixels, and `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds `InputEditor`, session input APIs, `invoke_with_event`, and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds `HostInputAdapter`, `WinitInputState`, `DynamicSession::blur_input`, and the fixed-X11 `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md); D9 adds real fixed-X11 ibus/libpinyin IME candidate/caret proof and the ninth `IME_SMOKE` line in [hmi-input.md](hmi-input.md); D10 adds selection/undo/redo editor+session+adapter editing closure and the tenth `EDIT_CLOSURE_SMOKE` line in [hmi-input.md](hmi-input.md) | **Evidence**: D3 `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`; D10 `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`
+**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md); D5 adds runtime facade, `DynamicRuntime`, `DynamicSession`, and `DYNAMIC_SMOKE` in [hmi-dynamic.md](hmi-dynamic.md); D6 adds partial GPU upload, session partial pixels, and `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds `InputEditor`, session input APIs, `invoke_with_event`, and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds `HostInputAdapter`, `WinitInputState`, `DynamicSession::blur_input`, and the fixed-X11 `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md); D9 adds real fixed-X11 ibus/libpinyin IME candidate/caret proof and the ninth `IME_SMOKE` line in [hmi-input.md](hmi-input.md); D10 adds selection/undo/redo editor+session+adapter editing closure and the tenth `EDIT_CLOSURE_SMOKE` line in [hmi-input.md](hmi-input.md); D11 adds configurable keybindings, word editing, internal/system clipboard and the eleventh `EDIT_FOLLOWUP_SMOKE` line in [hmi-input.md](hmi-input.md) | **Evidence**: D3 `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`; D10 `docs/plans/_archive/track-h-d10-input-edit-closure/evidence/d10.log`; D11 `docs/plans/_archive/track-h-d11-scope/evidence/d11.log`
 
 D3 lands the host-surface foundation on the fixed Linux X11 baseline: additive
 lifecycle slots on the frozen renderer trait, deterministic CPU raster upload
@@ -119,7 +119,8 @@ The example opens a 320x240 window, attaches `GpuSurface::Window`, presents a
 `handle_render_error`, resizes and presents a 360x240 frame, then exercises the
 input/IME and accessibility models. Since D4 the fixture text node uses
 `DrawTextV3` with the bundled default font and prints `FONT_SMOKE font=default`.
-Measured D10 output (ten lines; D9's nine-line output, D8's eight-line
+Measured D11 output (eleven lines; D10's ten-line output is the byte-identical
+historical prefix preserved by D11, while D9's nine-line output, D8's eight-line
 output, and D7's seven-line output are historical/superseded):
 
 ```text
@@ -133,6 +134,7 @@ WINDOW_SMOKE frames=2 resized=true size=360x240
 HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
 IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
 EDIT_CLOSURE_SMOKE select_all=3 shift=2 drag=3 undo=ok redo=ok caret=exact
+EDIT_FOLLOWUP_SMOKE word=ok copy=ok cut=ok paste=ok keymap=ok caret=exact
 ```
 
 D8 historical behavior kept through the eighth line: the event loop stays alive
@@ -157,7 +159,16 @@ window IME (`set_ime_allowed(false)`), runs the guarded XTEST editing sequence
 with intermediate motion steps), verifies every caret area and exact final
 state/pixels, and prints the exact tenth `EDIT_CLOSURE_SMOKE` line; any
 edit-closure failure prints `WINDOW_SMOKE_ERROR edit_closure ...` to stderr and
-exits nonzero without the tenth line. The wrapper supplies `XMODIFIERS=@im=ibus` and
+exits nonzero without the tenth line. D11 keeps that D10 ten-line prefix
+unchanged, then transitions without exiting to a fresh 8 s `InputFollowupStage`
+that clears the system clipboard, disables window IME, runs the guarded XTEST
+word/keymap/clipboard sequence (`a,b,space,c,d`, Ctrl+Left/Right/Backspace,
+Home, Ctrl+Delete, clear, retype, Ctrl+A, custom Ctrl+Shift+C copy, End,
+Ctrl+V paste, Ctrl+A, Ctrl+X cut, Ctrl+V paste), verifies every caret area,
+exact final state/pixels and internal+system clipboard, and prints the exact
+eleventh `EDIT_FOLLOWUP_SMOKE` line; any follow-up failure prints
+`WINDOW_SMOKE_ERROR input_followup ...` to stderr and exits nonzero without the
+eleventh line. The wrapper supplies `XMODIFIERS=@im=ibus` and
 `IBUS_ENABLE_SYNC_MODE=1`, switches to `libpinyin`, and restores the original
 engine through traps. Residual shared-desktop side effects:
 `focus_window()` steals desktop focus; `XWarpPointer`/XTEST move the real
@@ -191,7 +202,14 @@ pixi run ci-all
 pixi run accept-mvp
 ```
 
-Measured D10 results supersede earlier counts: displaylist 33, render 2,
+Measured D11 results supersede earlier counts: displaylist 33, render 2,
+hmi-render 77, hmi-host 110 default + 15 ignored (preflight 1 and GPU 14
+explicit pass), compiler 267 tests, workspace 334 passed + 15 ignored, clippy
+clean, `check-goldens` pass with D1-D10 golden hashes unchanged, `test-unit`
+pass, `ci-all` 23/23, `accept-mvp` pass, fixed-X11 smoke exact eleven lines
+with one `IME_CANDIDATE` line and zero input_followup/edit_closure errors;
+evidence `docs/plans/_archive/track-h-d11-scope/evidence/d11.log`. Measured D10
+results (historical, superseded by D11): displaylist 33, render 2,
 hmi-render 77, hmi-host 91 default + 15 ignored (preflight 1 and GPU 14
 explicit pass), compiler 267 tests, workspace tests pass, clippy clean,
 `check-goldens` pass with D1-D9 golden hashes unchanged, `test-unit` pass,
@@ -248,9 +266,11 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   ([hmi-input.md](hmi-input.md)), and D10 adds single-line selection, pointer
   click/live drag, per-input coalesced undo/redo, minimal editing shortcuts,
   and the tenth fixed-X11 `EDIT_CLOSURE_SMOKE` line
-  ([hmi-input.md](hmi-input.md)). Preedit internal composition-cursor geometry,
-  exact candidate placement, direct IBus/custom candidate, AT-SPI, system and
-  internal clipboard, configurable keybinding layers, word movement/deletion,
+  ([hmi-input.md](hmi-input.md)), and D11 adds configurable keybindings, word
+  movement/deletion, internal/system clipboard, and the eleventh fixed-X11
+  `EDIT_FOLLOWUP_SMOKE` line ([hmi-input.md](hmi-input.md)). Preedit internal
+  composition-cursor geometry, exact candidate placement, direct IBus/custom
+  candidate, AT-SPI, persisted keybinding config, rich clipboard formats,
   multiline controls, CSS expansion, OS-level partial presentation, performance
   thresholds, and unruled DisplayList/compiler/golden changes remain out of
   scope; the frozen three `Renderer` ops and MVP checklist entries stay

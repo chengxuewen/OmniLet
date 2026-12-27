@@ -246,3 +246,10 @@
 - **Solution**: the wrapper logs the switch rc, verifies the active engine via `ibus engine` with bounded retries, and exports the caller's Pillow-capable interpreter as `OMNILET_IME_PYTHON` for probe/smoke diff subprocesses; restore still verifies the old engine.
 - **Verification**: `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/task0-probe.log` baseline/restart exit 0 with engine restored; wrapper smoke emits one `IME_CANDIDATE` line and restores `xkb:us::eng`.
 - **Forbidden**: treating `ibus engine <name>` rc or an unverified `python3` lookup inside the pixi environment as success without checking active engine and `import PIL`.
+
+## PIT-36: rustfmt invoked on lib.rs recursively formats sibling module files (2026-12-27, Track H D11 Task 0)
+- **Symptom**: `pixi run rustfmt --edition 2024 <keymap.rs> crates/omnilet-hmi-host/src/lib.rs <test.rs>` left eight unrelated `hmi-host/src/*.rs` files modified with formatting-only diffs.
+- **Root cause**: rustfmt follows `mod` declarations from `lib.rs` and reformats discovered child modules even when only lib.rs was named on the command line.
+- **Solution**: format individual leaf files only, or pass `--config skip_children=true` when touching a module root; never run workspace-wide `cargo fmt`.
+- **Verification**: after formatting a touched file, `git status --short` lists only the intended files; revert unrelated formatting with `git checkout HEAD -- <paths>`.
+- **Forbidden**: naming `lib.rs`/`mod.rs` in a multi-file rustfmt invocation without `skip_children=true` and assuming only listed files change.
