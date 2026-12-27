@@ -1,0 +1,2 @@
+.root { display: flex; flex-direction: column; width: 1024px; height: 712px; padding: 16px; gap: 8px; background-color: #f5f7fa; }
+.title { display: flex; flex-direction: column; width: 992px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 20px; }

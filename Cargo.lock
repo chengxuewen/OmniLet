@@ -2108,6 +2108,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnilet-gallery"
+version = "0.1.0"
+dependencies = [
+ "omnilet-cef",
+ "omnilet-displaylist",
+ "omnilet-hmi-host",
+ "omnilet-hmi-render",
+ "omnilet-webview",
+ "pollster",
+ "serde_json",
+ "wgpu",
+ "winit",
+ "x11-dl",
+]
+
+[[package]]
 name = "omnilet-hmi-host"
 version = "0.1.0"
 dependencies = [
