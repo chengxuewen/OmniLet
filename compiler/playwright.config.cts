@@ -9,7 +9,7 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'tests/browser',
-  testMatch: 'web-behavior.test.ts',
+  testMatch: ['web-behavior.test.ts', 'gallery.spec.ts'],
   // channel 'chromium' = the full build in new-headless mode; the default headless path
   // wants chromium_headless_shell, a separate download this environment does not have.
   use: { headless: true, channel: 'chromium' },

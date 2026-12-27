@@ -1,2 +1,33 @@
-.root { display: flex; flex-direction: column; width: 1024px; height: 712px; padding: 16px; gap: 8px; background-color: #f5f7fa; }
-.title { display: flex; flex-direction: column; width: 992px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 20px; }
+.root { display: flex; flex-direction: row; width: 1024px; height: 712px; padding: 0px; gap: 0px; background-color: #f5f7fa; }
+.menu { display: flex; flex-direction: column; width: 180px; height: 712px; padding: 16px; gap: 8px; background-color: #1f2937; }
+.menu-title { display: flex; flex-direction: column; width: 148px; height: 28px; padding: 0px; gap: 0px; color: #ffffff; font-size: 16px; }
+.menu-btn { display: flex; flex-direction: row; width: 148px; height: 44px; padding: 10px; gap: 0px; background-color: #374151; color: #ffffff; font-size: 14px; }
+.content { display: flex; flex-direction: column; width: 844px; height: 712px; padding: 20px; gap: 12px; background-color: #f5f7fa; }
+.heading { display: flex; flex-direction: column; width: 804px; height: 30px; padding: 0px; gap: 0px; color: #112233; font-size: 20px; }
+.section { display: flex; flex-direction: column; width: 804px; height: 620px; padding: 12px; gap: 10px; background-color: #ffffff; border: 1px solid #d1d5db; }
+.caption { display: flex; flex-direction: column; width: 780px; height: 24px; padding: 0px; gap: 0px; color: #4b5563; font-size: 13px; }
+.line { display: flex; flex-direction: column; width: 780px; height: 26px; padding: 0px; gap: 0px; color: #112233; font-size: 15px; }
+.box-row { display: flex; flex-direction: row; width: 780px; height: 110px; padding: 10px; gap: 12px; background-color: #eef2ff; border: 1px solid #c7d2fe; }
+.box-a { display: flex; flex-direction: row; width: 240px; height: 88px; padding: 12px; gap: 0px; background-color: #2563eb; }
+.box-b { display: flex; flex-direction: row; width: 240px; height: 88px; padding: 12px; gap: 0px; background-color: #10b981; }
+.label-light { display: flex; flex-direction: column; width: 216px; height: 24px; padding: 0px; gap: 0px; color: #ffffff; font-size: 14px; }
+.box-col { display: flex; flex-direction: column; width: 780px; height: 190px; padding: 10px; gap: 10px; background-color: #fef3c7; border: 1px solid #fcd34d; }
+.box-c { display: flex; flex-direction: row; width: 760px; height: 60px; padding: 12px; gap: 0px; background-color: #f59e0b; }
+.box-d { display: flex; flex-direction: row; width: 760px; height: 80px; padding: 12px; gap: 0px; background-color: #ffffff; border: 1px solid #6b7280; }
+.label-dark { display: flex; flex-direction: column; width: 736px; height: 24px; padding: 0px; gap: 0px; color: #112233; font-size: 14px; }
+.text-lg { display: flex; flex-direction: column; width: 780px; height: 44px; padding: 0px; gap: 0px; color: #111827; font-size: 30px; }
+.text-md { display: flex; flex-direction: column; width: 780px; height: 34px; padding: 0px; gap: 0px; color: #2563eb; font-size: 20px; }
+.text-sm { display: flex; flex-direction: column; width: 780px; height: 24px; padding: 0px; gap: 0px; color: #6b7280; font-size: 13px; }
+.action-row { display: flex; flex-direction: row; width: 780px; height: 56px; padding: 0px; gap: 12px; }
+.action-btn { display: flex; flex-direction: row; width: 240px; height: 48px; padding: 12px; gap: 0px; background-color: #2563eb; color: #ffffff; font-size: 15px; }
+.action-btn2 { display: flex; flex-direction: row; width: 240px; height: 48px; padding: 12px; gap: 0px; background-color: #059669; color: #ffffff; font-size: 15px; }
+.action-btn3 { display: flex; flex-direction: row; width: 240px; height: 48px; padding: 12px; gap: 0px; background-color: #dc2626; color: #ffffff; font-size: 15px; }
+.panel { display: flex; flex-direction: row; width: 780px; height: 40px; padding: 10px; gap: 0px; background-color: #dcfce7; border: 1px solid #86efac; }
+.panel-text { display: flex; flex-direction: column; width: 758px; height: 20px; padding: 0px; gap: 0px; color: #166534; font-size: 14px; }
+.list-row { display: flex; flex-direction: row; width: 780px; height: 44px; padding: 6px; gap: 8px; background-color: #f3f4f6; border: 1px solid #e5e7eb; }
+.list-name { display: flex; flex-direction: column; width: 560px; height: 30px; padding: 4px; gap: 0px; color: #111827; font-size: 14px; }
+.list-del { display: flex; flex-direction: row; width: 160px; height: 32px; padding: 8px; gap: 0px; background-color: #ef4444; color: #ffffff; font-size: 14px; }
+.state-line { display: flex; flex-direction: column; width: 780px; height: 30px; padding: 0px; gap: 0px; color: #111827; font-size: 16px; }
+.field { display: flex; flex-direction: row; width: 780px; height: 44px; padding: 10px; gap: 0px; background-color: #ffffff; border: 1px solid #9ca3af; color: #111827; font-size: 16px; }
+.update-card { display: flex; flex-direction: row; width: 780px; height: 60px; padding: 12px; gap: 0px; background-color: #ede9fe; border: 1px solid #c4b5fd; }
+.update-text { display: flex; flex-direction: column; width: 756px; height: 36px; padding: 0px; gap: 0px; color: #5b21b6; font-size: 24px; }

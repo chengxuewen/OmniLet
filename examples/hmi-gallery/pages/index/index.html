@@ -1,3 +1,80 @@
 <view class="root">
-  <text class="title">HMI Gallery: {{ activeSection }}</text>
+  <view class="menu">
+    <text class="menu-title">HMI Gallery</text>
+    <button class="menu-btn" @tap="selectLayout">Layout</button>
+    <button class="menu-btn" @tap="selectText">Text</button>
+    <button class="menu-btn" @tap="selectButtons">Buttons</button>
+    <button class="menu-btn" @tap="selectLists">Lists</button>
+    <button class="menu-btn" @tap="selectState">State</button>
+    <button class="menu-btn" @tap="selectInput">Input</button>
+    <button class="menu-btn" @tap="selectUpdates">Updates</button>
+  </view>
+  <view class="content">
+    <text class="heading">Gallery section: {{ activeSection }}</text>
+    <view v-if="activeSection === 'layout'" class="section">
+      <view class="box-row">
+        <view class="box-a"><text class="label-light">Row box A</text></view>
+        <view class="box-b"><text class="label-light">Row box B</text></view>
+      </view>
+      <view class="box-col">
+        <view class="box-c"><text class="label-dark">Column box C</text></view>
+        <view class="box-d"><text class="label-dark">Box D with 1px border and fill</text></view>
+      </view>
+      <text class="caption">Layout: flex row and column, padding, gap, fixed boxes with fill and stroke</text>
+    </view>
+    <view v-if="activeSection === 'text'" class="section">
+      <text class="text-lg">Text display: sizes and colors</text>
+      <text class="text-md">ASCII 12345 and CJK 万应画廊 mixed line</text>
+      <text class="text-sm">Small muted caption for secondary metadata</text>
+      <text class="caption">Text: multiple font sizes and colors in one section</text>
+    </view>
+    <view v-if="activeSection === 'buttons'" class="section">
+      <text class="line">Buttons: tap counter and event echo</text>
+      <view class="action-row">
+        <button class="action-btn" @tap="incButton">Increment</button>
+        <button class="action-btn2" @tap="resetButton">Reset</button>
+        <button class="action-btn3" @tap="echoButton">Echo tap</button>
+      </view>
+      <text class="line">Count: {{ tapCount }}</text>
+      <text class="line">Echo: {{ clickEcho }}</text>
+    </view>
+    <view v-if="activeSection === 'lists'" class="section">
+      <view v-if="showPanel" class="panel"><text class="panel-text">Conditional panel visible</text></view>
+      <view v-for="(item, idx) in items" :key="item.id" class="list-row">
+        <text class="list-name">{{ item.name }}</text>
+        <button class="list-del" @tap="removeItem">Remove</button>
+      </view>
+      <view class="action-row">
+        <button class="action-btn" @tap="addItem">Add item</button>
+        <button class="action-btn2" @tap="togglePanel">Toggle panel</button>
+      </view>
+      <text class="line">Items: {{ itemCount }}</text>
+    </view>
+    <view v-if="activeSection === 'state'" class="section">
+      <text class="state-line">Reactive count: {{ count }}</text>
+      <text class="state-line">Ref counter: {{ counter }}</text>
+      <text class="state-line">Computed doubled: {{ doubled }}</text>
+      <text class="state-line">Watch log: {{ watchLog }}</text>
+      <view class="action-row">
+        <button class="action-btn" @tap="incState">Reactive +1</button>
+        <button class="action-btn2" @tap="bumpRef">Ref +1</button>
+        <button class="action-btn3" @tap="resetState">Reset</button>
+      </view>
+    </view>
+    <view v-if="activeSection === 'input'" class="section">
+      <input class="field" value="{{ first }}" placeholder="First field" @input="onFirstInput" @confirm="onFirstConfirm" @focus="onFirstFocus" @blur="onFirstBlur"></input>
+      <input class="field" value="{{ second }}" placeholder="Second field" bindinput="onSecondInput" bindconfirm="onSecondConfirm" bindfocus="onSecondFocus" bindblur="onSecondBlur"></input>
+      <text class="line">Echo: {{ lastEvent }}={{ lastValue }}</text>
+      <text class="line">Counts: {{ inputCount }}/{{ confirmCount }}/{{ focusCount }}/{{ blurCount }}</text>
+      <text class="caption">Shortcuts: selection, undo, redo, word move, clipboard</text>
+    </view>
+    <view v-if="activeSection === 'updates'" class="section">
+      <view class="update-card"><text class="update-text">Updates: {{ updatesCount }}</text></view>
+      <view class="action-row">
+        <button class="action-btn" @tap="tickUpdate">Tick update</button>
+        <button class="action-btn2" @tap="resetUpdates">Reset updates</button>
+      </view>
+      <text class="line">Partial update note: {{ updateNote }}</text>
+    </view>
+  </view>
 </view>
