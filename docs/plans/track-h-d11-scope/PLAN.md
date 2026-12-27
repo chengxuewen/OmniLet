@@ -1,11 +1,11 @@
 # Track H D11 — Scope and Fallback Priority Adjudication Plan
 
-> Status: ⏳ planned | opened 2026-12-27 | Adjudications 1-2 ruled A/A one by one (2026-12-27); detailed Tasks/acceptance and test/acceptance re-review recorded; execution gate NOT opened
+> Status: 🚧 in progress | opened 2026-12-27 | Adjudications 1-2 ruled A/A one by one; detailed Tasks 0-5 and test/acceptance re-review recorded; execution gate OPENED 2026-12-27 after explicit user authorization
 > Goal: settle the Track H D11 scope and the fallback priority order for the remaining post-D10 candidates in one plan before any implementation plan is detailed or any execution gate opens.
 > Attachments: none — PLAN.md only; this single document holds the scope adjudications, fallback priority and the future resolved record/Tasks/acceptance extension.
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation, C industrial HMI/configuration wedge design-partner gated, D one runtime across OS/hosts); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs), C11 (decision-lenses web search); D10 delivered/archived (`docs/plans/_archive/track-h-d10-input-edit-closure/PLAN.md`).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D; delivered predecessor `docs/plans/_archive/track-h-d10-input-edit-closure/PLAN.md`.
-> Execution gate: **NOT opened** — no implementation starts until both adjudications are ruled, detailed D11 Tasks/acceptance are appended to this plan, panel review is recorded, and the user explicitly authorizes the start.
+> Execution gate: **OPENED 2026-12-27** — user explicitly authorized start after adjudications, detailed Tasks/acceptance, and review record; execute Tasks 0-5 in order.
 
 ## Drafting baseline (2026-12-27)
 
@@ -174,7 +174,7 @@ Open items: none skipped in the two adjudications; detailed Tasks/acceptance and
 - Adjudication 2 (fallback priority order): ruled A on 2026-12-27 (trigger-aware product-first).
 - Detailed D11 Tasks/acceptance matrix: written in this same `PLAN.md` (Tasks 0-5 and Automated Test Acceptance matrix).
 - Test/acceptance re-review: recorded above (pass with no CRITICAL/HIGH/MEDIUM blocking findings; one LOW boundary note).
-- Execution gate: NOT opened; no source/test implementation for D11 has started.
+- Execution gate: OPENED 2026-12-27 (user explicit start authorization); Tasks 0-5 execution in progress.
 - Out of scope of this adjudication plan: choosing exact clipboard dependency/implementation, exact word/delete key semantics, exact configurable keybinding schema, demo scenario content, benchmark thresholds, platform build config, new DisplayList ops/version, or any MVP checklist change.
 
 ## Detailed D11 implementation plan (proposed, execution gate NOT opened)
