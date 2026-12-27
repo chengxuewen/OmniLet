@@ -1,10 +1,12 @@
-# HMI Input — Track H D7 (input controls, focus/keyboard/IME logical model, Web/HMI parity)
-**Status**: delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each; execution gate opened 2026-12-25) | **Evidence**: `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`
+# HMI Input — Track H D7/D8 (input controls, logical editor, real host input wiring)
+**Status**: D7 delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each); D8 delivered 2026-12-27 (real host input adapter + winit edge + fixed-X11 `HOST_INPUT_SMOKE`; adjudications 1-6 A/A/A/A/A/A, panel findings 1-8 A/A/A/A/A/A/A/A, re-review R1-R3 A/A/A) | **Evidence**: D7 `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`
 D7 adds one controlled single-line input control to the Web and dynamic HMI
 targets, a host-local logical focus/keyboard/IME editor on the fixed Linux X11
-baseline, and shared semantic parity with a fixed-X11 `EDIT_SMOKE` proof. It
-does not add real OS IME or keyboard event-loop wiring, AT-SPI, clipboard,
-selection, undo/redo, multiline controls, or DisplayList v4.
+baseline, and shared semantic parity with a fixed-X11 `EDIT_SMOKE` proof. D8
+wires real winit/X11 pointer, keyboard, modifier, IME, and window-focus events
+through a platform-neutral adapter into that editor. Real OS IME service or
+candidate windows, AT-SPI, clipboard, selection, undo/redo, multiline controls,
+and DisplayList v4 remain out of scope.
 ## Control subset and compiler contract
 - Template `<input>` is a childless single-line control accepted by Web and
   dynamic HMI pages. Allowed attributes: static `class`, `ol:requires`,
@@ -111,6 +113,66 @@ selection, undo/redo, multiline controls, or DisplayList v4.
   the new `FontRegistry` and current editor render state, updates fonts/frame/
   pixels, refreshes hits, and clears damage while preserving editor state;
   layout or raster failure leaves old fonts/frame/pixels/damage/editor intact.
+## Host input adapter and winit edge (D8)
+`crates/omnilet-hmi-host/src/host_input.rs` defines the platform-neutral
+`HostInputAdapter` and `src/winit_input.rs` defines the thin winit conversion:
+- `HostInputEvent::{PointerTap { x, y }, Modifiers(HostModifiers), Key { key:
+  Option<EditKey>, text: Option<String>, repeat }, Ime(HostImeEvent),
+  Focused(bool)}`; `HostImeEvent::{Enabled, Preedit { text, cursor },
+  Commit(String), Disabled}`; `HostWindowAction::{SetImeAllowed(bool),
+  SetImeCursorArea(ImeCursorArea)}`; `HostInputOutcome { input, actions }`.
+  `HostModifiers` tracks shift/control/alt/super; adapter getters expose
+  `ime_allowed()`, `composing()`, and `modifiers()`.
+- Adapter rules: initial state is window-focused, default modifiers, IME not
+  allowed, no cursor area, not composing. Ctrl/Alt/Super held ignores any
+  `Key`; while composing only `EditKey::Escape` is allowed from `Key`; repeat
+  is ignored for Enter/Escape/Tab/BackTab and allowed for text/editing keys;
+  text must be non-empty/control-free and inserts only when no `EditKey` is
+  present; `Focused(false)` blurs a focused input through
+  `DynamicSession::blur_input()` and `Focused(true)` alone does not restore
+  focus.
+- IME policy: desired allow is `window_focused && focused_uid.is_some()`. Focus
+  switches while allowed emit `SetImeAllowed(false)` then
+  `SetImeAllowed(true)` and a new area; area is the focused input frame rect,
+  re-emitted only on change/focus change/re-enable/`Ime::Enabled` when desired.
+  `Ime::Enabled` emits no allow action and only the desired area when not sent;
+  `Ime::Disabled` cancels preedit, clears the area marker, emits no actions,
+  and does not alter desired allow (external disable with no later focus event
+  is a known limitation until the real IME-service round).
+- Error atomicity: physical host facts (`modifiers`, `window_focused`) always
+  update; derived/session state and actions commit only on success. Any
+  `DynamicError` returns no actions while fail-closed disables IME and clears
+  the area marker; session D7 rollback remains intact and the next successful
+  or focus event re-syncs from actual session focus/window state.
+- `WinitInputState` tracks latest cursor/left-button/modifiers state:
+  `CursorMoved` only updates position; a left press/release pair emits one
+  `PointerTap` at the release cursor position (other buttons ignored);
+  `KeyboardInput` handles only `Pressed`, uses logical key plus `KeyEvent.text`
+  (physical scancodes not used for text), maps Enter/Tab/BackTab/Backspace/
+  Delete/Left/Right/Home/End/Escape to `EditKey`, never inserts Enter's `"\r"`,
+  and filters control characters; `ModifiersChanged` emits `HostModifiers`;
+  `Ime::Preedit(text, Some((start, end)))` maps to `cursor: Some(start)`;
+  `Focused(bool)` forwards window focus; unrelated events are ignored.
+- Fixed-X11 `window_smoke` host stage: after the unchanged seven lines it loads
+  a fresh session, submits one full frame, focuses the window, polls
+  `window.has_focus()` with bounded retry, asserts `scale_factor() == 1.0`,
+  computes XTEST root targets from `inner_position()` + node center, and spawns
+  `crates/omnilet-hmi-host/examples/support/x11_inject.rs` with the expected XID and an
+  `EventLoopProxy<HostSmokeEvent>`. The helper checks XTEST extension, active
+  keymap (`a b c d BackSpace Tab Return`), target containment, X focus, and
+  topmost target ownership before any `XTestFake*`; it warps the pointer and
+  verifies the topmost normal window under the target is the smoke window or an
+  ancestor (composite overlay windows omitted from `XQueryTree` are accepted
+  only with the override-redirect full-screen shape), rechecks before each
+  event, and reports guard/keymap/injection failures immediately through
+  `HostSmokeEvent::Failed` to `user_event`. It sends `HostSmokeEvent::Completed`
+  after the final key release so no synthetic key stays held; stdout appends
+  `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` (exact eighth
+  line) only on success. Residual shared-desktop effects: `focus_window()`
+  steals desktop focus; `XWarpPointer`/XTEST move the real pointer and emit
+  pointer events; a guard failure after `XWarpPointer` may leave the pointer
+  moved without a click/key; a small check-to-event race remains; the shared
+  `DISPLAY=:0` smoke requires a dedicated or quiescent X11 desktop.
 ## Web/HMI parity and fixed-X11 smoke
 Shared fixture `compiler/tests/fixtures/input-hmi-card` has root uid 1, first
 input uid 2 using `@*` events, second input uid 3 using `bind*` events, and text
@@ -125,7 +187,8 @@ Record mode is `OMNILET_RECORD_D7_PARITY=1`; default tests are read-only.
 jsdom and `crates/omnilet-hmi-host/tests/input_parity.rs` drives the compiled
 HMI session; host-local caret/preedit geometry is proven by HMI tests and
 `window_smoke` rather than shared snapshots.
-Fixed-X11 `window_smoke` output order (seven lines; supersedes D6's six):
+Fixed-X11 `window_smoke` output order (D8 delivered: eight lines; supersedes
+D6's six; the D7 seven-line output is historical/superseded by D8):
 ```text
 INPUT_SMOKE active=2 ime_bytes=2
 A11Y_SMOKE nodes=2
@@ -134,25 +197,33 @@ DYNAMIC_SMOKE taps=1 patches=1
 PARTIAL_SMOKE partial=1 empty=0 full=0
 EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
 WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
 ```
 `EDIT_SMOKE` drives tap first input, insert `ab`, preedit `ni`, IME commit,
 Backspace, insert `c`, Tab, Enter; it asserts focused uid 3, first value `abc`,
 four input calls, one confirm call, one IME commit, and CPU partial input
 pixels equal to full raster while the GPU partial submission succeeds without a
-full fallback.
-## Verification (2026-12-25, D7 delivered)
-`omnilet-displaylist` 33 tests; `omnilet-render` 2; `omnilet-hmi-render` 69
-(63 D6 + 6 `dynamic_input`); `omnilet-hmi-host` 61 default + 15 ignored
-(50 D6 + 11 D7); compiler 267 tests in 31 files; explicit adapter preflight 1
-and GPU 14 pass on llvmpipe Vulkan; workspace clippy `-D warnings` clean;
-`check-goldens` pass with D1-D6 hashes unchanged; `test-unit` pass; `ci-all`
-0 red / 23 tasks; `accept-mvp` pass; fixed-X11 smoke exact seven lines; memory
-budget <= 18000 tokens. Full commands and outputs are in
-`docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`.
-## Non-goals (D7)
-Real OS IME candidate windows, winit keyboard/IME event-loop wiring, AT-SPI,
-system clipboard, global shortcuts, text selection/drag selection, word
-movement, undo/redo, multiline editing, `textarea`/`select`/`checkbox`/`radio`,
+full fallback. `HOST_INPUT_SMOKE` drives real XTEST pointer click on first input,
+keys `a`, `b`, Backspace, `c`, Tab, `d`, Return through winit and the adapter;
+it asserts focused uid 3, first `ac`, second `d`, `input=5`, `confirm=1`,
+`lastConfirm="d"`, and session pixels equal to full raster.
+## Verification (2026-12-27, D8 delivered)
+D7 historical measurements (superseded by D8 counts): displaylist 33, render 2,
+hmi-render 69, hmi-host 61 default + 15 ignored, compiler 267 tests in 31 files,
+ci-all 23/23, accept-mvp pass, fixed-X11 smoke seven lines; commands and outputs
+in `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`.
+D8 measured: `omnilet-displaylist` 33; `omnilet-render` 2; `omnilet-hmi-render`
+69; `omnilet-hmi-host` 75 default + 15 ignored (61 D7 + 5 winit unit + 7
+host_input adapter + 2 blur session tests); compiler 267 tests; workspace
+clippy `-D warnings` clean; `check-goldens` pass with D1-D7 hashes unchanged;
+`test-unit` pass; `ci-all` 0 red / 23 tasks; `accept-mvp` pass; `language-gate`
+pass; memory budget <= 18000 tokens; fixed-X11 smoke exact eight lines. Full
+commands and outputs are in
+`docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
+## Non-goals (D7/D8)
+Real OS IME service/candidate windows, AT-SPI, system clipboard, global
+shortcuts, text selection/drag selection, word movement, undo/redo, multiline
+editing, `textarea`/`select`/`checkbox`/`radio`,
 `v-model`, input types/validation/maxlength, DisplayList v4 or new ops,
 multi-page navigation, non-X11/Wayland/Windows/macOS hosts, local WebView OSR,
 CSS/font manifest changes, complex shaping/ligature/bidi caret accuracy,

@@ -227,9 +227,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
 - archive (rotated out): `.agents/memorys/pitfalls-archived.md`
-- ... 3 older entries omitted (read the full file)
-- PIT-16: A decision's "Impact" line reads like work that happened; nothing ever checked (2026-12-14, full doc audit)
-- PIT-17: Evidence parked in a gitignored directory is not evidence — it vanished mid-review (2026-12-14, docs-tree reorg, v2 panel re-review)
+- ... 5 older entries omitted (read the full file)
 - PIT-18: An environmental excuse froze a test tier for a month; a 20-minute bisect found three causes (2026-12-14)
 - PIT-19: A plugin removed as "noise" was also supplying skills and a config path (2026-12-15)
 - PIT-20: A shared installer whose only repair path is the same fail-closed check cannot recover (2026-12-16, D35 card 1)
@@ -243,6 +241,8 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-28: Python os.wait4 child ru_maxrss inherits the parent RSS high-water mark (2026-12-18, Phase 5 G1 follow-up)
 - PIT-29: V8 158.1.0 Android source build fails on excluded crate inputs and Cargo job override (2026-12-18, Android standard V8 unblock)
 - PIT-30: skia-safe prebuilt archive pins glibc 2.32 symbol and crate tarball lacks Skia submodules (2026-12-24, Track H D1 Task 0)
+- PIT-31: GNOME composite overlay returned by XQueryPointer is absent from XQueryTree (2026-12-27, Track H D8 Task 4)
+- PIT-32: Exiting the XTEST smoke on final key press leaves the synthetic key held (2026-12-27, Track H D8 Task 4)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

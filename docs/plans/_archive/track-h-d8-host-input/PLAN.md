@@ -1,12 +1,12 @@
 # Track H D8 — Real Host Input Wiring (winit/X11 keyboard, IME, focus) Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-27
+> Status: ✅ delivered 2026-12-27 | opened 2026-12-27 | archived 2026-12-27 at `docs/plans/_archive/track-h-d8-host-input/PLAN.md` | evidence `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`
 > Goal: wire real winit/X11 pointer, keyboard, modifier, IME, and window-focus events into the existing D7 logical input editor through a platform-neutral host adapter, with fixed-X11 XTEST smoke proof.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); D7 delivered input editor/session contracts (`docs/modules/hmi-input.md`); Adjudications 1-6, panel finding adjudications 1-8, and panel re-review adjudications 1-3 (2026-12-27, user-adjudicated one by one; A/A/A/A/A/A, A/A/A/A/A/A/A/A, and A/A/A; see Adjudication record).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D Task D8; delivered dependency `docs/plans/_archive/track-h-d7-input-text-edit/PLAN.md`.
 > Adjudicated decisions (2026-12-27, A/A/A/A/A/A): (1) next round is real host input integration on the fixed Linux X11 baseline; (2) scope is the complete minimal input loop (pointer click focus/tap/blur, keyboard keys/text, modifiers, IME events, window focus loss); (3) the adapter is a platform-neutral pure module in `omnilet-hmi-host` and winit conversion is a thin edge; (4) stateful full keyboard/IME mapping aligned with D7 `EditKey`, Enter confirm, Escape cancel, Tab/BackTab traversal, Ctrl/Alt/Super ignored, repeat filtering, and IME precedence; (5) IME is enabled only while an input and the window are focused, cursor area uses the focused input frame rect with change-only updates, and focus switches reset IME; (6) acceptance is pure adapter/bridge unit tests plus fixed-X11 XTEST-injected smoke appending `HOST_INPUT_SMOKE ...` after the unchanged seven lines, while real OS IME service/candidate window stays unverified.
-> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d8-host-input`.
+> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d8-host-input`; Tasks 1-5 delivered and archived 2026-12-27.
 
 ## Adjudication record (2026-12-27, user-adjudicated one by one)
 
@@ -263,11 +263,11 @@ git commit -m "feat(hmi-host): add thin winit-to-host input conversion"
 - Modify: `Cargo.lock`
 - Modify: `crates/omnilet-hmi-host/examples/window_smoke.rs`
 - Create: `crates/omnilet-hmi-host/examples/support/x11_inject.rs`
-- Create: `docs/plans/track-h-d8-host-input/evidence/d8.log`
+- Create: `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`
 
 **Interfaces:**
 - Consumes: `HostInputAdapter::{new, handle}`, `HostInputEvent`, `HostWindowAction`, `ImeCursorArea`, `WinitInputState::{new, translate}`, existing `Smoke`, `EDIT_SCRIPT`, `DynamicSession`, `submit_edit_partial`/renderer helpers, `winit::event_loop::{EventLoop, EventLoopProxy}`, `winit::raw_window_handle::{HasWindowHandle, RawWindowHandle}`, `x11-dl = "=2.21.0"` (`xlib`, `xtest`).
-- Produces: `enum HostSmokeEvent { Failed(String), Completed }` (support module, re-exported into `window_smoke.rs`); `Smoke` implements `ApplicationHandler<HostSmokeEvent>` with `user_event`; helper signature receives `EventLoopProxy<HostSmokeEvent>`, expected X11 XID, and absolute target coordinates; fixed-X11 smoke eighth line `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` printed after the unchanged seven lines; evidence `docs/plans/track-h-d8-host-input/evidence/d8.log`.
+- Produces: `enum HostSmokeEvent { Failed(String), Completed }` (support module, re-exported into `window_smoke.rs`); `Smoke` implements `ApplicationHandler<HostSmokeEvent>` with `user_event`; helper signature receives `EventLoopProxy<HostSmokeEvent>`, expected X11 XID, and absolute target coordinates; fixed-X11 smoke eighth line `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` printed after the unchanged seven lines; evidence `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
 
 - [ ] **Step 1: Add dev-dependency, lifecycle transition, and failing host-input smoke stage**
 Add `[dev-dependencies] x11-dl = "=2.21.0"` to `crates/omnilet-hmi-host/Cargo.toml`; regenerate/update `Cargo.lock` (expect only the `omnilet-hmi-host` dependency list edge, no new package version; verify with `git diff Cargo.lock`). Create `examples/support/x11_inject.rs` (included from `window_smoke.rs` via `#[path = "support/x11_inject.rs"] mod x11_inject;`) with a helper signature receiving `EventLoopProxy<HostSmokeEvent>`, expected window XID, and absolute root coordinates. The helper opens the current `DISPLAY` via `x11_dl::xlib::Xlib`, checks `XTestQueryExtension` via `x11_dl::xtest::Xtest`, validates the active keymap for keysyms `a`, `b`, `c`, `d`, `BackSpace`, `Tab`, `Return` (nonzero `XKeysymToKeycode`, reverse `XkbKeycodeToKeysym` match at unmodified level; mismatch aborts naming the key), then before any `XTestFake*` call uses `XTranslateCoordinates` to confirm targets lie inside the client rect, `XGetInputFocus` to confirm expected XID, `XWarpPointer` to position the pointer at the first target (guard positioning), and `XQueryPointer` from the root window plus `XQueryTree` parent-chain walk to verify the root child at that target is the smoke window or an ancestor of it (allowing WM reparenting); it re-checks `XGetInputFocus` and target containment/topmost ownership before each injected event and aborts with no further `XTestFake*` calls on any mismatch. On any guard/keymap/XTest error it sends `HostSmokeEvent::Failed(message)` through the proxy and does not call further `XTestFake*`; on success it sends the exact sequence from Global Constraints using `XTestFakeMotionEvent`, `XTestFakeButtonEvent`, `XTestFakeKeyEvent`, and `XFlush` (all unsafe FFI calls have safety comments). Modify `window_smoke.rs` lifecycle per Global Constraints: create the event loop with a user event type (`EventLoop::<HostSmokeEvent>::with_user_event().build()`) and implement `ApplicationHandler<HostSmokeEvent>` with `user_event`; in `submit_size`, after printing the existing seven lines, do **not** set `done = true`/call `event_loop.exit()`; switch to a host-input stage flag, load fresh `DynamicSession::load(EDIT_SCRIPT, ViewportSize { width: 360, height: 240 })`, submit one full initial frame, call `window.focus_window()`, set a 5-second deadline via `ControlFlow::WaitUntil`/`about_to_wait`, poll `window.has_focus()` in `about_to_wait` with bounded retry before spawning the injection helper (passing `event_loop.create_proxy()`, expected XID from the raw X11 handle, and absolute root coordinates computed after asserting `window.scale_factor() == 1.0` and reading `window.inner_position()`), and prevent host-stage `Resized`/`RedrawRequested` from resubmitting the fixture through `submit_size` and overwriting the host session frame; `main` completion checks account for the host stage. Do **not** wire winit events yet; leave the stage asserting the expected final state (`focused == "3"`, first `"ac"`, second `"d"`, `inputCalls == 5`, `confirmCalls == 1`).
@@ -288,11 +288,11 @@ pixi run cargo clippy --workspace --all-targets -- -D warnings
 pixi run gate-cargo-deny
 pixi run check-goldens
 ```
-Expected: hmi-host tests pass (including the new Task 1-3 tests), hmi-render tests pass with D1-D7 golden PNG assertions unchanged, clippy clean, deny gate pass, `check-goldens` pass; create `docs/plans/track-h-d8-host-input/evidence/d8.log` with the exact commands above and the full fixed-X11 smoke stdout/stderr (eight lines in order) plus test summary counts.
+Expected: hmi-host tests pass (including the new Task 1-3 tests), hmi-render tests pass with D1-D7 golden PNG assertions unchanged, clippy clean, deny gate pass, `check-goldens` pass; create `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log` with the exact commands above and the full fixed-X11 smoke stdout/stderr (eight lines in order) plus test summary counts.
 
 - [ ] **Step 4: Commit**
 ```bash
-git add Cargo.toml Cargo.lock crates/omnilet-hmi-host/Cargo.toml crates/omnilet-hmi-host/examples/window_smoke.rs crates/omnilet-hmi-host/examples/support/x11_inject.rs docs/plans/track-h-d8-host-input/evidence/d8.log
+git add Cargo.toml Cargo.lock crates/omnilet-hmi-host/Cargo.toml crates/omnilet-hmi-host/examples/window_smoke.rs crates/omnilet-hmi-host/examples/support/x11_inject.rs docs/plans/_archive/track-h-d8-host-input/evidence/d8.log
 git commit -m "test(hmi-host): prove real X11 input wiring with XTEST smoke"
 ```
 
@@ -308,9 +308,9 @@ git commit -m "test(hmi-host): prove real X11 input wiring with XTEST smoke"
 - Modify: `docs/modules/README.md`
 - Modify: `docs/plans/mvp-long-range/PLAN.md`
 - Modify: `docs/plans/README.md`
-- Modify: `docs/plans/track-h-d8-host-input/PLAN.md`
+- Modify: `docs/plans/_archive/track-h-d8-host-input/PLAN.md`
 - Modify: `.agents/memorys/status.md`
-- Modify (append): `docs/plans/track-h-d8-host-input/evidence/d8.log` (then archive directory by `git mv` to `docs/plans/_archive/track-h-d8-host-input/`)
+- Modify (append): `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log` (then archive directory to `docs/plans/_archive/track-h-d8-host-input/`)
 
 **Interfaces:**
 - Consumes: Task 1-4 code/tests/smoke/evidence; `docs/modules/hmi-input.md` D7 contract; `docs/modules/*.md` living module docs; `docs/plans/README.md` index; long-range Phase D Task D8 row.
@@ -333,11 +333,11 @@ pixi run language-gate
 python3 scripts/check-memory-budget.py
 DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke
 ```
-Expected: grep hits remaining only historical sections explicitly marked D7 historical/superseded; workspace tests/clippy pass; check-goldens pass with D1-D7 hashes unchanged; test-unit pass; ci-all 0 red / 23 tasks; accept-mvp pass; language-gate pass; memory budget <= 18000 tokens; fixed-X11 smoke exit 0 with the exact eight lines. Append exact commands and outputs (including test counts, smoke output, golden/hash status, ci-all table) to `docs/plans/track-h-d8-host-input/evidence/d8.log`.
+Expected: grep hits remaining only historical sections explicitly marked D7 historical/superseded; workspace tests/clippy pass; check-goldens pass with D1-D7 hashes unchanged; test-unit pass; ci-all 0 red / 23 tasks; accept-mvp pass; language-gate pass; memory budget <= 18000 tokens; fixed-X11 smoke exit 0 with the exact eight lines. Append exact commands and outputs (including test counts, smoke output, golden/hash status, ci-all table) to `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
 
 - [ ] **Step 3: Archive and commit**
 ```bash
-git mv docs/plans/track-h-d8-host-input docs/plans/_archive/track-h-d8-host-input
+git mv docs/plans/<slug> docs/plans/_archive/track-h-d8-host-input
 git add docs .agents/memorys/status.md
 git commit -m "docs(hmi): close Track H D8 real host input round"
 ```

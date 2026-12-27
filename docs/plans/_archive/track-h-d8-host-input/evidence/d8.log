@@ -1,0 +1,153 @@
+# Track H D8 fixed-X11 smoke and Task 4 gate evidence (2026-12-27)
+
+Environment: Ubuntu 20.04 x86_64, DISPLAY=:0, XAUTHORITY=/run/user/1000/gdm/Xauthority
+
+## Commands
+
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke
+pixi run cargo test -p omnilet-hmi-host
+pixi run cargo test -p omnilet-hmi-render
+pixi run cargo clippy --workspace --all-targets -- -D warnings
+pixi run gate-cargo-deny
+pixi run check-goldens
+```
+
+## Fixed-X11 smoke stdout (exit 0, eight lines in order)
+
+```text
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
+WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+```
+
+## Fixed-X11 smoke stderr (expected renderer/host diagnostics only)
+
+```text
+libEGL warning: DRI2: failed to create dri screen
+WARNING: lavapipe is not a conformant vulkan implementation, testing use only.
+```
+
+## Test summary counts
+
+- `pixi run cargo test -p omnilet-hmi-host`: 75 passed, 0 failed, 15 ignored (baseline 61 default + 15 ignored; new: 5 winit unit tests, 7 host_input adapter tests, 2 input_session blur tests)
+- `pixi run cargo test -p omnilet-hmi-render`: 69 passed, 0 failed, 0 ignored (D1-D7 golden/parity assertions unchanged)
+
+## Gate results
+
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings`: exit 0
+- `pixi run gate-cargo-deny`: exit 0 (`advisories ok, bans ok, licenses ok, sources ok`)
+- `pixi run check-goldens`: exit 0 (`status: pass`, `diff: []`, `errors: []`, `whitelisted: []`)
+
+## Implementation notes
+
+- Fixed desktop exposes a GNOME composite overlay window: a screen-sized override-redirect window returned by `XQueryPointer` as root child but omitted from `XQueryTree`. The guard only accepts that child when it matches the override-redirect full-screen overlay shape, then verifies the topmost normal `XQueryTree` root child under the target is the smoke window or an ancestor, aborting on any normal occluder.
+- The helper sends `HostSmokeEvent::Completed` after the final key release and event delay, so the smoke does not exit before the full press/release sequence lands (preventing a stuck Return key in the shared X server).
+- Three consecutive fixed-X11 smoke runs passed after the completion/release handshake (`HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1`).
+
+## Residual shared-desktop side effects
+
+`focus_window()` steals desktop focus; `XWarpPointer` and XTEST move the real pointer and emit pointer events; a guard failure after `XWarpPointer` may leave the pointer moved without a click/key; a small check-to-event race remains; the shared `DISPLAY=:0` smoke requires a dedicated or quiescent X11 desktop.
+
+---
+
+# Task 5 full verification and closeout (2026-12-27)
+
+## Commands
+
+```bash
+grep -rn "winit keyboard\|seven lines\|seven-line" docs/modules/
+pixi run cargo test --workspace
+pixi run cargo clippy --workspace --all-targets -- -D warnings
+pixi run check-goldens
+pixi run test-unit
+pixi run ci-all
+pixi run accept-mvp
+pixi run language-gate
+python3 scripts/check-memory-budget.py
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 pixi run cargo run -p omnilet-hmi-host --example window_smoke
+```
+
+## Doc sweep result
+
+`grep -rn "winit keyboard\|seven lines\|seven-line" docs/modules/` returned only
+historical/superseded or D8 context lines: hmi-dynamic.md heading marked D7
+historical/superseded by D8; hmi-host.md D8 eight-line output + D7 historical
+line; hmi-partial.md heading/verification marked D7 historical/superseded;
+hmi-input.md D8 host-stage "unchanged seven lines" and D7 historical output
+note. No live non-historical stale wording remains.
+
+## Verification outputs
+
+- `pixi run cargo test --workspace`: exit 0; 291 passed, 0 failed, 15 ignored
+  (84 test binaries; baseline + D8 additions).
+- `pixi run cargo clippy --workspace --all-targets -- -D warnings`: exit 0.
+- `pixi run check-goldens`: exit 0; status pass, diff [], errors [],
+  whitelisted [] (D1-D7 golden hashes unchanged; `omnilet-hmi-render` 69 tests
+  pass with golden/parity assertions unchanged).
+- `pixi run test-unit`: exit 0; compiler 31 files / 267 tests, console 8 files /
+  22 tests, rule-schema 1 file / 22 tests, runtime 2 files / 5 tests, cargo
+  workspace tests pass.
+- `pixi run ci-all`: exit 0; 0 red / 23 check tasks:
+
+```text
+TASK           RC   NOTES
+----           --   -----
+gate-agent-lint 0
+gate-agents    0
+gate-agent-tests 0
+gate-cargo-deny 0
+gate-citations 0
+gate-generated 0
+gate-mcp       0
+gate-mcp-probe 0
+gate-memory-budget 0
+gate-memory-index 0
+gate-memory-ledger 0
+gate-no-parent 0
+gate-numbering 0
+gate-promises  0
+gate-prose     0
+gate-quotas    0
+gate-rules-lint 0
+gate-ruling-evidence 0
+gate-scripts-lint 0
+gate-skills    0
+gate-testlab   0
+language-gate  0
+rule-ref       0
+----           --
+ci-all: 0 red / 23 check tasks (no early exit)
+```
+
+- `pixi run accept-mvp`: exit 0; `pass`.
+- `pixi run language-gate`: exit 0; `LANGUAGE-GATE ✓ 758 file(s) scanned:
+  9 functional, 0 historical, 0 record, 0 grace`.
+- `python3 scripts/check-memory-budget.py`: exit 0; `GATE-MEMORY-BUDGET total
+  17885 tok over 16 file(s) (+ root AGENTS.md 5230 tok, info only)`;
+  `17885 <= 18000`.
+
+## Final fixed-X11 smoke stdout (exit 0, exact eight lines)
+
+```text
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
+WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+```
+
+stderr contained only the expected renderer/host diagnostics:
+
+```text
+libEGL warning: DRI2: failed to create dri screen
+WARNING: lavapipe is not a conformant vulkan implementation, testing use only.
+```

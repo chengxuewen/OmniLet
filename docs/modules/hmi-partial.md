@@ -1,6 +1,6 @@
 # HMI Partial — Track H D6 (damage-rect partial redraw and baseline)
 
-**Status**: delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each; execution gate opened 2026-12-25); D7 adds local input damage/partial refresh and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md) | **Evidence**: `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`
+**Status**: delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each; execution gate opened 2026-12-25); D7 adds local input damage/partial refresh and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds host input stage/wiring and the `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md) | **Evidence**: D6 `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`
 
 D6 turns D5's damage rectangles into actual partial work on the fixed Linux X11
 baseline: CPU rasterization only repaints damaged rectangles, GPU submission
@@ -123,17 +123,22 @@ deltas and uploaded bytes. Result is record-only per Adjudications 5 and A1;
 large_full is recorded as the worst-case boundary and no threshold or
 WebView/CEF superiority claim is made.
 
-## Verification (2026-12-25)
+## Verification (2026-12-25; D7 seven-line output historical/superseded by D8)
 
 D6 measured: `omnilet-displaylist` 33; `omnilet-render` 2; `omnilet-hmi-render`
 63; `omnilet-hmi-host` 50 default + 15 ignored; adapter preflight 1 and GPU 14
 pass on llvmpipe Vulkan; clippy clean; `check-goldens` pass; `test-unit` pass;
-`ci-all` 23/23; `accept-mvp` pass; six-line smoke. Measured D7 results supersede
-those counts: displaylist 33, render 2, hmi-render 69, hmi-host 61 default + 15
-ignored, compiler 267 tests in 31 files, clippy clean, `check-goldens` pass
-with D1-D6 hashes unchanged, `test-unit` pass, `ci-all` 23/23, `accept-mvp`
-pass, fixed-X11 smoke exit 0 with the seven lines above. Full commands and
-outputs are in archived `evidence/d6.log` and the D7 evidence log.
+`ci-all` 23/23; `accept-mvp` pass; six-line smoke. Measured D7 results
+(historical, superseded by D8): displaylist 33, render 2, hmi-render 69,
+hmi-host 61 default + 15 ignored, compiler 267 tests in 31 files, clippy clean,
+`check-goldens` pass with D1-D6 hashes unchanged, `test-unit` pass, `ci-all`
+23/23, `accept-mvp` pass, fixed-X11 smoke exit 0 with the seven lines above.
+Measured D8 results: displaylist 33, render 2, hmi-render 69, hmi-host 75
+default + 15 ignored, compiler 267 tests, clippy clean, `check-goldens` pass
+with D1-D7 hashes unchanged, `test-unit` pass, `ci-all` 23/23, `accept-mvp`
+pass, fixed-X11 smoke exit 0 with the eighth `HOST_INPUT_SMOKE` line appended.
+Full commands and outputs are in archived `evidence/d6.log`, the D7 evidence
+log, and `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
 
 ## Non-goals (D6)
 
