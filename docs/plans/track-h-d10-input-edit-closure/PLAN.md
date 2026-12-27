@@ -1,11 +1,11 @@
 # Track H D10 — Input Editing Closure (selection, pointer drag, undo/redo) Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-27 | detailed task plan revised 2026-12-27
+> Status: ⏳ in progress | opened 2026-12-27 | detailed task plan revised 2026-12-27
 > Goal: close the single-line input editing loop on the fixed Linux X11 baseline with keyboard and pointer (click-to-caret + live drag) selection, per-input coalesced undo/redo, minimal editing shortcuts, selection highlighting through existing DisplayList v3 ops, and a tenth fixed-X11 smoke line proving selection and undo/redo end to end.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); D9 delivered (`docs/plans/_archive/track-h-d9-real-ime-caret/PLAN.md`); Adjudications 1-5 (2026-12-27, user-adjudicated one by one; A/B/A/A/A; see Adjudication record).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D Task D10; delivered dependency `docs/plans/_archive/track-h-d9-real-ime-caret/PLAN.md`.
-> Execution gate: **NOT opened** — topic adjudications recorded 2026-12-27 and detailed task plan revised 2026-12-27; panel re-review and explicit user start confirmation remain pending.
+> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d10-input-edit-closure` after panel re-review; Tasks 0-5 below execute in order.
 
 ## Adjudication record (2026-12-27, user-adjudicated one by one)
 
