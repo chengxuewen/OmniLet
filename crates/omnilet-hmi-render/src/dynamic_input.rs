@@ -1,7 +1,7 @@
 //! Track H D7: dynamic input metadata, parsing, rendering, and local damage.
 use crate::dynamic::{
-    DEFAULT_FONT_SIZE, DEFAULT_TEXT_COLOR, DynamicLayoutError, DynamicNode, RenderedNode,
-    hex_color, merge_damage_rects, push_op,
+    DEFAULT_FONT_SIZE, DEFAULT_TEXT_COLOR, DynamicFrame, DynamicLayoutError, DynamicNode,
+    RenderedNode, hex_color, merge_damage_rects, push_op,
 };
 use crate::font::{FontRegistry, shape_text};
 use omnilet_displaylist::{Color, DEFAULT_FONT_ID, NodeRole, Op, Rect};
@@ -29,6 +29,20 @@ pub struct InputRenderState {
     pub focused_uid: Option<String>,
     pub cursor: usize,
     pub preedit: Option<String>,
+}
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct InputCaretRect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InputCaretPixels {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
 }
 fn is_bare_handler(name: &str) -> bool {
     let mut chars = name.chars();
@@ -242,6 +256,138 @@ fn push_text(
         },
     )
 }
+fn input_inner_rect(node: &DynamicNode, rect: Rect) -> Rect {
+    let pad = node.style.padding as f32;
+    Rect {
+        x: rect.x + pad,
+        y: rect.y + pad,
+        width: rect.width - 2.0 * pad,
+        height: rect.height - 2.0 * pad,
+    }
+}
+struct CaretMetrics {
+    caret: InputCaretRect,
+    prefix_width: f32,
+    preedit_width: f32,
+}
+fn caret_metrics(
+    input: &DynamicInput,
+    inner: Rect,
+    state: &InputRenderState,
+    preedit: Option<&str>,
+    fonts: &FontRegistry,
+    font_size: f32,
+) -> Result<CaretMetrics, DynamicLayoutError> {
+    let prefix = &input.value[..state.cursor];
+    // Caret/preedit measurement uses prefix-segment shaping with the default font;
+    // complex ligature/bidi caret accuracy is an explicit D7 non-goal.
+    let prefix_width = measure_width(fonts, prefix, font_size)?;
+    let preedit_width = match preedit {
+        Some(text) => measure_width(fonts, text, font_size)?,
+        None => 0.0,
+    };
+    Ok(CaretMetrics {
+        caret: InputCaretRect {
+            x: inner.x + prefix_width + preedit_width,
+            y: inner.y,
+            width: 1.0,
+            height: inner.height,
+        },
+        prefix_width,
+        preedit_width,
+    })
+}
+pub fn input_caret_rect(
+    tree: &DynamicNode,
+    frame: &DynamicFrame,
+    state: &InputRenderState,
+    fonts: &FontRegistry,
+) -> Result<Option<InputCaretRect>, DynamicLayoutError> {
+    validate_input_state(tree, Some(state), Some(fonts))?;
+    let Some(uid) = state.focused_uid.as_deref() else {
+        return Ok(None);
+    };
+    let node = find_node(tree, uid).ok_or_else(|| {
+        DynamicLayoutError::InvalidInput(format!("focused input {uid} not found"))
+    })?;
+    let input = node.input.as_ref().ok_or_else(|| {
+        DynamicLayoutError::InvalidInput(format!("focused node {uid} is not an input"))
+    })?;
+    let rendered = frame
+        .nodes
+        .iter()
+        .find(|node| node.uid == uid)
+        .ok_or_else(|| {
+            DynamicLayoutError::InvalidInput(format!("focused input {uid} missing from frame"))
+        })?;
+    let rect = Rect {
+        x: rendered.rect.x as f32,
+        y: rendered.rect.y as f32,
+        width: rendered.rect.width as f32,
+        height: rendered.rect.height as f32,
+    };
+    let inner = input_inner_rect(node, rect);
+    if !inner.width.is_finite()
+        || inner.width <= 0.0
+        || !inner.height.is_finite()
+        || inner.height <= 0.0
+    {
+        return Err(DynamicLayoutError::InvalidInput(
+            "focused input inner area must be finite and positive".into(),
+        ));
+    }
+    let font_size = node.style.font_size.unwrap_or(DEFAULT_FONT_SIZE) as f32;
+    let preedit = state.preedit.as_deref().filter(|p| !p.is_empty());
+    let metrics = caret_metrics(input, inner, state, preedit, fonts, font_size)?;
+    Ok(Some(metrics.caret))
+}
+pub fn input_caret_pixels(caret: InputCaretRect) -> Result<InputCaretPixels, DynamicLayoutError> {
+    let x = round_caret_value(caret.x, "x", false)?;
+    let y = round_caret_value(caret.y, "y", false)?;
+    let width = round_caret_value(caret.width, "width", true)?;
+    let height = round_caret_value(caret.height, "height", true)?;
+    if x.checked_add(width).is_none() || y.checked_add(height).is_none() {
+        return Err(DynamicLayoutError::InvalidInput(
+            "caret pixel rectangle overflows u32".into(),
+        ));
+    }
+    Ok(InputCaretPixels {
+        x,
+        y,
+        width,
+        height,
+    })
+}
+fn round_caret_value(value: f32, name: &str, positive: bool) -> Result<u32, DynamicLayoutError> {
+    if !value.is_finite() {
+        return Err(DynamicLayoutError::InvalidInput(format!(
+            "caret {name} must be finite"
+        )));
+    }
+    if positive && value <= 0.0 {
+        return Err(DynamicLayoutError::InvalidInput(format!(
+            "caret {name} must be positive"
+        )));
+    }
+    if !positive && value < 0.0 {
+        return Err(DynamicLayoutError::InvalidInput(format!(
+            "caret {name} must be non-negative"
+        )));
+    }
+    let rounded = f64::from(value).round();
+    if rounded < 0.0 || rounded > f64::from(u32::MAX) {
+        return Err(DynamicLayoutError::InvalidInput(format!(
+            "caret {name} overflows u32"
+        )));
+    }
+    let result = rounded as u32;
+    if positive && result == 0 {
+        return Err(DynamicLayoutError::InvalidInput(format!(
+            "caret {name} rounds to zero"
+        )));
+    }
+    Ok(result)
+}
 pub(crate) fn emit_input_content(
     node: &DynamicNode,
     input: &DynamicInput,
@@ -250,13 +396,7 @@ pub(crate) fn emit_input_content(
     fonts: Option<&FontRegistry>,
     ops: &mut Vec<Op>,
 ) -> Result<(), DynamicLayoutError> {
-    let pad = node.style.padding as f32;
-    let inner = Rect {
-        x: rect.x + pad,
-        y: rect.y + pad,
-        width: rect.width - 2.0 * pad,
-        height: rect.height - 2.0 * pad,
-    };
+    let inner = input_inner_rect(node, rect);
     let value_color = hex_color(
         node.style
             .text_color
@@ -281,13 +421,9 @@ pub(crate) fn emit_input_content(
         })?;
         let prefix = &input.value[..st.cursor];
         let suffix = &input.value[st.cursor..];
-        // Caret/preedit measurement uses prefix-segment shaping with the default font;
-        // complex ligature/bidi caret accuracy is an explicit D7 non-goal.
-        let prefix_width = measure_width(fonts, prefix, font_size)?;
-        let preedit_width = match preedit {
-            Some(text) => measure_width(fonts, text, font_size)?,
-            None => 0.0,
-        };
+        let metrics = caret_metrics(input, inner, st, preedit, fonts, font_size)?;
+        let prefix_width = metrics.prefix_width;
+        let preedit_width = metrics.preedit_width;
         push_text(
             ops,
             Rect {
@@ -314,7 +450,7 @@ pub(crate) fn emit_input_content(
                 text,
             )?;
         }
-        let suffix_x = inner.x + prefix_width + preedit_width;
+        let suffix_x = metrics.caret.x;
         push_text(
             ops,
             Rect {
@@ -345,10 +481,10 @@ pub(crate) fn emit_input_content(
             ops,
             Op::FillRect {
                 rect: Rect {
-                    x: suffix_x,
-                    y: inner.y,
-                    width: 1.0,
-                    height: inner.height,
+                    x: metrics.caret.x,
+                    y: metrics.caret.y,
+                    width: metrics.caret.width,
+                    height: metrics.caret.height,
                 },
                 color: value_color,
             },

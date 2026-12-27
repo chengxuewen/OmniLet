@@ -10,9 +10,12 @@ use omnilet_displaylist::{
 use omnilet_render::DamageRect;
 use serde_json::Value;
 
+pub use crate::dynamic_input::{
+    DynamicInput, InputCaretPixels, InputCaretRect, InputRenderState, input_caret_pixels,
+    input_caret_rect, input_damage_rects,
+};
 use crate::font::FontRegistry;
 use crate::layout::HitRegion;
-pub use crate::dynamic_input::{DynamicInput, InputRenderState, input_damage_rects};
 
 const MAX_FONT_SIZE: u32 = 128;
 pub(crate) const DEFAULT_FONT_SIZE: u32 = 16;
@@ -109,10 +112,14 @@ fn is_canonical_hex(value: &str) -> bool {
 }
 
 pub(crate) fn hex_color(value: &str) -> Color {
-    let byte = |offset: usize| -> u8 {
-        u8::from_str_radix(&value[offset..offset + 2], 16).unwrap_or(0)
-    };
-    Color { r: byte(1), g: byte(3), b: byte(5), a: 255 }
+    let byte =
+        |offset: usize| -> u8 { u8::from_str_radix(&value[offset..offset + 2], 16).unwrap_or(0) };
+    Color {
+        r: byte(1),
+        g: byte(3),
+        b: byte(5),
+        a: 255,
+    }
 }
 
 fn validate_node(node: &DynamicNode, seen: &mut HashSet<String>) -> Result<(), DynamicLayoutError> {
@@ -137,14 +144,20 @@ fn validate_node(node: &DynamicNode, seen: &mut HashSet<String>) -> Result<(), D
     if let Some(stroke) = &style.stroke
         && !is_canonical_hex(stroke)
     {
-        return Err(DynamicLayoutError::InvalidStyle(format!("bad stroke {stroke}")));
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "bad stroke {stroke}"
+        )));
     }
     match (&style.stroke, style.stroke_width) {
         (Some(_), None) => {
-            return Err(DynamicLayoutError::InvalidStyle("stroke requires strokeWidth".into()));
+            return Err(DynamicLayoutError::InvalidStyle(
+                "stroke requires strokeWidth".into(),
+            ));
         }
         (None, Some(_)) => {
-            return Err(DynamicLayoutError::InvalidStyle("strokeWidth requires stroke".into()));
+            return Err(DynamicLayoutError::InvalidStyle(
+                "strokeWidth requires stroke".into(),
+            ));
         }
         (Some(_), Some(width)) => {
             if width == 0 || width > style.width.min(style.height) {
@@ -158,7 +171,9 @@ fn validate_node(node: &DynamicNode, seen: &mut HashSet<String>) -> Result<(), D
     if let Some(color) = &style.text_color
         && !is_canonical_hex(color)
     {
-        return Err(DynamicLayoutError::InvalidStyle(format!("bad textColor {color}")));
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "bad textColor {color}"
+        )));
     }
     if let Some(size) = style.font_size
         && (!(1..=MAX_FONT_SIZE).contains(&size))
@@ -197,7 +212,12 @@ struct Emitter<'a> {
     font_registry: Option<&'a FontRegistry>,
 }
 
-fn emit_node(node: &DynamicNode, x: i32, y: i32, emitter: &mut Emitter<'_>) -> Result<(), DynamicLayoutError> {
+fn emit_node(
+    node: &DynamicNode,
+    x: i32,
+    y: i32,
+    emitter: &mut Emitter<'_>,
+) -> Result<(), DynamicLayoutError> {
     let style = &node.style;
     let rect = Rect {
         x: x as f32,
@@ -205,20 +225,42 @@ fn emit_node(node: &DynamicNode, x: i32, y: i32, emitter: &mut Emitter<'_>) -> R
         width: style.width as f32,
         height: style.height as f32,
     };
-    let id = u32::try_from(emitter.nodes.len() + 1).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
+    let id =
+        u32::try_from(emitter.nodes.len() + 1).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
     emitter.nodes.push(RenderedNode {
         uid: node.uid.clone(),
-        rect: DamageRect { x, y, width: style.width, height: style.height },
+        rect: DamageRect {
+            x,
+            y,
+            width: style.width,
+            height: style.height,
+        },
     });
     emitter.hits.push(HitRegion { id, rect });
-    push_op(&mut emitter.ops, Op::PushNode { id, role: node.role })?;
+    push_op(
+        &mut emitter.ops,
+        Op::PushNode {
+            id,
+            role: node.role,
+        },
+    )?;
     if let Some(fill) = &style.fill {
-        push_op(&mut emitter.ops, Op::FillRect { rect, color: hex_color(fill) })?;
+        push_op(
+            &mut emitter.ops,
+            Op::FillRect {
+                rect,
+                color: hex_color(fill),
+            },
+        )?;
     }
     if let (Some(stroke), Some(width)) = (&style.stroke, style.stroke_width) {
         push_op(
             &mut emitter.ops,
-            Op::StrokeRect { rect, color: hex_color(stroke), width: width as f32 },
+            Op::StrokeRect {
+                rect,
+                color: hex_color(stroke),
+                width: width as f32,
+            },
         )?;
     }
     if let Some(input) = &node.input {
@@ -233,7 +275,9 @@ fn emit_node(node: &DynamicNode, x: i32, y: i32, emitter: &mut Emitter<'_>) -> R
     } else if let Some(text) = &node.text {
         let color = style.text_color.as_deref().unwrap_or(DEFAULT_TEXT_COLOR);
         if !emitter.fonts.contains(DEFAULT_FONT_ID) {
-            return Err(DynamicLayoutError::InvalidStyle("default font unavailable".into()));
+            return Err(DynamicLayoutError::InvalidStyle(
+                "default font unavailable".into(),
+            ));
         }
         push_op(
             &mut emitter.ops,
@@ -273,18 +317,33 @@ fn emit_node(node: &DynamicNode, x: i32, y: i32, emitter: &mut Emitter<'_>) -> R
     }
     let mut offset = pad;
     for child in &node.children {
-        let child_x = if dir_row { i64::from(x) + offset } else { i64::from(x) + pad };
-        let child_y = if dir_row { i64::from(y) + pad } else { i64::from(y) + offset };
+        let child_x = if dir_row {
+            i64::from(x) + offset
+        } else {
+            i64::from(x) + pad
+        };
+        let child_y = if dir_row {
+            i64::from(y) + pad
+        } else {
+            i64::from(y) + offset
+        };
         let cx = i32::try_from(child_x).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
         let cy = i32::try_from(child_y).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
         emit_node(child, cx, cy, emitter)?;
-        offset += i64::from(if dir_row { child.style.width } else { child.style.height }) + gap;
+        offset += i64::from(if dir_row {
+            child.style.width
+        } else {
+            child.style.height
+        }) + gap;
     }
     push_op(&mut emitter.ops, Op::PopNode)
 }
 
 /// Lay out a validated dynamic tree into a deterministic DisplayList v3 and hit regions.
-pub fn layout_dynamic(root: &DynamicNode, viewport: ViewportSize) -> Result<DynamicFrame, DynamicLayoutError> {
+pub fn layout_dynamic(
+    root: &DynamicNode,
+    viewport: ViewportSize,
+) -> Result<DynamicFrame, DynamicLayoutError> {
     layout_dynamic_with_input(root, viewport, None, None)
 }
 
@@ -315,14 +374,28 @@ pub fn layout_dynamic_with_input(
         input_state,
         font_registry,
     };
-    push_op(&mut emitter.ops, Op::Clear { color: Color { r: 255, g: 255, b: 255, a: 255 } })?;
+    push_op(
+        &mut emitter.ops,
+        Op::Clear {
+            color: Color {
+                r: 255,
+                g: 255,
+                b: 255,
+                a: 255,
+            },
+        },
+    )?;
     emit_node(root, 0, 0, &mut emitter)?;
     let list = DisplayList {
         width: viewport.width,
         height: viewport.height,
         ops: emitter.ops,
     };
-    Ok(DynamicFrame { list, hits: emitter.hits, nodes: emitter.nodes })
+    Ok(DynamicFrame {
+        list,
+        hits: emitter.hits,
+        nodes: emitter.nodes,
+    })
 }
 
 fn rect_union(a: DamageRect, b: DamageRect) -> DamageRect {
@@ -413,8 +486,10 @@ pub fn damage_rects(
     if prev.is_empty() && next.is_empty() {
         return Vec::new();
     }
-    let prev_map: HashMap<&str, DamageRect> = prev.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
-    let next_map: HashMap<&str, DamageRect> = next.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
+    let prev_map: HashMap<&str, DamageRect> =
+        prev.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
+    let next_map: HashMap<&str, DamageRect> =
+        next.iter().map(|n| (n.uid.as_str(), n.rect)).collect();
     let mut raw: Vec<DamageRect> = Vec::new();
     for node in prev {
         match next_map.get(node.uid.as_str()) {
@@ -434,9 +509,9 @@ pub fn damage_rects(
 }
 
 fn parse_u32(value: &Value, field: &str) -> Result<u32, DynamicLayoutError> {
-    let n = value
-        .as_u64()
-        .ok_or_else(|| DynamicLayoutError::InvalidTree(format!("{field} must be a non-negative integer")))?;
+    let n = value.as_u64().ok_or_else(|| {
+        DynamicLayoutError::InvalidTree(format!("{field} must be a non-negative integer"))
+    })?;
     u32::try_from(n).map_err(|_| DynamicLayoutError::InvalidTree(format!("{field} out of range")))
 }
 
@@ -470,7 +545,9 @@ fn parse_opt_string(
     match obj.get(field) {
         None => Ok(None),
         Some(Value::String(s)) => Ok(Some(s.clone())),
-        Some(_) => Err(DynamicLayoutError::InvalidTree(format!("{field} must be a string"))),
+        Some(_) => Err(DynamicLayoutError::InvalidTree(format!(
+            "{field} must be a string"
+        ))),
     }
 }
 
@@ -584,7 +661,15 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
             "input nodes must be childless without text or tap".into(),
         ));
     }
-    Ok(DynamicNode { uid, role, style, text, tap, input, children })
+    Ok(DynamicNode {
+        uid,
+        role,
+        style,
+        text,
+        tap,
+        input,
+        children,
+    })
 }
 
 /// Parse and validate a Task 1 normalized dynamic tree JSON document.

@@ -149,12 +149,13 @@ git commit -m "test(hmi-host): add winit XIM ibus feasibility and lifecycle prob
 - Modify: `crates/omnilet-hmi-render/src/dynamic_input.rs`
 - Modify: `crates/omnilet-hmi-render/src/dynamic.rs`
 - Modify: `crates/omnilet-hmi-render/tests/dynamic_input.rs`
+- Create: `crates/omnilet-hmi-render/tests/input_caret.rs` (new caret tests split out to stay under the 800-line cap)
 
 **Interfaces:**
 - Consumes: existing `DynamicNode`, `DynamicFrame`, `InputRenderState`, `FontRegistry`, `measure_width`, `validate_input_state`, `layout_dynamic_with_input`, `rasterize_pixels_with_fonts` in hmi-render tests.
 - Produces: `InputCaretRect`, `InputCaretPixels`, `input_caret_rect(tree, frame, state, fonts)`, `input_caret_pixels(caret)` per Global Constraints; re-exported from `omnilet_hmi_render::dynamic`.
 
-- [ ] **Step 1: Write failing renderer tests**
+- [x] **Step 1: Write failing renderer tests**
 Add tests in `crates/omnilet-hmi-render/tests/dynamic_input.rs`:
 - `input_caret_query_matches_rendered_caret`: compare `input_caret_rect` result to the frame's 1px height `FillRect` caret for cursor at start/middle/end, ASCII/CJK value, and preedit active; assert x/y/width/height exact and None with no focused input.
 - `input_caret_pixels_matches_rasterized_caret_column`: rasterize a focused frame with fractional `suffix_x` and the same DisplayList with the 1px caret `FillRect` removed; assert the changed pixel column(s) equal `input_caret_pixels` x/width and y/height coverage (this test decides the authoritative rounding rule).
@@ -162,12 +163,12 @@ Add tests in `crates/omnilet-hmi-render/tests/dynamic_input.rs`:
 Run: `pixi run cargo test -p omnilet-hmi-render input_caret`
 Expected: FAIL — new types/functions missing.
 
-- [ ] **Step 2: Implement caret query and pixel conversion**
+- [x] **Step 2: Implement caret query and pixel conversion**
 Factor the existing prefix/preedit/inner-rect caret calculation in `dynamic_input.rs` into a shared private helper used by both rendering and `input_caret_rect`; add the public types/functions and `dynamic.rs` re-exports; implement initial `round()` conversion with bounds/error validation per Global Constraints; keep rendered DisplayList ops, layout output, and goldens identical.
 Run: `pixi run cargo test -p omnilet-hmi-render input_caret`
 Expected: PASS; if raster pixel-column test disagrees with initial rounding, adjust `input_caret_pixels` to match the rasterized column and rerun until PASS.
 
-- [ ] **Step 3: Run owning crate tests and clippy**
+- [x] **Step 3: Run owning crate tests and clippy**
 Run:
 ```bash
 pixi run cargo test -p omnilet-hmi-render
@@ -175,7 +176,7 @@ pixi run cargo clippy -p omnilet-hmi-render --all-targets -- -D warnings
 ```
 Expected: PASS and clippy clean; D7 golden/parity tests unchanged.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 ```bash
 git add crates/omnilet-hmi-render/src/dynamic_input.rs crates/omnilet-hmi-render/src/dynamic.rs crates/omnilet-hmi-render/tests/dynamic_input.rs
 git commit -m "feat(hmi-render): add caret geometry query and pixel conversion"
