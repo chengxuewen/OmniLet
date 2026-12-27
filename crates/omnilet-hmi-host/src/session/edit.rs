@@ -104,6 +104,13 @@ impl DynamicSession {
         let transition = candidate.redo(&self.tree)?;
         finish_transition(self, &prev_editor, &prev_state, candidate, transition)
     }
+    pub fn paste_text(&mut self, text: &str) -> Result<InputOutcome, DynamicError> {
+        let prev_editor = self.editor.clone();
+        let prev_state = Self::render_state(&prev_editor);
+        let mut candidate = prev_editor.clone();
+        let transition = candidate.paste_text(&self.tree, text)?;
+        finish_transition(self, &prev_editor, &prev_state, candidate, transition)
+    }
     pub fn handle_key_extend(&mut self, key: EditKey) -> Result<InputOutcome, DynamicError> {
         let prev_editor = self.editor.clone();
         let prev_state = Self::render_state(&prev_editor);

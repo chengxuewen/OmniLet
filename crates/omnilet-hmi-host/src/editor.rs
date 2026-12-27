@@ -23,6 +23,7 @@ pub enum EditKey {
     DeleteWordLeft,
     DeleteWordRight,
 }
+mod paste;
 mod word;
 use word::{floor_boundary, next_boundary, prev_boundary};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -105,6 +106,7 @@ impl InputHistory {
 enum EditOrigin {
     Typing,
     ImeCommit,
+    Paste,
 }
 #[derive(Debug, Clone)]
 pub struct InputEditor {
