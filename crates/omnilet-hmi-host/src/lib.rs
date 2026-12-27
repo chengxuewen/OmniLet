@@ -7,6 +7,7 @@ pub mod benchmark;
 pub mod editor;
 pub mod gpu;
 mod gpu_probe;
+pub mod host_input;
 pub mod ime;
 pub mod input;
 pub mod runtime;

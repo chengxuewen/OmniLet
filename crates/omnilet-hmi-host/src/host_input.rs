@@ -1,0 +1,273 @@
+//! Track H D8: platform-neutral host input adapter over the D7 editor session.
+pub use crate::editor::EditKey;
+use crate::runtime::DynamicError;
+use crate::session::{DynamicSession, InputOutcome};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HostModifiers {
+    pub shift: bool,
+    pub control: bool,
+    pub alt: bool,
+    pub super_key: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HostImeEvent {
+    Enabled,
+    Preedit { text: String, cursor: Option<usize> },
+    Commit(String),
+    Disabled,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum HostInputEvent {
+    PointerTap { x: f32, y: f32 },
+    Modifiers(HostModifiers),
+    Key { key: Option<EditKey>, text: Option<String>, repeat: bool },
+    Ime(HostImeEvent),
+    Focused(bool),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImeCursorArea {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HostWindowAction {
+    SetImeAllowed(bool),
+    SetImeCursorArea(ImeCursorArea),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HostInputOutcome {
+    pub input: Option<InputOutcome>,
+    pub actions: Vec<HostWindowAction>,
+}
+
+#[derive(Debug)]
+pub struct HostInputAdapter {
+    modifiers: HostModifiers,
+    window_focused: bool,
+    focused_uid: Option<String>,
+    composing: bool,
+    ime_allowed: bool,
+    last_area: Option<ImeCursorArea>,
+}
+
+impl Default for HostInputAdapter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn focused_area(session: &DynamicSession, uid: &str) -> Result<ImeCursorArea, DynamicError> {
+    let node = session
+        .frame()
+        .nodes
+        .iter()
+        .find(|node| node.uid == uid)
+        .ok_or_else(|| DynamicError::InvalidTarget(format!("focused input {uid} has no node")))?;
+    let x = u32::try_from(node.rect.x)
+        .map_err(|_| DynamicError::Layout(format!("focused input {uid} has negative x")))?;
+    let y = u32::try_from(node.rect.y)
+        .map_err(|_| DynamicError::Layout(format!("focused input {uid} has negative y")))?;
+    Ok(ImeCursorArea { x, y, width: node.rect.width, height: node.rect.height })
+}
+
+impl HostInputAdapter {
+    pub fn new() -> Self {
+        Self {
+            modifiers: HostModifiers::default(),
+            window_focused: true,
+            focused_uid: None,
+            composing: false,
+            ime_allowed: false,
+            last_area: None,
+        }
+    }
+
+    pub fn handle(
+        &mut self,
+        session: &mut DynamicSession,
+        event: HostInputEvent,
+    ) -> Result<HostInputOutcome, DynamicError> {
+        let result = self.dispatch(session, event);
+        if result.is_err() {
+            self.ime_allowed = false;
+            self.last_area = None;
+        }
+        result
+    }
+
+    fn dispatch(
+        &mut self,
+        session: &mut DynamicSession,
+        event: HostInputEvent,
+    ) -> Result<HostInputOutcome, DynamicError> {
+        match event {
+            HostInputEvent::Modifiers(modifiers) => {
+                self.modifiers = modifiers;
+                self.resync(session, None)
+            }
+            HostInputEvent::PointerTap { x, y } => {
+                let input = session.pointer_tap(x, y)?;
+                self.resync(session, Some(input))
+            }
+            HostInputEvent::Focused(focused) => {
+                self.window_focused = focused;
+                let input = if focused {
+                    None
+                } else {
+                    Some(session.blur_input()?)
+                };
+                self.resync(session, input)
+            }
+            HostInputEvent::Key { key, text, repeat } => {
+                let input = self.dispatch_key(session, key, text, repeat)?;
+                self.resync(session, input)
+            }
+            HostInputEvent::Ime(event) => self.dispatch_ime(session, event),
+        }
+    }
+
+    fn dispatch_key(
+        &mut self,
+        session: &mut DynamicSession,
+        key: Option<EditKey>,
+        text: Option<String>,
+        repeat: bool,
+    ) -> Result<Option<InputOutcome>, DynamicError> {
+        if self.modifiers.control || self.modifiers.alt || self.modifiers.super_key {
+            return Ok(None);
+        }
+        if session.editor().preedit().is_some() {
+            if key == Some(EditKey::Escape) && !repeat {
+                return Ok(Some(session.handle_key(EditKey::Escape)?));
+            }
+            return Ok(None);
+        }
+        if let Some(key) = key {
+            if repeat
+                && matches!(
+                    key,
+                    EditKey::Enter | EditKey::Escape | EditKey::Tab | EditKey::BackTab
+                )
+            {
+                return Ok(None);
+            }
+            return Ok(Some(session.handle_key(key)?));
+        }
+        if let Some(text) = text.as_deref() {
+            if text.is_empty() || text.chars().any(char::is_control) {
+                return Ok(None);
+            }
+            return Ok(Some(session.insert_text(text)?));
+        }
+        Ok(None)
+    }
+
+    fn dispatch_ime(
+        &mut self,
+        session: &mut DynamicSession,
+        event: HostImeEvent,
+    ) -> Result<HostInputOutcome, DynamicError> {
+        match event {
+            HostImeEvent::Enabled => {
+                let new_focused = session.editor().focused_uid().map(str::to_string);
+                let new_composing = session.editor().preedit().is_some();
+                let actions = if self.window_focused
+                    && let Some(uid) = new_focused.as_deref()
+                {
+                    let area = focused_area(session, uid)?;
+                    if self.last_area == Some(area) {
+                        Vec::new()
+                    } else {
+                        self.last_area = Some(area);
+                        vec![HostWindowAction::SetImeCursorArea(area)]
+                    }
+                } else {
+                    Vec::new()
+                };
+                self.focused_uid = new_focused;
+                self.composing = new_composing;
+                Ok(HostInputOutcome { input: None, actions })
+            }
+            HostImeEvent::Disabled => {
+                let input = session.ime_cancel()?;
+                self.focused_uid = session.editor().focused_uid().map(str::to_string);
+                self.composing = session.editor().preedit().is_some();
+                self.last_area = None;
+                Ok(HostInputOutcome { input: Some(input), actions: Vec::new() })
+            }
+            HostImeEvent::Preedit { text, cursor } => {
+                let input = if text.is_empty() {
+                    session.ime_cancel()?
+                } else {
+                    session.ime_preedit(&text, cursor)?
+                };
+                self.resync(session, Some(input))
+            }
+            HostImeEvent::Commit(text) => {
+                let input = session.ime_commit(&text)?;
+                self.resync(session, Some(input))
+            }
+        }
+    }
+
+    fn resync(
+        &mut self,
+        session: &DynamicSession,
+        input: Option<InputOutcome>,
+    ) -> Result<HostInputOutcome, DynamicError> {
+        let new_focused = session.editor().focused_uid().map(str::to_string);
+        let new_composing = session.editor().preedit().is_some();
+        let mut actions = Vec::new();
+        let mut allowed = self.ime_allowed;
+        let mut area_marker = self.last_area;
+        if self.window_focused && let Some(uid) = new_focused.as_deref() {
+            let area = focused_area(session, uid)?;
+            let switched = matches!(self.focused_uid.as_deref(), Some(previous) if previous != uid);
+            if switched && allowed {
+                actions.push(HostWindowAction::SetImeAllowed(false));
+                allowed = false;
+                area_marker = None;
+            }
+            if !allowed {
+                actions.push(HostWindowAction::SetImeAllowed(true));
+                allowed = true;
+                area_marker = None;
+            }
+            if area_marker != Some(area) {
+                actions.push(HostWindowAction::SetImeCursorArea(area));
+                area_marker = Some(area);
+            }
+        } else {
+            if allowed {
+                actions.push(HostWindowAction::SetImeAllowed(false));
+                allowed = false;
+            }
+            area_marker = None;
+        }
+        self.focused_uid = new_focused;
+        self.composing = new_composing;
+        self.ime_allowed = allowed;
+        self.last_area = area_marker;
+        Ok(HostInputOutcome { input, actions })
+    }
+
+    pub fn ime_allowed(&self) -> bool {
+        self.ime_allowed
+    }
+
+    pub fn composing(&self) -> bool {
+        self.composing
+    }
+
+    pub fn modifiers(&self) -> HostModifiers {
+        self.modifiers
+    }
+}
