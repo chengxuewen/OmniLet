@@ -1,11 +1,11 @@
 # Track H D9 — Real X11 IME Service, Candidate Window, and Caret-x Geometry Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-27
+> Status: ⏳ in progress | opened 2026-12-27
 > Goal: connect the fixed Linux X11 winit XIM path to the system ibus/libpinyin service, verify real preedit/commit and candidate-window presence, and replace D8's full-input-box IME cursor area with exact caret-x geometry from the renderer layout.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); D8 delivered (`docs/plans/_archive/track-h-d8-host-input/PLAN.md`); Adjudications 1-6 (2026-12-27, user-adjudicated one by one; A/A/A/A/A/A; see Adjudication record); Panel review findings F1-F6 (2026-12-27, user-adjudicated one by one; A/A/A/A/A/A; see Panel finding adjudications).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D Task D9; delivered dependency `docs/plans/_archive/track-h-d8-host-input/PLAN.md`.
-> Execution gate: **NOT opened** — detailed task plan drafted 2026-12-27; nothing below runs until the user explicitly says go.
+> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d9-real-ime-caret`; Task 0/1 probe must pass before Tasks 2-5.
 
 ## Adjudication record (2026-12-27, user-adjudicated one by one)
 
