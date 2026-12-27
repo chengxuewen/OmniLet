@@ -62,6 +62,7 @@ fn state(focused: Option<&str>, cursor: usize, preedit: Option<&str>) -> InputRe
         focused_uid: focused.map(str::to_string),
         cursor,
         preedit: preedit.map(str::to_string),
+        selection: None,
     }
 }
 

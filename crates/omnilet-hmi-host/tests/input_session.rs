@@ -604,6 +604,7 @@ fn local_focus_damage_report_and_replace_fonts() {
         focused_uid: before_focus.clone(),
         cursor: before_cursor,
         preedit: before_preedit.clone(),
+        selection: None,
     };
     let check_frame = layout_dynamic_with_input(
         session.tree(),

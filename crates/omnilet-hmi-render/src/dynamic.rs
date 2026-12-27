@@ -12,7 +12,7 @@ use serde_json::Value;
 
 pub use crate::dynamic_input::{
     DynamicInput, InputCaretPixels, InputCaretRect, InputRenderState, input_caret_pixels,
-    input_caret_rect, input_damage_rects,
+    input_caret_rect, input_damage_rects, input_offset_at_x,
 };
 use crate::font::FontRegistry;
 use crate::layout::HitRegion;

@@ -188,6 +188,7 @@ impl DynamicSession {
             focused_uid: editor.focused_uid().map(str::to_string),
             cursor: editor.cursor(),
             preedit: editor.preedit().map(|composition| composition.text.clone()),
+            selection: None,
         }
     }
 

@@ -15,6 +15,12 @@ const PLACEHOLDER_COLOR: Color = Color {
     b: 0x88,
     a: 255,
 };
+const SELECTION_BACKGROUND: Color = Color {
+    r: 0xB3,
+    g: 0xD4,
+    b: 0xFF,
+    a: 255,
+};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DynamicInput {
     pub value: String,
@@ -29,6 +35,7 @@ pub struct InputRenderState {
     pub focused_uid: Option<String>,
     pub cursor: usize,
     pub preedit: Option<String>,
+    pub selection: Option<(usize, usize)>,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct InputCaretRect {
@@ -195,6 +202,16 @@ pub(crate) fn validate_input_state(
                     "cursor is not on a UTF-8 character boundary".into(),
                 ));
             }
+            if let Some((start, end)) = state.selection
+                && (start >= end
+                    || end > input.value.len()
+                    || !input.value.is_char_boundary(start)
+                    || !input.value.is_char_boundary(end))
+            {
+                return Err(DynamicLayoutError::InvalidInput(
+                    "selection must be normalized UTF-8 boundaries within input".into(),
+                ));
+            }
             let fonts = fonts.ok_or_else(|| {
                 DynamicLayoutError::InvalidInput(
                     "focused input layout requires a font registry".into(),
@@ -210,6 +227,11 @@ pub(crate) fn validate_input_state(
             if state.preedit.as_deref().is_some_and(|p| !p.is_empty()) {
                 return Err(DynamicLayoutError::InvalidInput(
                     "preedit requires a focused input".into(),
+                ));
+            }
+            if state.selection.is_some() {
+                return Err(DynamicLayoutError::InvalidInput(
+                    "selection requires a focused input".into(),
                 ));
             }
         }
@@ -297,12 +319,12 @@ fn caret_metrics(
         preedit_width,
     })
 }
-pub fn input_caret_rect(
-    tree: &DynamicNode,
+fn focused_input_layout<'a>(
+    tree: &'a DynamicNode,
     frame: &DynamicFrame,
     state: &InputRenderState,
     fonts: &FontRegistry,
-) -> Result<Option<InputCaretRect>, DynamicLayoutError> {
+) -> Result<Option<(&'a DynamicInput, Rect, f32)>, DynamicLayoutError> {
     validate_input_state(tree, Some(state), Some(fonts))?;
     let Some(uid) = state.focused_uid.as_deref() else {
         return Ok(None);
@@ -337,9 +359,60 @@ pub fn input_caret_rect(
         ));
     }
     let font_size = node.style.font_size.unwrap_or(DEFAULT_FONT_SIZE) as f32;
+    Ok(Some((input, inner, font_size)))
+}
+pub fn input_caret_rect(
+    tree: &DynamicNode,
+    frame: &DynamicFrame,
+    state: &InputRenderState,
+    fonts: &FontRegistry,
+) -> Result<Option<InputCaretRect>, DynamicLayoutError> {
+    let Some((input, inner, font_size)) = focused_input_layout(tree, frame, state, fonts)? else {
+        return Ok(None);
+    };
     let preedit = state.preedit.as_deref().filter(|p| !p.is_empty());
     let metrics = caret_metrics(input, inner, state, preedit, fonts, font_size)?;
     Ok(Some(metrics.caret))
+}
+pub fn input_offset_at_x(
+    tree: &DynamicNode,
+    frame: &DynamicFrame,
+    state: &InputRenderState,
+    fonts: &FontRegistry,
+    x: f32,
+) -> Result<Option<usize>, DynamicLayoutError> {
+    let Some((input, inner, font_size)) = focused_input_layout(tree, frame, state, fonts)? else {
+        return Ok(None);
+    };
+    if !x.is_finite() {
+        return Err(DynamicLayoutError::InvalidInput(
+            "pointer x must be finite".into(),
+        ));
+    }
+    let rel = x.clamp(inner.x, inner.x + inner.width) - inner.x;
+    let value = &input.value;
+    if value.is_empty() {
+        return Ok(Some(0));
+    }
+    let mut prev_offset = 0usize;
+    let mut prev_width = 0.0f32;
+    for (idx, ch) in value.char_indices() {
+        let next_offset = idx + ch.len_utf8();
+        let next_width = measure_width(fonts, &value[..next_offset], font_size)?;
+        if rel <= next_width {
+            let d_prev = rel - prev_width;
+            let d_next = next_width - rel;
+            let chosen = if d_prev <= d_next + 1e-6 {
+                prev_offset
+            } else {
+                next_offset
+            };
+            return Ok(Some(chosen));
+        }
+        prev_offset = next_offset;
+        prev_width = next_width;
+    }
+    Ok(Some(value.len()))
 }
 pub fn input_caret_pixels(caret: InputCaretRect) -> Result<InputCaretPixels, DynamicLayoutError> {
     let x = round_caret_value(caret.x, "x", false)?;
@@ -424,6 +497,22 @@ pub(crate) fn emit_input_content(
         let metrics = caret_metrics(input, inner, st, preedit, fonts, font_size)?;
         let prefix_width = metrics.prefix_width;
         let preedit_width = metrics.preedit_width;
+        if let Some((start, end)) = st.selection {
+            let x = inner.x + measure_width(fonts, &input.value[..start], font_size)?;
+            let width = measure_width(fonts, &input.value[start..end], font_size)?;
+            push_op(
+                ops,
+                Op::FillRect {
+                    rect: Rect {
+                        x,
+                        y: inner.y,
+                        width,
+                        height: inner.height,
+                    },
+                    color: SELECTION_BACKGROUND,
+                },
+            )?;
+        }
         push_text(
             ops,
             Rect {

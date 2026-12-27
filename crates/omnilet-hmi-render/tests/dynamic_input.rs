@@ -88,6 +88,7 @@ fn state(focused: Option<&str>, cursor: usize, preedit: Option<&str>) -> InputRe
         focused_uid: focused.map(str::to_string),
         cursor,
         preedit: preedit.map(str::to_string),
+        selection: None,
     }
 }
 
@@ -604,6 +605,7 @@ fn layout_fails_closed_on_invalid_render_state_and_padding() {
             focused_uid: Some("2".into()),
             cursor: 0,
             preedit,
+            selection: None,
         };
         assert!(matches!(
             layout_dynamic_with_input(&tree, viewport(), Some(&bad), Some(&fonts)),
