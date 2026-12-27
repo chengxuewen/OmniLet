@@ -4,7 +4,7 @@
 > Goal: sequence the remaining MVP program and post-MVP track after Phase 4 delivery (Tasks 4.1-4.5 and 4.7 evidenced; Task 4.6 blocked under D44) into explicit phases, tasks, gates, evidence and blocked-track triggers.
 > Attachments: none — PLAN.md only
 > Rulings: D36, D39, D40, D41, D42, D43, D44, D45, D51; program authority `docs/plans/mvp-roadmap/PLAN.md`; phase execution authority `docs/plans/_archive/mvp-phase4/PLAN.md` and `docs/plans/_archive/mvp-phase5/PLAN.md`. This document sequences and tracks remaining work; it adds no ruling and does not override a phase plan. D51 (2026-12-23) revised positioning: external mini-program targets retired; B performance runtime foundation, C industrial HMI/configuration wedge, D one runtime across OS/hosts; A1 repurposed to renderer-level benchmark.
-> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D7 are delivered/archived (D4 closed real text; D5 delivered dynamic HMI semantics; D6 delivered partial redraw and baseline; D7 delivered logical input editing and Web/HMI parity; later Track H rounds need new decisions and gates). Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
+> Execution gate: Phase A (Phase 4) delivered/archived 2026-12-18 with the D44 blocked set explicitly recorded. Phase B remains **NOT opened**; Phase D was opened by D55 for Track H and D1-D7 are delivered/archived (D4 closed real text; D5 delivered dynamic HMI semantics; D6 delivered partial redraw and baseline; D7 delivered logical input editing and Web/HMI parity); D8 real host input wiring is planned with execution gate NOT opened; later Track H rounds need new decisions and gates. Nothing else runs until the user says go; Phase C tracks open only when their named external resource or user authorization exists.
 > Panel review: 2026-12-18, 5-role sequential; 10 findings + 1 conflict, all adjudicated one by one (see Adjudication record).
 
 ## Baseline (measured 2026-12-18)
@@ -243,6 +243,14 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 - **Verification**: compiler tests, hmi-render/hmi-host tests, shared parity golden, `EDIT_SMOKE` exact seven-line order, D1-D6 golden hashes unchanged, ci-all 23/23, accept-mvp pass.
 - **Exit**: single-line logical input editing and Web/HMI semantic parity proven on fixed Linux X11; real OS IME/AT-SPI/shortcuts explicitly remain non-goals for later host rounds.
 
+### Task D8: Real host input wiring (winit/X11 keyboard, IME, focus)
+
+- **Status (2026-12-27)**: planned as `docs/plans/track-h-d8-host-input/PLAN.md` (adjudications 1-6 ruled 2026-12-27 A/A/A/A/A/A; execution gate NOT opened; platform-neutral `HostInputAdapter` + thin `WinitInputState` edge, `DynamicSession::blur_input`, focus-driven IME enable/area, XTEST-injected fixed-X11 smoke eighth line; real OS IME service/candidate window and caret-x geometry remain follow-up non-goals).
+- **Depends on**: Task D7.
+- **Deliverables**: `host_input` adapter + winit edge, session blur operation, unit/integration tests, fixed-X11 XTEST smoke with `HOST_INPUT_SMOKE`, living module docs/evidence.
+- **Verification**: adapter/bridge tests, fixed-X11 smoke eight lines (seven unchanged + appended), D1-D7 goldens unchanged, workspace tests/clippy, ci-all 23/23, accept-mvp, language-gate, memory budget.
+- **Exit**: real X11 pointer/keyboard/window-focus events route through winit into the D7 editor and session with exact smoke state; OS IME service/candidate window, caret-x geometry, clipboard/selection/undo remain non-goals for later rounds.
+
 ---
 
 ## Dependency graph
@@ -264,7 +272,7 @@ Phase C/D (conditional / post-MVP):
   C1 (Windows resource) -> feeds platform/acceptance rows
   B4 -> C3 (runbook) -> feeds checklist status (never auto-pass)
   C4/C5/C6 -> independent triggers, not on the critical path
-  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> post-MVP Track H (new decision / gate)
+  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (planned, gate NOT opened) -> post-MVP Track H (new decision / gate)
 ```
 
 ## Program acceptance
