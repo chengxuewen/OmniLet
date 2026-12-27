@@ -1,0 +1,106 @@
+# Track H D9 Task 0/1 probe evidence (2026-12-27)
+
+Environment supplied by caller:
+- `DISPLAY=:0`
+- `XAUTHORITY=/run/user/1000/gdm/Xauthority`
+
+## Wrapper missing-example precheck (Task 1 Step 1)
+
+Command:
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh ime_probe
+```
+Observed before the example existed:
+- exit code 101 (cargo: no example target named `ime_probe`)
+- stderr: old_engine=xkb:us::eng, active_engine=libpinyin, restored engine=xkb:us::eng
+- stdout: empty
+
+## Baseline feasibility probe
+
+Command:
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh ime_probe
+```
+Engine before: `xkb:us::eng`
+Exit code: 0
+Engine after: `xkb:us::eng`
+
+stdout:
+```text
+IME_PROBE event=Disabled t_ms=3
+IME_PROBE event=Enabled t_ms=3
+IME_PROBE event=Preedit len=0 codepoints= cursor=none t_ms=2917
+IME_PROBE event=Preedit len=1 codepoints=5e74 cursor=3,3 t_ms=2918
+IME_PROBE before=/tmp/omnilet-d9-ime-726938-before.png during=/tmp/omnilet-d9-ime-726938-during.png window_rect=93,137,360,240
+IME_PROBE candidate={"bbox": [168, 166, 463, 246], "outside_bbox": [168, 166, 463, 246], "inside_pixels": 0, "outside_pixels": 20177}
+IME_PROBE event=Preedit len=1 codepoints=4f60 cursor=3,3 t_ms=4270
+IME_PROBE event=Preedit len=0 codepoints= cursor=none t_ms=4270
+IME_PROBE event=Commit len=1 non_ascii=true codepoints=4f60 t_ms=4270
+IME_PROBE event=Preedit len=0 codepoints= cursor=none t_ms=4270
+IME_PROBE result=baseline_pass
+```
+
+stderr:
+```text
+[run_fixed_x11_ime] old_engine=xkb:us::eng XMODIFIERS=@im=ibus IBUS_ENABLE_SYNC_MODE=1
+[run_fixed_x11_ime] engine switch returned rc=1 but active engine is libpinyin
+[run_fixed_x11_ime] active_engine=libpinyin
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.68s
+     Running `target/debug/examples/ime_probe`
+[run_fixed_x11_ime] restored engine=xkb:us::eng
+```
+
+## Restart-service lifecycle measurement
+
+Command:
+```bash
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh ime_probe --restart-service
+```
+Engine before: `xkb:us::eng`
+Exit code: 0
+Engine after: `xkb:us::eng`
+
+stdout:
+```text
+IME_PROBE event=Disabled t_ms=4
+IME_PROBE event=Enabled t_ms=4
+IME_PROBE event=Preedit len=0 codepoints= cursor=none t_ms=200
+IME_PROBE event=Preedit len=1 codepoints=5e74 cursor=3,3 t_ms=200
+IME_PROBE event=Preedit len=1 codepoints=4f60 cursor=3,3 t_ms=266
+IME_PROBE restart rc=0 elapsed_ms=20
+IME_PROBE event=Preedit len=0 codepoints= cursor=0,0 t_ms=362
+IME_PROBE event=Preedit len=0 codepoints= cursor=none t_ms=362
+IME_PROBE events_after_restart=2
+IME_PROBE restart_rc=0 restart_ms=20 events_after=2 recovery_preedit=no recovery_commit=no result=lifecycle_measured
+```
+
+stderr:
+```text
+[run_fixed_x11_ime] old_engine=xkb:us::eng XMODIFIERS=@im=ibus IBUS_ENABLE_SYNC_MODE=1
+[run_fixed_x11_ime] engine switch returned rc=1 but active engine is libpinyin
+[run_fixed_x11_ime] active_engine=libpinyin
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running `target/debug/examples/ime_probe --restart-service`
+[run_fixed_x11_ime] restored engine=xkb:us::eng
+```
+
+## Measured notes
+
+- Real winit XIM + system ibus/libpinyin produced non-empty `Ime::Preedit`, non-empty
+  non-ASCII `Ime::Commit`, and a before/during screenshot diff outside the probe window's
+  rendered input area (`outside_pixels=20177`, bbox `168,166..463,246`, zero inside because
+  the probe passes the empty input rect `0,0,0,0`).
+- `gnome-screenshot` was available; Pillow was available only via the caller's system
+  `python3`, while the pixi environment `python3` lacked Pillow. The wrapper captures the
+  Pillow-capable interpreter path and exports `OMNILET_IME_PYTHON` for the probe.
+- `ibus engine libpinyin` returned exit status 1 on this desktop even though the active
+  engine switched to `libpinyin`; the wrapper therefore verifies the active engine and
+  logs the switch rc instead of treating the rc alone as failure.
+- The probe waits 1500 ms after focus before the before-screenshot; without that settle the
+  GNOME compositor/window appearance diff polluted the candidate metric.
+- After `ibus restart --type=direct` (rc 0, 20 ms), winit received two empty `Preedit`
+  events and no `Enabled`/`Disabled`/non-empty preedit/commit for the 4 s observation
+  window; the post-restart `n,i,space` attempt produced `recovery_preedit=no` and
+  `recovery_commit=no`. Winit XIM did not automatically recover its context; D8's
+  focus-authority policy remains unchanged and the default smoke must not restart ibus.
+- The wrapper restored the original engine to `xkb:us::eng` after both runs.

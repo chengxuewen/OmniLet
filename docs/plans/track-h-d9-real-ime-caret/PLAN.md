@@ -74,7 +74,7 @@ Open items: none skipped. Follow-up items intentionally outside D9: preedit inte
 - Produces: `python3 scripts/ime_screenshot_diff.py --before PATH --during PATH --input-rect X,Y,W,H` printing the JSON metrics object and exit status per Global Constraints.
 - Consumes: system `ibus`, `libpinyin`, `gnome-screenshot`, `python3` + Pillow on fixed desktop; `pixi run cargo run -p omnilet-hmi-host --example ...` invocation.
 
-- [ ] **Step 1: Write failing screenshot-diff unit tests**
+- [x] **Step 1: Write failing screenshot-diff unit tests**
 Create `scripts/test_ime_screenshot_diff.py` with unittest cases invoking `python3 scripts/ime_screenshot_diff.py` via subprocess on Pillow-generated temp PNGs (so the CLI contract is exercised despite the hyphenated script name):
 - identical images -> `bbox` null, `outside_pixels == 0`, `inside_pixels == 0`;
 - difference only inside `--input-rect` -> `outside_pixels == 0`, `outside_bbox` null, `inside_pixels` equals changed pixel count;
@@ -84,12 +84,12 @@ Create `scripts/test_ime_screenshot_diff.py` with unittest cases invoking `pytho
 Run: `python3 -m unittest scripts.test_ime_screenshot_diff`
 Expected: FAIL — script missing or CLI contract absent.
 
-- [ ] **Step 2: Implement `scripts/ime_screenshot_diff.py`**
+- [x] **Step 2: Implement `scripts/ime_screenshot_diff.py`**
 Implement deterministic per-pixel diff with Pillow `Image`/`ImageChops.difference`, dimensions/rect validation, JSON stdout, nonzero error exit; keep the script under 800 lines and standard-library only besides Pillow.
 Run: `python3 -m unittest scripts.test_ime_screenshot_diff`
 Expected: PASS.
 
-- [ ] **Step 3: Implement `scripts/run_fixed_x11_ime.sh`**
+- [x] **Step 3: Implement `scripts/run_fixed_x11_ime.sh`**
 Implement the Global Constraints wrapper contract: require non-empty `DISPLAY`/`XAUTHORITY`; export `XMODIFIERS=@im=ibus` and `IBUS_ENABLE_SYNC_MODE=1`; precheck commands/engine/candidate tools before engine mutation; capture/switch/verify/restore engine via EXIT/INT/TERM trap; stderr-only diagnostics; stdout clean; run `pixi run cargo run -p omnilet-hmi-host --example "$example" "${extra_args[@]}"`; propagate exit code. Ensure script has shebang and executable bit (`chmod +x`).
 Run:
 ```bash
@@ -98,7 +98,7 @@ pixi run gate-scripts-lint
 ```
 Expected: both PASS.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 ```bash
 git add scripts/run_fixed_x11_ime.sh scripts/ime_screenshot_diff.py scripts/test_ime_screenshot_diff.py
 git commit -m "feat(hmi-host): add fixed-X11 IME wrapper and screenshot diff tools"
@@ -117,16 +117,16 @@ git commit -m "feat(hmi-host): add fixed-X11 IME wrapper and screenshot diff too
 - Consumes: `winit 0.30.13`, existing dev-dependency `x11-dl = "=2.21.0"` (already in manifest/lock), Task 0 wrapper and `scripts/ime_screenshot_diff.py`, fixed X11 window event loop/focus/XTEST guard patterns from `examples/window_smoke.rs` and `examples/support/x11_inject.rs`.
 - Probe output contract (stdout lines, stderr diagnostics allowed): `IME_PROBE before=<path> during=<path> window_rect=<x>,<y>,<w>,<h>`, `IME_PROBE event=Enabled|Preedit|Commit|Disabled ...`, `IME_PROBE candidate=<json>`, `IME_PROBE result=baseline_pass` on baseline success; `IME_PROBE restart_rc=<n> restart_ms=<n> events_after=<n> recovery_preedit=yes|no recovery_commit=yes|no result=lifecycle_measured` on restart measurement. Exit nonzero if window/scale/focus/XTEST/tool/diff setup fails or deadline expires.
 
-- [ ] **Step 1: Verify the probe entry is initially missing**
+- [x] **Step 1: Verify the probe entry is initially missing**
 Run: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh ime_probe`
 Expected: FAIL nonzero (cargo reports missing example; wrapper restores engine; shows probe path is live).
 
-- [ ] **Step 2: Implement baseline probe**
+- [x] **Step 2: Implement baseline probe**
 Create `ime_probe.rs`: 360x240 winit window (scale==1.0 assertion, focus_window + bounded `has_focus` polling), `set_ime_allowed(true)`, `set_ime_cursor_area` test point, baseline `gnome-screenshot -f` before capture, guarded XTEST injector sending `n`, `i` and after 800 ms `space`, capture during screenshot on first non-empty `Ime::Preedit` with unchanged window origin assertion, run Task 0 diff script with empty input rect `0,0,0,0` (probe window renders no input text, so any before/during change is candidate/window evidence) and print `IME_PROBE candidate=<json>`, log all `WindowEvent::Ime` events, require non-empty Preedit and non-empty non-ASCII Commit and exit 0 within 8 s with `IME_PROBE result=baseline_pass`.
 Run: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh ime_probe`
 Expected: PASS exit 0 with `IME_PROBE result=baseline_pass`, non-empty Preedit/Commit lines, candidate JSON with `outside_pixels > 0`; wrapper stderr reports engine restored.
 
-- [ ] **Step 3: Add `--restart-service` lifecycle measurement and record evidence**
+- [x] **Step 3: Add `--restart-service` lifecycle measurement and record evidence**
 Add restart mode: after initial focus/IME setup and first `n`,`i` preedit attempt, run `ibus restart --type=direct` (record rc/time), log all winit `Ime` events for up to 4 s (including whether `Enabled`/`Disabled`/preedit/commit occur), attempt post-restart `n`,`i`,`space` injection and record `recovery_preedit`/`recovery_commit`, print `result=lifecycle_measured`; if restart command/service fails to return, exit nonzero with diagnostic so wrapper restore fails closed and evidence records blocked. Record both baseline and restart outputs, `IME_CANDIDATE` metrics, and `ibus engine` before/after values into `docs/plans/track-h-d9-real-ime-caret/evidence/task0-probe.log`.
 Run:
 ```bash
@@ -135,7 +135,7 @@ DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_
 ```
 Expected: both PASS exit 0 with baseline result, lifecycle trace lines and engine restored (or STOP/blocked recorded in log and return to user; do not continue Task 2).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 ```bash
 git add crates/omnilet-hmi-host/examples/ime_probe.rs docs/plans/track-h-d9-real-ime-caret/evidence/task0-probe.log
 git commit -m "test(hmi-host): add winit XIM ibus feasibility and lifecycle probe"
