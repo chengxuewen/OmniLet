@@ -9,11 +9,12 @@ use omnilet_hmi_render::dynamic::ViewportSize;
 use omnilet_hmi_render::font::FontRegistry;
 use omnilet_hmi_render::renderer::rasterize_pixels_with_fonts;
 use omnilet_render::{DamageReport, RenderCommands, Renderer};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::WindowEvent;
-use winit::event_loop::EventLoopProxy;
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 
@@ -244,5 +245,36 @@ impl HostStage {
             x11_inject::run(proxy, xid, (target_x, target_y));
         });
         Ok(())
+    }
+}
+
+pub(crate) fn start(
+    host: &mut Option<HostStage>,
+    renderer: &mut Option<GpuRenderer>,
+    window: Option<&Arc<Window>>,
+    event_loop: &ActiveEventLoop,
+) -> Result<(), String> {
+    let renderer = renderer
+        .as_mut()
+        .ok_or_else(|| "renderer missing".to_owned())?;
+    let stage = HostStage::new(renderer)?;
+    let window = window.ok_or_else(|| "window missing".to_owned())?;
+    *host = Some(stage);
+    window.focus_window();
+    event_loop.set_control_flow(ControlFlow::WaitUntil(Instant::now()));
+    Ok(())
+}
+
+pub(crate) fn process_event(
+    host: &mut Option<HostStage>,
+    window: Option<&Window>,
+    renderer: &mut Option<GpuRenderer>,
+    event: &WindowEvent,
+) -> Result<Option<String>, String> {
+    match (host.as_mut(), window, renderer.as_mut()) {
+        (Some(host), Some(window), Some(renderer)) => {
+            host.handle_window_event(event, window, renderer)
+        }
+        _ => Ok(None),
     }
 }

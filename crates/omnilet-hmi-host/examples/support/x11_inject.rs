@@ -576,3 +576,208 @@ fn inject_ime_with_display(
     send(Step::Key(space, false))?;
     Ok(())
 }
+
+pub(crate) fn run_edit_closure_sequence(
+    proxy: EventLoopProxy<HostSmokeEvent>,
+    window_xid: u64,
+    click_target: (i32, i32),
+    drag_from: (i32, i32),
+    drag_to: (i32, i32),
+) {
+    match inject_edit_closure_inner(window_xid, click_target, drag_from, drag_to) {
+        Ok(()) => {
+            let _ = proxy.send_event(HostSmokeEvent::Completed);
+        }
+        Err(error) => {
+            let _ = proxy.send_event(HostSmokeEvent::Failed(error));
+        }
+    }
+}
+
+fn inject_edit_closure_inner(
+    window_xid: u64,
+    click_target: (i32, i32),
+    drag_from: (i32, i32),
+    drag_to: (i32, i32),
+) -> Result<(), String> {
+    let xlib = Xlib::open().map_err(|e| format!("guard=xlib open failed: {e}"))?;
+    let xtest = Xtest::open().map_err(|e| format!("guard=xtest open failed: {e}"))?;
+    let display = unsafe { (xlib.XOpenDisplay)(ptr::null()) };
+    if display.is_null() {
+        return Err("guard=display unavailable".into());
+    }
+    let result = inject_edit_closure_with_display(
+        &xlib,
+        &xtest,
+        display,
+        window_xid,
+        click_target,
+        drag_from,
+        drag_to,
+    );
+    unsafe { (xlib.XCloseDisplay)(display) };
+    result
+}
+
+struct EditKeymap {
+    a: u8,
+    b: u8,
+    c: u8,
+    y: u8,
+    z: u8,
+    left: u8,
+    right: u8,
+    control: u8,
+    shift: u8,
+}
+
+fn validate_edit_keymap(xlib: &Xlib, display: *mut Display) -> Result<EditKeymap, String> {
+    Ok(EditKeymap {
+        a: resolve_key(xlib, display, "a")?,
+        b: resolve_key(xlib, display, "b")?,
+        c: resolve_key(xlib, display, "c")?,
+        y: resolve_key(xlib, display, "y")?,
+        z: resolve_key(xlib, display, "z")?,
+        left: resolve_key(xlib, display, "Left")?,
+        right: resolve_key(xlib, display, "Right")?,
+        control: resolve_key(xlib, display, "Control_L")?,
+        shift: resolve_key(xlib, display, "Shift_L")?,
+    })
+}
+
+fn inject_edit_closure_with_display(
+    xlib: &Xlib,
+    xtest: &Xtest,
+    display: *mut Display,
+    window_xid: u64,
+    click_target: (i32, i32),
+    drag_from: (i32, i32),
+    drag_to: (i32, i32),
+) -> Result<(), String> {
+    check_xtest(xtest, display)?;
+    let keys = validate_edit_keymap(xlib, display)?;
+    for target in [click_target, drag_from, drag_to] {
+        check_target_inside(xlib, display, window_xid, target)?;
+    }
+    check_focus(xlib, display, window_xid)?;
+    let screen = unsafe { (xlib.XDefaultScreen)(display) };
+    let motion = |point: (i32, i32)| -> Result<(), String> {
+        let ok = unsafe { (xtest.XTestFakeMotionEvent)(display, screen, point.0, point.1, 0) };
+        if ok == 0 {
+            return Err("inject=motion failed".into());
+        }
+        flush(xlib, display)?;
+        thread::sleep(Duration::from_millis(EVENT_DELAY_MS));
+        Ok(())
+    };
+    let send_button = |press: bool, guard_at: (i32, i32)| -> Result<(), String> {
+        guard_before_event(xlib, display, window_xid, guard_at)?;
+        let ok = unsafe { (xtest.XTestFakeButtonEvent)(display, 1, i32::from(press), 0) };
+        if ok == 0 {
+            return Err("inject=button failed".into());
+        }
+        flush(xlib, display)?;
+        thread::sleep(Duration::from_millis(EVENT_DELAY_MS));
+        Ok(())
+    };
+    let send_key = |keycode: u8, press: bool, guard_at: (i32, i32)| -> Result<(), String> {
+        guard_before_event(xlib, display, window_xid, guard_at)?;
+        let ok = unsafe {
+            (xtest.XTestFakeKeyEvent)(display, c_uint::from(keycode), i32::from(press), 0)
+        };
+        if ok == 0 {
+            return Err("inject=key failed".into());
+        }
+        flush(xlib, display)?;
+        thread::sleep(Duration::from_millis(EVENT_DELAY_MS));
+        Ok(())
+    };
+    let tap_key = |keycode: u8, guard_at: (i32, i32)| -> Result<(), String> {
+        send_key(keycode, true, guard_at)?;
+        send_key(keycode, false, guard_at)
+    };
+    let chord = |modifier: u8, key: u8, guard_at: (i32, i32)| -> Result<(), String> {
+        send_key(modifier, true, guard_at)?;
+        tap_key(key, guard_at)?;
+        send_key(modifier, false, guard_at)
+    };
+    let sequence = || -> Result<(), String> {
+        let away = if click_target.0 > 0 {
+            (click_target.0 - 1, click_target.1)
+        } else {
+            (click_target.0 + 1, click_target.1)
+        };
+        motion(away)?;
+        motion(click_target)?;
+        send_button(true, click_target)?;
+        send_button(false, click_target)?;
+        thread::sleep(Duration::from_millis(IME_CLICK_SETTLE_MS));
+        for key in [keys.a, keys.b, keys.c] {
+            tap_key(key, click_target)?;
+        }
+        chord(keys.control, keys.z, click_target)?;
+        chord(keys.control, keys.y, click_target)?;
+        chord(keys.control, keys.a, click_target)?;
+        tap_key(keys.left, click_target)?;
+        send_key(keys.shift, true, click_target)?;
+        tap_key(keys.right, click_target)?;
+        tap_key(keys.right, click_target)?;
+        send_key(keys.shift, false, click_target)?;
+        let away_drag = if drag_from.0 > 0 {
+            (drag_from.0 - 1, drag_from.1)
+        } else {
+            (drag_from.0 + 1, drag_from.1)
+        };
+        motion(away_drag)?;
+        motion(drag_from)?;
+        send_button(true, drag_from)?;
+        let steps = 5;
+        let mut previous = drag_from;
+        for index in 1..=steps {
+            let x = drag_from.0 + (drag_to.0 - drag_from.0) * index / steps;
+            let y = drag_from.1 + (drag_to.1 - drag_from.1) * index / steps;
+            guard_before_event(xlib, display, window_xid, previous)?;
+            motion((x, y))?;
+            previous = (x, y);
+        }
+        send_button(false, drag_to)?;
+        for key in [
+            keys.control,
+            keys.shift,
+            keys.a,
+            keys.b,
+            keys.c,
+            keys.y,
+            keys.z,
+            keys.left,
+            keys.right,
+        ] {
+            send_key(key, false, drag_to)?;
+        }
+        send_button(false, drag_to)?;
+        Ok(())
+    };
+    let result = sequence();
+    if result.is_err() {
+        for key in [
+            keys.control,
+            keys.shift,
+            keys.a,
+            keys.b,
+            keys.c,
+            keys.y,
+            keys.z,
+            keys.left,
+            keys.right,
+        ] {
+            unsafe {
+                (xtest.XTestFakeKeyEvent)(display, c_uint::from(key), 0, 0);
+            }
+        }
+        unsafe {
+            (xtest.XTestFakeButtonEvent)(display, 1, 0, 0);
+            let _ = (xlib.XFlush)(display);
+        }
+    }
+    result
+}

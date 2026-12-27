@@ -3,16 +3,12 @@
 use std::sync::Arc;
 use std::time::Instant;
 
-use omnilet_displaylist::{DEFAULT_FONT_ID, Op, Rect, encode};
-use omnilet_hmi_host::accessibility::snapshot;
+use omnilet_displaylist::encode;
 use omnilet_hmi_host::gpu::{GpuRenderer, GpuSurface};
-use omnilet_hmi_host::ime::ImeState;
-use omnilet_hmi_host::input::InputRouter;
 use omnilet_hmi_host::session::DynamicSession;
 use omnilet_hmi_host::window::{HostAction, HostWindowEvent, WindowState};
 use omnilet_hmi_render::dynamic::ViewportSize;
 use omnilet_hmi_render::font::FontRegistry;
-use omnilet_hmi_render::layout::HitRegion;
 use omnilet_hmi_render::renderer::{FrameMode, rasterize_pixels_with_fonts};
 use omnilet_render::{DamageReport, RenderCommands, Renderer, SurfaceHandle, SurfaceSize};
 use winit::application::ApplicationHandler;
@@ -21,14 +17,19 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::{Window, WindowId};
 
+#[path = "support/edit_closure_stage.rs"]
+mod edit_closure_stage;
 #[path = "support/edit_helpers.rs"]
 mod edit_helpers;
 #[path = "support/host_stage.rs"]
 mod host_stage;
 #[path = "support/ime_stage.rs"]
 mod ime_stage;
+#[path = "support/smoke_basics.rs"]
+mod smoke_basics;
 #[path = "support/x11_inject.rs"]
 mod x11_inject;
+use edit_closure_stage::EditClosureStage;
 use edit_helpers::{edit_center, find_input_value, fixture, submit_edit_step};
 use host_stage::{HostSmokeEvent, HostStage, Tick};
 use ime_stage::ImeStage;
@@ -152,6 +153,7 @@ struct Smoke {
     failed: bool,
     host: Option<HostStage>,
     ime: Option<ImeStage>,
+    edit_closure: Option<EditClosureStage>,
     proxy: EventLoopProxy<HostSmokeEvent>,
 }
 
@@ -171,6 +173,7 @@ impl Smoke {
             failed: false,
             host: None,
             ime: None,
+            edit_closure: None,
             proxy,
         })
     }
@@ -182,7 +185,12 @@ impl Smoke {
     }
 
     fn submit_size(&mut self, width: u32, height: u32, event_loop: &ActiveEventLoop) {
-        if self.done || self.failed || self.host.is_some() || self.ime.is_some() {
+        if self.done
+            || self.failed
+            || self.host.is_some()
+            || self.ime.is_some()
+            || self.edit_closure.is_some()
+        {
             return;
         }
         if self.last_submitted == Some((width, height)) && self.frames > 0 {
@@ -205,15 +213,15 @@ impl Smoke {
                 self.frames += 1;
                 self.last_submitted = Some((width, height));
                 if self.frames == 2 && self.resized {
-                    if let Err(error) = self.input_smoke() {
+                    if let Err(error) = smoke_basics::input_smoke() {
                         self.fail(event_loop, &error);
                         return;
                     }
-                    if let Err(error) = self.a11y_smoke() {
+                    if let Err(error) = smoke_basics::a11y_smoke(self.width, self.height) {
                         self.fail(event_loop, &error);
                         return;
                     }
-                    if let Err(error) = self.font_smoke() {
+                    if let Err(error) = smoke_basics::font_smoke(self.width, self.height) {
                         self.fail(event_loop, &error);
                         return;
                     }
@@ -229,7 +237,12 @@ impl Smoke {
                         "WINDOW_SMOKE frames={} resized={} size={}x{}",
                         self.frames, self.resized, width, height
                     );
-                    if let Err(error) = self.start_host_stage(event_loop) {
+                    if let Err(error) = host_stage::start(
+                        &mut self.host,
+                        &mut self.renderer,
+                        self.window.as_ref(),
+                        event_loop,
+                    ) {
                         self.fail(event_loop, &format!("host_input {error}"));
                     }
                 }
@@ -241,65 +254,6 @@ impl Smoke {
                 event_loop.exit();
             }
         }
-    }
-
-    fn input_smoke(&mut self) -> Result<(), String> {
-        let mut router = InputRouter::new(vec![HitRegion {
-            id: 2,
-            rect: Rect {
-                x: 0.0,
-                y: 0.0,
-                width: 40.0,
-                height: 20.0,
-            },
-        }]);
-        let down = router.down(15.0, 5.0);
-        let active = router.up(15.0, 5.0);
-        let Some(active_id) = active else {
-            return Err(format!("input down={down:?} active={active:?}"));
-        };
-        if down != Some(active_id) {
-            return Err(format!("input down={down:?} active={active:?}"));
-        }
-        let mut ime = ImeState::new();
-        let committed = ime.commit("hi").map_err(|error| format!("ime={error:?}"))?;
-        let ime_bytes = committed.map(|text| text.len()).unwrap_or(0);
-        if ime_bytes != 2 {
-            return Err(format!("ime_bytes={ime_bytes}"));
-        }
-        println!("INPUT_SMOKE active={active_id} ime_bytes={ime_bytes}");
-        Ok(())
-    }
-
-    fn a11y_smoke(&mut self) -> Result<(), String> {
-        let list = fixture(self.width, self.height);
-        let expected = list
-            .ops
-            .iter()
-            .filter(|op| matches!(op, Op::PushNode { .. }))
-            .count();
-        let nodes = snapshot(&list).map_err(|error| format!("a11y={error:?}"))?;
-        if nodes.len() != expected {
-            return Err(format!("a11y nodes={} expected={expected}", nodes.len()));
-        }
-        println!("A11Y_SMOKE nodes={}", nodes.len());
-        Ok(())
-    }
-
-    fn font_smoke(&mut self) -> Result<(), String> {
-        let list = fixture(self.width, self.height);
-        let has_default_v3 = list.ops.iter().any(|op| {
-            matches!(
-                op,
-                Op::DrawTextV3 { font, text, .. }
-                    if font == DEFAULT_FONT_ID && text == "hi 你好"
-            )
-        });
-        if !has_default_v3 {
-            return Err("fixture missing default v3 text".to_owned());
-        }
-        println!("FONT_SMOKE font={DEFAULT_FONT_ID}");
-        Ok(())
     }
 
     fn dynamic_smoke(&mut self) -> Result<(), String> {
@@ -507,44 +461,6 @@ impl Smoke {
         Ok(())
     }
 
-    fn start_host_stage(&mut self, event_loop: &ActiveEventLoop) -> Result<(), String> {
-        let renderer = self
-            .renderer
-            .as_mut()
-            .ok_or_else(|| "renderer missing".to_owned())?;
-        let stage = HostStage::new(renderer)?;
-        let window = self
-            .window
-            .as_ref()
-            .ok_or_else(|| "window missing".to_owned())?;
-        self.host = Some(stage);
-        window.focus_window();
-        event_loop.set_control_flow(ControlFlow::WaitUntil(Instant::now()));
-        Ok(())
-    }
-
-    fn process_host_event(&mut self, event: &WindowEvent, event_loop: &ActiveEventLoop) {
-        let result = match (
-            self.host.as_mut(),
-            self.window.as_ref(),
-            self.renderer.as_mut(),
-        ) {
-            (Some(host), Some(window), Some(renderer)) => {
-                host.handle_window_event(event, window, renderer)
-            }
-            _ => return,
-        };
-        match result {
-            Ok(Some(line)) => {
-                println!("{line}");
-                self.done = true;
-                event_loop.exit();
-            }
-            Ok(None) => {}
-            Err(error) => self.fail(event_loop, &format!("host_input {error}")),
-        }
-    }
-
     fn reattach(&mut self, event_loop: &ActiveEventLoop) {
         let Some(window) = self.window.as_ref() else {
             self.fail(event_loop, "window missing for recreate");
@@ -652,16 +568,61 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
         event: WindowEvent,
     ) {
         if self.ime.is_some() && !self.done && !self.failed {
-            let result = ime_stage::process_event(&mut self.ime, self.window.as_deref(), &mut self.renderer, &event);
+            let result = ime_stage::process_event(
+                &mut self.ime,
+                self.window.as_deref(),
+                &mut self.renderer,
+                &event,
+            );
             match result {
-                Ok(Some(line)) => { println!("{line}"); self.done = true; event_loop.exit(); }
+                Ok(Some(line)) => {
+                    println!("{line}");
+                    self.done = true;
+                    event_loop.exit();
+                }
                 Ok(None) => {}
                 Err(error) => self.fail(event_loop, &format!("ime {error}")),
             }
-            if self.done || self.failed { return; }
+            if self.done || self.failed {
+                return;
+            }
         }
         if self.host.is_some() && !self.done && !self.failed {
-            self.process_host_event(&event, event_loop);
+            let result = host_stage::process_event(
+                &mut self.host,
+                self.window.as_deref(),
+                &mut self.renderer,
+                &event,
+            );
+            match result {
+                Ok(Some(line)) => {
+                    println!("{line}");
+                    self.done = true;
+                    event_loop.exit();
+                }
+                Ok(None) => {}
+                Err(error) => self.fail(event_loop, &format!("host_input {error}")),
+            }
+            if self.done || self.failed {
+                return;
+            }
+        }
+        if self.edit_closure.is_some() && !self.done && !self.failed {
+            let result = edit_closure_stage::process_event(
+                &mut self.edit_closure,
+                self.window.as_deref(),
+                &mut self.renderer,
+                &event,
+            );
+            match result {
+                Ok(Some(line)) => {
+                    println!("{line}");
+                    self.done = true;
+                    event_loop.exit();
+                }
+                Ok(None) => {}
+                Err(error) => self.fail(event_loop, &format!("edit_closure {error}")),
+            }
             if self.done || self.failed {
                 return;
             }
@@ -702,14 +663,25 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
         }
         match event {
             HostSmokeEvent::Failed(message) => {
-                let prefix = if self.host.is_some() { "host_input" } else { "ime" };
-                let paths = self.ime.as_ref().map(|ime| ime.paths()).unwrap_or_default();
-                eprintln!("WINDOW_SMOKE_ERROR {prefix} {message} {paths}");
+                if let Some(stage) = self.edit_closure.as_ref() {
+                    eprintln!(
+                        "WINDOW_SMOKE_ERROR edit_closure {message} {}",
+                        stage.paths()
+                    );
+                } else if self.host.is_some() {
+                    let paths = self.ime.as_ref().map(|ime| ime.paths()).unwrap_or_default();
+                    eprintln!("WINDOW_SMOKE_ERROR host_input {message} {paths}");
+                } else {
+                    let paths = self.ime.as_ref().map(|ime| ime.paths()).unwrap_or_default();
+                    eprintln!("WINDOW_SMOKE_ERROR ime {message} {paths}");
+                }
                 self.failed = true;
                 event_loop.exit();
             }
             HostSmokeEvent::Completed => {
-                if let Some(host) = self.host.as_mut() {
+                if let Some(edit) = self.edit_closure.as_mut() {
+                    edit.mark_completed();
+                } else if let Some(host) = self.host.as_mut() {
                     host.mark_completed();
                 } else if let Some(ime) = self.ime.as_mut() {
                     ime.mark_completed();
@@ -719,7 +691,10 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        if self.done || self.failed || (self.host.is_none() && self.ime.is_none()) {
+        if self.done
+            || self.failed
+            || (self.host.is_none() && self.ime.is_none() && self.edit_closure.is_none())
+        {
             return;
         }
         let Some(window) = self.window.as_ref().map(Arc::clone) else {
@@ -737,7 +712,11 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
                 Ok(Tick::Complete(line)) => {
                     println!("{line}");
                     let started = ime_stage::start(
-                        &mut self.host, &mut self.ime, &mut self.renderer, self.window.as_ref(), event_loop,
+                        &mut self.host,
+                        &mut self.ime,
+                        &mut self.renderer,
+                        self.window.as_ref(),
+                        event_loop,
                     );
                     if let Err(error) = started {
                         self.fail(event_loop, &format!("ime {error}"));
@@ -747,8 +726,32 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
             }
             return;
         }
-        let next = match self.ime.as_mut() {
-            Some(ime) => ime.tick(&window, proxy, Instant::now()),
+        if self.ime.is_some() {
+            let next = match self.ime.as_mut() {
+                Some(ime) => ime.tick(&window, proxy, Instant::now()),
+                None => return,
+            };
+            match next {
+                Ok(Tick::Wait(at)) => event_loop.set_control_flow(ControlFlow::WaitUntil(at)),
+                Ok(Tick::Complete(line)) => {
+                    println!("{line}");
+                    let started = edit_closure_stage::start(
+                        &mut self.ime,
+                        &mut self.edit_closure,
+                        &mut self.renderer,
+                        self.window.as_ref(),
+                        event_loop,
+                    );
+                    if let Err(error) = started {
+                        self.fail(event_loop, &format!("edit_closure {error}"));
+                    }
+                }
+                Err(error) => self.fail(event_loop, &format!("ime {error}")),
+            }
+            return;
+        }
+        let next = match self.edit_closure.as_mut() {
+            Some(stage) => stage.tick(&window, proxy, Instant::now()),
             None => return,
         };
         match next {
@@ -758,7 +761,7 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
                 self.done = true;
                 event_loop.exit();
             }
-            Err(error) => self.fail(event_loop, &format!("ime {error}")),
+            Err(error) => self.fail(event_loop, &format!("edit_closure {error}")),
         }
     }
 }
