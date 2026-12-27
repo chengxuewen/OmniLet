@@ -2,7 +2,13 @@
 pub use crate::editor::EditKey;
 use crate::runtime::DynamicError;
 use crate::session::{DynamicSession, InputOutcome};
-
+pub const DRAG_THRESHOLD_PX: f32 = 4.0;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostShortcut {
+    SelectAll,
+    Undo,
+    Redo,
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct HostModifiers {
     pub shift: bool,
@@ -21,9 +27,26 @@ pub enum HostImeEvent {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum HostInputEvent {
-    PointerTap { x: f32, y: f32 },
+    PointerTap {
+        x: f32,
+        y: f32,
+    },
+    PointerDrag {
+        start_x: f32,
+        start_y: f32,
+        x: f32,
+        y: f32,
+    },
+    Shortcut {
+        shortcut: HostShortcut,
+        repeat: bool,
+    },
     Modifiers(HostModifiers),
-    Key { key: Option<EditKey>, text: Option<String>, repeat: bool },
+    Key {
+        key: Option<EditKey>,
+        text: Option<String>,
+        repeat: bool,
+    },
     Ime(HostImeEvent),
     Focused(bool),
 }
@@ -68,7 +91,12 @@ fn caret_area(session: &DynamicSession) -> Result<ImeCursorArea, DynamicError> {
     let pixels = session
         .input_caret()?
         .ok_or_else(|| DynamicError::InvalidTarget("focused input caret missing".into()))?;
-    Ok(ImeCursorArea { x: pixels.x, y: pixels.y, width: pixels.width, height: pixels.height })
+    Ok(ImeCursorArea {
+        x: pixels.x,
+        y: pixels.y,
+        width: pixels.width,
+        height: pixels.height,
+    })
 }
 impl HostInputAdapter {
     pub fn new() -> Self {
@@ -109,6 +137,19 @@ impl HostInputAdapter {
                 let input = session.pointer_tap(x, y)?;
                 self.resync(session, Some(input))
             }
+            HostInputEvent::PointerDrag {
+                start_x,
+                start_y,
+                x,
+                y,
+            } => {
+                let input = session.pointer_drag(start_x, start_y, x, y)?;
+                self.resync(session, Some(input))
+            }
+            HostInputEvent::Shortcut { shortcut, repeat } => {
+                let input = self.dispatch_shortcut(session, shortcut, repeat)?;
+                self.resync(session, input)
+            }
             HostInputEvent::Focused(focused) => {
                 self.window_focused = focused;
                 let input = if focused {
@@ -126,6 +167,25 @@ impl HostInputAdapter {
         }
     }
 
+    fn dispatch_shortcut(
+        &mut self,
+        session: &mut DynamicSession,
+        shortcut: HostShortcut,
+        repeat: bool,
+    ) -> Result<Option<InputOutcome>, DynamicError> {
+        if repeat || self.modifiers.alt || self.modifiers.super_key {
+            return Ok(None);
+        }
+        if session.editor().preedit().is_some() {
+            return Ok(None);
+        }
+        let outcome = match shortcut {
+            HostShortcut::SelectAll => session.select_all()?,
+            HostShortcut::Undo => session.undo()?,
+            HostShortcut::Redo => session.redo()?,
+        };
+        Ok(Some(outcome))
+    }
     fn dispatch_key(
         &mut self,
         session: &mut DynamicSession,
@@ -150,6 +210,14 @@ impl HostInputAdapter {
                 )
             {
                 return Ok(None);
+            }
+            if self.modifiers.shift
+                && matches!(
+                    key,
+                    EditKey::Left | EditKey::Right | EditKey::Home | EditKey::End
+                )
+            {
+                return Ok(Some(session.handle_key_extend(key)?));
             }
             return Ok(Some(session.handle_key(key)?));
         }
@@ -184,14 +252,20 @@ impl HostInputAdapter {
                 };
                 self.focused_uid = new_focused;
                 self.composing = new_composing;
-                Ok(HostInputOutcome { input: None, actions })
+                Ok(HostInputOutcome {
+                    input: None,
+                    actions,
+                })
             }
             HostImeEvent::Disabled => {
                 let input = session.ime_cancel()?;
                 self.focused_uid = session.editor().focused_uid().map(str::to_string);
                 self.composing = session.editor().preedit().is_some();
                 self.last_area = None;
-                Ok(HostInputOutcome { input: Some(input), actions: Vec::new() })
+                Ok(HostInputOutcome {
+                    input: Some(input),
+                    actions: Vec::new(),
+                })
             }
             HostImeEvent::Preedit { text, cursor } => {
                 let input = if text.is_empty() {
@@ -218,7 +292,9 @@ impl HostInputAdapter {
         let mut actions = Vec::new();
         let mut allowed = self.ime_allowed;
         let mut area_marker = self.last_area;
-        if self.window_focused && let Some(uid) = new_focused.as_deref() {
+        if self.window_focused
+            && let Some(uid) = new_focused.as_deref()
+        {
             let area = caret_area(session)?;
             let switched = matches!(self.focused_uid.as_deref(), Some(previous) if previous != uid);
             if switched && allowed {

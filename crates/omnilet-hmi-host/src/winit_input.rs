@@ -1,5 +1,6 @@
 //! Track H D8: thin winit event conversion edge for the host input adapter.
-use crate::host_input::{EditKey, HostImeEvent, HostInputEvent, HostModifiers};
+pub use crate::host_input::DRAG_THRESHOLD_PX;
+use crate::host_input::{EditKey, HostImeEvent, HostInputEvent, HostModifiers, HostShortcut};
 use winit::dpi::PhysicalPosition;
 use winit::event::{ElementState, Ime, MouseButton, WindowEvent};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
@@ -7,6 +8,8 @@ use winit::keyboard::{Key, ModifiersState, NamedKey};
 pub struct WinitInputState {
     cursor: PhysicalPosition<f64>,
     left_pressed: bool,
+    press_position: Option<PhysicalPosition<f64>>,
+    drag_active: bool,
     modifiers: ModifiersState,
 }
 
@@ -24,6 +27,29 @@ fn clean_text(text: &str) -> Option<String> {
     }
 }
 
+fn map_shortcut(
+    logical_key: &Key,
+    repeat: bool,
+    modifiers: ModifiersState,
+) -> Option<HostInputEvent> {
+    let Key::Character(name) = logical_key else {
+        return None;
+    };
+    let mut chars = name.chars();
+    let ch = chars.next()?.to_ascii_lowercase();
+    if chars.next().is_some() {
+        return None;
+    }
+    let shortcut = match (ch, modifiers.shift_key()) {
+        ('a', false) => HostShortcut::SelectAll,
+        ('z', false) => HostShortcut::Undo,
+        ('z', true) => HostShortcut::Redo,
+        ('y', false) => HostShortcut::Redo,
+        _ => return None,
+    };
+    Some(HostInputEvent::Shortcut { shortcut, repeat })
+}
+
 fn map_key(
     logical_key: &Key,
     text: Option<&str>,
@@ -32,6 +58,15 @@ fn map_key(
     modifiers: ModifiersState,
 ) -> Option<HostInputEvent> {
     if state == ElementState::Released {
+        return None;
+    }
+    if modifiers.control_key() {
+        if modifiers.alt_key() || modifiers.super_key() {
+            return None;
+        }
+        return map_shortcut(logical_key, repeat, modifiers);
+    }
+    if modifiers.alt_key() || modifiers.super_key() {
         return None;
     }
     let key = match logical_key {
@@ -54,10 +89,18 @@ fn map_key(
         _ => None,
     };
     if let Some(key) = key {
-        return Some(HostInputEvent::Key { key: Some(key), text: None, repeat });
+        return Some(HostInputEvent::Key {
+            key: Some(key),
+            text: None,
+            repeat,
+        });
     }
     let text = text.and_then(clean_text)?;
-    Some(HostInputEvent::Key { key: None, text: Some(text), repeat })
+    Some(HostInputEvent::Key {
+        key: None,
+        text: Some(text),
+        repeat,
+    })
 }
 
 impl WinitInputState {
@@ -65,6 +108,8 @@ impl WinitInputState {
         Self {
             cursor: PhysicalPosition::new(0.0, 0.0),
             left_pressed: false,
+            press_position: None,
+            drag_active: false,
             modifiers: ModifiersState::empty(),
         }
     }
@@ -73,20 +118,62 @@ impl WinitInputState {
         match event {
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = *position;
+                if !self.left_pressed {
+                    return None;
+                }
+                let start = self.press_position.unwrap_or(*position);
+                if self.drag_active {
+                    return Some(HostInputEvent::PointerDrag {
+                        start_x: start.x as f32,
+                        start_y: start.y as f32,
+                        x: position.x as f32,
+                        y: position.y as f32,
+                    });
+                }
+                let dx = position.x - start.x;
+                let dy = position.y - start.y;
+                let threshold = f64::from(DRAG_THRESHOLD_PX);
+                if dx * dx + dy * dy >= threshold * threshold {
+                    self.drag_active = true;
+                    return Some(HostInputEvent::PointerDrag {
+                        start_x: start.x as f32,
+                        start_y: start.y as f32,
+                        x: position.x as f32,
+                        y: position.y as f32,
+                    });
+                }
                 None
             }
-            WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => match state {
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => match state {
                 ElementState::Pressed => {
                     self.left_pressed = true;
+                    self.press_position = Some(self.cursor);
+                    self.drag_active = false;
                     None
                 }
                 ElementState::Released => {
                     if self.left_pressed {
                         self.left_pressed = false;
-                        Some(HostInputEvent::PointerTap {
-                            x: self.cursor.x as f32,
-                            y: self.cursor.y as f32,
-                        })
+                        let start = self.press_position.take();
+                        let was_drag = self.drag_active;
+                        self.drag_active = false;
+                        if was_drag && let Some(start) = start {
+                            Some(HostInputEvent::PointerDrag {
+                                start_x: start.x as f32,
+                                start_y: start.y as f32,
+                                x: self.cursor.x as f32,
+                                y: self.cursor.y as f32,
+                            })
+                        } else {
+                            Some(HostInputEvent::PointerTap {
+                                x: self.cursor.x as f32,
+                                y: self.cursor.y as f32,
+                            })
+                        }
                     } else {
                         None
                     }
@@ -136,12 +223,24 @@ mod tests {
     #[test]
     fn map_key_ignores_release_and_modifier_keys() {
         assert_eq!(
-            map_key(&named(NamedKey::Enter), Some("\r"), ElementState::Released, false, ModifiersState::empty()),
+            map_key(
+                &named(NamedKey::Enter),
+                Some("\r"),
+                ElementState::Released,
+                false,
+                ModifiersState::empty()
+            ),
             None
         );
         for key in [NamedKey::Control, NamedKey::Alt, NamedKey::Super] {
             assert_eq!(
-                map_key(&named(key), None, ElementState::Pressed, false, ModifiersState::empty()),
+                map_key(
+                    &named(key),
+                    None,
+                    ElementState::Pressed,
+                    false,
+                    ModifiersState::empty()
+                ),
                 None
             );
         }
@@ -223,7 +322,13 @@ mod tests {
     fn map_key_uses_text_filters_controls_and_preserves_repeat() {
         let character = Key::Character("a".into());
         assert_eq!(
-            map_key(&character, Some("a"), ElementState::Pressed, false, ModifiersState::empty()),
+            map_key(
+                &character,
+                Some("a"),
+                ElementState::Pressed,
+                false,
+                ModifiersState::empty()
+            ),
             Some(HostInputEvent::Key {
                 key: None,
                 text: Some("a".into()),
@@ -231,7 +336,13 @@ mod tests {
             })
         );
         assert_eq!(
-            map_key(&character, Some("a"), ElementState::Pressed, true, ModifiersState::empty()),
+            map_key(
+                &character,
+                Some("a"),
+                ElementState::Pressed,
+                true,
+                ModifiersState::empty()
+            ),
             Some(HostInputEvent::Key {
                 key: None,
                 text: Some("a".into()),
@@ -265,7 +376,13 @@ mod tests {
             );
         }
         assert_eq!(
-            map_key(&character, None, ElementState::Pressed, false, ModifiersState::empty()),
+            map_key(
+                &character,
+                None,
+                ElementState::Pressed,
+                false,
+                ModifiersState::empty()
+            ),
             None
         );
     }
@@ -347,5 +464,225 @@ mod tests {
             Some(HostInputEvent::Focused(true))
         );
         assert_eq!(state.translate(&WindowEvent::RedrawRequested), None);
+    }
+    #[test]
+    fn winit_shortcut_allowlist_and_ctrl_noop() {
+        use crate::host_input::HostShortcut;
+        let character = |text: &str| Key::Character(text.into());
+        let control = ModifiersState::CONTROL;
+        let shift = ModifiersState::SHIFT;
+        assert_eq!(
+            map_key(
+                &character("a"),
+                Some("a"),
+                ElementState::Pressed,
+                false,
+                control,
+            ),
+            Some(HostInputEvent::Shortcut {
+                shortcut: HostShortcut::SelectAll,
+                repeat: false,
+            })
+        );
+        assert_eq!(
+            map_key(
+                &character("z"),
+                Some("z"),
+                ElementState::Pressed,
+                false,
+                control,
+            ),
+            Some(HostInputEvent::Shortcut {
+                shortcut: HostShortcut::Undo,
+                repeat: false,
+            })
+        );
+        assert_eq!(
+            map_key(
+                &character("y"),
+                Some("y"),
+                ElementState::Pressed,
+                true,
+                control,
+            ),
+            Some(HostInputEvent::Shortcut {
+                shortcut: HostShortcut::Redo,
+                repeat: true,
+            })
+        );
+        assert_eq!(
+            map_key(
+                &character("z"),
+                Some("z"),
+                ElementState::Pressed,
+                false,
+                control | shift,
+            ),
+            Some(HostInputEvent::Shortcut {
+                shortcut: HostShortcut::Redo,
+                repeat: false,
+            })
+        );
+        for key in ["c", "x", "v", "q"] {
+            assert_eq!(
+                map_key(
+                    &character(key),
+                    Some(key),
+                    ElementState::Pressed,
+                    false,
+                    control,
+                ),
+                None,
+                "control+{key} must be swallowed"
+            );
+        }
+        assert_eq!(
+            map_key(
+                &character("a"),
+                Some("A"),
+                ElementState::Pressed,
+                false,
+                control | shift,
+            ),
+            None
+        );
+        assert_eq!(
+            map_key(
+                &character("y"),
+                Some("Y"),
+                ElementState::Pressed,
+                false,
+                control | shift,
+            ),
+            None
+        );
+        assert_eq!(
+            map_key(
+                &character("z"),
+                Some("z"),
+                ElementState::Pressed,
+                false,
+                control | ModifiersState::ALT,
+            ),
+            None
+        );
+        for modifier in [ModifiersState::ALT, ModifiersState::SUPER] {
+            assert_eq!(
+                map_key(
+                    &character("x"),
+                    Some("x"),
+                    ElementState::Pressed,
+                    false,
+                    modifier,
+                ),
+                None
+            );
+            assert_eq!(
+                map_key(
+                    &character("x"),
+                    Some("x"),
+                    ElementState::Pressed,
+                    false,
+                    modifier | shift,
+                ),
+                None
+            );
+        }
+        assert_eq!(
+            map_key(
+                &named(NamedKey::ArrowLeft),
+                None,
+                ElementState::Pressed,
+                false,
+                shift,
+            ),
+            Some(HostInputEvent::Key {
+                key: Some(EditKey::Left),
+                text: None,
+                repeat: false,
+            })
+        );
+    }
+
+    #[test]
+    fn winit_pointer_tap_vs_live_drag() {
+        let cursor_event = |x: f64, y: f64| WindowEvent::CursorMoved {
+            device_id: DeviceId::dummy(),
+            position: PhysicalPosition::new(x, y),
+        };
+        let mouse = |state: ElementState, button: MouseButton| WindowEvent::MouseInput {
+            device_id: DeviceId::dummy(),
+            state,
+            button,
+        };
+        let mut state = WinitInputState::new();
+        assert_eq!(state.translate(&cursor_event(10.0, 10.0)), None);
+        assert_eq!(
+            state.translate(&mouse(ElementState::Pressed, MouseButton::Left)),
+            None
+        );
+        assert_eq!(state.translate(&cursor_event(13.0, 11.0)), None);
+        assert_eq!(
+            state.translate(&mouse(ElementState::Released, MouseButton::Left)),
+            Some(HostInputEvent::PointerTap { x: 13.0, y: 11.0 })
+        );
+        assert_eq!(
+            state.translate(&mouse(ElementState::Released, MouseButton::Left)),
+            None
+        );
+
+        let mut drag = WinitInputState::new();
+        assert_eq!(drag.translate(&cursor_event(20.0, 20.0)), None);
+        assert_eq!(
+            drag.translate(&mouse(ElementState::Pressed, MouseButton::Left)),
+            None
+        );
+        assert_eq!(
+            drag.translate(&cursor_event(20.0 + DRAG_THRESHOLD_PX as f64, 20.0)),
+            Some(HostInputEvent::PointerDrag {
+                start_x: 20.0,
+                start_y: 20.0,
+                x: 20.0 + DRAG_THRESHOLD_PX,
+                y: 20.0,
+            })
+        );
+        assert_eq!(
+            drag.translate(&cursor_event(30.0, 22.0)),
+            Some(HostInputEvent::PointerDrag {
+                start_x: 20.0,
+                start_y: 20.0,
+                x: 30.0,
+                y: 22.0,
+            })
+        );
+        assert_eq!(
+            drag.translate(&mouse(ElementState::Released, MouseButton::Left)),
+            Some(HostInputEvent::PointerDrag {
+                start_x: 20.0,
+                start_y: 20.0,
+                x: 30.0,
+                y: 22.0,
+            })
+        );
+        assert_eq!(
+            drag.translate(&mouse(ElementState::Released, MouseButton::Left)),
+            None
+        );
+
+        let mut right = WinitInputState::new();
+        assert_eq!(right.translate(&cursor_event(5.0, 5.0)), None);
+        assert_eq!(
+            right.translate(&mouse(ElementState::Pressed, MouseButton::Right)),
+            None
+        );
+        assert_eq!(right.translate(&cursor_event(40.0, 40.0)), None);
+        assert_eq!(
+            right.translate(&mouse(ElementState::Released, MouseButton::Right)),
+            None
+        );
+        assert_eq!(
+            right.translate(&mouse(ElementState::Pressed, MouseButton::Middle)),
+            None
+        );
     }
 }
