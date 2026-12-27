@@ -7,7 +7,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from PIL import Image
+try:
+    from PIL import Image
+
+    HAS_PIL = True
+except ImportError:
+    Image = None
+    HAS_PIL = False
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "ime_screenshot_diff.py"
@@ -30,6 +36,7 @@ def run_diff(before, during, rect):
     )
 
 
+@unittest.skipUnless(HAS_PIL, "Pillow is not installed in this interpreter")
 class ImeScreenshotDiffTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="ime-diff-test-")

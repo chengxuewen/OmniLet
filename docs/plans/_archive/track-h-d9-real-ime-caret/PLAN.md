@@ -1,11 +1,11 @@
 # Track H D9 — Real X11 IME Service, Candidate Window, and Caret-x Geometry Implementation Plan
 
-> Status: ⏳ in progress | opened 2026-12-27
+> Status: ✅ delivered 2026-12-27 | opened 2026-12-27 | archived 2026-12-27 at `docs/plans/_archive/track-h-d9-real-ime-caret/PLAN.md` | evidence `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`
 > Goal: connect the fixed Linux X11 winit XIM path to the system ibus/libpinyin service, verify real preedit/commit and candidate-window presence, and replace D8's full-input-box IME cursor area with exact caret-x geometry from the renderer layout.
 > Attachments: none — PLAN.md only
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling); D51 (2026-12-23: B performance/HMI foundation and C industrial HMI/configuration positioning); D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs); D8 delivered (`docs/plans/_archive/track-h-d8-host-input/PLAN.md`); Adjudications 1-6 (2026-12-27, user-adjudicated one by one; A/A/A/A/A/A; see Adjudication record); Panel review findings F1-F6 (2026-12-27, user-adjudicated one by one; A/A/A/A/A/A; see Panel finding adjudications).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D Task D9; delivered dependency `docs/plans/_archive/track-h-d8-host-input/PLAN.md`.
-> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d9-real-ime-caret`; Task 0/1 probe must pass before Tasks 2-5.
+> Execution gate: **OPENED 2026-12-27** — user authorized start of `track-h-d9-real-ime-caret`; Tasks 0-5 delivered and archived 2026-12-27 (Task 0/1 probe passed before Tasks 2-5).
 
 ## Adjudication record (2026-12-27, user-adjudicated one by one)
 
@@ -40,7 +40,7 @@ Open items: none skipped. Follow-up items intentionally outside D9: preedit inte
 - No new runtime dependency and no new Cargo dependency. `x11-dl = "=2.21.0"` dev-dependency already exists in `crates/omnilet-hmi-host/Cargo.toml`; external fixed-desktop tools `ibus`/libpinyin, `gnome-screenshot`, and `python3` with Pillow are runtime prerequisites checked fail-closed before engine switching, never silently skipped.
 - Fixed Linux X11 baseline remains the only host target: Ubuntu 20.04 x86_64, `DISPLAY=:0`, `XAUTHORITY=/run/user/1000/gdm/Xauthority` passed explicitly in commands, never hardcoded in source. The wrapper requires the caller to export `DISPLAY` and `XAUTHORITY`; it exports `XMODIFIERS=@im=ibus` and `IBUS_ENABLE_SYNC_MODE=1` for the fixed baseline.
 - Existing D1-D8 golden hashes, parity goldens, frozen Renderer three ops, and the exact eight-line fixed-X11 smoke prefix remain byte-identical in content and order. The ninth line is appended only on success: `IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact`. Failure/timeout prints `WINDOW_SMOKE_ERROR ime ...` to stderr and exits nonzero without printing the ninth line; the first eight lines may already be on stdout.
-- Task 0/1 probe is a hard gate: the Task 1 baseline winit XIM + ibus/libpinyin probe (non-empty Preedit observed, non-empty CJK Commit observed, candidate screenshot diff outside the input/window rect, exit 0) and the `--restart-service` lifecycle measurement must both pass on the fixed desktop before Task 2 production changes begin. If either fails, stop, record the exact failure in `docs/plans/track-h-d9-real-ime-caret/evidence/task0-probe.log`, and return for adjudication. The default smoke never restarts ibus.
+- Task 0/1 probe is a hard gate: the Task 1 baseline winit XIM + ibus/libpinyin probe (non-empty Preedit observed, non-empty CJK Commit observed, candidate screenshot diff outside the input/window rect, exit 0) and the `--restart-service` lifecycle measurement must both pass on the fixed desktop before Task 2 production changes begin. If either fails, stop, record the exact failure in `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/task0-probe.log`, and return for adjudication. The default smoke never restarts ibus.
 - Wrapper contract (`scripts/run_fixed_x11_ime.sh <example-name> [extra-args...]`): `set -euo pipefail`; fail before switching if `DISPLAY`/`XAUTHORITY` unset, `ibus` missing, `ibus list-engine` lacks `libpinyin`, `gnome-screenshot` missing, or `python3`/Pillow missing; capture current engine via `ibus engine`, require non-empty and rc 0; switch to `libpinyin`, verify current engine equals `libpinyin`; install `trap` on `EXIT`, `INT`, `TERM` that restores the old engine and verifies restoration (INT -> 130, TERM -> 143; restoration failure overrides success); run `pixi run cargo run -p omnilet-hmi-host --example "$example" "${extra_args[@]}"` and propagate its exit code; write environment/engine diagnostics to stderr only, keeping stdout reserved for the example's own output. Cleanup/restore must run on command failure and timeout.
 - Screenshot-diff contract (`scripts/ime_screenshot_diff.py --before PATH --during PATH --input-rect X,Y,W,H`): load both PNGs with Pillow, require identical dimensions and valid non-negative input rect (zero width/height allowed = empty inside), compute changed pixels (any channel difference > 0) and print one JSON object to stdout: `{"bbox":[l,t,r,b]|null,"outside_bbox":[l,t,r,b]|null,"inside_pixels":N,"outside_pixels":N}`; exit nonzero with stderr diagnostics on missing file/PIL error/size mismatch/invalid rect. The outside region is the full image minus `input-rect`. Candidate presence in smoke requires `outside_bbox` non-null and `outside_pixels >= 16`; actual bbox/outside_pixels and offset relative to the focused input rect are recorded in `IME_CANDIDATE ...` diagnostics and evidence.
 - Probe/smoke screenshot contract: capture before screenshot with `gnome-screenshot -f <temp-before.png>` before IME key injection; capture during screenshot synchronously on the first non-empty `Ime::Preedit` event with `gnome-screenshot -f <temp-during.png>`; assert `window.inner_position()` is unchanged between before and during captures; temp paths use `std::env::temp_dir()` with `omnilet-d9-ime-<pid>-before.png`/`-during.png`; smoke passes the focused input node rect converted to root coordinates (`inner_position + node.rect`) as `--input-rect`; remove temp PNGs after success, keep paths in failure diagnostics.
@@ -110,7 +110,7 @@ git commit -m "feat(hmi-host): add fixed-X11 IME wrapper and screenshot diff too
 
 **Files:**
 - Create: `crates/omnilet-hmi-host/examples/ime_probe.rs`
-- Create: `docs/plans/track-h-d9-real-ime-caret/evidence/task0-probe.log`
+- Create: `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/task0-probe.log`
 
 **Interfaces:**
 - Produces: `cargo run -p omnilet-hmi-host --example ime_probe` baseline mode and `--restart-service` mode, invoked through `scripts/run_fixed_x11_ime.sh`.
@@ -127,7 +127,7 @@ Run: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash script
 Expected: PASS exit 0 with `IME_PROBE result=baseline_pass`, non-empty Preedit/Commit lines, candidate JSON with `outside_pixels > 0`; wrapper stderr reports engine restored.
 
 - [x] **Step 3: Add `--restart-service` lifecycle measurement and record evidence**
-Add restart mode: after initial focus/IME setup and first `n`,`i` preedit attempt, run `ibus restart --type=direct` (record rc/time), log all winit `Ime` events for up to 4 s (including whether `Enabled`/`Disabled`/preedit/commit occur), attempt post-restart `n`,`i`,`space` injection and record `recovery_preedit`/`recovery_commit`, print `result=lifecycle_measured`; if restart command/service fails to return, exit nonzero with diagnostic so wrapper restore fails closed and evidence records blocked. Record both baseline and restart outputs, `IME_CANDIDATE` metrics, and `ibus engine` before/after values into `docs/plans/track-h-d9-real-ime-caret/evidence/task0-probe.log`.
+Add restart mode: after initial focus/IME setup and first `n`,`i` preedit attempt, run `ibus restart --type=direct` (record rc/time), log all winit `Ime` events for up to 4 s (including whether `Enabled`/`Disabled`/preedit/commit occur), attempt post-restart `n`,`i`,`space` injection and record `recovery_preedit`/`recovery_commit`, print `result=lifecycle_measured`; if restart command/service fails to return, exit nonzero with diagnostic so wrapper restore fails closed and evidence records blocked. Record both baseline and restart outputs, `IME_CANDIDATE` metrics, and `ibus engine` before/after values into `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/task0-probe.log`.
 Run:
 ```bash
 DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh ime_probe
@@ -137,7 +137,7 @@ Expected: both PASS exit 0 with baseline result, lifecycle trace lines and engin
 
 - [x] **Step 4: Commit**
 ```bash
-git add crates/omnilet-hmi-host/examples/ime_probe.rs docs/plans/track-h-d9-real-ime-caret/evidence/task0-probe.log
+git add crates/omnilet-hmi-host/examples/ime_probe.rs docs/plans/_archive/track-h-d9-real-ime-caret/evidence/task0-probe.log
 git commit -m "test(hmi-host): add winit XIM ibus feasibility and lifecycle probe"
 ```
 
@@ -234,7 +234,7 @@ git commit -m "feat(hmi-host): emit caret-marker IME cursor areas"
 - Modify: `crates/omnilet-hmi-host/examples/window_smoke.rs`
 - Modify: `crates/omnilet-hmi-host/examples/support/x11_inject.rs`
 - Modify: `crates/omnilet-hmi-host/examples/support/host_stage.rs` (D8 host stage leaves window IME disabled while real ibus is active; ImeStage owns window IME actions)
-- Create: `docs/plans/track-h-d9-real-ime-caret/evidence/d9.log`
+- Create: `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`
 
 **Interfaces:**
 - Consumes: Task 0 `scripts/ime_screenshot_diff.py`, Task 0 wrapper, Task 1 probe findings/constants, Task 2/3 caret query/actions, existing `HostStage`/`Tick`/`HostSmokeEvent`, `WinitInputState`, `HostInputAdapter`, `DynamicSession`, `edit_helpers::submit_edit_partial`, `x11_inject` guard helpers.
@@ -264,11 +264,11 @@ pixi run gate-cargo-deny
 pixi run check-goldens
 DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke
 ```
-Expected: hmi-host tests pass (including Task 2-3 tests), hmi-render tests pass with D1-D8 golden/parity assertions unchanged, clippy/deny/goldens pass, wrapper smoke exit 0 with nine lines and candidate metrics; create `docs/plans/track-h-d9-real-ime-caret/evidence/d9.log` with exact commands, full nine-line stdout/stderr, `IME_CANDIDATE` metrics, and test summary counts.
+Expected: hmi-host tests pass (including Task 2-3 tests), hmi-render tests pass with D1-D8 golden/parity assertions unchanged, clippy/deny/goldens pass, wrapper smoke exit 0 with nine lines and candidate metrics; create `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log` with exact commands, full nine-line stdout/stderr, `IME_CANDIDATE` metrics, and test summary counts.
 
 - [x] **Step 4: Commit**
 ```bash
-git add crates/omnilet-hmi-host/examples/window_smoke.rs crates/omnilet-hmi-host/examples/support/ime_stage.rs crates/omnilet-hmi-host/examples/support/x11_inject.rs docs/plans/track-h-d9-real-ime-caret/evidence/d9.log
+git add crates/omnilet-hmi-host/examples/window_smoke.rs crates/omnilet-hmi-host/examples/support/ime_stage.rs crates/omnilet-hmi-host/examples/support/x11_inject.rs docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log
 git commit -m "test(hmi-host): prove real ibus IME candidate and caret-x smoke"
 ```
 
@@ -284,21 +284,21 @@ git commit -m "test(hmi-host): prove real ibus IME candidate and caret-x smoke"
 - Modify: `docs/modules/README.md`
 - Modify: `docs/plans/mvp-long-range/PLAN.md`
 - Modify: `docs/plans/README.md`
-- Modify: `docs/plans/track-h-d9-real-ime-caret/PLAN.md`
+- Modify: `docs/plans/_archive/track-h-d9-real-ime-caret/PLAN.md`
 - Modify: `.agents/memorys/status.md`
-- Modify (append): `docs/plans/track-h-d9-real-ime-caret/evidence/d9.log` (then archive by `git mv` to `docs/plans/_archive/track-h-d9-real-ime-caret/`)
-- Modify: `docs/plans/track-h-d9-real-ime-caret/evidence/task0-probe.log` if Task 1 probe adds final measured notes (moves with directory on archive)
+- Modify (append): `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log` (then archive by `git mv` to `docs/plans/_archive/track-h-d9-real-ime-caret/`)
+- Modify: `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/task0-probe.log` if Task 1 probe adds final measured notes (moves with directory on archive)
 
 **Interfaces:**
 - Consumes: Task 0-4 code/scripts/probe/evidence; D8 living module docs; `docs/plans/README.md`; long-range Phase D Task D9.
 - Produces: delivered/archived D9 record and synced living contracts.
 
-- [ ] **Step 1: Update living module docs, index, and plan status**
+- [x] **Step 1: Update living module docs, index, and plan status**
 Run `grep -rn "eight lines\|eight-line\|HOST_INPUT_SMOKE\|seven lines\|seven-line\|winit keyboard" docs/modules/` to enumerate living stale wording. Update `docs/modules/hmi-input.md` with a "Real X11 IME, candidate window, and caret-x geometry (D9)" section documenting:
 - winit XIM + system ibus/libpinyin fixed baseline, Task 0 probe and lifecycle measurement result (measured vs source-read/blocked boundary), wrapper env/engine restore/sync mode, candidate screenshot diff contract/metrics, caret geometry query/rounding/pixel alignment, session/adapter caret-marker actions and `Enabled`/`resync`, `ImeStage` two-phase smoke and exact ninth line, failure semantics, engine-switch/shared-desktop residual side effects;
 - update fixed-X11 smoke block to nine lines, mark D8 eight-line statements as D8 historical/superseded by D9, update non-goals (remove fixed-X11 real IME service/candidate-window/caret-x gap; keep preedit internal composition cursor, exact candidate placement assertion, direct IBus/custom candidate, non-X11 hosts, AT-SPI, clipboard/selection/undo/redo/multiline, OSR out of scope);
 - update `docs/modules/hmi-host.md` status/counts/smoke block nine lines/non-goals and `docs/modules/hmi-dynamic.md`/`hmi-partial.md` historical eight-line statements as D8 historical/superseded by D9; update `docs/modules/README.md` hmi host/input rows; update long-range Task D9 status to delivered/archived with evidence path/dependency graph; update `docs/plans/README.md` D9 row to delivered/archived; update PLAN header to ✅ delivered 2026-12-27 with archival line; update `.agents/memorys/status.md` minimally (compress elsewhere if needed to stay <= 18000 tokens); append pitfalls for any newly discovered issue from Task 0-4 if applicable.
-- [ ] **Step 2: Run full verification gates**
+- [x] **Step 2: Run full verification gates**
 Run:
 ```bash
 grep -rn "eight lines\|eight-line\|HOST_INPUT_SMOKE\|seven lines\|seven-line\|winit keyboard" docs/modules/
@@ -312,10 +312,10 @@ pixi run language-gate
 python3 scripts/check-memory-budget.py
 DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke
 ```
-Expected: grep hits only historical/superseded or D9 context sections; workspace tests/clippy pass; check-goldens pass with D1-D8 hashes unchanged; test-unit pass; ci-all 0 red / 23 tasks; accept-mvp pass; language-gate pass; memory budget <= 18000; fixed-X11 real IME smoke exit 0 with exact nine lines and candidate metrics; append exact commands and outputs (test counts, nine-line smoke output, golden/hash status, ci-all table) to `docs/plans/track-h-d9-real-ime-caret/evidence/d9.log`.
-- [ ] **Step 3: Archive and commit**
+Expected: grep hits only historical/superseded or D9 context sections; workspace tests/clippy pass; check-goldens pass with D1-D8 hashes unchanged; test-unit pass; ci-all 0 red / 23 tasks; accept-mvp pass; language-gate pass; memory budget <= 18000; fixed-X11 real IME smoke exit 0 with exact nine lines and candidate metrics; append exact commands and outputs (test counts, nine-line smoke output, golden/hash status, ci-all table) to `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`.
+- [x] **Step 3: Archive and commit**
 ```bash
-git mv docs/plans/track-h-d9-real-ime-caret docs/plans/_archive/track-h-d9-real-ime-caret
+git mv docs/plans/_archive/track-h-d9-real-ime-caret docs/plans/_archive/track-h-d9-real-ime-caret
 git add docs .agents/memorys/status.md
 git commit -m "docs(hmi): close Track H D9 real IME and caret-x round"
 ```

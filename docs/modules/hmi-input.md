@@ -1,12 +1,17 @@
-# HMI Input — Track H D7/D8 (input controls, logical editor, real host input wiring)
-**Status**: D7 delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each); D8 delivered 2026-12-27 (real host input adapter + winit edge + fixed-X11 `HOST_INPUT_SMOKE`; adjudications 1-6 A/A/A/A/A/A, panel findings 1-8 A/A/A/A/A/A/A/A, re-review R1-R3 A/A/A) | **Evidence**: D7 `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`
+# HMI Input — Track H D7/D8/D9 (input controls, logical editor, real host input wiring, real X11 IME)
+**Status**: D7 delivered 2026-12-25 (D55 Track H; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A each); D8 delivered 2026-12-27 (real host input adapter + winit edge + fixed-X11 `HOST_INPUT_SMOKE`; adjudications 1-6 A/A/A/A/A/A, panel findings 1-8 A/A/A/A/A/A/A/A, re-review R1-R3 A/A/A); D9 delivered 2026-12-27 (real fixed-X11 winit XIM + system ibus/libpinyin IME, screenshot-diff candidate proof, caret-x IME cursor area; adjudications 1-6 A/A/A/A/A/A, panel findings F1-F6 A/A/A/A/A/A) | **Evidence**: D7 `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`
 D7 adds one controlled single-line input control to the Web and dynamic HMI
 targets, a host-local logical focus/keyboard/IME editor on the fixed Linux X11
 baseline, and shared semantic parity with a fixed-X11 `EDIT_SMOKE` proof. D8
 wires real winit/X11 pointer, keyboard, modifier, IME, and window-focus events
-through a platform-neutral adapter into that editor. Real OS IME service or
-candidate windows, AT-SPI, clipboard, selection, undo/redo, multiline controls,
-and DisplayList v4 remain out of scope.
+through a platform-neutral adapter into that editor. D9 connects the fixed-X11
+winit XIM path to the system ibus/libpinyin service, proves real preedit/commit
+and candidate-window presence through a before/during screenshot diff, and
+replaces D8's full input-box IME cursor area with a renderer-derived caret
+marker. Preedit internal composition-cursor geometry, exact candidate-window
+placement, direct IBus D-Bus/custom candidate windows, AT-SPI, clipboard,
+selection, undo/redo, multiline controls, and DisplayList v4 remain out of
+scope.
 ## Control subset and compiler contract
 - Template `<input>` is a childless single-line control accepted by Web and
   dynamic HMI pages. Allowed attributes: static `class`, `ol:requires`,
@@ -131,14 +136,16 @@ and DisplayList v4 remain out of scope.
   present; `Focused(false)` blurs a focused input through
   `DynamicSession::blur_input()` and `Focused(true)` alone does not restore
   focus.
-- IME policy: desired allow is `window_focused && focused_uid.is_some()`. Focus
-  switches while allowed emit `SetImeAllowed(false)` then
-  `SetImeAllowed(true)` and a new area; area is the focused input frame rect,
-  re-emitted only on change/focus change/re-enable/`Ime::Enabled` when desired.
-  `Ime::Enabled` emits no allow action and only the desired area when not sent;
-  `Ime::Disabled` cancels preedit, clears the area marker, emits no actions,
-  and does not alter desired allow (external disable with no later focus event
-  is a known limitation until the real IME-service round).
+- IME policy (D8 historical baseline; D9 supersedes only the area shape): desired
+  allow is `window_focused && focused_uid.is_some()`. Focus switches while
+  allowed emit `SetImeAllowed(false)` then `SetImeAllowed(true)` and a new caret
+  marker area (D8's full focused-input frame rect is historical/superseded by
+  D9), re-emitted only on change/focus change/re-enable/`Ime::Enabled` when
+  desired. `Ime::Enabled` emits no allow action and only the desired area when
+  not sent; `Ime::Disabled` cancels preedit, clears the area marker, emits no
+  actions, and does not alter desired allow (external disable with no later
+  focus event remains a known limitation; D9 measured winit XIM service
+  restart behavior and does not auto-re-enable).
 - Error atomicity: physical host facts (`modifiers`, `window_focused`) always
   update; derived/session state and actions commit only on success. Any
   `DynamicError` returns no actions while fail-closed disables IME and clears
@@ -167,12 +174,95 @@ and DisplayList v4 remain out of scope.
   event, and reports guard/keymap/injection failures immediately through
   `HostSmokeEvent::Failed` to `user_event`. It sends `HostSmokeEvent::Completed`
   after the final key release so no synthetic key stays held; stdout appends
-  `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` (exact eighth
-  line) only on success. Residual shared-desktop effects: `focus_window()`
+  `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` (D8's exact
+  eighth line; D9 keeps it unchanged as the eighth of nine lines) only on
+  success. Residual shared-desktop effects: `focus_window()`
   steals desktop focus; `XWarpPointer`/XTEST move the real pointer and emit
   pointer events; a guard failure after `XWarpPointer` may leave the pointer
   moved without a click/key; a small check-to-event race remains; the shared
-  `DISPLAY=:0` smoke requires a dedicated or quiescent X11 desktop.
+  `DISPLAY=:0` smoke requires a dedicated or quiescent X11 desktop. Because D9
+  runs this stage with real ibus/libpinyin active, `HostStage` intentionally
+  leaves window IME disabled (adapter `SetImeAllowed` actions are still
+  computed in tests); `ImeStage` owns applying window IME actions.
+## Real X11 IME, candidate window, and caret-x geometry (D9)
+D9 targets the fixed Linux X11 baseline only: winit 0.30.13's XIM path connects
+to the system `ibus` service with the `libpinyin` engine. The Task 0/1 probe and
+its tracked evidence (`evidence/task0-probe.log`) measured non-empty
+`Ime::Preedit`, non-empty non-ASCII `Ime::Commit`, and a before/during
+screenshot diff outside the empty probe input rect. The probe's baseline
+candidate metric was `outside_pixels=20177`, bbox `[168,166,463,246]`. The
+`--restart-service` probe measured `ibus restart --type=direct` (rc 0, 20 ms):
+winit produced two empty `Preedit` events and no `Enabled`/`Disabled`/non-empty
+preedit/commit during the 4 s observation window; post-restart `n,i,space`
+gave `recovery_preedit=no`, `recovery_commit=no`. Winit XIM did not
+automatically recover its context; the D8 focus-authority policy remains
+unchanged and the default smoke never restarts ibus. Source-read boundary:
+winit XIM destroy/fallback internals were inspected in source, not instrumented
+beyond the measured event trace; preedit internal composition-cursor
+rendering/geometry, exact candidate placement assertions, direct IBus D-Bus or
+custom candidate windows, and non-X11 hosts remain follow-up non-goals.
+
+`scripts/run_fixed_x11_ime.sh <example> [args...]` requires caller-provided
+`DISPLAY` and `XAUTHORITY` (never hardcoded in source), exports
+`XMODIFIERS=@im=ibus` and `IBUS_ENABLE_SYNC_MODE=1`, prechecks `ibus`,
+`libpinyin`, `gnome-screenshot`, and `python3` with Pillow before mutation,
+captures/switches/verifies/restores the active engine through `EXIT`/`INT`/`TERM`
+traps, passes the Pillow-capable interpreter via `OMNILET_IME_PYTHON`, keeps
+stdout for example output only, writes diagnostics to stderr, and propagates
+the example exit code. Measured desktop quirk: `ibus engine libpinyin` returned
+rc 1 while the active engine became `libpinyin`; the wrapper logs that rc and
+verifies the active engine instead of treating rc alone as failure, then
+restores the original engine (`xkb:us::eng` in evidence). Engine switching and
+the controlled lifecycle restart are side effects on a shared desktop; use a
+dedicated or quiescent X11 desktop and fail closed on restore failure.
+
+`scripts/ime_screenshot_diff.py --before PATH --during PATH --input-rect X,Y,W,H`
+loads both PNGs with Pillow, requires identical dimensions and a valid
+non-negative in-bounds rect (zero width/height allowed), computes changed
+pixels (any channel difference > 0), and prints one JSON object with `bbox`,
+`outside_bbox`, `inside_pixels`, `outside_pixels`; errors exit nonzero with
+stderr diagnostics. The smoke captures `before` before IME key injection and
+`during` synchronously on the first non-empty `Ime::Preedit`, asserts unchanged
+`window.inner_position()`, passes the focused input node root rect
+(`inner_position + node.rect`), requires non-null `outside_bbox` and
+`outside_pixels >= 16`, and records one stderr `IME_CANDIDATE` line containing
+input rect, bbox, outside bbox, inside/outside pixel counts, and offset relative
+to the input rect. Candidate placement is recorded, never asserted; temp PNGs
+are `omnilet-d9-ime-<pid>-before/during.png`, removed after success and kept in
+failure diagnostics.
+
+Caret geometry is single-source in `omnilet-hmi-render::dynamic`:
+`InputCaretRect { x, y, width, height }`, `InputCaretPixels { x, y, width,
+height }`, `input_caret_rect(tree, frame, state, fonts)`, and
+`input_caret_pixels(caret)`. The shared private caret metrics helper feeds both
+the rendered 1 px `FillRect` caret and the query; geometry is `x = inner.x +
+prefix_width + preedit_width`, `y = inner.y`, `width = 1.0`, `height =
+inner.height`, and no focused input returns `Ok(None)`. Integer conversion
+starts with `round()` and rejects negative/NaN/overflow/non-positive dimensions
+with `DynamicLayoutError::InvalidInput`; the rasterized 1 px caret pixel-column
+test is authoritative (it matched round()). `DynamicSession::input_caret()`
+wraps the query using current editor/tree/frame/fonts; `HostInputAdapter`
+verifies every cursor area against it in both `Ime::Enabled` and `resync`,
+emits `SetImeCursorArea` only on change, and keeps D8 focus-authority and error
+atomicity. D7 rendering, DisplayList ops, and goldens are unchanged.
+
+`window_smoke` keeps the D8 eight-line prefix and transitions in the same event
+loop from `HostStage` to a fresh 8 s `ImeStage` (fresh `EDIT_SCRIPT` session
+360x240, full initial frame). The guarded XTEST IME sequence clicks the first
+input center (moving one pixel off-target first so winit emits `CursorMoved`),
+waits 250 ms, injects `n`, `i` (40 ms between events), waits 800 ms, injects
+`space`, and reports completion only after the final key release. `ImeStage`
+processes events through `WinitInputState`/`HostInputAdapter`, applies
+`SetImeAllowed`, verifies each `SetImeCursorArea` equals `session.input_caret()`
+before applying it, submits partial frames, captures the candidate diff on the
+first non-empty preedit, and requires a non-empty non-ASCII commit inserted into
+focused uid 2 with `inputCalls == 1`, final focused uid 2, matching final caret
+area, and session pixels equal to full raster. Success prints exactly
+`IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact` as line nine; any
+timeout/helper/guard/diff/caret failure prints `WINDOW_SMOKE_ERROR ime ...` to
+stderr (with temp paths) and exits nonzero without the ninth line. Shared
+desktop pointer/focus/engine side effects from D8 and the wrapper remain.
+
 ## Web/HMI parity and fixed-X11 smoke
 Shared fixture `compiler/tests/fixtures/input-hmi-card` has root uid 1, first
 input uid 2 using `@*` events, second input uid 3 using `bind*` events, and text
@@ -187,8 +277,9 @@ Record mode is `OMNILET_RECORD_D7_PARITY=1`; default tests are read-only.
 jsdom and `crates/omnilet-hmi-host/tests/input_parity.rs` drives the compiled
 HMI session; host-local caret/preedit geometry is proven by HMI tests and
 `window_smoke` rather than shared snapshots.
-Fixed-X11 `window_smoke` output order (D8 delivered: eight lines; supersedes
-D6's six; the D7 seven-line output is historical/superseded by D8):
+Fixed-X11 `window_smoke` output order (D9 delivered: nine lines; D8's
+eight-line output and D6/D7 six/seven-line outputs are historical/superseded by
+D9):
 ```text
 INPUT_SMOKE active=2 ime_bytes=2
 A11Y_SMOKE nodes=2
@@ -198,6 +289,7 @@ PARTIAL_SMOKE partial=1 empty=0 full=0
 EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
 WINDOW_SMOKE frames=2 resized=true size=360x240
 HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
 ```
 `EDIT_SMOKE` drives tap first input, insert `ab`, preedit `ni`, IME commit,
 Backspace, insert `c`, Tab, Enter; it asserts focused uid 3, first value `abc`,
@@ -206,24 +298,33 @@ pixels equal to full raster while the GPU partial submission succeeds without a
 full fallback. `HOST_INPUT_SMOKE` drives real XTEST pointer click on first input,
 keys `a`, `b`, Backspace, `c`, Tab, `d`, Return through winit and the adapter;
 it asserts focused uid 3, first `ac`, second `d`, `input=5`, `confirm=1`,
-`lastConfirm="d"`, and session pixels equal to full raster.
-## Verification (2026-12-27, D8 delivered)
+`lastConfirm="d"`, and session pixels equal to full raster. `IME_SMOKE` drives
+the D9 `ImeStage`: XTEST click/focus on first input, real ibus/libpinyin
+`n`,`i`,`space`, verified preedit/commit/caret actions and before/during
+screenshot candidate proof, then the exact ninth line above.
+## Verification (2026-12-27, D9 delivered)
 D7 historical measurements (superseded by D8 counts): displaylist 33, render 2,
 hmi-render 69, hmi-host 61 default + 15 ignored, compiler 267 tests in 31 files,
 ci-all 23/23, accept-mvp pass, fixed-X11 smoke seven lines; commands and outputs
 in `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`.
-D8 measured: `omnilet-displaylist` 33; `omnilet-render` 2; `omnilet-hmi-render`
-69; `omnilet-hmi-host` 75 default + 15 ignored (61 D7 + 5 winit unit + 7
-host_input adapter + 2 blur session tests); compiler 267 tests; workspace
-clippy `-D warnings` clean; `check-goldens` pass with D1-D7 hashes unchanged;
-`test-unit` pass; `ci-all` 0 red / 23 tasks; `accept-mvp` pass; `language-gate`
-pass; memory budget <= 18000 tokens; fixed-X11 smoke exact eight lines. Full
+D8 historical measurements (superseded by D9 counts): `omnilet-displaylist` 33;
+`omnilet-render` 2; `omnilet-hmi-render` 69; `omnilet-hmi-host` 75 default + 15
+ignored; compiler 267 tests; clippy clean; `check-goldens` pass with D1-D7
+hashes unchanged; `ci-all` 23/23; `accept-mvp` pass; fixed-X11 smoke exact eight
+lines; evidence `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
+D9 measured: `omnilet-displaylist` 33; `omnilet-render` 2; `omnilet-hmi-render`
+72; `omnilet-hmi-host` 78 default + 15 ignored (D8 75 + 3 host_input_caret);
+compiler 267 tests; workspace tests pass; workspace clippy `-D warnings` clean;
+`check-goldens` pass with D1-D8 hashes unchanged; `test-unit` pass; `ci-all` 0
+red / 23 tasks; `accept-mvp` pass; `language-gate` pass; memory budget <= 18000
+tokens; fixed-X11 smoke exact nine lines with one `IME_CANDIDATE` line. Full
 commands and outputs are in
-`docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
-## Non-goals (D7/D8)
-Real OS IME service/candidate windows, AT-SPI, system clipboard, global
-shortcuts, text selection/drag selection, word movement, undo/redo, multiline
-editing, `textarea`/`select`/`checkbox`/`radio`,
+`docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`.
+## Non-goals (D7/D8/D9)
+Preedit internal composition-cursor rendering/geometry, exact candidate-window
+placement assertion, direct IBus D-Bus client or custom candidate window, AT-SPI,
+system clipboard, global shortcuts, text selection/drag selection, word
+movement, undo/redo, multiline editing, `textarea`/`select`/`checkbox`/`radio`,
 `v-model`, input types/validation/maxlength, DisplayList v4 or new ops,
 multi-page navigation, non-X11/Wayland/Windows/macOS hosts, local WebView OSR,
 CSS/font manifest changes, complex shaping/ligature/bidi caret accuracy,

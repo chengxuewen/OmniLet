@@ -87,3 +87,41 @@ Candidate metrics:
 - `IME_CANDIDATE` shape is one stderr line with input rect, bbox, outside bbox,
   inside/outside pixel counts, and offset; the real smoke succeeds only when
   outside_bbox is present and outside_pixels >= 16.
+
+## Task 5 full verification gates (2026-12-27)
+
+Commands:
+```bash
+grep -rn "eight lines\|eight-line\|HOST_INPUT_SMOKE\|seven lines\|seven-line\|winit keyboard" docs/modules/
+pixi run cargo test --workspace
+pixi run cargo clippy --workspace --all-targets -- -D warnings
+pixi run check-goldens
+pixi run test-unit
+pixi run ci-all
+pixi run accept-mvp
+pixi run language-gate
+python3 scripts/check-memory-budget.py
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_ime.sh window_smoke
+```
+Results:
+- grep: 24 hits, all D9 current statements or explicitly marked D7/D8 historical/superseded context; no stale live eight-line claim.
+- `cargo test --workspace`: exit 0; 297 passed, 0 failed, 15 ignored.
+- `cargo clippy --workspace --all-targets -- -D warnings`: exit 0.
+- `check-goldens`: exit 0; `status: pass`, `diff: []`, `errors: []`,
+  `whitelisted: []` (D1-D8 golden hashes unchanged).
+- `test-unit`: exit 0; compiler 31 files / 267 tests, console 8 files / 22
+  tests, rule-schema 1 file / 22 tests, runtime 2 files / 5 tests, cargo
+  workspace tests and clippy pass. (The screenshot-diff CLI tests run 5 tests
+  under the caller's Pillow-capable python3; under the pixi python3 discovery
+  interpreter without Pillow, the 5 tests skip so `gate-agent-tests` stays green.)
+- `ci-all`: exit 0; 0 red / 23 check tasks (no early exit); `gate-agents` and
+  `gate-agent-tests` pass after `pixi run agent-sync` regenerated the hub memory
+  digest for the updated status ledger.
+- `accept-mvp`: exit 0; output ends `pass` (all 21 entries).
+- `language-gate`: exit 0; 766 files scanned, 9 functional, 0 historical, 0
+  record, 0 grace.
+- `check-memory-budget.py`: exit 0; total 17890 <= 18000 tokens (warn).
+- Fixed-X11 wrapper smoke: exit 0; exact nine stdout lines (same nine lines
+  shown above); stderr one `IME_CANDIDATE` line with input rect
+  `201,145,344,40`, outside bbox `[168,376,463,456]`, outside_pixels `20204`,
+  offset `-33,231`; ibus engine restored to `xkb:us::eng`.

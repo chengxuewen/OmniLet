@@ -253,7 +253,7 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 
 ### Task D9: Real X11 IME service, candidate window, and caret-x geometry
 
-- **Status (2026-12-27)**: adjudicated 1-6 A/A/A/A/A/A and recorded as `docs/plans/track-h-d9-real-ime-caret/PLAN.md` (execution gate NOT opened; detailed task breakdown and expert-panel review pending). Fixed-X11 system ibus/libpinyin via winit XIM, command-level engine save/switch/restore, shared `omnilet-hmi-render` caret-x geometry, caret marker area with change-only updates, D8 lifecycle policy preserved, and ninth `IME_SMOKE` line with screenshot-diff candidate-window presence.
+- **Status (2026-12-27)**: delivered and archived as `docs/plans/_archive/track-h-d9-real-ime-caret/PLAN.md` (evidence `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`; adjudications 1-6 A/A/A/A/A/A and panel findings F1-F6 A/A/A/A/A/A; execution gate opened 2026-12-27; Task 0/1 probe measured winit XIM + system ibus/libpinyin preedit/commit/candidate and service-restart lifecycle; tracked engine save/switch/restore wrapper, shared renderer caret query/pixel helper, caret-marker area with change-only updates, D8 lifecycle policy preserved, fixed-X11 nine-line smoke appending exact `IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact` with `IME_CANDIDATE` screenshot evidence; hmi-render 72, hmi-host 78 default + 15 ignored, workspace tests/clippy/goldens green, ci-all 23/23, accept-mvp pass; preedit internal composition cursor, exact candidate placement assertion, direct IBus/custom candidate, non-X11 hosts and AT-SPI remain follow-up non-goals).
 - **Depends on**: Task D8.
 - **Deliverables**: shared caret query API, caret-marker IME area actions/tests, real ibus/libpinyin smoke stage + ninth `IME_SMOKE` line + candidate screenshot evidence, documented XIM/lifecycle boundaries, living docs/evidence.
 - **Verification**: hmi-render/hmi-host caret and adapter tests, fixed-X11 nine-line smoke with system ibus/libpinyin and candidate screenshot evidence, D1-D8 goldens/contracts unchanged, workspace tests/clippy, ci-all 23/23, accept-mvp, language-gate, memory budget.
@@ -280,7 +280,7 @@ Phase C/D (conditional / post-MVP):
   C1 (Windows resource) -> feeds platform/acceptance rows
   B4 -> C3 (runbook) -> feeds checklist status (never auto-pass)
   C4/C5/C6 -> independent triggers, not on the critical path
-  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> D9 (planned, gate NOT opened) -> post-MVP Track H (new decision / gate)
+  D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 (delivered/archived 2026-12-25) -> D8 (delivered/archived 2026-12-27) -> D9 (delivered/archived 2026-12-27) -> post-MVP Track H (new decision / gate)
 ```
 
 ## Program acceptance

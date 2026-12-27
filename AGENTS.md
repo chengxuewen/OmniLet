@@ -227,10 +227,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
 - archive (rotated out): `.agents/memorys/pitfalls-archived.md`
-- ... 5 older entries omitted (read the full file)
-- PIT-18: An environmental excuse froze a test tier for a month; a 20-minute bisect found three causes (2026-12-14)
-- PIT-19: A plugin removed as "noise" was also supplying skills and a config path (2026-12-15)
-- PIT-20: A shared installer whose only repair path is the same fail-closed check cannot recover (2026-12-16, D35 card 1)
+- ... 8 older entries omitted (read the full file)
 - PIT-21: Appending to an active ledger without measuring char headroom crosses the rotation limit (2026-12-16, D35 write-back)
 - PIT-22: A raw HTML line marker in YAML frontmatter breaks quoted descriptions and naive parsers keep it as text (2026-12-16, language marker migration)
 - PIT-23: Updating a yanked transitive crate to the next patch can break a pinned downstream dependency (2026-12-16, Task 16 lockfile cleanup)
@@ -243,6 +240,9 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-30: skia-safe prebuilt archive pins glibc 2.32 symbol and crate tarball lacks Skia submodules (2026-12-24, Track H D1 Task 0)
 - PIT-31: GNOME composite overlay returned by XQueryPointer is absent from XQueryTree (2026-12-27, Track H D8 Task 4)
 - PIT-32: Exiting the XTEST smoke on final key press leaves the synthetic key held (2026-12-27, Track H D8 Task 4)
+- PIT-33: Keyboard-only D8 smoke is intercepted when real ibus engine is active (2026-12-27, Track H D9 Task 4)
+- PIT-34: XTEST motion to the pointer's current coordinates emits no CursorMoved (2026-12-27, Track H D9 Task 4)
+- PIT-35: ibus engine switch rc is not a success signal and pixi python shadows Pillow (2026-12-27, Track H D9 Task 0/1)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

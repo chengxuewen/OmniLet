@@ -1,6 +1,6 @@
 # HMI Dynamic — Track H D5 (dynamic template, runtime facade, events, updates)
 
-**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25); D6 wires session pixels into partial raster and adds `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds the input control/editor/session/parity contract and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds real host input adapter/winit wiring and the `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md) | **Evidence**: D5 `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`
+**Status**: D5 delivered 2026-12-25 (D55; adjudications 1-6 and re-review 1-6 A/A/A/A/A/A, execution gate opened 2026-12-25); D6 wires session pixels into partial raster and adds `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds the input control/editor/session/parity contract and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds real host input adapter/winit wiring and the `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md); D9 adds real fixed-X11 ibus/libpinyin IME candidate/caret proof and the `IME_SMOKE` ninth line in [hmi-input.md](hmi-input.md) | **Evidence**: D5 `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`
 
 D5 turns the static HMI renderer into a reactive single-page surface on the fixed
 Linux X11 baseline: a controlled dynamic template subset compiles to an HMI page
@@ -173,7 +173,7 @@ the same sequence, and converts the committed tree via
 record mode is `OMNILET_RECORD_D5_PARITY=1`. `scripts/check_goldens.py` and
 `compiler/src/golden-whitelist.test.ts` stay web-only and unchanged.
 
-## Fixed Linux X11 smoke and verification (2026-12-25; D7 seven-line output historical/superseded by D8)
+## Fixed Linux X11 smoke and verification (2026-12-25; D7/D8 smoke outputs historical/superseded by D9)
 
 `crates/omnilet-hmi-host/examples/window_smoke.rs` embeds a minimal dynamic
 page script and taps its button through `DynamicSession`, printing exact order:
@@ -188,31 +188,42 @@ EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
 WINDOW_SMOKE frames=2 resized=true size=360x240
 ```
 
-D8 appends `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` as the
-exact eighth line after the unchanged seven above.
-Measured D7 results (historical, superseded by D8): `omnilet-displaylist` 33,
+D8 appended `HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1` as
+the exact eighth line after the unchanged seven above (historical/superseded
+by D9's nine-line output). D9 appends
+`IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact` as the ninth line after
+the unchanged D8 eight-line prefix, with one `IME_CANDIDATE` stderr metric line.
+Measured D7 results (historical, superseded by D8/D9): `omnilet-displaylist` 33,
 `omnilet-render` 2, `omnilet-hmi-render` 69, `omnilet-hmi-host` 61 default
 (+15 ignored adapter tests; preflight 1 and GPU 14 explicit pass), compiler 267
 tests in 31 files, `check-goldens` pass, `test-unit` pass, workspace clippy
 clean, `ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0 with the seven
-lines. Measured D8 results supersede those counts: displaylist 33, render 2,
-hmi-render 69, hmi-host 75 default + 15 ignored, compiler 267 tests,
+lines. Measured D8 results (historical, superseded by D9): displaylist 33,
+render 2, hmi-render 69, hmi-host 75 default + 15 ignored, compiler 267 tests,
 `check-goldens` pass, `test-unit` pass, workspace clippy clean, `ci-all` 23/23,
-`accept-mvp` pass, X11 smoke exit 0 with the eight lines.
+`accept-mvp` pass, X11 smoke exit 0 with the eight lines. Measured D9 results
+supersede those counts: displaylist 33, render 2, hmi-render 72, hmi-host 78
+default + 15 ignored, compiler 267 tests, workspace tests pass, `check-goldens`
+pass with D1-D8 hashes unchanged, `test-unit` pass, workspace clippy clean,
+`ci-all` 23/23, `accept-mvp` pass, X11 smoke exit 0 with the nine lines and
+candidate metrics.
 D5 evidence is in `docs/plans/_archive/track-h-d5-dynamic-hmi/evidence/d5.log`;
 D6 evidence is in `docs/plans/_archive/track-h-d6-partial-redraw/evidence/d6.log`;
 D7 evidence is in `docs/plans/_archive/track-h-d7-input-text-edit/evidence/d7.log`;
-D8 evidence is in `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
+D8 evidence is in `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`;
+D9 evidence is in `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`.
 
 ## Non-goals (D5)
 
 Dynamic `:class`/`:style`, `v-else`/`v-else-if`, `v-show`, `v-model`,
 components/slots/`<template>`, same-element `v-if`+`v-for`, keyless `v-for`,
 multiple pages/navigation/page stack, full app lifecycle, event
-bubbling/capture/modifiers/inline handlers, drag/press/hover events, real OS
-IME service/candidate windows/AT-SPI (D7 delivers the logical input/focus/IME
-editor and D8 adds the host input adapter/winit edge in
-[hmi-input.md](hmi-input.md)), D5-only partial pixel rasterization or
+bubbling/capture/modifiers/inline handlers, drag/press/hover events, preedit
+internal composition-cursor geometry, exact candidate placement, direct
+IBus D-Bus/custom candidate windows, AT-SPI (D7 delivers the logical
+input/focus/IME editor, D8 the host input adapter/winit edge, and D9 the fixed
+X11 ibus/libpinyin IME candidate/caret proof in [hmi-input.md](hmi-input.md)),
+D5-only partial pixel rasterization or
 performance thresholds (D6 delivers partial pixels/baseline but no thresholds),
 DisplayList v4 or native GPU primitives, non-X11 host surfaces
 (Wayland/Windows/macOS), local WebView OSR, CSS/manifest fonts and subsetting,

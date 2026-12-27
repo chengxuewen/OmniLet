@@ -1,6 +1,6 @@
 # HMI Host — Track H D3 (host surface foundation)
 
-**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md); D5 adds runtime facade, `DynamicRuntime`, `DynamicSession`, and `DYNAMIC_SMOKE` in [hmi-dynamic.md](hmi-dynamic.md); D6 adds partial GPU upload, session partial pixels, and `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds `InputEditor`, session input APIs, `invoke_with_event`, and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds `HostInputAdapter`, `WinitInputState`, `DynamicSession::blur_input`, and the fixed-X11 `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md) | **Evidence**: D3 `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`
+**Status**: D3 delivered 2026-12-25 (D55, adjudications 1-5 A; execution gate opened 2026-12-25); D4 adds font registry wiring, v3 text GPU parity, and `FONT_SMOKE` in [hmi-text.md](hmi-text.md); D5 adds runtime facade, `DynamicRuntime`, `DynamicSession`, and `DYNAMIC_SMOKE` in [hmi-dynamic.md](hmi-dynamic.md); D6 adds partial GPU upload, session partial pixels, and `PARTIAL_SMOKE` in [hmi-partial.md](hmi-partial.md); D7 adds `InputEditor`, session input APIs, `invoke_with_event`, and `EDIT_SMOKE` in [hmi-input.md](hmi-input.md); D8 adds `HostInputAdapter`, `WinitInputState`, `DynamicSession::blur_input`, and the fixed-X11 `HOST_INPUT_SMOKE` eighth line in [hmi-input.md](hmi-input.md); D9 adds real fixed-X11 ibus/libpinyin IME candidate/caret proof and the ninth `IME_SMOKE` line in [hmi-input.md](hmi-input.md) | **Evidence**: D3 `docs/plans/_archive/track-h-d3-hmi-host-surface/evidence/d3.log`; D8 `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`; D9 `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`
 
 D3 lands the host-surface foundation on the fixed Linux X11 baseline: additive
 lifecycle slots on the frozen renderer trait, deterministic CPU raster upload
@@ -110,7 +110,7 @@ at invocation and never hardcoded in source.
 
 ```bash
 DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 \
-  pixi run cargo run -p omnilet-hmi-host --example window_smoke
+  bash scripts/run_fixed_x11_ime.sh window_smoke
 ```
 
 The example opens a 320x240 window, attaches `GpuSurface::Window`, presents a
@@ -119,7 +119,8 @@ The example opens a 320x240 window, attaches `GpuSurface::Window`, presents a
 `handle_render_error`, resizes and presents a 360x240 frame, then exercises the
 input/IME and accessibility models. Since D4 the fixture text node uses
 `DrawTextV3` with the bundled default font and prints `FONT_SMOKE font=default`.
-Measured D8 output (eight lines; D7's seven-line output is historical/superseded):
+Measured D9 output (nine lines; D8's eight-line output and D7's seven-line
+output are historical/superseded):
 
 ```text
 INPUT_SMOKE active=2 ime_bytes=2
@@ -130,20 +131,33 @@ PARTIAL_SMOKE partial=1 empty=0 full=0
 EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
 WINDOW_SMOKE frames=2 resized=true size=360x240
 HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
 ```
 
-D8 keeps the event loop alive after the first seven lines, runs a fresh session
-host stage, polls `window.has_focus()`, asserts `scale_factor() == 1.0`, and
-spawns the guarded XTEST helper (`crates/omnilet-hmi-host/examples/support/x11_inject.rs`) with the
-window XID, absolute input-center target, and `EventLoopProxy`. The helper
+D8 historical behavior kept through the eighth line: the event loop stays alive
+after the first seven lines, runs a fresh session host stage, polls
+`window.has_focus()`, asserts `scale_factor() == 1.0`, and spawns the guarded
+XTEST helper (`crates/omnilet-hmi-host/examples/support/x11_inject.rs`) with
+the window XID, absolute input-center target, and `EventLoopProxy`. It
 validates XTEST/keymap/coordinates/focus/topmost target (including GNOME's
 composite overlay shape) and aborts with zero XTest calls on mismatch; failures
-arrive immediately via `HostSmokeEvent::Failed`, and `Completed` is sent only
-after the final key release. Residual shared-desktop side effects:
+arrive immediately via `HostSmokeEvent::Failed`, and `Completed` follows the
+final key release. D9 keeps that eight-line prefix unchanged, transitions to an
+independent 8 s `ImeStage`, and runs the real ibus/libpinyin XTEST sequence
+(click first input, 250 ms, `n`/`i`, 800 ms, `space`), verifying every
+`SetImeCursorArea` against `session.input_caret()`, the before/during candidate
+screenshot diff (outside-input pixels >= 16, one `IME_CANDIDATE` stderr line),
+non-ASCII commit/state, and final pixels before printing the exact ninth line.
+IME failures print `WINDOW_SMOKE_ERROR ime ...` to stderr and exit nonzero
+without the ninth line. The wrapper supplies `XMODIFIERS=@im=ibus` and
+`IBUS_ENABLE_SYNC_MODE=1`, switches to `libpinyin`, and restores the original
+engine through traps. Residual shared-desktop side effects:
 `focus_window()` steals desktop focus; `XWarpPointer`/XTEST move the real
 pointer and emit pointer events; guard failure after `XWarpPointer` may leave
-the pointer moved without a click/key; a small check-to-event race remains; the
-shared `DISPLAY=:0` smoke requires a dedicated or quiescent X11 desktop.
+the pointer moved without a click/key; a small check-to-event race remains;
+temporary engine switching and the separate Task 0 restart probe have desktop
+side effects; the shared `DISPLAY=:0` smoke requires a dedicated or quiescent
+X11 desktop.
 
 ## Adapter-test policy and gates
 
@@ -169,12 +183,18 @@ pixi run ci-all
 pixi run accept-mvp
 ```
 
-Measured D8 results supersede earlier counts: displaylist 33, render 2,
-hmi-render 69, hmi-host 75 default (+15 ignored adapter tests; preflight 1 and
-GPU 14 explicit pass), compiler 267 tests, clippy clean, `check-goldens` pass
-with D1-D7 golden hashes unchanged, `ci-all` 23/23, `accept-mvp` pass, fixed-X11
-smoke exact eight lines; evidence `docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
-Measured D7 results (historical, superseded by D8): displaylist 33, render 2,
+Measured D9 results supersede earlier counts: displaylist 33, render 2,
+hmi-render 72, hmi-host 78 default (+15 ignored adapter tests; preflight 1 and
+GPU 14 explicit pass), compiler 267 tests, workspace tests pass, clippy clean,
+`check-goldens` pass with D1-D8 golden hashes unchanged, `ci-all` 23/23,
+`accept-mvp` pass, fixed-X11 smoke exact nine lines with candidate metrics;
+evidence `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`.
+Measured D8 results (historical, superseded by D9): displaylist 33, render 2,
+hmi-render 69, hmi-host 75 default + 15 ignored, compiler 267 tests, clippy
+clean, `check-goldens` pass with D1-D7 golden hashes unchanged, `ci-all` 23/23,
+`accept-mvp` pass, fixed-X11 smoke exact eight lines; evidence
+`docs/plans/_archive/track-h-d8-host-input/evidence/d8.log`.
+Measured D7 results (historical, superseded by D8/D9): displaylist 33, render 2,
 hmi-render 69, hmi-host 61 default + 15 ignored, compiler 267 tests in 31 files,
 ci-all 23/23, accept-mvp pass, X11 smoke seven lines; D1-D6 golden hashes
 unchanged. Measured D3 results (historical): displaylist 27 tests, render 2 tests, hmi-render 33 tests,
@@ -198,17 +218,21 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   coordinate replay (`blocked`, separate platform-dependent slice).
 - Wayland, Windows, and macOS HMI host surfaces (only the fixed Linux X11
   baseline is implemented and smoked).
-- Real OS IME integration, AT-SPI/screen-reader bridges, or accessibility
-  semantics beyond the logical snapshot/state models.
+- Preedit internal composition-cursor geometry, exact candidate-window
+  placement assertions, direct IBus D-Bus/custom candidate windows, AT-SPI/
+  screen-reader bridges, or accessibility semantics beyond the logical
+  snapshot/state models (fixed-X11 real ibus/libpinyin XIM IME landed in D9).
 - Native wgpu primitive rendering or performance claims; CPU raster upload
   remains the D3 proof.
 - Dynamic HMI semantics landed in D5 ([hmi-dynamic.md](hmi-dynamic.md)); partial
   CPU/GPU redraw and the record-only baseline landed in D6
   ([hmi-partial.md](hmi-partial.md)); the logical input/focus/IME editor landed
   in D7 and real host input adapter/winit wiring landed in D8
-  ([hmi-input.md](hmi-input.md)). Real OS IME service/candidate windows,
-  AT-SPI, system clipboard, global shortcuts, selection/undo/redo, multiline
-  controls, CSS expansion, OS-level partial presentation, performance
-  thresholds, and unruled DisplayList/compiler/golden changes remain out of
-  scope; the frozen three `Renderer` ops and MVP checklist entries stay
-  unchanged.
+  ([hmi-input.md](hmi-input.md)), and real fixed-X11 ibus/libpinyin IME,
+  candidate-window screenshot proof, and caret-x geometry landed in D9
+  ([hmi-input.md](hmi-input.md)). Preedit internal composition-cursor geometry,
+  exact candidate placement, direct IBus/custom candidate, AT-SPI, system
+  clipboard, global shortcuts, selection/undo/redo, multiline controls, CSS
+  expansion, OS-level partial presentation, performance thresholds, and unruled
+  DisplayList/compiler/golden changes remain out of scope; the frozen three
+  `Renderer` ops and MVP checklist entries stay unchanged.

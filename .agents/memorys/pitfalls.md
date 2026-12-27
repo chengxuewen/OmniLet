@@ -228,3 +228,21 @@
 - **Solution**: helper sends `HostSmokeEvent::Completed` only after the final key release + event delay; main waits for `Completed` before printing the eighth line and exiting.
 - **Verification**: three consecutive fixed-X11 `window_smoke` runs exit 0 with the exact eight lines and no stray repeat events.
 - **Forbidden**: treating key-press-derived state completion as proof the whole XTEST press/release sequence landed on a shared X server.
+## PIT-33: Keyboard-only D8 smoke is intercepted when real ibus engine is active (2026-12-27, Track H D9 Task 4)
+- **Symptom**: running `window_smoke` through `run_fixed_x11_ime.sh` timed out in the D8 host stage (`host_input timeout waiting for input`) before printing `HOST_INPUT_SMOKE`; the same example passed without `XMODIFIERS=@im=ibus`.
+- **Root cause**: `HostStage` applied the adapter's `SetImeAllowed(true)` action when an input focused; with the wrapper's active `libpinyin` engine, winit enabled XIM and the injected `a`,`b`,`c`,`d` keys entered IME preedit instead of the logical editor.
+- **Solution**: keep the D8 `HostStage` keyboard smoke deterministic by leaving window IME disabled there (adapter action computation is unchanged); `ImeStage` owns applying `SetImeAllowed`/`SetImeCursorArea` for the real IME proof.
+- **Verification**: fixed-X11 wrapper `window_smoke` exit 0 with unchanged eight-line prefix + ninth `IME_SMOKE`; direct run still prints the exact D8 eight lines; `pixi run cargo test -p omnilet-hmi-host` 78 passed.
+- **Forbidden**: enabling window IME in a keyboard-only stage while running under an active `XMODIFIERS=@im=ibus` engine.
+## PIT-34: XTEST motion to the pointer's current coordinates emits no CursorMoved (2026-12-27, Track H D9 Task 4)
+- **Symptom**: the D9 `ImeStage` click produced `PointerTap { x: 0.0, y: 0.0 }`, missed the first input, and timed out waiting for IME preedit.
+- **Root cause**: the D8 helper left the real pointer on the same first-input center; `XWarpPointer`/`XTestFakeMotionEvent` to the identical position generated no motion event, so the fresh `WinitInputState` cursor stayed at its initial (0,0).
+- **Solution**: in `x11_inject::run_ime_sequence`, move the pointer one pixel off-target, flush/sleep, then move to the target and run the existing pointer/target/focus guards before clicking.
+- **Verification**: three consecutive fixed-X11 wrapper `window_smoke` runs exit 0 with nine lines and one `IME_CANDIDATE`; evidence in `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/d9.log`.
+- **Forbidden**: assuming an XTEST synthetic motion to the pointer's current location always produces `CursorMoved` before a click.
+## PIT-35: ibus engine switch rc is not a success signal and pixi python shadows Pillow (2026-12-27, Track H D9 Task 0/1)
+- **Symptom**: `ibus engine libpinyin` exited 1 while the active engine became `libpinyin`; `python3` under `pixi run` lacked Pillow while the caller's system `python3` imported it.
+- **Root cause**: this fixed desktop's ibus CLI returns 1 despite a successful engine change, and the pixi environment precedence shadows the Pillow-capable interpreter for child processes.
+- **Solution**: the wrapper logs the switch rc, verifies the active engine via `ibus engine` with bounded retries, and exports the caller's Pillow-capable interpreter as `OMNILET_IME_PYTHON` for probe/smoke diff subprocesses; restore still verifies the old engine.
+- **Verification**: `docs/plans/_archive/track-h-d9-real-ime-caret/evidence/task0-probe.log` baseline/restart exit 0 with engine restored; wrapper smoke emits one `IME_CANDIDATE` line and restores `xkb:us::eng`.
+- **Forbidden**: treating `ibus engine <name>` rc or an unverified `python3` lookup inside the pixi environment as success without checking active engine and `import PIL`.
