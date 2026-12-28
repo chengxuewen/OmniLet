@@ -93,6 +93,17 @@ G2 numbers are backfilled into `docs/tech-whitepaper.md` §9 via D47.
   differ from CEF Chromium version.
 - Evidence: `docs/plans/mvp-roadmap/evidence/phase5/perf/a1-renderer-baseline.{json,md}`.
 
+## Binary envelope benchmark (2026-12-28)
+
+`pixi run measure-envelope -- --iterations 20000 --warmup 1000 --out <json>`
+runs the six pinned fixtures from `crates/omnilet-channel/tests/binary_envelope.rs`
+through `StructuredChannel` JSON and `BinaryChannel` binary, recording payload
+bytes and average ns per encode/decode/ring push-pop. The deterministic test gate
+asserts binary bytes are strictly smaller than JSON per fixture and in total;
+timing fields are record-only measurements from the fixed Linux host and carry no
+latency threshold. Evidence:
+`docs/plans/_archive/binary-envelope-perf/evidence/envelope-bench.json`.
+
 ## Evidence
 
 - `docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json`

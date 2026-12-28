@@ -1,0 +1,67 @@
+{
+  "fixtures": [
+    {
+      "binaryBytes": 16,
+      "binaryDecodeNs": 104.12625,
+      "binaryEncodeNs": 48.5878,
+      "jsonBytes": 83,
+      "jsonDecodeNs": 250.73815,
+      "jsonEncodeNs": 170.95455,
+      "name": "single_set",
+      "ringPushPopNs": 458.9875
+    },
+    {
+      "binaryBytes": 90,
+      "binaryDecodeNs": 467.11305,
+      "binaryEncodeNs": 543.22045,
+      "jsonBytes": 290,
+      "jsonDecodeNs": 1112.21455,
+      "jsonEncodeNs": 804.46645,
+      "name": "multi_op_mixed",
+      "ringPushPopNs": 1349.4449
+    },
+    {
+      "binaryBytes": 38,
+      "binaryDecodeNs": 132.39285,
+      "binaryEncodeNs": 78.4793,
+      "jsonBytes": 106,
+      "jsonDecodeNs": 472.5323,
+      "jsonEncodeNs": 202.11455,
+      "name": "unicode_text",
+      "ringPushPopNs": 476.52165
+    },
+    {
+      "binaryBytes": 2904,
+      "binaryDecodeNs": 37580.98435,
+      "binaryEncodeNs": 9043.32245,
+      "jsonBytes": 4211,
+      "jsonDecodeNs": 34460.25385,
+      "jsonEncodeNs": 24529.08465,
+      "name": "large_array",
+      "ringPushPopNs": 54110.1238
+    },
+    {
+      "binaryBytes": 83,
+      "binaryDecodeNs": 797.30745,
+      "binaryEncodeNs": 351.73845,
+      "jsonBytes": 178,
+      "jsonDecodeNs": 1023.60045,
+      "jsonEncodeNs": 816.0955,
+      "name": "large_object",
+      "ringPushPopNs": 1665.5674
+    },
+    {
+      "binaryBytes": 4,
+      "binaryDecodeNs": 27.59665,
+      "binaryEncodeNs": 29.9812,
+      "jsonBytes": 46,
+      "jsonDecodeNs": 126.9807,
+      "jsonEncodeNs": 67.97695,
+      "name": "empty_patch",
+      "ringPushPopNs": 132.82465
+    }
+  ],
+  "iterations": 20000,
+  "schemaVersion": 1,
+  "warmup": 1000
+}

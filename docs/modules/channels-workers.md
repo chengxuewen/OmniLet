@@ -13,10 +13,18 @@ Phase 4 worker tiers.
   instruction zone is 64 KiB by default; the first 64 bytes are the header
   (`magic[4]="OMRB"`, `version u32 LE=1`, `capacity u32 LE`, `head u64 LE`, `tail u64 LE`,
   `seq u64 LE`, reserved to 64 bytes). Frames are length-prefixed `seq u64 LE + payload`,
-  where the payload is the same JSON down-frame; popping decodes and validates the
-  sequence. Errors are named `RING_FULL`, `RING_CORRUPT`, `RING_VERSION_MISMATCH`.
-  The data zone is reserved unused per D5 addendum 3; there is no OS shared-memory layer
-  or runtime capacity negotiation in Phase 4.
+  where the payload is the compact binary `DownFrame` encoding from `BinaryChannel`
+  (adjudications 1-B/2-A, 2026-12-28): payload version `1`, minimal LEB128 varints,
+  varint seq, varint patch `schemaVersion`, varint op count, per op tag + path string
+  and for `Set` a value tag (null/bool/uint/negative-int/f64/string/array/sorted-key
+  object); decoder rejects unknown tags, non-canonical/overflowing varints, invalid
+  UTF-8, duplicate object keys, depth >64 and trailing bytes with
+  `ChannelError::InvalidBinary`. Popping decodes via `BinaryChannel`, validates patch
+  schema/paths and requires decoded seq to equal the frame prefix seq. Errors are named
+  `RING_FULL`, `RING_CORRUPT`, `RING_VERSION_MISMATCH`. There is no JSON fallback inside
+  the ring; standard-mode JSON remains on `StructuredChannel`. The data zone is reserved
+  unused per D5 addendum 3; there is no OS shared-memory layer or runtime capacity
+  negotiation in Phase 4.
 - Both envelopes carry identical `DownFrame` values. Applying the same frame through
   either envelope yields the same tree (verified in channel, worker, and ABI tests).
 

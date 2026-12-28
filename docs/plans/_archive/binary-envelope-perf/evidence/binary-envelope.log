@@ -1,0 +1,65 @@
+# Binary-envelope performance evidence
+
+## Task 1: custom binary codec
+
+Command: `pixi run cargo test -p omnilet-channel --test binary_envelope`
+RED: `BinaryChannel` / `ChannelError::InvalidBinary` not found.
+GREEN: 5 passed, 0 failed (`json_and_binary_frames_are_semantically_equal`,
+`binary_payload_is_strictly_smaller_than_json_fixture_set`,
+`binary_codec_preserves_value_kinds_and_number_edges`,
+`binary_codec_emits_pinned_canonical_bytes`,
+`binary_codec_rejects_malformed_inputs_with_named_errors`).
+
+Command: `pixi run cargo test -p omnilet-channel && pixi run cargo clippy -p omnilet-channel --all-targets -- -D warnings`
+Result: 11 unit tests passed; clippy clean.
+
+## Task 2: binary ring payload
+
+RED: `ring::tests::ring_payload_is_binary_codec_bytes` failed (`left: 123, right: 1` — the JSON payload began with `{`).
+GREEN: `pixi run cargo test -p omnilet-channel` — 13 unit + 6 integration tests passed.
+Dependent checks: `pixi run cargo test -p omnilet-worker --test worker_contract` 7 passed; `pixi run cargo test -p omnilet-abi --test channels_workers` 2 passed.
+
+## Task 3: benchmark evidence (record-only timings)
+
+Command:
+`pixi run measure-envelope -- --iterations 20000 --warmup 1000 --out docs/plans/binary-envelope-perf/evidence/envelope-bench.json`
+
+Byte-size deterministic gate (six pinned fixtures, binary < JSON each and total):
+- `single_set`: 16 vs 83 bytes (0.193)
+- `multi_op_mixed`: 90 vs 290 bytes (0.310)
+- `unicode_text`: 38 vs 106 bytes (0.358)
+- `large_array`: 2904 vs 4211 bytes (0.690)
+- `large_object`: 83 vs 178 bytes (0.466)
+- `empty_patch`: 4 vs 46 bytes (0.087)
+- total: 3135 vs 4914 bytes (0.638)
+
+Record-only timing summary from fixed Linux host (ns/op averages):
+- `single_set`: json enc 171.0 / dec 250.7; binary enc 48.6 / dec 104.1; ring push+pop 459.0
+- `multi_op_mixed`: json enc 804.5 / dec 1112.2; binary enc 543.2 / dec 467.1; ring push+pop 1349.4
+- `unicode_text`: json enc 202.1 / dec 472.5; binary enc 78.5 / dec 132.4; ring push+pop 476.5
+- `large_array`: json enc 24529.1 / dec 34460.3; binary enc 9043.3 / dec 37581.0; ring push+pop 54110.1
+- `large_object`: json enc 816.1 / dec 1023.6; binary enc 351.7 / dec 797.3; ring push+pop 1665.6
+- `empty_patch`: json enc 68.0 / dec 127.0; binary enc 30.0 / dec 27.6; ring push+pop 132.8
+
+Timings are fixed-host record-only; no latency threshold is asserted. The one
+large-array decode sample was slightly slower than JSON and is recorded as
+measured without gating.
+
+## Final gates
+
+Command: `pixi run cargo test -p omnilet-channel --test binary_envelope`
+Result: 6 passed, 0 failed.
+
+Command: `pixi run test-unit`
+Result: cargo workspace passed count after adding 6 integration + 2 ring tests:
+previous 374 + 8 = 382 passed + 15 ignored; compiler 32 files / 272 tests; console 22;
+runtime 5; rule-schema 22; clippy clean.
+
+Command: `pixi run gate-gallery-parity`
+Result: green with `sections=7 nodes=144 states=10 state_nodes=202 pixel_min=98.42% state_pixel_min=98.98%`.
+
+Command: `pixi run language-gate`, `pixi run gate-prose`, `pixi run gate-numbering`, `pixi run gate-memory-budget`
+Result: PASS.
+
+Command: `pixi run ci-all`
+Result: `ci-all: 0 red / 24 check tasks (no early exit)`.

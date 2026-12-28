@@ -2,9 +2,10 @@
 //!
 //! The logical format is the SPEC: WeChat-family key-path semantics, with
 //! RFC 6901 JSON Pointer paths — the standard answer to the escaping/array
-//! questions WeChat's ad-hoc dot syntax never formalized. Physical envelope
-//! today = JSON; the HMI binary envelope (D15-1 second envelope) plugs in
-//! at the CHANNEL layer later without touching these types.
+//! questions WeChat's ad-hoc dot syntax never formalized. Physical envelopes
+//! are JSON (`StructuredChannel`) and the compact binary HMI ring payload
+//! (`BinaryChannel`/`SharedRingBuffer`) at the channel layer, without touching
+//! these logical types.
 //!
 //! Latest-wins merge lives HERE (it is patch semantics; omnilet-channel's
 //! backpressure, D15-2, just calls `merge`).
