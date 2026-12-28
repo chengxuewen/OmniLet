@@ -16,6 +16,8 @@ pub enum ChannelError {
     InvalidKind(String),
     #[error("invalid event target")]
     InvalidTarget,
+    #[error("invalid channel binary: {0}")]
+    InvalidBinary(String),
 }
 
 #[derive(Serialize, Deserialize)]
