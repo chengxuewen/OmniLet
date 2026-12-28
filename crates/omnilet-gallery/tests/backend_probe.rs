@@ -1,8 +1,10 @@
 use omnilet_gallery::backend::{
-    BackendKind, DX12_DISABLED_REASON, METAL_DISABLED_REASON, WEBGL_DISABLED_REASON,
-    WEBGPU_DISABLED_REASON, build_probe_table, initial_backend,
+    BackendKind, BackendSwitchResult, DX12_DISABLED_REASON, METAL_DISABLED_REASON,
+    WEBGL_DISABLED_REASON, WEBGPU_DISABLED_REASON, apply_backend_switch, build_probe_table,
+    initial_backend, plan_backend_switch, resolve_backend,
 };
 use omnilet_gallery::shell::Shell;
+use omnilet_hmi_host::gpu::PresentBackend;
 
 #[test]
 fn probe_table_enabled_disabled_reasons_and_initial_selection() {
@@ -51,4 +53,110 @@ fn selector_rejects_disabled_and_missing_entries_and_accepts_enabled() {
     assert_eq!(shell.active_backend_id(), Some("gl"));
     assert!(shell.select_backend("vulkan"));
     assert_eq!(shell.active_backend_label(), "Vulkan");
+}
+
+#[test]
+fn cli_backend_validation_fails_closed_for_disabled_unknown_and_unavailable() {
+    let table = build_probe_table(Ok("vk".into()), Err("no gl".into()));
+    assert_eq!(
+        resolve_backend(&table, None),
+        Ok(("vulkan".into(), PresentBackend::Vulkan))
+    );
+    assert_eq!(
+        resolve_backend(&table, Some("auto")).map(|(id, _)| id),
+        Ok("vulkan".into())
+    );
+    let err = resolve_backend(&table, Some("metal")).expect_err("metal disabled");
+    assert!(err.contains("unavailable"));
+    assert!(err.contains(METAL_DISABLED_REASON));
+    assert!(resolve_backend(&table, Some("gl")).is_err(), "gl failed probe");
+    assert!(resolve_backend(&table, Some("dx12")).is_err());
+    assert!(resolve_backend(&table, Some("webgl")).is_err());
+    assert!(resolve_backend(&table, Some("webgpu")).is_err());
+    assert!(resolve_backend(&table, Some("bogus")).is_err());
+    let both = build_probe_table(Ok("vk".into()), Ok("gl".into()));
+    assert_eq!(
+        resolve_backend(&both, Some("gl")),
+        Ok(("gl".into(), PresentBackend::Gl))
+    );
+    let none = build_probe_table(Err("no vk".into()), Err("no gl".into()));
+    assert!(resolve_backend(&none, None).is_err());
+}
+
+#[test]
+fn backend_switch_plan_rejects_disabled_and_same_backend() {
+    let table = build_probe_table(Ok("vk".into()), Ok("gl".into()));
+    assert!(plan_backend_switch(&table, "vulkan", "gl").is_ok());
+    assert!(plan_backend_switch(&table, "vulkan", "metal").is_err());
+    assert!(plan_backend_switch(&table, "vulkan", "webgl").is_err());
+    assert!(plan_backend_switch(&table, "vulkan", "vulkan").is_err());
+    assert!(plan_backend_switch(&table, "vulkan", "nope").is_err());
+}
+
+#[test]
+fn backend_switch_success_updates_shell_and_returns_presenter() {
+    let table = build_probe_table(Ok("vk".into()), Ok("gl".into()));
+    let mut shell = Shell::new(table);
+    shell.set_overlay_open(true);
+    let outcome = apply_backend_switch(&mut shell, "gl", |backend| {
+        assert_eq!(backend, PresentBackend::Gl);
+        Ok::<&str, String>("new-presenter")
+    });
+    match outcome {
+        BackendSwitchResult::Switched { id, value, log } => {
+            assert_eq!(id, "gl");
+            assert_eq!(value, "new-presenter");
+            assert_eq!(log, "GALLERY_BACKEND id=gl status=active");
+        }
+        other => panic!("unexpected outcome {other:?}"),
+    }
+    assert_eq!(shell.active_backend_id(), Some("gl"));
+    assert!(!shell.overlay_open());
+    assert!(shell.status().contains("OpenGL/GLES"));
+}
+
+#[test]
+fn backend_switch_failure_keeps_previous_backend_with_fallback_log() {
+    let table = build_probe_table(Ok("vk".into()), Ok("gl".into()));
+    let mut shell = Shell::new(table);
+    shell.set_overlay_open(true);
+    let outcome = apply_backend_switch(&mut shell, "gl", |_| {
+        Err::<(), String>("surface attach failed".into())
+    });
+    match outcome {
+        BackendSwitchResult::Fallback { log, reason } => {
+            assert_eq!(reason, "surface attach failed");
+            assert!(log.starts_with("GALLERY_BACKEND id=gl status=fallback"));
+            assert!(log.contains("previous=vulkan"));
+            assert!(log.contains("surface attach failed"));
+        }
+        other => panic!("unexpected outcome {other:?}"),
+    }
+    assert_eq!(shell.active_backend_id(), Some("vulkan"));
+    assert_eq!(shell.active_backend_label(), "Vulkan");
+    assert!(!shell.overlay_open());
+    assert!(shell.status().contains("kept 'Vulkan'"));
+    assert!(shell.status().contains("surface attach failed"));
+}
+
+#[test]
+fn backend_switch_rejects_disabled_entries_without_attaching() {
+    let table = build_probe_table(Ok("vk".into()), Ok("gl".into()));
+    let mut shell = Shell::new(table);
+    let mut called = false;
+    let outcome = apply_backend_switch(&mut shell, "metal", |_| {
+        called = true;
+        Ok::<(), String>(())
+    });
+    assert!(matches!(outcome, BackendSwitchResult::Rejected { .. }));
+    assert!(!called, "disabled backend must never attempt attach");
+    assert_eq!(shell.active_backend_id(), Some("vulkan"));
+    assert!(shell.status().contains("unavailable"));
+    assert!(shell.status().contains(METAL_DISABLED_REASON));
+    let outcome = apply_backend_switch(&mut shell, "webgl", |_| {
+        called = true;
+        Ok::<(), String>(())
+    });
+    assert!(matches!(outcome, BackendSwitchResult::Rejected { .. }));
+    assert!(!called);
 }

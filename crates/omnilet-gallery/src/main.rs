@@ -6,7 +6,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use omnilet_gallery::backend::{self, BackendEntry, BackendKind};
+use omnilet_gallery::backend::{self, BackendSwitchResult};
 use omnilet_gallery::cli;
 use omnilet_gallery::mode_router::{ModeRouter, to_body_coords};
 use omnilet_gallery::native_view::NativeView;
@@ -16,7 +16,6 @@ use omnilet_gallery::shell::{
 };
 use omnilet_gallery::smoke;
 use omnilet_gallery::web_view::WebView;
-use omnilet_hmi_host::gpu::PresentBackend;
 use omnilet_hmi_host::host_input::{HostInputEvent, HostWindowAction};
 use omnilet_hmi_host::winit_input::WinitInputState;
 use winit::application::ApplicationHandler;
@@ -24,36 +23,6 @@ use winit::dpi::PhysicalSize;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
-
-fn resolve_backend(
-    entries: &[BackendEntry],
-    requested: Option<&str>,
-) -> Result<(String, PresentBackend), String> {
-    if let Some(id) = requested
-        && id != "auto"
-    {
-        let entry = entries
-            .iter()
-            .find(|entry| entry.id == id)
-            .ok_or_else(|| format!("unknown backend id '{id}'"))?;
-        if !entry.enabled || entry.kind != BackendKind::Native {
-            return Err(format!(
-                "backend '{}' unavailable: {}",
-                entry.id, entry.reason
-            ));
-        }
-        return Ok((
-            entry.id.clone(),
-            backend::parse_present_backend(id)?,
-        ));
-    }
-    let entry = backend::initial_backend(entries)
-        .ok_or_else(|| "no enabled native backend probed".to_string())?;
-    Ok((
-        entry.id.clone(),
-        backend::parse_present_backend(&entry.id)?,
-    ))
-}
 
 struct GalleryApp {
     hmi_dir: PathBuf,
@@ -188,13 +157,22 @@ impl GalleryApp {
             }
             ShellHit::BackendEntry(index) => {
                 let entry = router.shell().entries().get(index).cloned();
-                if let Some(entry) = entry {
-                    if entry.enabled && entry.kind == BackendKind::Native {
-                        router.shell_mut().select_backend(&entry.id);
-                        router.shell_mut().set_overlay_open(false);
-                    } else {
-                        let status = format!("{} disabled: {}", entry.label, entry.reason);
-                        router.shell_mut().set_status(status);
+                let window = self.window.clone();
+                if let (Some(entry), Some(window)) = (entry, window) {
+                    let outcome = backend::apply_backend_switch(
+                        router.shell_mut(),
+                        &entry.id,
+                        |present_backend| GalleryPresenter::attach_window(window, present_backend),
+                    );
+                    match outcome {
+                        BackendSwitchResult::Switched { value, log, .. } => {
+                            self.presenter = Some(value);
+                            println!("{log}");
+                        }
+                        BackendSwitchResult::Fallback { log, .. } => {
+                            println!("{log}");
+                        }
+                        BackendSwitchResult::Rejected { .. } => {}
                     }
                     self.request_redraw();
                 }
@@ -300,7 +278,7 @@ impl ApplicationHandler for GalleryApp {
         };
         let entries = backend::probe_native_entries();
         let (backend_id, present_backend) =
-            match resolve_backend(&entries, self.backend_requested.as_deref()) {
+            match backend::resolve_backend(&entries, self.backend_requested.as_deref()) {
                 Ok(resolved) => resolved,
                 Err(error) => {
                     self.fail(event_loop, "backend", &error);

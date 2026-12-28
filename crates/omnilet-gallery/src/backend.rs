@@ -2,6 +2,8 @@
 
 use omnilet_hmi_host::gpu::PresentBackend;
 
+use crate::shell::Shell;
+
 pub const METAL_DISABLED_REASON: &str = "not available on Linux host";
 pub const DX12_DISABLED_REASON: &str = "not available on Linux host";
 pub const WEBGL_DISABLED_REASON: &str = "CEF OSR software path only (no GPU)";
@@ -114,5 +116,124 @@ pub fn parse_present_backend(id: &str) -> Result<PresentBackend, String> {
         "vulkan" => Ok(PresentBackend::Vulkan),
         "gl" => Ok(PresentBackend::Gl),
         other => Err(format!("unknown backend id: {other}")),
+    }
+}
+
+/// Resolve `--backend` (or Auto default) against a probed table, fail closed.
+pub fn resolve_backend(
+    entries: &[BackendEntry],
+    requested: Option<&str>,
+) -> Result<(String, PresentBackend), String> {
+    if let Some(id) = requested
+        && id != "auto"
+    {
+        let entry = entries
+            .iter()
+            .find(|entry| entry.id == id)
+            .ok_or_else(|| format!("unknown backend id '{id}'"))?;
+        if !entry.enabled || entry.kind != BackendKind::Native {
+            return Err(format!(
+                "backend '{}' unavailable: {}",
+                entry.id, entry.reason
+            ));
+        }
+        return Ok((entry.id.clone(), parse_present_backend(id)?));
+    }
+    let entry = initial_backend(entries)
+        .ok_or_else(|| "no enabled native backend probed".to_string())?;
+    Ok((entry.id.clone(), parse_present_backend(&entry.id)?))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackendSwitchPlan {
+    pub id: String,
+    pub label: String,
+    pub present_backend: PresentBackend,
+}
+
+pub fn plan_backend_switch(
+    entries: &[BackendEntry],
+    current_id: &str,
+    target_id: &str,
+) -> Result<BackendSwitchPlan, String> {
+    let entry = entries
+        .iter()
+        .find(|entry| entry.id == target_id)
+        .ok_or_else(|| format!("unknown backend id '{target_id}'"))?;
+    if !entry.enabled || entry.kind != BackendKind::Native {
+        return Err(format!(
+            "backend '{}' unavailable: {}",
+            entry.id, entry.reason
+        ));
+    }
+    if entry.id == current_id {
+        return Err(format!("backend '{}' is already active", entry.id));
+    }
+    Ok(BackendSwitchPlan {
+        id: entry.id.clone(),
+        label: entry.label.clone(),
+        present_backend: parse_present_backend(&entry.id)?,
+    })
+}
+
+pub fn switch_success_log(id: &str) -> String {
+    format!("GALLERY_BACKEND id={id} status=active")
+}
+
+pub fn switch_fallback_log(id: &str, previous: &str, reason: &str) -> String {
+    format!("GALLERY_BACKEND id={id} status=fallback previous={previous} reason={reason}")
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BackendSwitchResult<T> {
+    Switched { id: String, value: T, log: String },
+    Fallback { log: String, reason: String },
+    Rejected { reason: String },
+}
+
+/// Run a runtime backend switch: attach closure creates the new presenter; on
+/// failure keep the previous backend and update shell status visibly.
+pub fn apply_backend_switch<T, F>(
+    shell: &mut Shell,
+    target_id: &str,
+    attach: F,
+) -> BackendSwitchResult<T>
+where
+    F: FnOnce(PresentBackend) -> Result<T, String>,
+{
+    let current = shell
+        .active_backend_id()
+        .unwrap_or("none")
+        .to_string();
+    let plan = match plan_backend_switch(shell.entries(), &current, target_id) {
+        Ok(plan) => plan,
+        Err(reason) => {
+            shell.set_status(format!("Backend rejected: {reason}"));
+            return BackendSwitchResult::Rejected { reason };
+        }
+    };
+    match attach(plan.present_backend) {
+        Ok(value) => {
+            shell.select_backend(&plan.id);
+            shell.set_overlay_open(false);
+            shell.set_status(format!("Backend: {}", plan.label));
+            BackendSwitchResult::Switched {
+                id: plan.id.clone(),
+                value,
+                log: switch_success_log(&plan.id),
+            }
+        }
+        Err(reason) => {
+            shell.set_overlay_open(false);
+            shell.set_status(format!(
+                "Backend '{}' failed, kept '{}': {reason}",
+                plan.id,
+                shell.active_backend_label()
+            ));
+            BackendSwitchResult::Fallback {
+                log: switch_fallback_log(&plan.id, &current, &reason),
+                reason,
+            }
+        }
     }
 }
