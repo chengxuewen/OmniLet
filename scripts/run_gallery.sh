@@ -10,6 +10,21 @@ die() {
   exit 1
 }
 
+darwin_preflight_ninja() {
+  local ninja_bin="${NINJA:-ninja}"
+  if ! command -v "$ninja_bin" >/dev/null 2>&1 || ! "$ninja_bin" --version >/dev/null 2>&1; then
+    echo "GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE" >&2
+    exit 1
+  fi
+  local ninja_path ninja_dir
+  ninja_path="$(command -v "$ninja_bin")"
+  ninja_dir="$(cd "$(dirname "$ninja_path")" && pwd)"
+  case ":$PATH:" in
+    *":$ninja_dir:"*) ;;
+    *) PATH="$ninja_dir:$PATH"; export PATH ;;
+  esac
+}
+
 usage() {
   cat <<'EOF'
 Usage: omnilet.sh gallery [options]
@@ -93,6 +108,7 @@ if [ "$list_backends" -eq 1 ]; then
   fi
   command -v cargo >/dev/null 2>&1 || die "required command missing: cargo"
   if [ "$is_darwin" -eq 1 ]; then
+    darwin_preflight_ninja
     exec cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- --list-backends
   fi
   exec env "LD_LIBRARY_PATH=$repo_root/target/debug${pixi_lib:+:$pixi_lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
@@ -127,6 +143,7 @@ if [ "$build_only" -eq 1 ]; then
 fi
 
 if [ "$is_darwin" -eq 1 ]; then
+  darwin_preflight_ninja
   exec cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- \
     --web-dir "$repo_root/build/gallery/web" \
     --hmi-dir "$repo_root/build/gallery/hmi" \

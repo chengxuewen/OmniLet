@@ -48,4 +48,19 @@ rm -rf build/gallery
 [ -f build/gallery/web/index.html ] || fail "web package missing index.html"
 [ -f build/gallery/hmi/pages/index/index.hmi.js ] || fail "hmi package missing hmi.js"
 
+fake_shim_dir="$(mktemp -d)"
+cat > "$fake_shim_dir/ninja" <<'SH'
+#!/bin/sh
+echo "fake ninja failure" >&2
+exit 1
+SH
+chmod +x "$fake_shim_dir/ninja"
+if PATH="$fake_shim_dir:$PATH" NINJA= bash scripts/run_gallery.sh --list-backends \
+  >/tmp/opencode/gallery-mac-cli-out.log 2>/tmp/opencode/gallery-mac-cli-err.log; then
+  fail "broken ninja must fail preflight"
+fi
+grep -q "GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE" /tmp/opencode/gallery-mac-cli-err.log \
+  || fail "broken ninja error token missing: $(cat /tmp/opencode/gallery-mac-cli-err.log)"
+rm -rf "$fake_shim_dir"
+
 echo "GALLERY_MACOS_CLI_CONTRACT ok"

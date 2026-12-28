@@ -169,10 +169,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: CEF crate 154 mac distribution already fetched by `cef-dll-sys`.
 - Produces: Darwin build preflight resolves working ninja (`NINJA` env override or `ninja --version` rc0; require success and fail `GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE` when missing/broken); `cargo check -p omnilet-gallery` and `cargo test -p omnilet-cef` build on macOS; any mac compile fixes stay behind `cfg(target_os = "macos")`; Linux untouched.
 
-- [ ] **Step 1: Write failing shell test** in `scripts/test_gallery_macos_cli.sh`: exact command `PATH="<fake-shim-dir>:$PATH" NINJA= bash scripts/run_gallery.sh --list-backends` (fake `ninja` exits nonzero; no `NINJA` override) must exit nonzero with stderr containing `GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE` before cargo runs; expected FAIL currently. Record measured machine setup (`brew install ninja` or mise global ninja; verify `ninja --version` works; PATH ordering avoids mise shim) in task commit message/evidence.
-- [ ] **Step 2: Measure and fix**. Install/point a real ninja (`NINJA=/usr/local/bin/ninja` or PATH prepend), run `cargo check -p omnilet-gallery`; fix any `omnilet-cef` macOS compile errors inside `crates/omnilet-cef/src/macos.rs`/`lib.rs` preserving Linux code paths.
-- [ ] **Step 3: Verify** `bash -n` + `bash scripts/test_gallery_macos_cli.sh` PASS with fake-ninja fault and real ninja; `cargo check -p omnilet-gallery` PASS on macOS; `cargo test -p omnilet-cef` PASS on macOS; Linux `pixi run cargo test -p omnilet-cef` unchanged.
-- [ ] **Step 4: Commit** `git commit -m "fix(cef): preflight ninja and compile CEF on macOS"`.
+- [x] **Step 1: Write failing shell test** in `scripts/test_gallery_macos_cli.sh`: exact command `PATH="<fake-shim-dir>:$PATH" NINJA= bash scripts/run_gallery.sh --list-backends` (fake `ninja` exits nonzero; no `NINJA` override) must exit nonzero with stderr containing `GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE` before cargo runs; expected FAIL currently. Record measured machine setup (`brew install ninja` or mise global ninja; verify `ninja --version` works; PATH ordering avoids mise shim) in task commit message/evidence.
+- [x] **Step 2: Measure and fix**. Install/point a real ninja (`NINJA=/usr/local/bin/ninja` or PATH prepend), run `cargo check -p omnilet-gallery`; fix any `omnilet-cef` macOS compile errors inside `crates/omnilet-cef/src/macos.rs`/`lib.rs` preserving Linux code paths.
+- [x] **Step 3: Verify** `bash -n` + `bash scripts/test_gallery_macos_cli.sh` PASS with fake-ninja fault and real ninja; `cargo check -p omnilet-gallery` PASS on macOS; `cargo test -p omnilet-cef` PASS on macOS; Linux `pixi run cargo test -p omnilet-cef` unchanged.
+- [x] **Step 4: Commit** `git commit -m "fix(cef): preflight ninja and compile CEF on macOS"`.
 
 ### Task 2: Gallery CLI `--web-engine` and platform cfg skeleton
 

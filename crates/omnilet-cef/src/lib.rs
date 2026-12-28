@@ -616,7 +616,8 @@ impl WebViewBackend for CefBackend {
         let rrh = OfflineRrh::new(OfflineProvider { state: self.serving.clone() });
         let rh = OfflineRh::new(rrh.clone());
         let window_info = if windowed {
-            WindowInfo {
+            #[cfg(target_os = "linux")]
+            let info = WindowInfo {
                 window_name: CefString::from("OmniLet"),
                 bounds: Rect {
                     x: bounds.x as i32,
@@ -628,7 +629,22 @@ impl WebViewBackend for CefBackend {
                 windowless_rendering_enabled: 0,
                 runtime_style: RuntimeStyle::ALLOY,
                 ..Default::default()
-            }
+            };
+            #[cfg(target_os = "macos")]
+            let info = WindowInfo {
+                window_name: CefString::from("OmniLet"),
+                bounds: Rect {
+                    x: bounds.x as i32,
+                    y: bounds.y as i32,
+                    width: bounds.width as i32,
+                    height: bounds.height as i32,
+                },
+                parent_view: std::ptr::null_mut(),
+                windowless_rendering_enabled: 0,
+                runtime_style: RuntimeStyle::ALLOY,
+                ..Default::default()
+            };
+            info
         } else {
             WindowInfo {
                 windowless_rendering_enabled: 1,
