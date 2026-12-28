@@ -39,7 +39,7 @@
 8. **Security gate green (2026-12-23)**: rquickjs 0.15.0 fixed RUSTSEC-2026-0709; Android lite E2E revalidated; ci-all 23/23 green.
 9. **Gallery interactive parity + binary-envelope perf delivered/archived 2026-12-28**: 10-state parity gate; binary ring payload custom codec (B/A/B), 3135 vs 4914 JSON bytes; workspace/ci-all green (`_archive/gallery-interactive-parity`, `_archive/binary-envelope-perf`).
 10. **D52/D53/D54 iOS plan delivered/archived 2026-12-24** (`_archive/mvp-ios-host`, `_archive/mvp-phase5`): Tasks 0-8 landed; Apple JSC, ios-glue, WKWebView host, XCUITest/debug events, apple-local+mobile-ios, fail-closed release-gate; Mac Simulator E2E 17/17 at 57cc927/6321026; Linux release-gate --evidence pass; T4 real-device/screenshot pending.
-11. **macOS gallery parity plan opened 2026-12-28** (`docs/plans/mac-gallery-parity/PLAN.md`): full Ubuntu display parity plan; 9 adjudications ruled (D56), gate NOT opened; pixi stays linux-64 (D52).
+11. **macOS gallery parity plan opened 2026-12-28** (`docs/plans/mac-gallery-parity/PLAN.md`): full Ubuntu display parity; D56 design rulings + D57 review repairs (Tasks 0-16), gate NOT opened; pixi stays linux-64 (D52).
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 
