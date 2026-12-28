@@ -187,10 +187,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: Task 0 script flag.
 - Produces: `GalleryCli { web_engine: Option<String>, ... }`; `--web-engine <wkwebview|cef>` accepted; invalid value error `GALLERY_ERROR cli invalid web engine: <id>` exit 2; `--web-probe <wkwebview|cef>` flag parsed (used starting Task 5 for CEF and Task 7 for WKWebView); `--dump-layout <id> <path>` flag parsed (used Task 18); Linux-only modules `xtest_smoke`, X11 smoke stages cfg-gated so `cargo test -p omnilet-gallery` compiles/runs non-X11 tests on macOS.
 
-- [ ] **Step 1: Write failing tests** in `crates/omnilet-gallery/tests/cli_contract.rs`: `cli_parses_web_engine_wkwebview_and_cef`, `cli_rejects_unknown_web_engine` (exact error string/exit 2), `cli_parses_web_probe_and_dump_layout`; and in `window_smoke_contract.rs` keep Linux assertions gated `#[cfg(target_os = "linux")]` while adding a compile-only mac case. Run `cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract`; expected FAIL.
-- [ ] **Step 2: Implement** cli fields/validation and cfg gating; update `lib.rs` exports; ensure Linux behavior/defaults unchanged.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract` PASS on macOS; Linux `pixi run cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract` PASS with unchanged Linux exact strings.
-- [ ] **Step 4: Commit** `git commit -m "feat(gallery): add web engine CLI options and mac compile skeleton"`.
+- [x] **Step 1: Write failing tests** in `crates/omnilet-gallery/tests/cli_contract.rs`: `cli_parses_web_engine_wkwebview_and_cef`, `cli_rejects_unknown_web_engine` (exact error string/exit 2), `cli_parses_web_probe_and_dump_layout`; and in `window_smoke_contract.rs` keep Linux assertions gated `#[cfg(target_os = "linux")]` while adding a compile-only mac case. Run `cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract`; expected FAIL.
+- [x] **Step 2: Implement** cli fields/validation and cfg gating; update `lib.rs` exports; ensure Linux behavior/defaults unchanged.
+- [x] **Step 3: Verify** `cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract` PASS on macOS; Linux `pixi run cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract` PASS with unchanged Linux exact strings.
+- [x] **Step 4: Commit** `git commit -m "feat(gallery): add web engine CLI options and mac compile skeleton"`.
 
 ### Task 3: Metal native presentation backend and macOS probe table (with gpu_surface extraction)
 

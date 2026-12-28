@@ -18,6 +18,7 @@ use crate::mode_router::{ModeRouter, WebBackendPort};
 use crate::native_view::NativeView;
 use crate::shell::{self, AppMode};
 use crate::web_view::WebView;
+#[cfg(target_os = "linux")]
 use crate::xtest_smoke::XtestSmoke;
 use crate::GalleryError;
 
@@ -469,6 +470,7 @@ enum SmokeStage {
 pub struct SmokeDriver {
     stage: SmokeStage,
     started: Instant,
+    #[cfg(target_os = "linux")]
     xtest: Option<XtestSmoke>,
     saved_state: Option<String>,
     last_web_hash: Option<u64>,
@@ -485,18 +487,25 @@ impl SmokeDriver {
         Self {
             stage: SmokeStage::WaitStart,
             started: Instant::now(),
+            #[cfg(target_os = "linux")]
             xtest: None,
             saved_state: None,
             last_web_hash: None,
         }
     }
 
+    #[cfg(target_os = "linux")]
     fn click(&mut self, point: (i32, i32)) -> Result<(), String> {
         let xtest = self
             .xtest
             .as_mut()
             .ok_or_else(|| "xtest helper unavailable".to_string())?;
         xtest.click_client(point.0, point.1)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn click(&mut self, _point: (i32, i32)) -> Result<(), String> {
+        Err("xtest helper unavailable on this platform".into())
     }
 
     fn native_section(router: &ModeRouter) -> Option<String> {
@@ -526,11 +535,14 @@ impl SmokeDriver {
         router: &mut ModeRouter,
         window: &Arc<Window>,
     ) -> Option<Result<String, String>> {
+        #[cfg(not(target_os = "linux"))]
+        let _ = window;
         match &mut self.stage {
             SmokeStage::WaitStart => {
                 if self.started.elapsed() < Duration::from_millis(200) {
                     return None;
                 }
+                #[cfg(target_os = "linux")]
                 if self.xtest.is_none() {
                     match XtestSmoke::new(window) {
                         Ok(xtest) => self.xtest = Some(xtest),

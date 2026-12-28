@@ -9,6 +9,9 @@ pub struct CliOptions {
     pub web_dir: Option<PathBuf>,
     pub hmi_dir: Option<PathBuf>,
     pub backend: Option<String>,
+    pub web_engine: Option<String>,
+    pub web_probe: Option<String>,
+    pub dump_layout: Option<(String, PathBuf)>,
     pub build_only: bool,
     pub no_build: bool,
     pub list_backends: bool,
@@ -18,7 +21,7 @@ pub struct CliOptions {
 }
 
 pub fn usage() -> &'static str {
-    "usage: omnilet-gallery --web-dir <dir> --hmi-dir <dir> [--backend <id>] [--check] [--smoke] [--list-backends] [--help]"
+    "usage: omnilet-gallery --web-dir <dir> --hmi-dir <dir> [--backend <id>] [--web-engine <wkwebview|cef>] [--web-probe <wkwebview|cef>] [--dump-layout <id> <path>] [--check] [--smoke] [--list-backends] [--help]"
 }
 
 pub fn parse_args<I, S>(args: I) -> Result<CliOptions, GalleryError>
@@ -37,7 +40,7 @@ where
             "--list-backends" => options.list_backends = true,
             "--check" => options.check = true,
             "--smoke" => options.smoke = true,
-            "--web-dir" | "--hmi-dir" | "--backend" => {
+            "--web-dir" | "--hmi-dir" | "--backend" | "--web-engine" | "--web-probe" => {
                 let value = iter
                     .next()
                     .ok_or_else(|| GalleryError::Cli(format!("missing value for {arg}")))?;
@@ -46,8 +49,32 @@ where
                     "--web-dir" => options.web_dir = Some(PathBuf::from(value)),
                     "--hmi-dir" => options.hmi_dir = Some(PathBuf::from(value)),
                     "--backend" => options.backend = Some(value),
+                    "--web-engine" | "--web-probe" => {
+                        if value != "wkwebview" && value != "cef" {
+                            let label = if arg == "--web-engine" {
+                                "web engine"
+                            } else {
+                                "web probe"
+                            };
+                            return Err(GalleryError::Cli(format!("invalid {label}: {value}")));
+                        }
+                        if arg == "--web-engine" {
+                            options.web_engine = Some(value);
+                        } else {
+                            options.web_probe = Some(value);
+                        }
+                    }
                     _ => unreachable!(),
                 }
+            }
+            "--dump-layout" => {
+                let engine = iter
+                    .next()
+                    .ok_or_else(|| GalleryError::Cli("missing value for --dump-layout".into()))?;
+                let path = iter
+                    .next()
+                    .ok_or_else(|| GalleryError::Cli("missing value for --dump-layout".into()))?;
+                options.dump_layout = Some((engine.as_ref().to_string(), PathBuf::from(path.as_ref())));
             }
             other => return Err(GalleryError::Cli(format!("unknown argument '{other}'"))),
         }

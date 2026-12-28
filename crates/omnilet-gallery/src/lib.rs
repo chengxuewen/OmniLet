@@ -9,6 +9,7 @@ pub mod presenter;
 pub mod shell;
 pub mod smoke;
 pub mod web_view;
+#[cfg(target_os = "linux")]
 pub mod xtest_smoke;
 
 use std::fmt;
@@ -31,7 +32,7 @@ impl fmt::Display for GalleryError {
             Self::NativeInput(message) => write!(f, "native input failed: {message}"),
             Self::Web(message) => write!(f, "web failed: {message}"),
             Self::Backend(message) => write!(f, "backend failed: {message}"),
-            Self::Cli(message) => write!(f, "cli failed: {message}"),
+            Self::Cli(message) => write!(f, "{message}"),
             Self::Render(message) => write!(f, "render failed: {message}"),
             Self::Io(message) => write!(f, "io failed: {message}"),
         }

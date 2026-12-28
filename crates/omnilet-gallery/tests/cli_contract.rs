@@ -38,6 +38,9 @@ fn cli_parses_supported_flags_and_rejects_bad_combinations() {
         "--web-dir",
         "--hmi-dir",
         "--backend",
+        "--web-engine",
+        "--web-probe",
+        "--dump-layout",
         "--check",
         "--smoke",
         "--list-backends",
@@ -45,6 +48,38 @@ fn cli_parses_supported_flags_and_rejects_bad_combinations() {
     ] {
         assert!(help.contains(flag), "usage missing {flag}");
     }
+}
+
+#[test]
+fn cli_parses_web_engine_wkwebview_and_cef() {
+    let wk = parse_args(["--web-engine", "wkwebview"]).expect("wkwebview accepted");
+    assert_eq!(wk.web_engine.as_deref(), Some("wkwebview"));
+    let cef = parse_args(["--web-engine", "cef"]).expect("cef accepted");
+    assert_eq!(cef.web_engine.as_deref(), Some("cef"));
+    assert!(parse_args(["--web-engine"]).is_err());
+}
+
+#[test]
+fn cli_rejects_unknown_web_engine() {
+    let error = parse_args(["--web-engine", "bogus"]).expect_err("bogus engine rejected");
+    assert_eq!(error.to_string(), "invalid web engine: bogus");
+    assert_eq!(
+        format!("GALLERY_ERROR cli {error}"),
+        "GALLERY_ERROR cli invalid web engine: bogus"
+    );
+}
+
+#[test]
+fn cli_parses_web_probe_and_dump_layout() {
+    let probe = parse_args(["--web-probe", "cef"]).expect("web probe parsed");
+    assert_eq!(probe.web_probe.as_deref(), Some("cef"));
+    assert!(parse_args(["--web-probe"]).is_err());
+    let dump = parse_args(["--dump-layout", "wkwebview", "out.json"]).expect("dump layout parsed");
+    assert_eq!(
+        dump.dump_layout,
+        Some(("wkwebview".to_string(), "out.json".into()))
+    );
+    assert!(parse_args(["--dump-layout", "wkwebview"]).is_err());
 }
 
 #[test]
