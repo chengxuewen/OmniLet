@@ -97,3 +97,10 @@ python3 scripts/check-memory-budget.py -> rc=0; 17979 <= 18000 tokens
 Fixed-X11 evidence already recorded above: --check rc=0 exact lines, 3x --smoke rc=0 exact line,
 --smoke --backend vulkan rc=0, --smoke --backend gl rc=0, --smoke --backend metal rc=1 fail closed,
 interactive GALLERY_READY, D11 11-line window_smoke regression rc=0.
+
+=== Post-closeout fix: Web mode black first frame (2026-12-28) ===
+Root cause: WebView::load accepted an initial uniform black/transparent CEF OSR paint before page content rendered.
+Fix: reject blank/uniform frames (frame_has_content) and wait for a content frame plus 4 offline assets before switching; unit test added.
+Verification rerun: interactive Web click first-frame dump shows content (#eef2ff body sample, not black);
+fixed-X11 --check rc=0 exact lines; fixed-X11 --smoke rc=0 exact line; cargo test -p omnilet-gallery green;
+PIT-38 recorded in .agents/memorys/pitfalls.md.

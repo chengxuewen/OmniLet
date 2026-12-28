@@ -260,3 +260,10 @@
 - **Solution**: `scripts/run_gallery.sh` unsets `DBUS_SESSION_BUS_ADDRESS` for the gallery process (offline OSR needs no desktop session bus), and `xtest_smoke.rs` uses the XTEST pointer device (`XTestFakeDeviceButtonEvent` on the `Virtual core XTEST pointer`) plus live `XTranslateCoordinates` client-to-root mapping with focus/topmost/button-release guards.
 - **Verification**: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --smoke` three repeats rc=0 with exact `GALLERY_WINDOW_SMOKE ... input=xtest`; `XGrabPointer` probe stays 0 before and after the run.
 - **Forbidden**: running CEF OSR on a shared GNOME fixed-X11 desktop without isolating the session bus, or assuming XTEST core button events still reach winit while a mutter grab is active.
+
+## PIT-38: First CEF OSR paint can be a uniform black frame before page content renders (2026-12-28, HMI gallery Web mode)
+- **Symptom**: clicking `Web` in the interactive gallery showed a black body under the web top bar; screenshots/check/smoke still passed because they waited for offline assets and later frames, or captured frames after clicks.
+- **Root cause**: `WebView::load` accepted the first non-null OSR frame (CEF can emit an initial uniform black/transparent paint before the page paints); interactive redraw displayed that frame and then repainted with content.
+- **Solution**: `web_view.rs` rejects uniform black/transparent frames via `frame_has_content` and waits for a content frame plus the gallery's four offline assets before switching visible mode; blank frames never replace the cached content frame.
+- **Verification**: unit test `rejects_uniform_black_and_accepts_two_tone_content`; interactive Web click first-frame dump has page content (`#eef2ff` body sample); fixed-X11 `--check` and `--smoke` still exit 0 with exact lines.
+- **Forbidden**: treating the first CEF OSR paint callback as proof the page content is rendered, or letting uniform startup frames enter the interactive composer.

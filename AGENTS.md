@@ -227,8 +227,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
 - archive (rotated out): `.agents/memorys/pitfalls-archived.md`
-- ... 10 older entries omitted (read the full file)
-- PIT-23: Updating a yanked transitive crate to the next patch can break a pinned downstream dependency (2026-12-16, Task 16 lockfile cleanup)
+- ... 11 older entries omitted (read the full file)
 - PIT-24: CEF native window mode must drop headless/windowless settings; OSR resize needs was_resized() (2026-12-17, Phase 1 spike)
 - PIT-25: WebResourceResponse stream closed by try-with-resources yields net::ERR_FAILED (2026-12-18, Phase 4 Task 4.5)
 - PIT-26: A new workspace member with a conflicting feature graph breaks `cargo test --workspace` (2026-12-18, Phase 5 Task 5.3)
@@ -243,6 +242,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-35: ibus engine switch rc is not a success signal and pixi python shadows Pillow (2026-12-27, Track H D9 Task 0/1)
 - PIT-36: rustfmt invoked on lib.rs recursively formats sibling module files (2026-12-27, Track H D11 Task 0)
 - PIT-37: CEF session D-Bus probes trigger a GNOME shell pointer grab that blocks XTEST clicks (2026-12-28, HMI gallery Task 6)
+- PIT-38: First CEF OSR paint can be a uniform black frame before page content renders (2026-12-28, HMI gallery Web mode)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

@@ -50,10 +50,11 @@ impl WebView {
 
     fn pump_frame(&mut self) -> Result<(), GalleryError> {
         self.backend.pump_drive();
-        if let Some(frame) = self.backend.osr_frame_rgba() {
-            if frame.width as usize * frame.height as usize * 4 == frame.rgba.len() {
-                self.frame = Some(frame.rgba);
-            }
+        if let Some(frame) = self.backend.osr_frame_rgba()
+            && frame.width as usize * frame.height as usize * 4 == frame.rgba.len()
+            && frame_has_content(&frame.rgba)
+        {
+            self.frame = Some(frame.rgba);
         }
         Ok(())
     }
@@ -166,15 +167,19 @@ impl WebBackendPort for WebView {
             .map_err(|error| GalleryError::Web(format!("load failed: {error}")))?;
         self.web_dir = Some(web_dir.to_path_buf());
         self.active = false;
+        // CEF can deliver an initial uniform black/transparent paint before the
+        // page renders; wait for a real content frame plus the gallery's four
+        // offline assets (index.html, css, runtime.js, page js) before switch-in.
+        const EXPECTED_WEB_ASSETS: usize = 4;
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        while self.frame.is_none() {
+        while self.frame.is_none() || self.backend.offline_served() < EXPECTED_WEB_ASSETS {
             self.pump_frame()?;
-            if self.frame.is_some() {
+            if self.frame.is_some() && self.backend.offline_served() >= EXPECTED_WEB_ASSETS {
                 break;
             }
             if std::time::Instant::now() >= deadline {
                 return Err(GalleryError::Web(
-                    "initial OSR frame timeout (5s)".into(),
+                    "initial OSR content frame timeout (5s)".into(),
                 ));
             }
             std::thread::sleep(std::time::Duration::from_millis(16));
@@ -216,5 +221,42 @@ impl WebBackendPort for WebView {
 
     fn served_hits(&self) -> usize {
         self.backend.offline_served()
+    }
+}
+
+/// Reject uniform black/transparent CEF startup frames while accepting page content.
+fn frame_has_content(rgba: &[u8]) -> bool {
+    let mut first: Option<(u8, u8, u8)> = None;
+    for pixel in rgba.chunks_exact(4) {
+        let rgb = (pixel[0], pixel[1], pixel[2]);
+        if rgb == (0, 0, 0) {
+            continue;
+        }
+        match first {
+            None => first = Some(rgb),
+            Some(seen) if seen != rgb => return true,
+            Some(_) => {}
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::frame_has_content;
+
+    #[test]
+    fn rejects_uniform_black_and_accepts_two_tone_content() {
+        let mut black = vec![0u8; 1024 * 712 * 4];
+        assert!(!frame_has_content(&black));
+        // transparent black with alpha 8 still rejected
+        for chunk in black.chunks_exact_mut(4) {
+            chunk[3] = 8;
+        }
+        assert!(!frame_has_content(&black));
+        let mut white = vec![255u8; 1024 * 712 * 4];
+        assert!(!frame_has_content(&white));
+        white[0..3].copy_from_slice(&[17, 24, 39]);
+        assert!(frame_has_content(&white));
     }
 }
