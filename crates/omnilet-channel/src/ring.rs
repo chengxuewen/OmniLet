@@ -2,11 +2,12 @@
 //!
 //! In-memory single-producer/single-consumer ring with the fixed 64-byte `OMRB`
 //! header and length-prefixed `seq u64 LE + payload` frames. The payload is the
-//! same StructuredChannel JSON frame, so semantic equality across envelopes holds
-//! by construction. Data zone is reserved unused per D5 addendum 3; there is no
-//! OS shared-memory layer or runtime capacity negotiation in Phase 4.
+//! compact binary `DownFrame` encoding from [`crate::BinaryChannel`], so
+//! semantic equality across envelopes holds by construction. Data zone is
+//! reserved unused per D5 addendum 3; there is no OS shared-memory layer or
+//! runtime capacity negotiation in Phase 4.
 
-use crate::{DownFrame, StructuredChannel};
+use crate::{BinaryChannel, DownFrame};
 
 pub const HEADER_BYTES: usize = 64;
 pub const DEFAULT_INSTRUCTION_ZONE_BYTES: usize = 64 * 1024;
@@ -99,7 +100,7 @@ impl SharedRingBuffer {
 
     pub fn push_frame(&mut self, frame: &DownFrame) -> Result<(), RingError> {
         let (capacity, head, tail) = self.header()?;
-        let payload = StructuredChannel::encode_down(frame)
+        let payload = BinaryChannel::encode_down(frame)
             .map_err(|err| RingError::Corrupt(err.to_string()))?;
         let record_len = 8usize
             .checked_add(payload.len())
@@ -117,7 +118,7 @@ impl SharedRingBuffer {
         self.write_bytes(head, &length_bytes, capacity);
         let seq_bytes = frame.seq.to_le_bytes();
         self.write_bytes(head + 4, &seq_bytes, capacity);
-        self.write_bytes(head + 12, payload.as_bytes(), capacity);
+        self.write_bytes(head + 12, &payload, capacity);
         self.set_head(head + total);
         self.set_seq(frame.seq);
         Ok(())
@@ -144,9 +145,7 @@ impl SharedRingBuffer {
         let seq = read_u64(&self.read_bytes(tail + 4, 8, capacity), 0);
         let payload_len = (record_len - 8) as usize;
         let payload = self.read_bytes(tail + 12, payload_len, capacity);
-        let payload = String::from_utf8(payload)
-            .map_err(|_| RingError::Corrupt("payload is not UTF-8".into()))?;
-        let frame = StructuredChannel::decode_down(&payload)
+        let frame = BinaryChannel::decode_down(&payload)
             .map_err(|err| RingError::Corrupt(err.to_string()))?;
         if frame.seq != seq {
             return Err(RingError::Corrupt("frame sequence mismatch".into()));
@@ -266,5 +265,29 @@ mod tests {
         let mut ring = SharedRingBuffer::new(HEADER_BYTES + 256).unwrap();
         ring.push_frame(&frames[0]).unwrap();
         assert_eq!(ring.pop_frame().unwrap().unwrap(), frames[0]);
+    }
+
+    #[test]
+    fn ring_payload_is_binary_codec_bytes() {
+        let mut ring = SharedRingBuffer::new(HEADER_BYTES + 256).unwrap();
+        ring.push_frame(&frame(1, "/x", json!(1))).unwrap();
+        let payload_start = HEADER_BYTES + 12;
+        assert_eq!(ring.buf[payload_start], 1);
+        assert_ne!(ring.buf[payload_start], b'{');
+    }
+
+    #[test]
+    fn corrupt_binary_payload_returns_corrupt() {
+        let mut ring = SharedRingBuffer::new(HEADER_BYTES + 256).unwrap();
+        ring.push_frame(&frame(1, "/x", json!(1))).unwrap();
+        let payload_start = HEADER_BYTES + 12;
+        ring.buf[payload_start] = 9;
+        assert!(matches!(ring.pop_frame(), Err(RingError::Corrupt(_))));
+        let mut ring = SharedRingBuffer::new(HEADER_BYTES + 256).unwrap();
+        ring.push_frame(&frame(1, "/x", json!(1))).unwrap();
+        let payload_start = HEADER_BYTES + 12;
+        let len = read_u32(&ring.buf, HEADER_BYTES) as usize;
+        ring.buf[payload_start + 10.min(len - 9) - 1] ^= 0xff;
+        assert!(matches!(ring.pop_frame(), Err(RingError::Corrupt(_))));
     }
 }

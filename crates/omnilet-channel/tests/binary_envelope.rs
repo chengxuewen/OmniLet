@@ -269,3 +269,21 @@ fn binary_codec_rejects_malformed_inputs_with_named_errors() {
         Err(ChannelError::UnsupportedVersion(2))
     ));
 }
+
+#[test]
+fn ring_roundtrips_binary_frames_and_matches_json_semantics() {
+    let mut ring = omnilet_channel::SharedRingBuffer::new(64 * 1024).unwrap();
+    for (_, frame) in fixtures() {
+        ring.push_frame(&frame).unwrap();
+    }
+    for (name, expected) in fixtures() {
+        let popped = ring.pop_frame().unwrap().unwrap();
+        assert_eq!(popped, expected, "{name}");
+        let json_frame = StructuredChannel::decode_down(
+            &StructuredChannel::encode_down(&expected).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(popped, json_frame, "{name}");
+    }
+    assert_eq!(ring.pop_frame().unwrap(), None);
+}
