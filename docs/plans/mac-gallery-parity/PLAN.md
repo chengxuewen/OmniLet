@@ -1,9 +1,9 @@
 # macOS Gallery Parity Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-28 | Adjudications 1-9 ruled (D56) + review adjudications 1-6 ruled (D57) on 2026-12-28; execution gate: **NOT opened**
+> Status: ⏳ planned | opened 2026-12-28 | Adjudications 1-9 ruled (D56) + review adjudications 1-6 ruled (D57) + post-review corrections 1-2 ruled (D58) on 2026-12-28; execution gate: **NOT opened**
 > Goal: Bring `./omnilet.sh gallery` on macOS to full user-visible parity with the Ubuntu gallery: the same single window, native top bar, 7-section body, Native/Web switching, probe-driven backend/engine selectors, platform-native Web engine (WKWebView via wry) as default with CEF OSR kept as a switchable comparison engine, macOS native clipboard/Command-key/winit-IME behavior, Retina-quality rendering, and equivalent `--check` / `--smoke` / visual-parity evidence.
 > Attachments: none — PLAN.md only. Evidence directory `docs/plans/mac-gallery-parity/evidence/` is created during execution.
-> Rulings: D56 (2026-12-28, 9-card design walk), D57 (2026-12-28, 6-card post-review repair walk), D18 (Linux standard = CEF; Windows/macOS = wry), D28 (plan shape), D33/C4 (English-only docs), C2 (no circled glyphs), C11 (decision-lenses web search), D51, D52 card 1 (macOS native commands; `pixi.toml` stays `linux-64`), D55/Track H D1-D11, archived `docs/plans/_archive/hmi-gallery-demo/PLAN.md` (Adjudications 1-6).
+> Rulings: D56 (2026-12-28, 9-card design walk), D57 (2026-12-28, 6-card post-review repair walk), D58 (2026-12-28, 2-card second re-review corrections), D18 (Linux standard = CEF; Windows/macOS = wry), D28 (plan shape), D33/C4 (English-only docs), C2 (no circled glyphs), C11 (decision-lenses web search), D51, D52 card 1 (macOS native commands; `pixi.toml` stays `linux-64`), D55/Track H D1-D11, archived `docs/plans/_archive/hmi-gallery-demo/PLAN.md` (Adjudications 1-6).
 > Program authority: `docs/modules/hmi-host.md` HMI gallery section; archived `hmi-gallery-demo` plan.
 
 ## Global Constraints
@@ -17,7 +17,7 @@
 - Files touched stay <= 800 lines; extract modules before adding code (named extraction targets below); format only touched leaf files with `rustfmt --edition 2024 --config skip_children=true <file>`, never workspace-wide `cargo fmt`.
 - No new DisplayList ops or version (D55); no new compiler template/CSS features; no cross-mode or cross-engine state synchronization; no real WebGL/WebGPU content; no notarization/App Store distribution (local dev `.app` only).
 - New dependencies pinned to exact versions compatible with winit 0.30.13 / raw-window-handle 0.6 and recorded in `Cargo.lock` in the same commit; verify upstream docs/source before coding.
-- Each task is one reviewable commit: write the named failing test first, show it fail, implement minimally, show it pass, run the listed Linux regression command unchanged, commit. Tasks aim for <= 3 files and <= 5 steps; larger bundles are split as listed.
+- Each task is one reviewable commit: write the named failing test first, show it fail, implement minimally, show it pass, run the listed Linux regression command unchanged, commit. Tasks aim for <= 3 files and <= 5 steps; hard cap is 5 files / 5 steps, and tasks over 5 files are split (earlier Task 4/5 were split into Tasks 4/5 helper/bundler + boot/probe and Tasks 6/7 WebBackendPort/CEF adapter + wry WKWebView; earlier Task 11 was split into Tasks 13/14 GPU surface/presenter + shell composition).
 - Acceptance is automated and consolidated: the Automated Test Acceptance matrix defines every parity row's tests/commands/pass criteria, and `python3.10 scripts/accept_macos_gallery.py` is the single macOS acceptance runner (final line `GALLERY_MACOS_ACCEPTANCE ok scale=<n>`); Linux gates stay `pixi run ci-all` / `pixi run accept-mvp`. Real scope is this x86_64 macOS Retina 2x host; 1x non-Retina real display, arm64 and other OS/Xcode versions are declared unverified environment limits unless available, never implied by unit tests.
 - Memory ledgers stay within the 18000-token budget; status.md changes are minimal and dated.
 
@@ -88,7 +88,7 @@
 | R3 | HiDPI implementation boundary | A | Logical coordinates in session/input, physical pixels in raster/present; explicit scale APIs, extraction targets, `scale=<n>` in outputs |
 | R4 | macOS check/smoke output contract and helper protocol | A | Pin exact success/error strings, fail-closed policy, Swift input-helper protocol; real IME asserts preedit/commit/caret, candidate panel screenshot evidence |
 | R5 | Visual parity acceptance thresholds and real-engine sampling | A | Reuse Linux rules: <=1px geometry, exact style fields, >=95% pixels normalized to logical 1024x712, planted-red proof; real engine dumps + WKWebView snapshot |
-| R6 | Plan hygiene: task split, bundler pin, exact test steps, doc sync | A | Split clipboard/keymap/IME tasks; pin `scripts/build_gallery_macos_app.sh` + helper target; every test step names file/test/assertions; sync stale docs in Task 14 |
+| R6 | Plan hygiene: task split, bundler pin, exact test steps, doc sync | A | Split clipboard/keymap/IME tasks; pin `scripts/build_gallery_macos_app.sh` + helper target; every test step names file/test/assertions; sync stale docs in Task 19 |
 
 ## Ruled scope and constraints
 
@@ -103,18 +103,18 @@
   - web probe: `GALLERY_WEB_PROBE engine=<id> loaded=1 served=<n> bridge=ok scale=<n>`
   - check lines in order: `GALLERY_NATIVE sections=7 input=ok edit=ok`; `GALLERY_DISPLAY logical=1024x768 scale=<n> physical=<W>x<H> topbar=<T>` (physical = logical * scale; topbar = 56 * scale; e.g. scale=2 -> `physical=2048x1536 topbar=112`); `GALLERY_WEB engine=wkwebview painted=1 served=<n> click=ok key=ok`; `GALLERY_WEB engine=cef painted=1 served=<n> click=ok key=ok`; `GALLERY_BACKENDS native_enabled=<n> webgl=disabled webgpu=disabled`; `GALLERY_CHECK ok scale=<n>`; check fails `GALLERY_ERROR render SCALE_DIMENSION_MISMATCH` if native body frame (1024x712 * scale), CEF OSR frame, or WKWebView snapshot dimensions differ from physical scale.
   - smoke line: `GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=<n>`
-  - failure lines `GALLERY_ERROR <stage> <reason>` with pinned tokens: `preflight MACOS_NINJA_UNAVAILABLE`, `preflight MACOS_INPUT_HELPER_BUILD_FAILED`, `bundle MACOS_BUNDLE_BUILD_FAILED`, `web_engine CEF_BUNDLE_MISSING`, `web_engine CEF_BOOT_FAILED`, `web_engine WKWEBVIEW_UNAVAILABLE`, `web_engine UNAVAILABLE`, `input AX_TRUSTED_MISSING`, `ime INPUT_SOURCE_MISSING`, `ime HELPER_FAILED`, `smoke WINDOW_NOT_FOUND`, `smoke RELEASE_INPUT_FAILED`, `render SCALE_DIMENSION_MISMATCH`, `acceptance <STAGE>`.
+  - failure lines `GALLERY_ERROR <stage> <reason>` with pinned tokens: `preflight MACOS_NINJA_UNAVAILABLE`, `preflight MACOS_INPUT_HELPER_BUILD_FAILED`, `bundle MACOS_BUNDLE_BUILD_FAILED`, `web_engine CEF_BUNDLE_MISSING`, `web_engine CEF_BOOT_FAILED`, `web_engine WKWEBVIEW_UNAVAILABLE`, `web_engine UNAVAILABLE`, `input AX_TRUSTED_MISSING`, `ime INPUT_SOURCE_MISSING`, `ime HELPER_FAILED`, `smoke WINDOW_NOT_FOUND`, `smoke RELEASE_INPUT_FAILED`, `smoke EDIT_ASSERTION_FAILED`, `smoke STATE_ASSERTION_FAILED`, `smoke IME_ASSERTION_FAILED`, `smoke CLIPBOARD_ASSERTION_FAILED`, `smoke KEYMAP_ASSERTION_FAILED`, `render SCALE_DIMENSION_MISMATCH`, `acceptance <STAGE>`.
   - `<n>` scale formatted as canonical decimal without trailing zeros (`1`, `2`, `1.5`); mac `--check`/`--smoke` fail closed if any required engine (WKWebView + CEF), helper, AX trust, or SCIM input source is unavailable; interactive mode with CEF failure degrades to WKWebView-only and marks cef entry disabled with `CEF_BOOT_FAILED` reason. Debug-only fault hook `OMNILET_TEST_CEF_BOOT_FAIL=1` forces CEF boot failure deterministically: `--web-probe cef`/`--check`/`--smoke` fail closed with `GALLERY_ERROR web_engine CEF_BOOT_FAILED`; interactive/`--list-backends` in that mode print `WEB_ENGINE id=cef label=CEF\ OSR status=disabled reason=CEF_BOOT_FAILED` and continue with WKWebView/native.
   - **Smoke real assertions beyond toggling**: `state=ok` means each Web engine starts fresh on first entry, state changed in WKWebView (e.g. button increment / input echo via helper clicks and JS probe) is retained after switching WKWebView -> CEF -> WKWebView, CEF's independent state is not synced from WKWebView, and both are retained after Native round-trip; `edit=ok` means real helper chords drive select-all, copy, cut, paste, word-left/right, undo, redo in the native input and probe text/caret match (same closure as Linux D10/D11); `clipboard=ok` means system NSPasteboard text equals copied text and paste restores it; `keymap=ok` means both Ctrl and Command aliases perform the action and an unbound chord is swallowed; `ime=ok` is the real SCIM preedit/commit/caret assertion above.
 - **macOS clipboard/keymap/IME**: NSPasteboard backend (`MacClipboardBackend`, general pasteboard default, `with_pasteboard_name` for tests) implements `ClipboardBackend`; Command aliases added to platform default editing keymap while Ctrl bindings remain; winit IME events wired through gallery native input; `scripts/macos_input.swift` (compiled by `scripts/build_macos_input.sh` to `build/gallery/macos_input`) protocol: `status` -> JSON `{"axTrusted":bool,"inputSource":"<id>","sources":["..."]}`; `click <x> <y>`; `key <name>` (`a-z`, `space`, `return`, `tab`, `escape`); `chord <ctrl|cmd|shift> <key>`; `ime-select <source-id>`; `ime-restore`; `text <utf8>`; all stdout JSON, nonzero exit with JSON `{"error":"<code>"}` where codes include `AX_TRUSTED_MISSING`, `INPUT_SOURCE_MISSING`, `EVENT_POST_FAILED`; helper restores original input source on `ime-restore`/exit; smoke invokes helper from env `OMNILET_MACOS_INPUT_HELPER` defaulting to `build/gallery/macos_input`, allowing fake-helper fault-injection tests.
 - **Real IME smoke assertions**: select `com.apple.inputmethod.SCIM.ITABC`, click native input section, type `n i`, poll gallery probe until `preedit` non-empty and caret position within preedit bounds, press `space`, assert commit text is non-empty CJK (`commit.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c))`) and caret advanced by committed char count, restore original source in cleanup; candidate window screenshot saved as evidence when screen capture is permitted (recorded unverified if not); no hard assertion on candidate window existence.
 - **HiDPI contract**: renderer gains `rasterize_pixels_with_fonts_scaled(list, fonts, scale) -> Result<PixelFrame, RenderError>` and `rasterize_with_fonts_scaled(list, fonts, scale) -> Result<Frame, RenderError>`; scale must be finite and >0; physical dimension `(logical as f64 * scale as f64).round() as u32`; scale=1.0 delegates to existing functions (byte-identical hashes); `DynamicSession::load_with_scale(script, viewport, scale)` keeps viewport/damage/caret/IME cursor logical and converts damage rects to physical at raster boundary; `Shell::render_frame_scaled(fonts, scale)` renders shell at physical size; `GpuSurface::Window`/presenter configure surface from `window.inner_size()` physical pixels and upload physical frames; CEF `BootOptions`/backend sets OSR device scale factor and physical paint size matching scale (verified against CEF 154 bindings; `CefWindowInfo.device_scale_factor`); WKWebView bounds stay logical; outputs print `scale=<n>`.
-- **Visual parity on macOS**: `scripts/gallery_parity.py` on macOS runs engines `wkwebview` then `cef`; uses real engine layout dumps via gallery `--dump-layout <engine> <out.json>` (same JSON node schema as Linux dump: role/text/rect/text_rect/background/border_color/border_width/outline_width/outline_color/text_color/font_size/children) and real frames (`native` scaled raster, CEF OSR frame, `WKWebView takeSnapshot` via `WebViewExtMacOS::webview()`); structure compare uses existing `diff_node` rules exactly; pixels normalized to logical 1024x712 via deterministic box average for scale 2 (scale=1 unchanged), exact RGB equality >= 95% for every section and state with caret masks as Linux; report outputs `GALLERY_PARITY engine=<id> pixel_min=<x.xx>% state_pixel_min=<x.xx>%` and final `GALLERY_PARITY ok`; report JSON records engine, measured scale, native/engine physical frame dimensions, pixel mins, masks and passed flag; planted-red test shifts a style by 8px and expects structural + pixel failure; results JSON under evidence; Linux default path unchanged. **Threshold policy**: the first real macOS measurement is recorded; any section/state below 95% must be fixed via style/font/engine alignment or an explicit documented mask reviewed before acceptance; silently lowering the 95% threshold or widening masks without a new decision is forbidden. Candidate-window screenshot is best-effort visual evidence, not a hard assertion. **Platform scope**: real verification targets this x86_64 macOS Retina 2x host; scale=1 real non-Retina display, arm64 macOS and other macOS/Xcode versions are declared unverified environment limits unless available during Task 16, never implied by unit tests.
+- **Visual parity on macOS**: `scripts/gallery_parity.py` on macOS runs engines `wkwebview` then `cef`; uses real engine layout dumps via gallery `--dump-layout <engine> <out.json>` (same JSON node schema as Linux dump: role/text/rect/text_rect/background/border_color/border_width/outline_width/outline_color/text_color/font_size/children) and real frames (`native` scaled raster, CEF OSR frame, `WKWebView takeSnapshot` via `WebViewExtMacOS::webview()`); structure compare uses existing `diff_node` rules exactly; pixels normalized to logical 1024x712 via deterministic box average for scale 2 (scale=1 unchanged), exact RGB equality >= 95% for every section and state with caret masks as Linux; report outputs `GALLERY_PARITY engine=<id> pixel_min=<x.xx>% state_pixel_min=<x.xx>%` and final `GALLERY_PARITY ok`; report JSON records engine, measured scale, native/engine physical frame dimensions, pixel mins, masks and passed flag; planted-red test shifts a style by 8px and expects structural + pixel failure; results JSON under evidence; Linux default path unchanged. **Threshold policy**: the first real macOS measurement is recorded; any section/state below 95% must be fixed via style/font/engine alignment or an explicit documented mask reviewed before acceptance; silently lowering the 95% threshold or widening masks without a new decision is forbidden. Candidate-window screenshot is best-effort visual evidence, not a hard assertion. **Platform scope**: real verification targets this x86_64 macOS Retina 2x host; scale=1 real non-Retina display, arm64 macOS and other macOS/Xcode versions are declared unverified environment limits unless available during Task 19, never implied by unit tests.
 - **Non-goals** (unchanged): new DisplayList ops/version, new compiler features, AT-SPI/NSAccessibility bridge beyond logical snapshot, real WebGL/WebGPU, cross-mode/engine state sync, notarization/App Store, Windows/macOS standard container beyond hooks, Linux second Web engine.
 
 ## Automated Test Acceptance matrix (2026-12-28)
 
-Every Ubuntu parity row maps to named automated tests and one aggregate runner; Linux commands stay unchanged. `macOS` commands use native tools (D52 card 1). Aggregate acceptance: `python3.10 scripts/accept_macos_gallery.py` (new, Task 16) runs the suites below, validates exact output lines/thresholds, writes `docs/plans/mac-gallery-parity/evidence/acceptance-report.json`, prints `GALLERY_MACOS_ACCEPTANCE ok scale=<n>` only on full pass, and fails `GALLERY_ERROR acceptance <STAGE>` otherwise.
+Every Ubuntu parity row maps to named automated tests and one aggregate runner; Linux commands stay unchanged. `macOS` commands use native tools (D52 card 1). Aggregate acceptance: `python3.10 scripts/accept_macos_gallery.py` (new, Task 19) runs the suites below, validates exact output lines/thresholds, writes `docs/plans/mac-gallery-parity/evidence/acceptance-report.json`, prints `GALLERY_MACOS_ACCEPTANCE ok scale=<n>` only on full pass, and fails `GALLERY_ERROR acceptance <STAGE>` otherwise.
 
 | # | Requirement / parity row | Automated test file / test focus | Exact command | Pass criteria / evidence |
 |---|---|---|---|---|
@@ -130,13 +130,13 @@ Every Ubuntu parity row maps to named automated tests and one aggregate runner; 
 | 10 | macOS input helper protocol + winit IME mapping | `scripts/test_gallery_macos_cli.sh` helper status case; `crates/omnilet-hmi-host` tests (`winit_ime_preedit_cursor_and_commit_map_to_host_events`, `winit_ime_disabled_cancels_preedit`) | `bash scripts/build_macos_input.sh`; `./build/gallery/macos_input status`; `cargo test -p omnilet-hmi-host winit_ime` | helper JSON keys/rc0 on AX-true host, error codes on denied; winit IME mapping tests pass |
 | 11 | HiDPI scale 1 byte identity + scale 2 renderer/session/GPU/shell/CEF | `crates/omnilet-hmi-render/tests/scale.rs` (`scale_one_matches_existing_raster_byte_identical`, `scale_two_dimensions_are_logical_times_two`, `scale_two_rejects_zero_negative_nonfinite`); `crates/omnilet-gallery/tests/hidpi.rs` (`gpu_surface_physical_size_is_logical_times_scale`, `shell_scale_two_frame_is_2048x1536`, `presenter_compose_scale_two_keeps_topbar_height_physical_112`, `ready_line_includes_scale`); `crates/omnilet-gallery/tests/osr_scale.rs` (`osr_device_scale_defaults_to_one`, `osr_frame_physical_dimensions_scale_two`, `osr_invalid_scale_rejected`); session tests (`session_scale_two_damage_rect_maps_to_physical_pixels`, `session_scale_two_logical_caret_and_ime_area_unchanged`) | `cargo test -p omnilet-hmi-render`; `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test hidpi --test osr_scale`; Linux `pixi run check-goldens` + workspace tests | scale=1 hashes byte-identical; scale=2 sizes/damage/IME cursor correct; real `--check` prints `GALLERY_DISPLAY logical=1024x768 scale=2 physical=2048x1536 topbar=112`; mismatch fails `SCALE_DIMENSION_MISMATCH` |
 | 12 | `--check` exact per-engine lines + fail-closed policy | `crates/omnilet-gallery/tests/check_mode.rs` (`macos_check_lines_are_exact_in_order`, `macos_check_fails_closed_when_cef_unavailable`, `macos_check_fails_closed_on_wkwebview_unavailable`, `linux_check_lines_unchanged`) | `cargo test -p omnilet-gallery --test check_mode`; `./omnilet.sh gallery --check`; fault `OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery --check`; Linux fixed-X11 `--check` | exact ordered mac lines incl `GALLERY_DISPLAY` + `GALLERY_CHECK ok scale=<n>`; faults exit nonzero with pinned `GALLERY_ERROR`; Linux 4 exact lines unchanged |
-| 13 | `--smoke` real window, toggle, 7 sections, state, edit closure, IME, clipboard, keymap, failure cleanup | `crates/omnilet-gallery/tests/window_smoke_contract.rs` (`macos_smoke_success_line_is_exact`, `smoke_fails_closed_without_ax_trust`, `smoke_fails_closed_without_scim_source`, `smoke_releases_inputs_on_failure`) | `cargo test -p omnilet-gallery --test window_smoke_contract`; `./omnilet.sh gallery --smoke` repeated 3x; fake-helper failure runs via `OMNILET_MACOS_INPUT_HELPER`; Linux fixed-X11 `--smoke` 3x | mac exact line `GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=<n>` 3x; failures emit pinned tokens and release inputs; Linux exact line unchanged 3x |
+| 13 | `--smoke` real window, toggle, 7 sections, state, edit closure, IME, clipboard, keymap, failure cleanup | `crates/omnilet-gallery/tests/window_smoke_contract.rs` (`macos_smoke_success_line_is_exact`, `smoke_fails_closed_without_ax_trust`, `smoke_fails_closed_without_scim_source`, `smoke_fails_closed_with_cef_boot_fault`, `smoke_releases_inputs_on_failure`, `smoke_engine_state_independent_and_retained`, `smoke_edit_closure_sequence_assertions`, `smoke_assertion_failure_tokens_are_exact`) | `cargo test -p omnilet-gallery --test window_smoke_contract`; `./omnilet.sh gallery --smoke` repeated 3x; fake-helper failure runs via `OMNILET_MACOS_INPUT_HELPER`; Linux fixed-X11 `--smoke` 3x | mac exact line `GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=<n>` 3x; failures emit pinned tokens (`WINDOW_NOT_FOUND`, `RELEASE_INPUT_FAILED`, `EDIT_ASSERTION_FAILED`, `STATE_ASSERTION_FAILED`, `IME_ASSERTION_FAILED`, `CLIPBOARD_ASSERTION_FAILED`, `KEYMAP_ASSERTION_FAILED`) and release inputs; Linux exact line unchanged 3x |
 | 14 | Real-engine visual parity + planted-red + threshold policy | `scripts/test_gallery_parity_macos.py` (`test_shifted_style_fails_structure_and_pixels`, `test_scale_two_box_average_downscale_is_deterministic`, `test_macos_parity_report_schema`); real `gallery_parity.py` | `python3.10 -m unittest scripts/test_gallery_parity_macos.py`; `python3.10 scripts/gallery_parity.py`; Linux `pixi run gate-gallery-parity` | unit tests pass; mac prints engine lines both >=95% + `GALLERY_PARITY ok`; report JSON records frames/scale/masks/pixel mins; planted-red fails; Linux gate unchanged |
-| 15 | Aggregate macOS acceptance + evidence bundle | `scripts/test_accept_macos_gallery.py` (line/exit validator tests); `scripts/accept_macos_gallery.py` run | `python3.10 -m unittest scripts/test_accept_macos_gallery.py`; `python3.10 scripts/accept_macos_gallery.py` | writes `evidence/acceptance-report.json`; prints `GALLERY_MACOS_ACCEPTANCE ok scale=<n>` only when all stages green; injected failure exits nonzero with `GALLERY_ERROR acceptance <STAGE>` |
+| 15 | Aggregate macOS acceptance + evidence bundle | `scripts/test_accept_macos_gallery.py` (line/exit validator tests); `scripts/accept_macos_gallery.py` runs all matrix rows 1-15, 17 commands in order | `python3.10 -m unittest scripts/test_accept_macos_gallery.py`; `python3.10 scripts/accept_macos_gallery.py` | writes `evidence/acceptance-report.json`; prints `GALLERY_MACOS_ACCEPTANCE ok scale=<n>` only when all stages green; injected failure exits nonzero with `GALLERY_ERROR acceptance <STAGE>` |
 | 16 | Linux regression gates | existing pixi tasks + fixed-X11 script | Linux host: `pixi run ci-all`; `pixi run accept-mvp`; fixed-X11 `--check` and `--smoke` 3x | ci-all green (no new red), accept-mvp pass, exact Linux lines unchanged; logs in evidence |
 | 17 | Docs/memory/generated gates | language-gate, memory budget, numbering, citations, ruling-evidence, memory-ledger | `python3.10 scripts/language-gate.py`; `python3.10 scripts/check-memory-budget.py`; `python3.10 scripts/check-numbering.py`; `python3.10 scripts/gate-citations.py`; `python3.10 scripts/gate-ruling-evidence.py`; `python3.10 scripts/gate-memory-ledger.py` | all rc0; status/README/plan headers synced; stale mobile.md Known limits fixed |
 
-Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / iPhone-host-independent MacBook Retina 2x; scale=1 real non-Retina display, arm64 macOS and other OS/Xcode versions are declared unverified environment limits unless available during Task 16, never implied by unit tests.
+Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / iPhone-host-independent MacBook Retina 2x; scale=1 real non-Retina display, arm64 macOS and other OS/Xcode versions are declared unverified environment limits unless available during Task 19, never implied by unit tests.
 
 ## Detailed implementation plan (execution gate NOT opened)
 
@@ -169,7 +169,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: CEF crate 154 mac distribution already fetched by `cef-dll-sys`.
 - Produces: Darwin build preflight resolves working ninja (`NINJA` env override or `ninja --version` rc0; require success and fail `GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE` when missing/broken); `cargo check -p omnilet-gallery` and `cargo test -p omnilet-cef` build on macOS; any mac compile fixes stay behind `cfg(target_os = "macos")`; Linux untouched.
 
-- [ ] **Step 1: Write failing shell test** in `scripts/test_gallery_macos_cli.sh`: fake `PATH` with a failing ninja shim and no `NINJA` produces stderr containing `GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE` and nonzero rc for a build command; expected FAIL currently. Record measured machine setup (`brew install ninja` or mise global ninja; verify `ninja --version` works; PATH ordering avoids mise shim) in task commit message/evidence.
+- [ ] **Step 1: Write failing shell test** in `scripts/test_gallery_macos_cli.sh`: exact command `PATH="<fake-shim-dir>:$PATH" NINJA= bash scripts/run_gallery.sh --list-backends` (fake `ninja` exits nonzero; no `NINJA` override) must exit nonzero with stderr containing `GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE` before cargo runs; expected FAIL currently. Record measured machine setup (`brew install ninja` or mise global ninja; verify `ninja --version` works; PATH ordering avoids mise shim) in task commit message/evidence.
 - [ ] **Step 2: Measure and fix**. Install/point a real ninja (`NINJA=/usr/local/bin/ninja` or PATH prepend), run `cargo check -p omnilet-gallery`; fix any `omnilet-cef` macOS compile errors inside `crates/omnilet-cef/src/macos.rs`/`lib.rs` preserving Linux code paths.
 - [ ] **Step 3: Verify** `bash -n` + `bash scripts/test_gallery_macos_cli.sh` PASS with fake-ninja fault and real ninja; `cargo check -p omnilet-gallery` PASS on macOS; `cargo test -p omnilet-cef` PASS on macOS; Linux `pixi run cargo test -p omnilet-cef` unchanged.
 - [ ] **Step 4: Commit** `git commit -m "fix(cef): preflight ninja and compile CEF on macOS"`.
@@ -185,17 +185,18 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 
 **Interfaces:**
 - Consumes: Task 0 script flag.
-- Produces: `GalleryCli { web_engine: Option<String>, ... }`; `--web-engine <wkwebview|cef>` accepted; invalid value error `GALLERY_ERROR cli invalid web engine: <id>` exit 2; `--web-probe <wkwebview|cef>` flag parsed (used starting Task 4/5); `--dump-layout <id> <path>` flag parsed (used Task 13); Linux-only modules `xtest_smoke`, X11 smoke stages cfg-gated so `cargo test -p omnilet-gallery` compiles/runs non-X11 tests on macOS.
+- Produces: `GalleryCli { web_engine: Option<String>, ... }`; `--web-engine <wkwebview|cef>` accepted; invalid value error `GALLERY_ERROR cli invalid web engine: <id>` exit 2; `--web-probe <wkwebview|cef>` flag parsed (used starting Task 5 for CEF and Task 7 for WKWebView); `--dump-layout <id> <path>` flag parsed (used Task 18); Linux-only modules `xtest_smoke`, X11 smoke stages cfg-gated so `cargo test -p omnilet-gallery` compiles/runs non-X11 tests on macOS.
 
 - [ ] **Step 1: Write failing tests** in `crates/omnilet-gallery/tests/cli_contract.rs`: `cli_parses_web_engine_wkwebview_and_cef`, `cli_rejects_unknown_web_engine` (exact error string/exit 2), `cli_parses_web_probe_and_dump_layout`; and in `window_smoke_contract.rs` keep Linux assertions gated `#[cfg(target_os = "linux")]` while adding a compile-only mac case. Run `cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract`; expected FAIL.
 - [ ] **Step 2: Implement** cli fields/validation and cfg gating; update `lib.rs` exports; ensure Linux behavior/defaults unchanged.
 - [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract` PASS on macOS; Linux `pixi run cargo test -p omnilet-gallery --test cli_contract --test window_smoke_contract` PASS with unchanged Linux exact strings.
 - [ ] **Step 4: Commit** `git commit -m "feat(gallery): add web engine CLI options and mac compile skeleton"`.
 
-### Task 3: Metal native presentation backend and macOS probe table
+### Task 3: Metal native presentation backend and macOS probe table (with gpu_surface extraction)
 
 **Files:**
-- Modify: `crates/omnilet-hmi-host/src/gpu.rs` (extract `crates/omnilet-hmi-host/src/gpu_surface.rs` first if needed for 800-line cap)
+- Create: `crates/omnilet-hmi-host/src/gpu_surface.rs` (extract surface config/upload helpers from `gpu.rs` so `gpu.rs` stays <=800 lines)
+- Modify: `crates/omnilet-hmi-host/src/gpu.rs`
 - Modify: `crates/omnilet-hmi-host/src/gpu_probe.rs`
 - Modify: `crates/omnilet-gallery/src/backend.rs`
 - Modify: `crates/omnilet-gallery/tests/backend_probe.rs`
@@ -205,49 +206,81 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Produces: `PresentBackend::Metal` mapping to `wgpu::Backends::METAL`; mac `probe_native_entries()` returns `vulkan`/`gl` disabled reason `not available on macOS host`, `metal` enabled via adapter probe (`<adapter name> (<backend>)`) or disabled `no adapter: <error>`, `dx12` disabled `not available on macOS host`, `webgl`/`webgpu` unchanged; Linux table unchanged.
 
 - [ ] **Step 1: Write failing tests** in `gpu.rs`/`backend_probe.rs`: `metal_backend_maps_to_wgpu_metal`, `macos_probe_table_enables_metal_when_adapter_probes`, `macos_probe_table_disables_metal_with_reason_on_error`, `linux_probe_table_unchanged` (`#[cfg(target_os="linux")]`). Run `cargo test -p omnilet-hmi-host --lib`; expected FAIL.
-- [ ] **Step 2: Implement** Metal variant and platform cfg probe table; keep explicit `--backend metal` fail-closed when probe disabled.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test backend_probe`; macOS `cargo run -q -p omnilet-gallery -- --list-backends` prints `BACKEND id=metal ... status=enabled`; Linux `pixi run cargo test -p omnilet-gallery --test backend_probe` unchanged.
+- [ ] **Step 2: Implement** `gpu_surface.rs` extraction, Metal variant and platform cfg probe table; keep explicit `--backend metal` fail-closed when probe disabled.
+- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test backend_probe`; real `.app` `./omnilet.sh gallery-backends` metal-enabled assertion runs in Task 5 after the bundle exists; Linux `pixi run cargo test -p omnilet-gallery --test backend_probe` unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): enable Metal backend probe on macOS"`.
 
-### Task 4: macOS CEF `.app` bundle, helper apps, boot, and CEF web probe
+### Task 4: macOS CEF helper target and `.app` bundler
 
 **Files:**
-- Create: `crates/omnilet-cef/src/macos.rs` (if not extracted in Task 1)
-- Modify: `crates/omnilet-cef/src/lib.rs`
+- Create: `crates/omnilet-cef/src/macos.rs` (helper entry)
+- Modify: `crates/omnilet-cef/src/lib.rs` (export `run_macos_helper`)
 - Create: `crates/omnilet-gallery/src/bin/omnilet-gallery-helper.rs`
-- Modify: `crates/omnilet-gallery/Cargo.toml` (`[package.metadata.cef] bundle.helper_name = "omnilet-gallery-helper"`), `Cargo.lock` if changed
+- Modify: `crates/omnilet-gallery/Cargo.toml` (`[package.metadata.cef] bundle.helper_name = "omnilet-gallery-helper"`)
 - Create: `scripts/build_gallery_macos_app.sh`
-- Modify: `scripts/run_gallery.sh` (Darwin: build bundle then exec `build/gallery/OmniLet Gallery.app/Contents/MacOS/OmniLet Gallery`; `--help` skips build)
-- Modify: `crates/omnilet-gallery/src/web_view.rs` (CEF `--web-probe` path + raw-binary bundle check)
 
 **Interfaces:**
-- Consumes: `CefBackend::boot_with`/`execute_process`/`eval` (`crates/omnilet-cef/src/lib.rs:504-540,697`), OSR frame/input APIs.
-- Produces: `omnilet_cef::run_macos_helper() -> !` calls CEF helper entry (`execute_process`) per official separate-executable model; `build_gallery_macos_app.sh` deterministic bundle at `build/gallery/OmniLet Gallery.app` with framework + 5 Helper apps; raw cargo binary CEF launch returns `GALLERY_ERROR web_engine CEF_BUNDLE_MISSING`; bundle build failure returns `GALLERY_ERROR bundle MACOS_BUNDLE_BUILD_FAILED`; `--web-probe cef` loads compiled web package via OSR, runs storage roundtrip, prints exact `GALLERY_WEB_PROBE engine=cef loaded=1 served=<n> bridge=ok scale=<n>`; interactive boot failure records `CEF_BOOT_FAILED` reason and degrades to WKWebView-only (selector entry disabled); debug-only env hook `OMNILET_TEST_CEF_BOOT_FAIL=1` forces deterministic boot failure so probe/check/smoke exit nonzero with `GALLERY_ERROR web_engine CEF_BOOT_FAILED`, and interactive/`--list-backends` print `WEB_ENGINE id=cef label=CEF\ OSR status=disabled reason=CEF_BOOT_FAILED`.
+- Consumes: `cef` 154 helper execution entry (`execute_process`).
+- Produces: `omnilet_cef::run_macos_helper() -> !` calling CEF helper entry per official separate-executable model; `omnilet-gallery-helper` binary calling it; `scripts/build_gallery_macos_app.sh` deterministic bundle at `build/gallery/OmniLet Gallery.app` with `Contents/MacOS/OmniLet Gallery`, `Contents/Frameworks/Chromium Embedded Framework.framework`, and 5 Helper apps (`OmniLet Gallery Helper.app`, `(GPU)`, `(Renderer)`, `(Plugin)`, `(Alerts)`) each with Info.plist + executable; bundle failure returns `GALLERY_ERROR bundle MACOS_BUNDLE_BUILD_FAILED`.
 
-- [ ] **Step 1: Write failing tests**: `crates/omnilet-cef` unit tests `macos_bundle_paths_require_framework_and_helpers`, `raw_binary_cef_boot_rejects_missing_bundle`, `boot_failure_fault_hook_maps_to_cef_boot_failed`; shell test bundle existence/deterministic path in `scripts/test_gallery_macos_cli.sh`; run `cargo test -p omnilet-cef`; expected FAIL.
-- [ ] **Step 2: Implement** helper target/entry, mac boot path in `omnilet-cef`, fault hook behind `#[cfg(debug_assertions)]` env check, bundler script (framework copy + 5 helper bundles + Info.plist; ad-hoc `codesign --force --deep -s -` if sandbox/entitlements verification requires; record measured result), run_gallery Darwin bundle launch, CEF probe/bundle check/fallback reason and `--list-backends` `WEB_ENGINE` disabled line.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-cef`; `bash scripts/build_gallery_macos_app.sh` rc0 and bundle contains framework + 5 Helper `.app`s; macOS `./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi` prints exact probe line rc0; raw `target/debug/omnilet-gallery --web-probe cef ...` fails with `GALLERY_ERROR web_engine CEF_BUNDLE_MISSING`; `OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery --web-probe cef ...` fails with `GALLERY_ERROR web_engine CEF_BOOT_FAILED`; `OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery-backends` contains `WEB_ENGINE id=cef ... status=disabled reason=CEF_BOOT_FAILED`; Linux `pixi run cargo test -p omnilet-cef` and fixed-X11 CEF smoke unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(cef): add macOS app bundle, helpers, and OSR probe"`.
+- [ ] **Step 1: Write failing tests**: `crates/omnilet-cef` unit test `macos_bundle_paths_require_framework_and_helpers`; shell test bundle existence/deterministic path + framework/5 helpers in `scripts/test_gallery_macos_cli.sh`; run `cargo test -p omnilet-cef`; expected FAIL.
+- [ ] **Step 2: Implement** helper entry/target/metadata and bundler script (framework copy + 5 helper bundles + Info.plist; ad-hoc `codesign --force --deep -s -` if sandbox/entitlements verification requires; record measured result).
+- [ ] **Step 3: Verify** `cargo test -p omnilet-cef`; `bash scripts/build_gallery_macos_app.sh` rc0; bundle contains framework + 5 Helper `.app`s; Linux `pixi run cargo test -p omnilet-cef` unchanged.
+- [ ] **Step 4: Commit** `git commit -m "feat(cef): add macOS helper target and app bundler"`.
 
-### Task 5: WKWebView backend via wry with storage bridge shim
+### Task 5: macOS CEF boot, raw-binary guard, CEF web probe, and boot-failure fault hook
 
 **Files:**
-- Modify: `crates/omnilet-gallery/Cargo.toml` (macOS target `wry = { version = "=0.58.2", default-features = false }` verified against crate manifest), `Cargo.lock`
-- Create: `crates/omnilet-gallery/src/web_wkwebview.rs`
-- Modify: `crates/omnilet-gallery/src/mode_router.rs` (capability-aware `WebBackendPort`), `crates/omnilet-gallery/src/web_view.rs` (CEF adapter)
-- Modify: `crates/omnilet-gallery/src/lib.rs`, `crates/omnilet-gallery/src/main.rs` (`--web-probe wkwebview`)
+- Modify: `crates/omnilet-cef/src/macos.rs` (boot path/raw-binary guard)
+- Modify: `crates/omnilet-cef/src/lib.rs`
+- Modify: `crates/omnilet-gallery/src/web_view.rs` (CEF `--web-probe` path + raw-binary bundle check)
+- Modify: `scripts/run_gallery.sh` (Darwin: build bundle then exec `build/gallery/OmniLet Gallery.app/Contents/MacOS/OmniLet Gallery`; `--help` skips build)
+- Modify: `scripts/test_gallery_macos_cli.sh` (probe/fault cases)
+
+**Interfaces:**
+- Consumes: Task 4 bundle/helper; `CefBackend::boot_with`/`execute_process`/`eval` (`crates/omnilet-cef/src/lib.rs:504-540,697`), OSR frame/input APIs.
+- Produces: raw cargo binary CEF launch returns `GALLERY_ERROR web_engine CEF_BUNDLE_MISSING`; `--web-probe cef` loads compiled web package via OSR, runs storage roundtrip, prints exact `GALLERY_WEB_PROBE engine=cef loaded=1 served=<n> bridge=ok scale=<n>`; interactive boot failure records `CEF_BOOT_FAILED` reason and degrades to WKWebView-only (selector entry disabled); debug-only env hook `OMNILET_TEST_CEF_BOOT_FAIL=1` forces deterministic boot failure so probe/check/smoke exit nonzero with `GALLERY_ERROR web_engine CEF_BOOT_FAILED`, and interactive/`--list-backends` print `WEB_ENGINE id=cef label=CEF\ OSR status=disabled reason=CEF_BOOT_FAILED`; real `.app` `./omnilet.sh gallery-backends` prints `BACKEND id=metal ... status=enabled` (closes Task 3 real verification).
+
+- [ ] **Step 1: Write failing tests**: `crates/omnilet-cef` unit tests `raw_binary_cef_boot_rejects_missing_bundle`, `boot_failure_fault_hook_maps_to_cef_boot_failed`; shell tests probe/fault/list-backends in `scripts/test_gallery_macos_cli.sh`; expected FAIL.
+- [ ] **Step 2: Implement** mac boot path, raw-binary guard, fault hook behind `#[cfg(debug_assertions)]`, CEF probe/bundle check/fallback reason, `--list-backends` `WEB_ENGINE` disabled line, run_gallery Darwin bundle launch.
+- [ ] **Step 3: Verify** `cargo test -p omnilet-cef`; macOS `./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi` exact probe line rc0; `./omnilet.sh gallery-backends` prints `BACKEND id=metal ... status=enabled` and `WEB_ENGINE` lines; raw `target/debug/omnilet-gallery --web-probe cef ...` fails `GALLERY_ERROR web_engine CEF_BUNDLE_MISSING`; `OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery --web-probe cef ...` fails `GALLERY_ERROR web_engine CEF_BOOT_FAILED`; `OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery-backends` contains `WEB_ENGINE id=cef ... status=disabled reason=CEF_BOOT_FAILED`; Linux `pixi run cargo test -p omnilet-cef` and fixed-X11 CEF smoke unchanged.
+- [ ] **Step 4: Commit** `git commit -m "feat(cef): add macOS boot, probe, and fault hook"`.
+
+### Task 6: Capability-aware `WebBackendPort` and CEF adapter
+
+**Files:**
+- Modify: `crates/omnilet-gallery/src/mode_router.rs`
+- Modify: `crates/omnilet-gallery/src/web_view.rs` (CEF adapter)
+- Modify: `crates/omnilet-gallery/src/lib.rs`
 - Create: `crates/omnilet-gallery/tests/web_engine.rs`
 
 **Interfaces:**
-- Consumes: `WebBackendPort` new methods `presentation`, `set_body_bounds`, `focus`, `probe_state`, `snapshot_rgba`; `omnilet://` serving path `omnilet://app/index.html`; wry 0.58.2 APIs.
+- Consumes: existing `WebBackendPort` frame methods, CEF OSR backend.
+- Produces: `WebPresentation::{Frame, NativeView}`; trait adds `presentation`, `set_body_bounds(UiRect)`, `focus(bool)`, `probe_state() -> Result<WebProbe, GalleryError>`, `snapshot_rgba() -> Result<CapturedFrame, GalleryError>`; CEF adapter reports `Frame`, keeps OSR frame/input behavior and returns `GalleryError::Web` on failures; fake engines in tests exercise both presentations and body rect/focus transitions.
+
+- [ ] **Step 1: Write failing tests** in `tests/web_engine.rs`: `web_backend_port_capability_and_body_rect` (fake Frame/NativeView engines, body bounds and focus transitions), `cef_adapter_reports_frame_presentation_and_keeps_osr_behavior`; expected FAIL.
+- [ ] **Step 2: Implement** trait extension + CEF adapter; keep Linux/CEF behavior unchanged.
+- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test web_engine`; Linux `pixi run cargo test -p omnilet-gallery --test mode_switch` unchanged.
+- [ ] **Step 4: Commit** `git commit -m "feat(gallery): add capability-aware web backend port"`.
+
+### Task 7: WKWebView backend via wry with storage bridge shim and probe
+
+**Files:**
+- Modify: `crates/omnilet-gallery/Cargo.toml` (macOS target `wry = { version = "=0.58.2", default-features = false, features = ["os-webview"] }` — `os-webview` is required for WKWebView; omit Linux-only `x11`; verified against wry 0.58.2 manifest), `Cargo.lock`
+- Create: `crates/omnilet-gallery/src/web_wkwebview.rs`
+- Modify: `crates/omnilet-gallery/src/lib.rs`, `crates/omnilet-gallery/src/main.rs` (`--web-probe wkwebview`)
+- Modify: `crates/omnilet-gallery/tests/web_engine.rs` (WK tests)
+
+**Interfaces:**
+- Consumes: Task 6 `WebBackendPort` methods; `omnilet://` serving path `omnilet://app/index.html`; wry 0.58.2 APIs.
 - Produces: `WkWebViewBackend` starting on macOS: native WKWebView subview bounds logical body `UiRect { x: 0, y: 56, width: 1024, height: 712 }` (wry top-left logical coords, verified from wry source), custom protocol `omnilet` serving `web_dir` with traversal guard (reject `..`, absolute escapes, NUL), injected init script shim mapping `window.cefQuery`/`window.omnilet.storage` to `window.ipc.postMessage` JSON requests; Rust IPC handler storage get/set; JS probe/state/layout dump/evaluate callback; `--web-probe wkwebview` prints exact `GALLERY_WEB_PROBE engine=wkwebview loaded=1 served=<n> bridge=ok scale=<n>`.
 
-- [ ] **Step 1: Write failing tests** in `tests/web_engine.rs`: `web_backend_port_capability_and_body_rect` (fake engines, `presentation` Frame/NativeView), `wkwebview_protocol_rejects_traversal` (`omnilet://app/../secret` denied), `wkwebview_bridge_shim_maps_storage_get_set` (request JSON to Rust handler, response/error mapping), `wkwebview_body_clip_never_covers_topbar`; expected FAIL.
-- [ ] **Step 2: Implement** trait extension + CEF adapter + `WkWebViewBackend` (wry pinned, mac-only dep and cfg), protocol/handler, init script shim, probe/snapshot/evaluate, body rect/visibility/focus; wire `--web-probe wkwebview`.
+- [ ] **Step 1: Write failing tests** in `tests/web_engine.rs`: `wkwebview_protocol_rejects_traversal` (`omnilet://app/../secret` denied), `wkwebview_bridge_shim_maps_storage_get_set` (request JSON to Rust handler, response/error mapping), `wkwebview_body_clip_never_covers_topbar`, `wkwebview_probe_line_is_exact`; expected FAIL.
+- [ ] **Step 2: Implement** `WkWebViewBackend` (wry pinned with `os-webview`, mac-only dep and cfg), protocol/handler, init script shim, probe/snapshot/evaluate, body rect/visibility/focus; wire `--web-probe wkwebview`.
 - [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test web_engine`; macOS `./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi` exact line rc0; Linux `pixi run cargo test -p omnilet-gallery` compiles/uses CEF only; `pixi run cargo test -p omnilet-gallery --test mode_switch` unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(gallery): add WKWebView backend with storage bridge shim"`.
 
-### Task 6: Web engine selector UI and independent retained state
+### Task 8: Web engine selector UI and independent retained state
 
 **Files:**
 - Modify: `crates/omnilet-gallery/src/shell.rs`
@@ -257,15 +290,15 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Create: `crates/omnilet-gallery/tests/engine_selector.rs`
 
 **Interfaces:**
-- Consumes: Task 4/5 engines; `WebBackendPort`.
+- Consumes: Task 5/7 engines; `WebBackendPort`.
 - Produces: `WebEngineEntry { id, label, enabled, reason }`; platform probe: mac `[wkwebview(enabled,default), cef(enabled unless boot failed reason CEF_BOOT_FAILED)]`, Linux `[cef(enabled,default)]`; shell constants `ENGINE_BUTTON=UiRect::new(456,8,220,40)`, `ENGINE_OVERLAY_PANEL_X=456`, `ENGINE_OVERLAY_ENTRY_X=464`, overlay rows same as backend overlay; `ShellHit::EngineButton`, `ShellHit::EngineEntry(usize)`; overlays mutually exclusive; disabled click leaves active engine and sets status reason; each engine created lazily on first activation, hidden alive on deactivation, independent state, no sync, input/focus released on switch.
 
 - [ ] **Step 1: Write failing tests**: in `engine_selector.rs`: `engine_default_is_wkwebview_on_macos_cef_on_linux`, `disabled_engine_click_keeps_previous_engine_and_status_reason`, `engine_state_retained_across_switch_no_sync`, `engine_switch_releases_focus_and_input`, `web_probe_engine_entries_match_platform`; in `shell_layout.rs`: `engine_button_rect_is_456_8_220_40`, `engine_overlay_rows_match_pinned_geometry`, `overlays_are_mutually_exclusive`. Expected FAIL.
 - [ ] **Step 2: Implement** entries/selection/shell hit-test & rendering/overlays/state lifecycle.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test engine_selector --test shell_layout`; macOS real run with `--web-engine wkwebview`/`--web-engine cef` switch via helper not yet available? validate via unit/fake + `--web-probe` for both; Linux `pixi run cargo test -p omnilet-gallery --test shell_layout --test mode_switch` exact lines unchanged.
+- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test engine_selector --test shell_layout`; macOS `./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi` and `--web-probe cef` both exact lines rc0 (real window switching/state retention is verified in Task 17 smoke `state=ok`); Linux `pixi run cargo test -p omnilet-gallery --test shell_layout --test mode_switch` exact lines unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(gallery): add switchable engine selector with retained state"`.
 
-### Task 7: macOS native clipboard backend (NSPasteboard)
+### Task 9: macOS native clipboard backend (NSPasteboard)
 
 **Files:**
 - Create: `crates/omnilet-hmi-host/src/macos_clipboard.rs`
@@ -282,7 +315,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host --test macos_clipboard` PASS on macOS; Linux `pixi run cargo test -p omnilet-hmi-host` and fixed-X11 `EDIT_FOLLOWUP_SMOKE` line unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): add macOS NSPasteboard clipboard backend"`.
 
-### Task 8: macOS Command keymap aliases
+### Task 10: macOS Command keymap aliases
 
 **Files:**
 - Modify: `crates/omnilet-hmi-host/src/keymap.rs`
@@ -299,7 +332,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test native_view`; Linux `pixi run cargo test -p omnilet-hmi-host` and fixed-X11 eleventh line unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): add macOS Command keymap aliases"`.
 
-### Task 9: macOS input helper and winit IME path
+### Task 11: macOS input helper and winit IME path
 
 **Files:**
 - Create: `scripts/macos_input.swift`
@@ -316,7 +349,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - [ ] **Step 3: Verify** `bash scripts/build_macos_input.sh` rc0; `./build/gallery/macos_input status` shows `axTrusted:true` and an enabled `com.apple.inputmethod.SCIM.ITABC` source on this machine; `cargo test -p omnilet-hmi-host winit_ime` PASS; Linux unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(macos): add input helper and winit IME mapping"`.
 
-### Task 10: HiDPI — scale-aware renderer and session
+### Task 12: HiDPI — scale-aware renderer and session
 
 **Files:**
 - Modify: `crates/omnilet-hmi-render/src/renderer.rs`
@@ -332,25 +365,40 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-render`; `cargo test -p omnilet-hmi-host`; Linux goldens unchanged via `pixi run check-goldens` / `pixi run cargo test -p omnilet-hmi-render`.
 - [ ] **Step 4: Commit** `git commit -m "feat(hmi-render): add scale-aware raster and session pixels"`.
 
-### Task 11: HiDPI — GPU surface, presenter, and shell composition
+### Task 13: HiDPI — GPU surface physical sizing and presenter
 
 **Files:**
-- Create: `crates/omnilet-hmi-host/src/gpu_surface.rs` (extracted from `gpu.rs` to keep <=800 lines)
-- Modify: `crates/omnilet-hmi-host/src/gpu.rs`, `crates/omnilet-hmi-render/src/renderer.rs` (only if `Shell` needs scaled helper)
+- Modify: `crates/omnilet-hmi-host/src/gpu_surface.rs` (created in Task 3)
+- Modify: `crates/omnilet-hmi-host/src/gpu.rs`
 - Modify: `crates/omnilet-gallery/src/presenter.rs`
-- Modify: `crates/omnilet-gallery/src/shell.rs`, `crates/omnilet-gallery/src/main.rs`
 - Create: `crates/omnilet-gallery/tests/hidpi.rs`
 
 **Interfaces:**
-- Consumes: Task 10 scaled rasters; winit `Window::scale_factor()`/`inner_size()`.
-- Produces: `Shell::render_frame_scaled(&self, fonts, scale) -> Result<Vec<u8>, String>` (physical width/height), `render_frame` delegates scale=1; `GpuSurface::Window { window, logical_width, logical_height, scale_factor }` (or physical width/height computed) configures wgpu surface from `window.inner_size()` physical dimensions; `GalleryPresenter::attach_window(window, backend, display, scale)` composes physical frames; `GALLERY_READY` prints `scale=<n>`.
+- Consumes: Task 12 scaled rasters; winit `Window::scale_factor()`/`inner_size()`.
+- Produces: `GpuSurface::Window { window, logical_width, logical_height, scale_factor }` (physical width/height = logical * scale; surface config from `window.inner_size()` physical pixels); `GalleryPresenter::attach_window(window, backend, display, scale)` accepts physical frames and reports physical composition; scale=1 behavior unchanged.
 
-- [ ] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/hidpi.rs`: `gpu_surface_physical_size_is_logical_times_scale`, `shell_scale_two_frame_is_2048x1536`, `presenter_compose_scale_two_keeps_topbar_height_physical_112`, `ready_line_includes_scale`. Expected FAIL.
-- [ ] **Step 2: Implement** extraction + physical surface/presenter/shell composition and `scale` formatting helper.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test hidpi --test shell_layout`; Linux existing tests/outputs unchanged; mac real run later verifies Retina 2x frame dimensions.
+- [ ] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/hidpi.rs`: `gpu_surface_physical_size_is_logical_times_scale`, `presenter_compose_scale_two_keeps_topbar_height_physical_112`; expected FAIL.
+- [ ] **Step 2: Implement** physical surface sizing and presenter scale parameter; no shell/main change yet.
+- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test hidpi`; Linux existing tests/outputs unchanged.
+- [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): size GPU surface and presenter by backing scale"`.
+
+### Task 14: HiDPI — shell composition and ready-line scale
+
+**Files:**
+- Modify: `crates/omnilet-gallery/src/shell.rs`
+- Modify: `crates/omnilet-gallery/src/main.rs`
+- Modify: `crates/omnilet-gallery/tests/hidpi.rs`
+
+**Interfaces:**
+- Consumes: Task 12 `rasterize_with_fonts_scaled`; Task 13 presenter scale.
+- Produces: `Shell::render_frame_scaled(&self, fonts, scale) -> Result<Vec<u8>, String>` (physical width/height; top bar physical height 56*scale), `render_frame` delegates scale=1; `GALLERY_READY` prints `scale=<n>` via canonical decimal formatter; main passes `window.scale_factor()` to presenter/shell.
+
+- [ ] **Step 1: Write failing tests** in `crates/omnilet-gallery/tests/hidpi.rs`: `shell_scale_two_frame_is_2048x1536`, `ready_line_includes_scale`; expected FAIL.
+- [ ] **Step 2: Implement** scaled shell render, canonical scale formatting helper, main wiring.
+- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test hidpi --test shell_layout`; Linux existing tests/outputs unchanged; mac real run later verifies Retina 2x frame dimensions.
 - [ ] **Step 4: Commit** `git commit -m "feat(gallery): compose physical frames at backing scale"`.
 
-### Task 12: HiDPI — CEF OSR device scale and web probe scale
+### Task 15: HiDPI — CEF OSR device scale and web probe scale
 
 **Files:**
 - Modify: `crates/omnilet-cef/src/osr.rs`
@@ -367,7 +415,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - [ ] **Step 3: Verify** `cargo test -p omnilet-cef`; `cargo test -p omnilet-gallery --test osr_scale`; macOS `./omnilet.sh gallery --web-probe cef ...` line contains `scale=2` on Retina; Linux `pixi run cargo test -p omnilet-cef` and fixed-X11 CEF smoke unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(cef): support HiDPI device scale in OSR"`.
 
-### Task 13: macOS `--check` stages and pinned output contract
+### Task 16: macOS `--check` stages and pinned output contract
 
 **Files:**
 - Create: `crates/omnilet-gallery/src/smoke_macos.rs` (extract mac stages from `smoke.rs` to stay <=800 lines)
@@ -383,24 +431,24 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test check_mode`; macOS `./omnilet.sh gallery --check` rc0 with exact lines including `GALLERY_DISPLAY ... scale=2 physical=2048x1536 topbar=112`; `OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery --check` fails closed with `GALLERY_ERROR web_engine CEF_BOOT_FAILED`; Linux fixed-X11 `--check` exact 4 lines unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(gallery): add macOS check stages and output contract"`.
 
-### Task 14: macOS `--smoke` with CGEvent and real IME
+### Task 17: macOS `--smoke` with CGEvent and real IME
 
 **Files:**
 - Modify: `crates/omnilet-gallery/src/smoke_macos.rs`
 - Modify: `crates/omnilet-gallery/src/main.rs`
 - Modify: `crates/omnilet-gallery/tests/window_smoke_contract.rs`
-- Modify: `scripts/run_gallery.sh` (Darwin smoke prebuilds `build/gallery/macos_input` via Task 9 script and sets `OMNILET_MACOS_INPUT_HELPER` default)
+- Modify: `scripts/run_gallery.sh` (Darwin smoke prebuilds `build/gallery/macos_input` via Task 11 script and sets `OMNILET_MACOS_INPUT_HELPER` default)
 
 **Interfaces:**
-- Consumes: Task 9 helper protocol, Task 13 mac stages, Task 6 selector/state.
+- Consumes: Task 11 helper protocol, Task 16 mac stages, Task 8 selector/state.
 - Produces: `./omnilet.sh gallery --smoke` real `.app` window scenario Native -> WKWebView -> CEF -> Native; 7 sections clicked via helper `click` at window-relative positions (helper resolves frontmost window bounds via CGWindowList/AX; fail `GALLERY_ERROR smoke WINDOW_NOT_FOUND` if absent); preflight `helper status` requires `axTrusted:true` else `GALLERY_ERROR input AX_TRUSTED_MISSING`; real IME stage selects `com.apple.inputmethod.SCIM.ITABC`, types `n i`, waits preedit non-empty + caret exact, presses space, requires CJK commit + caret advance, restores input source in all exits and missing source -> `GALLERY_ERROR ime INPUT_SOURCE_MISSING`; clipboard set/get via helper chord cmd+c/v and direct pasteboard assertion; Ctrl and Cmd keymap chord checks; real native edit closure: helper chords select-all/copy/cut/paste/word-left/word-right/undo/redo with probe text/caret assertions; real engine state retention: WKWebView changes page state (buttons increment + input echo), switch to CEF and assert CEF starts at its own state and does not receive WKWebView state, change CEF, switch back and assert WKWebView state retained, then Native round-trip and both retained; success exact `GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=<n>`; releases keys/buttons on failure; candidate screenshot evidence best-effort recorded.
 
-- [ ] **Step 1: Write failing tests** in `window_smoke_contract.rs`/unit fakes: `macos_smoke_success_line_is_exact`, `smoke_fails_closed_without_ax_trust` (fake helper status `axTrusted:false` -> `GALLERY_ERROR input AX_TRUSTED_MISSING`), `smoke_fails_closed_without_scim_source` (fake helper sources missing -> `GALLERY_ERROR ime INPUT_SOURCE_MISSING`), `smoke_fails_closed_with_cef_boot_fault` (fault hook -> `GALLERY_ERROR web_engine CEF_BOOT_FAILED`), `smoke_releases_inputs_on_failure`, `smoke_engine_state_independent_and_retained` (fake engines WKWebView/CEF state tracker), `smoke_edit_closure_sequence_assertions` (edit closure probe expectations). Expected FAIL.
+- [ ] **Step 1: Write failing tests** in `window_smoke_contract.rs`/unit fakes: `macos_smoke_success_line_is_exact`, `smoke_fails_closed_without_ax_trust` (fake helper status `axTrusted:false` -> `GALLERY_ERROR input AX_TRUSTED_MISSING`), `smoke_fails_closed_without_scim_source` (fake helper sources missing -> `GALLERY_ERROR ime INPUT_SOURCE_MISSING`), `smoke_fails_closed_with_cef_boot_fault` (fault hook -> `GALLERY_ERROR web_engine CEF_BOOT_FAILED`), `smoke_releases_inputs_on_failure`, `smoke_engine_state_independent_and_retained` (fake engines WKWebView/CEF state tracker; failed assertion -> `GALLERY_ERROR smoke STATE_ASSERTION_FAILED`), `smoke_edit_closure_sequence_assertions` (edit closure probe expectations; failed assertion -> `GALLERY_ERROR smoke EDIT_ASSERTION_FAILED`), `smoke_assertion_failure_tokens_are_exact` (`IME_ASSERTION_FAILED`, `CLIPBOARD_ASSERTION_FAILED`, `KEYMAP_ASSERTION_FAILED`). Expected FAIL.
 - [ ] **Step 2: Implement** smoke stages, helper integration (env override for fake helper in tests), engine state retention/no-sync assertions, edit closure/clipboard/keymap/IME assertions and cleanup.
 - [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test window_smoke_contract`; macOS `./omnilet.sh gallery --smoke` rc0 exact success line repeated 3 times, fake-helper failure tests pass, `OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery --smoke` fails with `GALLERY_ERROR web_engine CEF_BOOT_FAILED`; Linux fixed-X11 `--smoke` exact line repeated 3 times unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(gallery): add macOS CGEvent smoke with real IME"`.
 
-### Task 15: macOS engine-aware visual parity gate
+### Task 18: macOS engine-aware visual parity gate
 
 **Files:**
 - Modify: `scripts/gallery_parity.py`
@@ -409,7 +457,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Modify: `crates/omnilet-gallery/src/main.rs` (`--dump-layout <id> <path>`)
 
 **Interfaces:**
-- Consumes: Task 5 probe/snapshot + JS evaluate; Task 11/12 scale frames; existing `gallery_parity.py` `diff_node`/`pixel_equal_percent`.
+- Consumes: Task 7 probe/snapshot + JS evaluate; Task 13/14/15 scale frames; existing `gallery_parity.py` `diff_node`/`pixel_equal_percent`.
 - Produces: mac path runs `wkwebview` and `cef` engines in order; asks gallery for layout dump JSON via `--dump-layout` and frames via snapshot/probe; compares with `diff_node` exact rules and >=95% normalized pixel equality after box-average downscale for scale 2; prints `GALLERY_PARITY engine=<id> pixel_min=<x.xx>% state_pixel_min=<x.xx>%` and final `GALLERY_PARITY ok`; report JSON records `engine`, `scale_measured`, `native_frame` and `engine_frame` physical dimensions, `pixel_min`, `state_pixel_min`, masks, passes; planted-red test shifts style 8px and must fail; writes JSON report to `docs/plans/mac-gallery-parity/evidence/visual-parity-macos.json`; first real measurement below 95% fails and must be fixed by style/font/engine alignment or an explicitly reviewed mask (never silent threshold reduction); Linux default path unchanged (`Playwright Chromium`, existing output).
 
 - [ ] **Step 1: Write failing tests** `scripts/test_gallery_parity_macos.py`: `test_shifted_style_fails_structure_and_pixels` (planted-red comparator fixture), `test_scale_two_box_average_downscale_is_deterministic`, `test_macos_parity_report_schema` (requires engine/scale_measured/native_frame/engine_frame/pixel_min/state_pixel_min/masks/passed keys and physical dimensions matching scale), `test_below_95_percent_is_rejected_without_mask_policy`; expected FAIL.
@@ -417,7 +465,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - [ ] **Step 3: Verify** `python3.10 -m unittest scripts/test_gallery_parity_macos.py` PASS; macOS `python3.10 scripts/gallery_parity.py` rc0 prints engine lines with both engines >=95%, report JSON records `scale_measured=2` and frame dimensions `2048x1424` (native/CEF/WKWebView normalized evidence), writes evidence JSON; any engine below 95% fails with `GALLERY_ERROR parity ...`; Linux `pixi run gate-gallery-parity` unchanged.
 - [ ] **Step 4: Commit** `git commit -m "test(gallery): add macOS engine-aware visual parity gate"`.
 
-### Task 16: Aggregate macOS acceptance runner, evidence, docs, and closeout
+### Task 19: Aggregate macOS acceptance runner, evidence, docs, and closeout
 
 **Files:**
 - Create: `scripts/accept_macos_gallery.py`
@@ -427,7 +475,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 
 **Interfaces:**
 - Consumes: all tasks, Automated Test Acceptance matrix.
-- Produces: `scripts/accept_macos_gallery.py` runs on macOS: cargo tests for `omnilet-hmi-render`/`omnilet-hmi-host`/`omnilet-cef`/`omnilet-gallery` listed in the matrix, `./omnilet.sh gallery --list-backends` (asserts metal enabled, WEB_ENGINE wkwebview default enabled + cef enabled), `--web-probe wkwebview`/`--web-probe cef` exact lines, `--check` exact ordered lines and `GALLERY_DISPLAY` physical dimensions matching measured scale, `--smoke` 3x exact success line, `python3.10 scripts/gallery_parity.py` both engines >=95% + evidence JSON, and fault injections (`OMNILET_TEST_CEF_BOOT_FAIL=1` probe/check/smoke/list-backends fail-closed/degradation lines); writes `docs/plans/mac-gallery-parity/evidence/acceptance-report.json`; prints exact final line `GALLERY_MACOS_ACCEPTANCE ok scale=<n>` only when all stages pass, otherwise exits nonzero with `GALLERY_ERROR acceptance <STAGE>`; `scripts/test_accept_macos_gallery.py` unit-tests its line validators/exit mapping/failure stage names with fixture strings; records platform scope (`x86_64`, macOS version, scale actual) and declares unverified environment limits (1x non-Retina real display, arm64, other OS versions).
+- Produces: `scripts/accept_macos_gallery.py` runs every Automated Test Acceptance matrix row on macOS in order: `bash -n omnilet.sh scripts/run_gallery.sh scripts/build_gallery_macos_app.sh scripts/build_macos_input.sh scripts/test_gallery_macos_cli.sh`; `bash scripts/test_gallery_macos_cli.sh`; `cargo test -p omnilet-cef`; `cargo test -p omnilet-hmi-render`; `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery`; `bash scripts/build_gallery_macos_app.sh`; `bash scripts/build_macos_input.sh`; `./build/gallery/macos_input status` (assert `axTrusted:true` + SCIM source); `./omnilet.sh gallery --list-backends` (metal enabled, `WEB_ENGINE id=wkwebview ... default=1`, `WEB_ENGINE id=cef ... enabled`); `./omnilet.sh gallery --web-probe wkwebview ...` and `--web-probe cef ...` exact lines; `./omnilet.sh gallery --check` exact ordered lines + `GALLERY_DISPLAY` physical dimensions; `./omnilet.sh gallery --smoke` 3x exact success line; `python3.10 -m unittest scripts/test_gallery_parity_macos.py`; `python3.10 scripts/gallery_parity.py` both engines >=95% + evidence JSON; fault injections `OMNILET_TEST_CEF_BOOT_FAIL=1` on `--web-probe cef`/`--check`/`--smoke`/`--list-backends` (fail-closed or degradation lines); fake-helper failure cases are covered by `cargo test -p omnilet-gallery --test window_smoke_contract`; `python3.10 -m unittest scripts/test_accept_macos_gallery.py`; doc/memory gates (`language-gate`, `check-memory-budget`, `check-numbering`, `gate-citations`, `gate-ruling-evidence`, `gate-memory-ledger`). Writes `docs/plans/mac-gallery-parity/evidence/acceptance-report.json`; prints exact final line `GALLERY_MACOS_ACCEPTANCE ok scale=<n>` only when all stages pass, otherwise exits nonzero with `GALLERY_ERROR acceptance <STAGE>`; records platform scope (`x86_64`, macOS version, scale actual) and declares unverified environment limits (1x non-Retina real display, arm64, other OS versions).
 
 - [ ] **Step 1: Write failing tests** `scripts/test_accept_macos_gallery.py`: `test_validator_accepts_exact_linux_and_mac_lines` (fixture strings for both platforms), `test_validator_rejects_missing_or_reordered_mac_lines`, `test_display_line_scale_dimensions_checked` (`scale=2 physical=2048x1536 topbar=112`, mismatch `SCALE_DIMENSION_MISMATCH`), `test_failure_line_validation_and_acceptance_stage_names`, `test_acceptance_report_schema` (stage list/status/scale/unverified declarations). Run `python3.10 -m unittest scripts/test_accept_macos_gallery.py`; expected FAIL.
 - [ ] **Step 2: Implement** `scripts/accept_macos_gallery.py` as the single macOS acceptance entry point with the above checks/fault injections/evidence output and platform-scope declarations; no Linux path change.
@@ -437,9 +485,9 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 
 ## Self-review status
 
-- **Spec coverage**: every Ubuntu parity capability maps to Task 0-16 and a row in the Automated Test Acceptance matrix, or is named non-goal (AT-SPI/NSAccessibility bridge, notarization/App Store, real WebGL/WebGPU, cross-mode/engine state sync, DisplayList changes, Windows/macOS standard container beyond hooks). Adjudications D56 1-9 and D57 review 1-6 all reflected above; acceptance gaps from the follow-up question are closed: consolidated matrix, single aggregate runner, real state retention/no-sync and edit-closure assertions, Retina physical-dimension assertions, CEF degradation fault injection, threshold policy, platform-scope declaration, small-task hygiene.
-- **Test-first**: every task names exact failing tests/assertions/commands before implementation; Tasks 0-16 each name concrete files and exact interfaces.
-- **Command reality**: Linux commands use existing `pixi.toml` tasks (`ci-all`, `accept-mvp`, `gate-gallery-parity`, `test-unit`, `lint`, `check-goldens`); macOS commands use native host commands per D52 card 1 and scripts created in Tasks 0/1/4/9/16.
-- **Ordering**: Task 0-4 deliver build preflight + flag forwarding + compile skeleton + CEF bundle/probe before Metal/WKWebView verification; Tasks 4/5 verify via `--web-probe` (available from Task 2), not via later `--check`/`--smoke`; Task 13/14 deliver full check/smoke last; no task references a command produced later.
-- **File caps**: Task 3/11 extract `gpu_surface.rs`; Task 13 creates `smoke_macos.rs`; Task 2 cfg-gates X11-only modules before mac tests run.
+- **Spec coverage**: every Ubuntu parity capability maps to Task 0-19 and a row in the Automated Test Acceptance matrix, or is named non-goal (AT-SPI/NSAccessibility bridge, notarization/App Store, real WebGL/WebGPU, cross-mode/engine state sync, DisplayList changes, Windows/macOS standard container beyond hooks). Adjudications D56 1-9, D57 review 1-6 and D58 post-review corrections 1-2 are all reflected above; acceptance gaps closed: consolidated matrix, single aggregate runner covering every matrix row, real state retention/no-sync and edit-closure assertions, Retina physical-dimension assertions, CEF degradation fault injection, threshold policy, platform-scope declaration, smoke failure tokens, wry `os-webview` feature correction, task split with hard 5-file cap, and Task 3 verification moved off the raw binary.
+- **Test-first**: every task names exact failing tests/assertions/commands before implementation; Tasks 0-19 each name concrete files and exact interfaces.
+- **Command reality**: Linux commands use existing `pixi.toml` tasks (`ci-all`, `accept-mvp`, `gate-gallery-parity`, `test-unit`, `lint`, `check-goldens`); macOS commands use native host commands per D52 card 1 and scripts created in Tasks 0/1/4/11/19.
+- **Ordering**: Tasks 0-2 deliver build preflight + flag forwarding + compile skeleton; Task 3 Metal probe verified by cargo tests only (real `.app` list-backends in Task 5); Tasks 4-7 deliver CEF helper/bundler/boot/probe and the capability-aware WebBackendPort + wry WKWebView; Tasks 5/7 verify via `--web-probe` (available from Task 2), not via later `--check`/`--smoke`; Tasks 16/17 deliver full check/smoke last; no task references a command produced later.
+- **File caps**: Task 3 extracts `gpu_surface.rs`; Task 16 creates `smoke_macos.rs`; Task 2 cfg-gates X11-only modules before mac tests run; Tasks 4/5/7/13/14 split so no task exceeds 5 files/5 steps.
 - **Open decisions**: none; execution gate remains NOT opened until user approval.
