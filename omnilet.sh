@@ -22,10 +22,11 @@ Gallery demo:
   ./omnilet.sh gallery [options]
     --build-only        Build web and HMI packages and exit
     --no-build          Skip package build and use existing build/gallery packages
-    --backend <id>      Select probed native backend (vulkan | gl | auto)
+    --backend <id>      Select probed native backend (vulkan | gl | metal | auto)
+    --web-engine <id>   Select the web engine (wkwebview | cef)
     --list-backends     Print the probed backend table and exit
     --check             Run headless native/web/backend check and exit
-    --smoke             Run fixed-X11 single-window smoke and exit
+    --smoke             Run single-window smoke and exit
     -h, --help          Show gallery help
 
   Gallery task aliases:
@@ -45,6 +46,31 @@ case "${1:-}" in
         exit 0
         ;;
 esac
+
+if [ "$(uname -s)" = "Darwin" ]; then
+    case "${1:-}" in
+        gallery)
+            shift
+            exec bash scripts/run_gallery.sh "$@"
+            ;;
+        gallery-build)
+            shift
+            exec bash scripts/run_gallery.sh --build-only "$@"
+            ;;
+        gallery-check)
+            shift
+            exec bash scripts/run_gallery.sh --check "$@"
+            ;;
+        gallery-smoke)
+            shift
+            exec bash scripts/run_gallery.sh --smoke "$@"
+            ;;
+        gallery-backends)
+            shift
+            exec bash scripts/run_gallery.sh --list-backends "$@"
+            ;;
+    esac
+fi
 
 command -v pixi >/dev/null 2>&1 || export PATH="$HOME/.pixi/bin:$PATH"
 command -v pixi >/dev/null 2>&1 || { echo "omnilet.sh: pixi not found (install: https://pixi.sh)"; exit 127; }

@@ -20,10 +20,11 @@ build/gallery/web and build/gallery/hmi, then launches the single-window demo.
 Options:
   --build-only          Build both packages and exit
   --no-build            Skip compilation and use existing build/gallery packages
-  --backend <id>        Select a probed native backend (vulkan | gl | auto)
+  --backend <id>        Select a probed native backend (vulkan | gl | metal | auto)
+  --web-engine <id>     Select the web engine (wkwebview | cef)
   --list-backends       Print the backend probe table and exit (no package build, no CEF boot)
   --check               Run the headless native/web/backend check and exit
-  --smoke               Run the single-window X11 smoke and exit
+  --smoke               Run the single-window smoke and exit
   -h, --help            Print this help and exit (no build)
 EOF
 }
@@ -31,10 +32,15 @@ EOF
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 pixi_lib="${CONDA_PREFIX:+${CONDA_PREFIX}/lib}"
+is_darwin=0
+if [ "$(uname -s)" = "Darwin" ]; then
+  is_darwin=1
+fi
 
 # Direct invocation outside the pixi shell: reuse the locked dev environment when
 # pixi is available; otherwise the preflight checks below fail closed.
-if { ! command -v cargo >/dev/null 2>&1 || ! command -v pnpm >/dev/null 2>&1; } \
+if [ "$is_darwin" -eq 0 ] \
+  && { ! command -v cargo >/dev/null 2>&1 || ! command -v pnpm >/dev/null 2>&1; } \
   && command -v pixi >/dev/null 2>&1; then
   exec pixi run bash scripts/run_gallery.sh "$@"
 fi
@@ -66,6 +72,11 @@ while [ "$#" -gt 0 ]; do
       pass+=("$1" "$2")
       shift 2
       ;;
+    --web-engine)
+      [ "$#" -ge 2 ] || die "missing value for --web-engine"
+      pass+=("$1" "$2")
+      shift 2
+      ;;
     --check|--smoke)
       pass+=("$1")
       shift
@@ -81,6 +92,9 @@ if [ "$list_backends" -eq 1 ]; then
     die "--list-backends cannot combine with other run flags"
   fi
   command -v cargo >/dev/null 2>&1 || die "required command missing: cargo"
+  if [ "$is_darwin" -eq 1 ]; then
+    exec cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- --list-backends
+  fi
   exec env "LD_LIBRARY_PATH=$repo_root/target/debug${pixi_lib:+:$pixi_lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- --list-backends
 fi
@@ -91,6 +105,9 @@ fi
 
 command -v pnpm >/dev/null 2>&1 || die "required command missing: pnpm"
 command -v cargo >/dev/null 2>&1 || die "required command missing: cargo"
+if [ "$is_darwin" -eq 1 ]; then
+  command -v python3.10 >/dev/null 2>&1 || die "required command missing: python3.10"
+fi
 
 if [ "$no_build" -eq 0 ]; then
   rm -rf build/gallery/web build/gallery/hmi
@@ -107,6 +124,13 @@ fi
 
 if [ "$build_only" -eq 1 ]; then
   exit 0
+fi
+
+if [ "$is_darwin" -eq 1 ]; then
+  exec cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- \
+    --web-dir "$repo_root/build/gallery/web" \
+    --hmi-dir "$repo_root/build/gallery/hmi" \
+    ${pass[@]+"${pass[@]}"}
 fi
 
 [ -f "$repo_root/target/debug/libcef.so" ] || die "CEF runtime missing: $repo_root/target/debug/libcef.so (run cargo build -p omnilet-cef first)"

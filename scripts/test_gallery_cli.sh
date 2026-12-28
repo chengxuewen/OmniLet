@@ -18,6 +18,10 @@ case "$help_out" in
   *"Usage: omnilet.sh gallery"*) ;;
   *) fail "--help missing usage" ;;
 esac
+case "$help_out" in
+  *"--web-engine"*) ;;
+  *) fail "--help missing --web-engine" ;;
+esac
 [ ! -e build/gallery ] || fail "--help must not build packages"
 
 if bash scripts/run_gallery.sh --bogus >/tmp/opencode/gallery-cli-out.log 2>/tmp/opencode/gallery-cli-err.log; then
@@ -29,6 +33,11 @@ if bash scripts/run_gallery.sh --backend >/tmp/opencode/gallery-cli-out.log 2>/t
   fail "missing --backend value must fail"
 fi
 grep -q "missing value for --backend" /tmp/opencode/gallery-cli-err.log || fail "missing value message missing"
+
+if bash scripts/run_gallery.sh --web-engine >/tmp/opencode/gallery-cli-out.log 2>/tmp/opencode/gallery-cli-err.log; then
+  fail "missing --web-engine value must fail"
+fi
+grep -q "missing value for --web-engine" /tmp/opencode/gallery-cli-err.log || fail "missing --web-engine message missing"
 
 if env PATH=/usr/bin:/bin bash scripts/run_gallery.sh --build-only \
   >/tmp/opencode/gallery-cli-out.log 2>/tmp/opencode/gallery-cli-err.log; then
