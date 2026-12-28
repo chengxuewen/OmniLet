@@ -1,0 +1,58 @@
+# Gallery interactive-state parity evidence
+
+## Task 1: native catalog and state dump
+
+Command: `pixi run cargo test -p omnilet-gallery --test interactive_states`
+Result: `2 passed; 0 failed; 0 ignored` (`state_scenarios_cover_interaction_states`, `state_scenarios_reach_expected_native_markers`).
+
+Command: `pixi run pnpm --dir compiler exec tsx src/cli.ts --dir "$PWD/examples/hmi-gallery" --out /tmp/opencode/gallery-state-hmi --target hmi --app-id dev.omnilet.gallery`
+Result: `OK — 5 artifacts -> /tmp/opencode/gallery-state-hmi`, including `pages/index/index.hmi.js`.
+Ruling: the relative `--dir examples/hmi-gallery` form resolves inside `compiler/` under `pnpm --dir compiler` and emits an empty 4-artifact package; the absolute form is recorded in the plan.
+
+Command: `pixi run cargo run --quiet -p omnilet-gallery --example layout_dump -- --hmi-dir /tmp/opencode/gallery-state-hmi --mode states --frames-dir /tmp/opencode/gallery-state-frames`
+Result: 10 state entries in catalog order, 10 `.ppm` frames, `mask_rects` non-empty only for `input-focused` (1 rect; all others 0), node `outline_width=0` / `outline_color=null`.
+`pixi run cargo clippy -p omnilet-gallery --all-targets -- -D warnings`: clean.
+
+## Task 2: web state dump and gate comparison
+
+Command: `pixi run gate-gallery-parity` (first RED before web script update)
+Result: `GALLERY_PARITY_ERROR web output must be an object with sections and states arrays`.
+
+Command: `pixi run gate-gallery-parity` (green, run 1 and identical run 2)
+Result:
+`GALLERY_PARITY ok sections=7 nodes=144 states=10 state_nodes=202 pixel_min=98.42% state_pixel_min=98.98% layout=98.91% text=98.42% buttons=99.12% lists=99.14% state=99.03% input=99.01% updates=99.12% state_buttons-increment=99.09% state_buttons-echo=99.10% state_buttons-reset=99.12% state_lists-add-toggle=99.19% state_state-reactive-ref=99.06% state_state-reset=99.06% state_input-focused=98.98% state_input-edited=99.06% state_updates-tick=99.13% state_updates-reset=99.12%`
+Second run output was byte-identical.
+
+Planted-red proof 1 (padding shift in `buttons-increment`):
+```
+state:buttons-increment/box:''[1]/box:''[1]/box:''[1]/button:'Increment'[0].text_rect[0]: native=224 web=232
+state:buttons-increment/box:''[1]/box:''[1]/box:''[1]/button:'Increment'[0].text_rect[2]: native=216 web=208
+GALLERY_PARITY_ERROR 2 mismatch(es) across 7 sections and 10 states
+```
+Temporary edit reverted; gate green again.
+
+Planted-red proof 2 (outline only in `buttons-increment`, geometry unchanged, pixel diff under 5%):
+```
+state:buttons-increment/box:''[1]/box:''[1]/box:''[1]/button:'Increment'[0].outline_width: native=0 web=2
+state:buttons-increment/box:''[1]/box:''[1]/box:''[1]/button:'Increment'[0].outline_color: native=None web='#ff0000'
+GALLERY_PARITY_ERROR 2 mismatch(es) across 7 sections and 10 states
+```
+Temporary edit reverted; gate green again.
+
+## Task 3: final gates
+
+Command: `pixi run cargo test -p omnilet-gallery --test interactive_states`
+Result: 2 passed, 0 failed.
+
+Command: `pixi run gate-gallery-parity`
+Result: `GALLERY_PARITY ok sections=7 nodes=144 states=10 state_nodes=202 pixel_min=98.42% state_pixel_min=98.98% ...`.
+
+Command: `pixi run test-unit`
+Result: cargo workspace 374 passed + 15 ignored; compiler 32 files / 272 tests; console 8 files / 22 tests; runtime 2 files / 5 tests; rule-schema 1 file / 22 tests; clippy clean.
+
+Command: `pixi run language-gate`, `pixi run gate-prose`, `pixi run gate-numbering`
+Result: all PASS.
+
+Command: `pixi run ci-all`
+First run after the verbose status update was red on `gate-memory-budget` (18146 tokens > 18000 after the new status item); status lines were condensed to 17988 tokens (<=18000), then the full chain was rerun.
+Result: `ci-all: 0 red / 24 check tasks (no early exit)`.
