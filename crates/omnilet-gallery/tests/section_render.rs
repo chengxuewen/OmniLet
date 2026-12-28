@@ -38,13 +38,13 @@ fn section_render_hashes_are_deterministic_and_match_pinned_baseline() {
     assert_eq!(
         hashes,
         vec![
-            "76b6e6746da06b39",
-            "77e84d4626fc1fbe",
-            "30735dd8b44bdb71",
-            "9f16e0370f92b3a0",
-            "8c7c19cfc608cfb9",
-            "9d3d78e4cefb095c",
-            "e5cb714eb3e8f9ec",
+            "7fb70e48928e34c5",
+            "789b88f2ac787522",
+            "003774ba760ba3dd",
+            "bdf4389de03717a4",
+            "d13fb51d6d208eb9",
+            "a036d8a8f617caf8",
+            "8692cfe1e46afb20",
         ]
     );
 }

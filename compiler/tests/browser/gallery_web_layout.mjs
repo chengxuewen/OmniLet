@@ -51,6 +51,21 @@ try {
         const leafText =
           children.length === 0 && role !== 'input' ? (el.textContent ?? '').trim() : null
         const hasText = leafText !== null || role === 'input'
+        const textRect =
+          leafText !== null && leafText !== ''
+            ? (() => {
+                const pl = parseFloat(style.paddingLeft)
+                const pr = parseFloat(style.paddingRight)
+                const pt = parseFloat(style.paddingTop)
+                const pb = parseFloat(style.paddingBottom)
+                return [
+                  Math.round(rect.x + pl),
+                  Math.round(rect.y + pt),
+                  Math.round(rect.width - pl - pr),
+                  Math.round(rect.height - pt - pb),
+                ]
+              })()
+            : null
         const hexColor = (value) => {
           const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/.exec(value)
           if (!m) return null
@@ -78,6 +93,7 @@ try {
             Math.round(rect.width),
             Math.round(rect.height),
           ],
+          text_rect: textRect,
           background: hexColor(style.backgroundColor),
           border_color: border.color,
           border_width: border.width,

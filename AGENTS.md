@@ -227,8 +227,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
 - archive (rotated out): `.agents/memorys/pitfalls-archived.md`
-- ... 10 older entries omitted (read the full file)
-- PIT-25: WebResourceResponse stream closed by try-with-resources yields net::ERR_FAILED (2026-12-18, Phase 4 Task 4.5)
+- ... 11 older entries omitted (read the full file)
 - PIT-26: A new workspace member with a conflicting feature graph breaks `cargo test --workspace` (2026-12-18, Phase 5 Task 5.3)
 - PIT-27: Testlab suites write into tracked evidence paths, so `release-gate` dirties the worktree (2026-12-18, Phase 5 Task 5.3)
 - PIT-28: Python os.wait4 child ru_maxrss inherits the parent RSS high-water mark (2026-12-18, Phase 5 G1 follow-up)
@@ -243,6 +242,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-37: CEF session D-Bus probes trigger a GNOME shell pointer grab that blocks XTEST clicks (2026-12-28, HMI gallery Task 6)
 - PIT-38: First CEF OSR paint can be a uniform black frame before page content renders (2026-12-28, HMI gallery Web mode)
 - PIT-39: Web/Native visual mismatch from browser defaults and border layout (2026-12-28, gallery parity)
+- PIT-40: Structural box parity missed padded text placement (2026-12-28)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

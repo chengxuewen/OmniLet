@@ -6,7 +6,7 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 
-use omnilet_displaylist::NodeRole;
+use omnilet_displaylist::{NodeRole, Op};
 use omnilet_gallery::native_view::NativeView;
 use omnilet_hmi_render::dynamic::DynamicNode;
 use serde_json::{Value, json};
@@ -22,22 +22,35 @@ fn role_name(node: &DynamicNode) -> &'static str {
     }
 }
 
-fn dump_node(node: &DynamicNode, rects: &HashMap<&str, (i32, i32, u32, u32)>) -> Value {
+fn dump_node(
+    node: &DynamicNode,
+    rects: &HashMap<&str, (i32, i32, u32, u32)>,
+    text_rects: &HashMap<&str, (i32, i32, u32, u32)>,
+) -> Value {
     let rect = rects
         .get(node.uid.as_str())
         .copied()
         .unwrap_or((0, 0, 0, 0));
     let has_text = node.text.is_some() || node.input.is_some();
+    let text_rect = if node.text.is_some() {
+        text_rects
+            .get(node.uid.as_str())
+            .map(|r| json!([r.0, r.1, r.2, r.3]))
+            .unwrap_or(Value::Null)
+    } else {
+        Value::Null
+    };
     json!({
         "role": role_name(node),
         "text": node.text,
         "rect": [rect.0, rect.1, rect.2, rect.3],
+        "text_rect": text_rect,
         "background": node.style.fill,
         "border_color": node.style.stroke,
         "border_width": node.style.stroke_width,
         "text_color": if has_text { node.style.text_color.clone() } else { None },
         "font_size": if has_text { node.style.font_size } else { None },
-        "children": node.children.iter().map(|c| dump_node(c, rects)).collect::<Vec<_>>(),
+        "children": node.children.iter().map(|c| dump_node(c, rects, text_rects)).collect::<Vec<_>>(),
     })
 }
 
@@ -82,7 +95,45 @@ fn main() {
                 )
             })
             .collect();
-        let tree = dump_node(view.session().tree(), &rects);
+        let mut text_rect_by_id: HashMap<u32, (i32, i32, u32, u32)> = HashMap::new();
+        let mut stack: Vec<u32> = Vec::new();
+        for op in &view.session().display_list().ops {
+            match op {
+                Op::PushNode { id, .. } => stack.push(*id),
+                Op::PopNode => {
+                    stack.pop();
+                }
+                Op::DrawTextV3 { rect, .. } => {
+                    if let Some(id) = stack.last()
+                        && !text_rect_by_id.contains_key(id)
+                    {
+                        text_rect_by_id.insert(
+                            *id,
+                            (
+                                rect.x.round() as i32,
+                                rect.y.round() as i32,
+                                rect.width.round() as u32,
+                                rect.height.round() as u32,
+                            ),
+                        );
+                    }
+                }
+                _ => {}
+            }
+        }
+        let text_rects: HashMap<&str, (i32, i32, u32, u32)> = view
+            .session()
+            .frame()
+            .nodes
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, n)| {
+                text_rect_by_id
+                    .get(&(idx as u32 + 1))
+                    .map(|r| (n.uid.as_str(), *r))
+            })
+            .collect();
+        let tree = dump_node(view.session().tree(), &rects, &text_rects);
         if let Some(dir) = &frames_dir {
             let rgba = view.session().frame_rgba();
             let mut ppm = Vec::with_capacity(1024 * 712 * 3 + 32);

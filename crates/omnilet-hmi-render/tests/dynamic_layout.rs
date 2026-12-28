@@ -357,3 +357,42 @@ fn dynamic_frame_golden_png_matches_rasterize_and_repeats() {
     let golden = std::fs::read(&golden_path).expect("d5 golden present");
     assert_eq!(raster.png, golden);
 }
+
+#[test]
+fn dynamic_padded_button_text_rect_insets_by_padding() {
+    let mut button_style = style(148, 44, FlexDirection::Row, 10, 0);
+    button_style.fill = Some("#374151".into());
+    button_style.text_color = Some("#ffffff".into());
+    button_style.font_size = Some(14);
+    let root = DynamicNode {
+        uid: "1".into(),
+        role: NodeRole::Box,
+        style: style(200, 80, FlexDirection::Column, 0, 0),
+        text: None,
+        tap: None,
+        input: None,
+        children: vec![DynamicNode {
+            uid: "2".into(),
+            role: NodeRole::Button,
+            style: button_style,
+            text: Some("Layout".into()),
+            tap: Some("selectLayout".into()),
+            input: None,
+            children: vec![],
+        }],
+    };
+    let frame = layout_dynamic(&root, ViewportSize { width: 200, height: 80 }).expect("layout");
+    let text_rect = frame
+        .list
+        .ops
+        .iter()
+        .find_map(|op| match op {
+            Op::DrawTextV3 { rect, .. } => Some(*rect),
+            _ => None,
+        })
+        .expect("draw text op");
+    assert_eq!(
+        (text_rect.x, text_rect.y, text_rect.width, text_rect.height),
+        (10.0, 10.0, 128.0, 24.0)
+    );
+}

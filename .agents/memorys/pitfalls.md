@@ -262,3 +262,10 @@
 - **Solution**: web shell reset (margin 0, border-box, overflow hidden, Noto Sans CJK SC font, unstyled left-aligned controls) plus CSS emitter mapping `border` shorthand to inset box-shadow; gate `gate-gallery-parity` compares all 7 sections' native/web boxes and styles in real Chromium (144 nodes).
 - **Verification**: `pixi run gate-gallery-parity` -> `GALLERY_PARITY ok sections=7 nodes=144`; planted red without reset fails `layout.rect[0]: native=0 web=8`; Playwright gallery geometry test green; web screenshots body equal 98.61%.
 - **Forbidden**: authoring Web/Native parity from a single-target screenshot or assuming browser defaults match the HMI layout contract.
+
+## PIT-40: Structural box parity missed padded text placement (2026-12-28)
+- **Symptom**: Native/Web node boxes and colors matched, but HMI button labels sat at the box top-left while Web labels were inset by CSS padding (user screenshots showed "HMI Gallery"/"Layout" misaligned).
+- **Root cause**: HMI static/dynamic DrawTextV3 drew on the full node rect ignoring `padding`, while Web text renders inside the padding content box; parity dump did not compare text rects and the 95% pixel threshold tolerated the small shifted-text delta.
+- **Solution**: inset HMI DrawTextV3 rects by node padding in `compiler/src/codegen/hmi-layout.ts` and `crates/omnilet-hmi-render/src/dynamic.rs`; make Web controls inherit line-height 1.3; emit and compare `text_rect` (<=1px) in `gate-gallery-parity`.
+- **Verification**: planted red -> `text_rect[0]: native=16 web=26`; green -> `GALLERY_PARITY ok sections=7 nodes=144 pixel_min=98.42%`; button text bbox identical `(27,122,70,136)` both targets.
+- **Forbidden**: trusting element bounding boxes/styles alone as text-layout parity proof; padded text must be checked at the content-box rect and pixel frame.

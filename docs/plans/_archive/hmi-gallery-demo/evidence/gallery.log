@@ -135,3 +135,14 @@ GALLERY_PARITY ok sections=7 nodes=144 pixel_min=98.22%
 layout=98.72% text=98.22% buttons=98.80% lists=98.73% state=98.72% input=98.82% updates=98.79%
 (threshold <95% fails; remaining pixels are glyph antialias/rasterization only; geometry/colors/styles exact)
 Screenshots refreshed from this run.
+
+
+=== Post-closeout fix: padded text placement (2026-12-28) ===
+Root cause: HMI static/dynamic DrawTextV3 used the full node rect, ignoring CSS padding, while Web button/span text renders inside the padding content box; parity gate compared node boxes/styles but had no text-rect comparison.
+Fix: inset HMI static (compiler/src/codegen/hmi-layout.ts) and dynamic (crates/omnilet-hmi-render/src/dynamic.rs) text rects by node padding; Web controls inherit line-height 1.3.
+Gate hardening: layout_dump emits actual DrawTextV3 text_rect; web dump emits computed content rect; gate compares both <=1px.
+Planted-red proof: dropping native text padding inset -> `text_rect[0]: native=16 web=26`; restored -> pass.
+Pixel parity after fix: layout=98.91% text=98.42% buttons=99.12% lists=99.14% state=99.03% input=99.01% updates=99.12% (min 98.42%).
+Button text bbox now identical: native (27,122,70,136) == web (27,122,70,136) (Layout button).
+
+Native section_render pinned hashes refreshed for the padded-text DrawTextV3 rect change (D5/7 section hashes updated); workspace cargo tests green after refresh.

@@ -279,10 +279,17 @@ fn emit_node(
                 "default font unavailable".into(),
             ));
         }
+        let pad = style.padding as f32;
+        let text_rect = Rect {
+            x: rect.x + pad,
+            y: rect.y + pad,
+            width: (rect.width - 2.0 * pad).max(0.0),
+            height: (rect.height - 2.0 * pad).max(0.0),
+        };
         push_op(
             &mut emitter.ops,
             Op::DrawTextV3 {
-                rect,
+                rect: text_rect,
                 color: hex_color(color),
                 font_size: style.font_size.unwrap_or(DEFAULT_FONT_SIZE) as f32,
                 font: DEFAULT_FONT_ID.to_string(),

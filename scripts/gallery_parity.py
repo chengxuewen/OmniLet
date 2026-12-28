@@ -141,6 +141,13 @@ def diff_node(path, native, web, errors):
     for key in ("role", "text", "background", "border_color", "border_width", "text_color", "font_size"):
         if native.get(key) != web.get(key):
             errors.append(f"{path}.{key}: native={native.get(key)!r} web={web.get(key)!r}")
+    ntr, wtr = native.get("text_rect"), web.get("text_rect")
+    if (ntr is None) != (wtr is None):
+        errors.append(f"{path}.text_rect: native={ntr!r} web={wtr!r}")
+    elif ntr is not None and wtr is not None:
+        for index, (nc, wc) in enumerate(zip(ntr, wtr)):
+            if abs(nc - wc) > 1:
+                errors.append(f"{path}.text_rect[{index}]: native={nc} web={wc}")
     if len(native.get("children", [])) != len(web.get("children", [])):
         errors.append(
             f"{path}.children: native={len(native.get('children', []))} web={len(web.get('children', []))}"

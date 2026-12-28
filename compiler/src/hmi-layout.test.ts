@@ -149,3 +149,32 @@ describe('HMI TS layout mirrors D1 on the integer-pixel subset', () => {
     }
   })
 })
+
+describe('HMI padded node text inset contract', () => {
+  it('insets drawTextV3 rect by node padding like the web content box', () => {
+    const root: HmiNode = {
+      role: 'box',
+      style: { width: 200, height: 80, flexDirection: 'column', padding: 0, gap: 0 },
+      children: [
+        {
+          role: 'button',
+          style: {
+            width: 148,
+            height: 44,
+            flexDirection: 'row',
+            padding: 10,
+            gap: 0,
+            fill: '#374151',
+            textColor: '#ffffff',
+            fontSize: 14,
+          },
+          text: 'Layout',
+          children: [],
+        },
+      ],
+    }
+    const out = layoutHmi(root)
+    const text = out.ops.find((op) => op.op === 'drawTextV3')
+    expect(text).toMatchObject({ op: 'drawTextV3', rect: { x: 10, y: 10, width: 128, height: 24 } })
+  })
+})

@@ -215,9 +215,14 @@ Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
   `*, *::before, *::after { box-sizing:border-box; }`,
   `body { font-family:"Noto Sans CJK SC","Noto Sans",sans-serif; line-height:1.3; }`,
   `#app { width:100%; height:100%; }`, and
-  `button, input { font:inherit; line-height:1; margin:0; border:0; padding:0; background:transparent; color:inherit; text-align:left; outline:none; appearance:none; -webkit-appearance:none; }`.
+  `button, input { font:inherit; margin:0; border:0; padding:0; background:transparent; color:inherit; text-align:left; outline:none; appearance:none; -webkit-appearance:none; }` (controls inherit the 1.3 line-height).
   This matches the HMI host contract: zero body margin, width/height border-box,
   left-aligned unstyled controls, and the bundled Noto Sans CJK SC family.
+- Text inside padded nodes is inset by the node padding on both sides: HMI
+  static (`compiler/src/codegen/hmi-layout.ts`) and dynamic
+  (`crates/omnilet-hmi-render/src/dynamic.rs`) draw `DrawTextV3` in the padding
+  content rect, matching the Web content box (`padding` adds 10/12px text inset
+  instead of pinning button labels to the top-left corner).
 - The shared `border: <n>px solid <hex>` shorthand is emitted in web CSS as
   `box-shadow: inset 0 0 0 <n>px <hex>` (`compiler/src/codegen/css.ts`). The HMI
   renderer draws `border` inside width/height without consuming padding space;
@@ -225,4 +230,4 @@ Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
 - Automated contracts:
   - unit: `compiler/src/codegen/html.test.ts` (reset pins), `compiler/src/codegen/css.test.ts` (border mapping, 2 tests), `compiler/src/codegen.test.ts` and `compiler/src/golden-whitelist.test.ts` (updated measured web goldens);
   - E2E Chromium: `compiler/tests/browser/gallery.spec.ts` asserts reset computed styles, exact geometry (`root`/`menu`/`section`/`box-a`/`box-b`), zero overflow, and all section/input behaviors;
-  - gate: `pixi run gate-gallery-parity` (`scripts/gallery_parity.py`) compiles both targets and compares native `DynamicSession` boxes/styles (`crates/omnilet-gallery/examples/layout_dump.rs`) against real Chromium computed boxes/styles (`compiler/tests/browser/gallery_web_layout.mjs`) across all 7 sections / 144 nodes: geometry tolerance <=1px, exact text/colors/borders/font-size, and full-frame pixel equality >=95% per section. Planted-red proof: removing the reset fails with `layout.rect[0]: native=0 web=8`; with the reset it prints `GALLERY_PARITY ok sections=7 nodes=144 pixel_min=98.22% ...` (measured layout 98.72%, text 98.22%, buttons 98.80%, lists 98.73%, state 98.72%, input 98.82%, updates 98.79%; residual diff is glyph antialias only).
+  - gate: `pixi run gate-gallery-parity` (`scripts/gallery_parity.py`) compiles both targets and compares native `DynamicSession` boxes/styles (`crates/omnilet-gallery/examples/layout_dump.rs`) against real Chromium computed boxes/styles (`compiler/tests/browser/gallery_web_layout.mjs`) across all 7 sections / 144 nodes: geometry tolerance <=1px, `text_rect` tolerance <=1px (catches padded text being pinned top-left), exact text/colors/borders/font-size, and full-frame pixel equality >=95% per section. Planted-red proofs: removing the reset fails with `layout.rect[0]: native=0 web=8`; dropping the native text padding inset fails with `text_rect[0]: native=16 web=26`; with both fixes it prints `GALLERY_PARITY ok sections=7 nodes=144 pixel_min=98.42% ...` (measured layout 98.91%, text 98.42%, buttons 99.12%, lists 99.14%, state 99.03%, input 99.01%, updates 99.12%; residual diff is glyph antialias only).

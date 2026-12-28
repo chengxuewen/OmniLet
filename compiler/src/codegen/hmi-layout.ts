@@ -140,10 +140,17 @@ export function layoutHmi(
     if (node.text !== undefined) {
       const textId = nextId++
       const colorHex = style.textColor ?? '#000000'
+      const textPad = isInt(style.padding) && style.padding >= 0 ? style.padding : 0
+      const textRect = {
+        x: x + textPad,
+        y: y + textPad,
+        width: Math.max(0, w - 2 * textPad),
+        height: Math.max(0, h - 2 * textPad),
+      }
       push({ op: 'pushNode', id: textId, role: NodeRole.Text })
       push({
         op: 'drawTextV3',
-        rect,
+        rect: textRect,
         color: HEX.test(colorHex) ? hexToRgba(colorHex) : { r: 0, g: 0, b: 0, a: 255 },
         fontSize: style.fontSize ?? 16,
         font: HMI_DEFAULT_FONT_ID,
