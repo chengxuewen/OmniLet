@@ -8,6 +8,7 @@ pub mod presenter;
 pub mod shell;
 pub mod smoke;
 pub mod web_view;
+pub mod xtest_smoke;
 
 use std::fmt;
 

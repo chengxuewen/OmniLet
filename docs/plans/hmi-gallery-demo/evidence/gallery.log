@@ -1,0 +1,85 @@
+HMI gallery demo evidence log (2026-12-28)
+
+Environment:
+- Repository HEAD before Task 7 closeout; fixed X11 DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority.
+- Build: ./omnilet.sh gallery builds examples/hmi-gallery for web and HMI targets.
+- Note: scripts/run_gallery.sh unsets DBUS_SESSION_BUS_ADDRESS for the gallery process;
+  CEF/Chromium session D-Bus probes otherwise trigger a GNOME shell pointer grab that blocks
+  synthetic XTEST clicks on the shared fixed-X11 desktop (recorded as PIT-37).
+
+=== Backend probe table: ./omnilet.sh gallery-backends (rc=0) ===
+BACKEND id=vulkan kind=native label=Vulkan status=enabled reason=llvmpipe (LLVM 12.0.0, 256 bits) (Vulkan)
+BACKEND id=gl kind=native label=OpenGL/GLES status=enabled reason=llvmpipe (LLVM 12.0.0, 256 bits) (Gl)
+BACKEND id=metal kind=native label=Metal status=disabled reason=not available on Linux host
+BACKEND id=dx12 kind=native label=Direct3D 12 status=disabled reason=not available on Linux host
+BACKEND id=webgl kind=web label=WebGL status=disabled reason=CEF OSR software path only (no GPU)
+BACKEND id=webgpu kind=web label=WebGPU status=disabled reason=CEF OSR software path only (no GPU)
+Actual host result: 2 probed native backends enabled (Vulkan + OpenGL/GLES); Metal/Direct3D-12 and
+WebGL/WebGPU disabled with explicit reasons.
+
+=== Headless check ===
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --check
+Result: rc=0; stdout:
+GALLERY_NATIVE sections=7 input=ok edit=ok
+GALLERY_WEB painted=1 served=4 click=ok key=ok
+GALLERY_BACKENDS native_enabled=2 webgl=disabled webgpu=disabled
+GALLERY_CHECK ok
+GALLERY_ERROR count: 0.
+
+=== Real single-window smoke: 3 repeats ===
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --smoke
+Runs 1-3: each rc=0; stdout exact line:
+GALLERY_WINDOW_SMOKE native=ok web=ok toggle=ok sections=7 caret=exact input=xtest
+GALLERY_ERROR count: 0 across all 3 runs.
+
+=== Per-backend smoke (each enabled native backend) ===
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --smoke --backend vulkan
+Result: rc=0; stdout exact:
+GALLERY_WINDOW_SMOKE native=ok web=ok toggle=ok sections=7 caret=exact input=xtest
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --smoke --backend gl
+Result: rc=0; stdout exact:
+GALLERY_WINDOW_SMOKE native=ok web=ok toggle=ok sections=7 caret=exact input=xtest
+
+=== Disabled backend rejection ===
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 30 bash scripts/run_fixed_x11_gallery.sh --smoke --backend metal
+Result: rc=1; stderr:
+GALLERY_ERROR backend backend 'metal' unavailable: not available on Linux host
+No GALLERY_READY / GALLERY_WINDOW_SMOKE / GALLERY_CHECK success line printed.
+
+=== Interactive launch readiness ===
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 20 bash scripts/run_fixed_x11_gallery.sh
+Result: exit 124 (timeout expected for interactive run); stdout contains:
+GALLERY_READY mode=native size=1024x768 backend=vulkan
+GALLERY_ERROR count: 0. Single window remained alive until timeout.
+
+=== Persistent D11 fixed-X11 regression ===
+Command:
+DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 45 bash scripts/run_fixed_x11_ime.sh window_smoke
+Result: rc=0; stdout exact 11 lines:
+INPUT_SMOKE active=2 ime_bytes=2
+A11Y_SMOKE nodes=2
+FONT_SMOKE font=default
+DYNAMIC_SMOKE taps=1 patches=1
+PARTIAL_SMOKE partial=1 empty=0 full=0
+EDIT_SMOKE focus=3 first=abc input=4 confirm=1 ime=1
+WINDOW_SMOKE frames=2 resized=true size=360x240
+HOST_INPUT_SMOKE focus=3 first=ac second=d input=5 confirm=1
+IME_SMOKE preedit=1 commit=1 candidate=1 caret=exact
+EDIT_CLOSURE_SMOKE select_all=3 shift=2 drag=3 undo=ok redo=ok caret=exact
+EDIT_FOLLOWUP_SMOKE word=ok copy=ok cut=ok paste=ok keymap=ok caret=exact
+stderr IME_CANDIDATE count=1; ibus engine restored to xkb:us::eng.
+
+=== Screenshots ===
+Captured from the real smoke compositor frames (native + web modes) via
+OMNILET_GALLERY_SCREEN_DIR during the fixed-X11 --smoke run:
+- docs/plans/hmi-gallery-demo/evidence/screens/native.png (1024x768)
+- docs/plans/hmi-gallery-demo/evidence/screens/web.png (1024x768)
+Inspection: top bar stays native dark #111827 (sample 10,10), left menu button #374151
+(sample 90,130), right content differs between native and web frames (diff bbox covers
+body 0,8..1024,768; native content sample #10b981 vs web content sample #eef2ff).

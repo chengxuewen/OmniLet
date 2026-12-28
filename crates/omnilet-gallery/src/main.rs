@@ -29,9 +29,12 @@ struct GalleryApp {
     web_dir: PathBuf,
     backend_requested: Option<String>,
     web_boot_error: Option<String>,
+    smoke_mode: bool,
+    smoke: Option<smoke::SmokeDriver>,
     router: Option<ModeRouter>,
     presenter: Option<GalleryPresenter>,
     window: Option<Arc<Window>>,
+    display_handle: Option<winit::event_loop::OwnedDisplayHandle>,
     input: WinitInputState,
     cursor: (f64, f64),
     failed: bool,
@@ -44,15 +47,19 @@ impl GalleryApp {
         web_dir: PathBuf,
         backend_requested: Option<String>,
         web_boot_error: Option<String>,
+        smoke_mode: bool,
     ) -> Self {
         Self {
             hmi_dir,
             web_dir,
             backend_requested,
             web_boot_error,
+            smoke_mode,
+            smoke: None,
             router: None,
             presenter: None,
             window: None,
+            display_handle: None,
             input: WinitInputState::new(),
             cursor: (0.0, 0.0),
             failed: false,
@@ -94,6 +101,35 @@ impl GalleryApp {
         }
     }
 
+    fn dump_frame_if_requested(&self, frame: &[u8]) {
+        let Ok(dir) = std::env::var("OMNILET_GALLERY_SCREEN_DIR") else {
+            return;
+        };
+        if dir.is_empty() {
+            return;
+        }
+        let Some(router) = self.router.as_ref() else {
+            return;
+        };
+        let name = match router.mode() {
+            AppMode::Native => "native.ppm",
+            AppMode::Web => "web.ppm",
+        };
+        let path = std::path::Path::new(&dir).join(name);
+        if path.exists() {
+            return;
+        }
+        let mut ppm = Vec::with_capacity(frame.len() / 4 * 3 + 32);
+        ppm.extend_from_slice(
+            format!("P6\n{} {}\n255\n", WINDOW_WIDTH, WINDOW_HEIGHT).as_bytes(),
+        );
+        for pixel in frame.chunks_exact(4) {
+            ppm.extend_from_slice(&pixel[..3]);
+        }
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(path, ppm);
+    }
+
     fn render_and_present(&mut self, event_loop: &ActiveEventLoop) {
         let fonts = omnilet_hmi_render::font::FontRegistry::new();
         let frame = match self.router.as_mut() {
@@ -111,6 +147,7 @@ impl GalleryApp {
                 return;
             }
         };
+        self.dump_frame_if_requested(&frame);
         let result = match self.presenter.as_mut() {
             Some(presenter) => presenter.present_rgba(&frame),
             None => return,
@@ -159,10 +196,13 @@ impl GalleryApp {
                 let entry = router.shell().entries().get(index).cloned();
                 let window = self.window.clone();
                 if let (Some(entry), Some(window)) = (entry, window) {
+                    let display = self.display_handle.clone();
                     let outcome = backend::apply_backend_switch(
                         router.shell_mut(),
                         &entry.id,
-                        |present_backend| GalleryPresenter::attach_window(window, present_backend),
+                        |present_backend| {
+                            GalleryPresenter::attach_window(window, present_backend, display)
+                        },
                     );
                     match outcome {
                         BackendSwitchResult::Switched { value, log, .. } => {
@@ -285,8 +325,12 @@ impl ApplicationHandler for GalleryApp {
                     return;
                 }
             };
-        let presenter = match GalleryPresenter::attach_window(Arc::clone(&window), present_backend)
-        {
+        let display = event_loop.owned_display_handle();
+        let presenter = match GalleryPresenter::attach_window(
+            Arc::clone(&window),
+            present_backend,
+            Some(display.clone()),
+        ) {
             Ok(presenter) => presenter,
             Err(error) => {
                 self.fail(event_loop, "presenter", &error);
@@ -303,10 +347,18 @@ impl ApplicationHandler for GalleryApp {
         self.router = Some(router);
         self.presenter = Some(presenter);
         self.window = Some(window);
-        println!(
-            "GALLERY_READY mode=native size={}x{} backend={}",
-            WINDOW_WIDTH, WINDOW_HEIGHT, backend_id
-        );
+        self.display_handle = Some(display);
+        if self.smoke_mode {
+            if let Some(window) = self.window.as_ref() {
+                window.focus_window();
+            }
+            self.smoke = Some(smoke::SmokeDriver::new());
+        } else {
+            println!(
+                "GALLERY_READY mode=native size={}x{} backend={}",
+                WINDOW_WIDTH, WINDOW_HEIGHT, backend_id
+            );
+        }
         self.request_redraw();
     }
 
@@ -327,24 +379,44 @@ impl ApplicationHandler for GalleryApp {
             .router
             .as_ref()
             .is_some_and(|router| router.mode() == AppMode::Web);
-        if !web_mode {
-            event_loop.set_control_flow(ControlFlow::Wait);
+        if web_mode {
+            if let Some(router) = self.router.as_mut() {
+                let _ = router.pump();
+            }
+            self.request_redraw();
+        }
+        if self.smoke.is_none() {
+            if web_mode {
+                event_loop.set_control_flow(ControlFlow::WaitUntil(
+                    Instant::now() + Duration::from_millis(16),
+                ));
+            } else {
+                event_loop.set_control_flow(ControlFlow::Wait);
+            }
             return;
         }
-        if let Some(router) = self.router.as_mut() {
-            let _ = router.pump();
-        }
-        let still_web = self
-            .router
-            .as_ref()
-            .is_some_and(|router| router.mode() == AppMode::Web);
-        self.request_redraw();
-        if still_web {
-            event_loop.set_control_flow(ControlFlow::WaitUntil(
-                Instant::now() + Duration::from_millis(16),
-            ));
-        } else {
-            event_loop.set_control_flow(ControlFlow::Wait);
+        event_loop.set_control_flow(ControlFlow::WaitUntil(
+            Instant::now() + Duration::from_millis(16),
+        ));
+        let Some(window) = self.window.clone() else {
+            return;
+        };
+        let outcome = match (self.smoke.as_mut(), self.router.as_mut()) {
+            (Some(driver), Some(router)) => driver.tick(router, &window),
+            _ => None,
+        };
+        match outcome {
+            Some(Ok(line)) => {
+                println!("{line}");
+                self.smoke = None;
+                self.exiting = true;
+                event_loop.exit();
+            }
+            Some(Err(reason)) => {
+                self.smoke = None;
+                self.fail(event_loop, "smoke", &reason);
+            }
+            None => {}
         }
     }
 }
@@ -379,9 +451,28 @@ fn main() -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
-    if options.check || options.smoke {
-        eprintln!("GALLERY_ERROR check not implemented yet");
-        return ExitCode::from(2);
+    if options.check {
+        let (Some(hmi_dir), Some(web_dir)) = (options.hmi_dir.clone(), options.web_dir.clone())
+        else {
+            eprintln!("GALLERY_ERROR cli --check requires --web-dir and --hmi-dir");
+            return ExitCode::from(2);
+        };
+        if let Err(error) = WebView::boot_early() {
+            eprintln!("GALLERY_ERROR web {error}");
+            return ExitCode::from(1);
+        }
+        match smoke::run_check(&web_dir, &hmi_dir) {
+            Ok(report) => {
+                for line in report.lines() {
+                    println!("{line}");
+                }
+                return ExitCode::SUCCESS;
+            }
+            Err(error) => {
+                eprintln!("GALLERY_ERROR {} {}", error.stage, error.reason);
+                return ExitCode::from(1);
+            }
+        }
     }
     let Some(hmi_dir) = options.hmi_dir.clone() else {
         eprintln!("GALLERY_ERROR cli missing --hmi-dir <dir>");
@@ -391,10 +482,24 @@ fn main() -> ExitCode {
         .web_dir
         .clone()
         .unwrap_or_else(|| PathBuf::from(""));
+    if options.smoke {
+        if let Err(error) = WebView::boot_early() {
+            eprintln!("GALLERY_ERROR web {error}");
+            return ExitCode::from(1);
+        }
+        if options.web_dir.is_none() {
+            eprintln!("GALLERY_ERROR cli --smoke requires --web-dir");
+            return ExitCode::from(2);
+        }
+    }
     // Adjudication 5 A: early windowless OSR boot in the main process before winit.
-    let web_boot_error = match WebView::boot_early() {
-        Ok(()) => None,
-        Err(error) => Some(error.to_string()),
+    let web_boot_error = if options.smoke {
+        None
+    } else {
+        match WebView::boot_early() {
+            Ok(()) => None,
+            Err(error) => Some(error.to_string()),
+        }
     };
     let event_loop = match EventLoop::new() {
         Ok(event_loop) => event_loop,
@@ -404,7 +509,13 @@ fn main() -> ExitCode {
         }
     };
     event_loop.set_control_flow(ControlFlow::Wait);
-    let mut app = GalleryApp::new(hmi_dir, web_dir, options.backend.clone(), web_boot_error);
+    let mut app = GalleryApp::new(
+        hmi_dir,
+        web_dir,
+        options.backend.clone(),
+        web_boot_error,
+        options.smoke,
+    );
     if let Err(error) = event_loop.run_app(&mut app) {
         eprintln!("GALLERY_ERROR run_app {error}");
         return ExitCode::from(1);

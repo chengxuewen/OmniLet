@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Build both gallery packages from examples/hmi-gallery and run the single-window demo.
+set -euo pipefail
+
+log() {
+  printf '[run_gallery] %s\n' "$*" >&2
+}
+die() {
+  log "error: $*"
+  exit 1
+}
+
+usage() {
+  cat <<'EOF'
+Usage: omnilet.sh gallery [options]
+
+Builds the same-source gallery source for the web and HMI targets into
+build/gallery/web and build/gallery/hmi, then launches the single-window demo.
+
+Options:
+  --build-only          Build both packages and exit
+  --no-build            Skip compilation and use existing build/gallery packages
+  --backend <id>        Select a probed native backend (vulkan | gl | auto)
+  --list-backends       Print the backend probe table and exit (no package build, no CEF boot)
+  --check               Run the headless native/web/backend check and exit
+  --smoke               Run the single-window X11 smoke and exit
+  -h, --help            Print this help and exit (no build)
+EOF
+}
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+pixi_lib="${CONDA_PREFIX:+${CONDA_PREFIX}/lib}"
+
+# Direct invocation outside the pixi shell: reuse the locked dev environment when
+# pixi is available; otherwise the preflight checks below fail closed.
+if { ! command -v cargo >/dev/null 2>&1 || ! command -v pnpm >/dev/null 2>&1; } \
+  && command -v pixi >/dev/null 2>&1; then
+  exec pixi run bash scripts/run_gallery.sh "$@"
+fi
+
+build_only=0
+no_build=0
+list_backends=0
+pass=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --build-only)
+      build_only=1
+      shift
+      ;;
+    --no-build)
+      no_build=1
+      shift
+      ;;
+    --list-backends)
+      list_backends=1
+      shift
+      ;;
+    --backend)
+      [ "$#" -ge 2 ] || die "missing value for --backend"
+      pass+=("$1" "$2")
+      shift 2
+      ;;
+    --check|--smoke)
+      pass+=("$1")
+      shift
+      ;;
+    *)
+      die "unknown argument: $1 (see --help)"
+      ;;
+  esac
+done
+
+if [ "$list_backends" -eq 1 ]; then
+  if [ "${#pass[@]}" -gt 0 ]; then
+    die "--list-backends cannot combine with other run flags"
+  fi
+  command -v cargo >/dev/null 2>&1 || die "required command missing: cargo"
+  exec env "LD_LIBRARY_PATH=$repo_root/target/debug${pixi_lib:+:$pixi_lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- --list-backends
+fi
+
+if [ "$build_only" -eq 1 ] && [ "${#pass[@]}" -gt 0 ]; then
+  die "--build-only cannot combine with run flags"
+fi
+
+command -v pnpm >/dev/null 2>&1 || die "required command missing: pnpm"
+command -v cargo >/dev/null 2>&1 || die "required command missing: cargo"
+
+if [ "$no_build" -eq 0 ]; then
+  rm -rf build/gallery/web build/gallery/hmi
+  mkdir -p build/gallery/web build/gallery/hmi
+  pnpm --dir compiler exec tsx src/cli.ts \
+    --dir "$repo_root/examples/hmi-gallery" \
+    --out "$repo_root/build/gallery/web" \
+    --target web --app-id dev.omnilet.gallery
+  pnpm --dir compiler exec tsx src/cli.ts \
+    --dir "$repo_root/examples/hmi-gallery" \
+    --out "$repo_root/build/gallery/hmi" \
+    --target hmi --app-id dev.omnilet.gallery
+fi
+
+if [ "$build_only" -eq 1 ]; then
+  exit 0
+fi
+
+[ -f "$repo_root/target/debug/libcef.so" ] || die "CEF runtime missing: $repo_root/target/debug/libcef.so (run cargo build -p omnilet-cef first)"
+
+# Keep CEF off the desktop session bus: Chromium's D-Bus probes trigger a GNOME
+# shell pointer grab that blocks synthetic XTEST clicks in the fixed-X11 smoke.
+exec env -u DBUS_SESSION_BUS_ADDRESS \
+  "LD_LIBRARY_PATH=$repo_root/target/debug${pixi_lib:+:$pixi_lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+  cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- \
+  --web-dir "$repo_root/build/gallery/web" \
+  --hmi-dir "$repo_root/build/gallery/hmi" \
+  ${pass[@]+"${pass[@]}"}

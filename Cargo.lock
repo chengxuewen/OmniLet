@@ -2115,6 +2115,7 @@ dependencies = [
  "omnilet-displaylist",
  "omnilet-hmi-host",
  "omnilet-hmi-render",
+ "omnilet-render",
  "omnilet-webview",
  "pollster",
  "serde_json",

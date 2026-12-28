@@ -16,9 +16,11 @@ impl GalleryPresenter {
     pub fn attach_window(
         window: Arc<winit::window::Window>,
         backend: PresentBackend,
+        display: Option<winit::event_loop::OwnedDisplayHandle>,
     ) -> Result<Self, String> {
-        let mut renderer = GpuRenderer::with_fonts_and_backend(FontRegistry::new(), backend)
-            .map_err(|error| format!("renderer init failed: {error:?}"))?;
+        let mut renderer =
+            GpuRenderer::with_fonts_backend_display(FontRegistry::new(), backend, display)
+                .map_err(|error| format!("renderer init failed: {error:?}"))?;
         let surface = GpuSurface::Window {
             window,
             width: shell::WINDOW_WIDTH,

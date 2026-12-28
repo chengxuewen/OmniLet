@@ -59,9 +59,12 @@ impl PresentBackend {
         }
     }
 
-    fn instance(self) -> wgpu::Instance {
+    fn instance(self, display: Option<winit::event_loop::OwnedDisplayHandle>) -> wgpu::Instance {
         let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
         desc.backends = self.wgpu_backends();
+        if let Some(display) = display {
+            desc.display = Some(Box::new(display));
+        }
         wgpu::Instance::new(desc)
     }
 }
@@ -108,8 +111,15 @@ impl GpuRenderer {
         fonts: FontRegistry,
         backend: PresentBackend,
     ) -> Result<Self, RenderError> {
+        Self::with_fonts_backend_display(fonts, backend, None)
+    }
+    pub fn with_fonts_backend_display(
+        fonts: FontRegistry,
+        backend: PresentBackend,
+        display: Option<winit::event_loop::OwnedDisplayHandle>,
+    ) -> Result<Self, RenderError> {
         Ok(Self {
-            instance: backend.instance(),
+            instance: backend.instance(display),
             backend,
             target: None,
             resources: None,
@@ -128,7 +138,6 @@ impl GpuRenderer {
     pub fn backend(&self) -> PresentBackend {
         self.backend
     }
-
     /// Upload a complete RGBA frame and present it to the attached surface.
     pub fn present_rgba(&mut self, rgba: &[u8]) -> Result<(), RenderError> {
         if self.reattach_required {

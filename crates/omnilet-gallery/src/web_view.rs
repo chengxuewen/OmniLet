@@ -166,7 +166,19 @@ impl WebBackendPort for WebView {
             .map_err(|error| GalleryError::Web(format!("load failed: {error}")))?;
         self.web_dir = Some(web_dir.to_path_buf());
         self.active = false;
-        self.pump_frame()?;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        while self.frame.is_none() {
+            self.pump_frame()?;
+            if self.frame.is_some() {
+                break;
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err(GalleryError::Web(
+                    "initial OSR frame timeout (5s)".into(),
+                ));
+            }
+            std::thread::sleep(std::time::Duration::from_millis(16));
+        }
         Ok(())
     }
 
