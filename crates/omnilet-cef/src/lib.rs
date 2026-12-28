@@ -17,6 +17,12 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 mod bridge;
 mod cage;
+pub mod osr;
+
+#[cfg(test)]
+mod dispatch_guard_tests;
+#[cfg(test)]
+mod offline_tests;
 
 pub use bridge::{register_storage_handlers, BOOTSTRAP_JS};
 
@@ -157,7 +163,7 @@ type FrameBuf = (Vec<u8>, i32, i32);
 /// Process boot state. The App object must outlive CEF (its vtable is
 /// referenced by the C side after initialize — lifetime rule CEF-01):
 /// intentionally leaked into &'static mut at boot (CEF-01 addendum).
-static BOOT: OnceLock<()> = OnceLock::new();
+static BOOT: OnceLock<Result<(), String>> = OnceLock::new();
 
 /// CEF Browser/Host handles are documented callable from any thread
 /// (internally forward to the UI thread) — hence Send is safe here.
@@ -497,7 +503,10 @@ impl CefBackend {
     /// Boot with explicit window/debug-port options (Phase 1 B0 windowed host).
     pub fn boot_with(options: BootOptions) -> Result<(), WebviewError> {
         WINDOWED_MODE.store(options.windowed, Ordering::SeqCst);
-        BOOT.get_or_init(|| {
+        let result = BOOT.get_or_init(|| {
+            if osr::injected_boot_failure() {
+                return Err("injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)".into());
+            }
             // CEF-01 order, each step crash-witnessed 2026-10-19:
             let _ = api_hash(sys::CEF_API_VERSION_LAST, 0);
             let args = Args::new();
@@ -528,9 +537,9 @@ impl CefBackend {
                 Some(app),
                 std::ptr::null_mut(),
             );
-            assert_eq!(ok, 1, "cef initialize failed (see CEF logs)");
+            osr::map_initialize_result(ok).map_err(|error| error.to_string())
         });
-        Ok(())
+        result.clone().map_err(WebviewError::Lifecycle)
     }
 
     /// Whether any OSR frame has arrived (T5 verification surface).
@@ -752,61 +761,4 @@ impl WebViewBackend for CefBackend {
     }
 }
 
-#[cfg(test)]
-mod dispatch_guard_tests {
-    use super::*;
 
-    #[test]
-    fn dispatch_guard_denies_before_handler_and_allows_others() {
-        set_dispatch_guard(Arc::new(|method| {
-            if method == "omnilet.camera.open" {
-                Err("CAPABILITY_DENIED: test host deny".into())
-            } else {
-                Ok(())
-            }
-        }));
-        assert!(check_dispatch("omnilet.camera.open").is_err());
-        assert!(check_dispatch("omnilet.storage.set").is_ok());
-    }
-}
-
-#[cfg(test)]
-mod offline_tests {
-    use super::*;
-
-    #[test]
-    fn mime_table() {
-        assert_eq!(mime_for(std::path::Path::new("a/index.html")), "text/html");
-        assert_eq!(mime_for(std::path::Path::new("x.wasm")), "application/wasm");
-        assert_eq!(mime_for(std::path::Path::new("f.unknown")), "application/octet-stream");
-    }
-
-    #[test]
-    fn omnilet_url_resolution_reuses_protocol_traversal_proofs() {
-        let root = std::env::temp_dir().join(format!("omnilet-resolve-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(root.join("pages")).unwrap();
-        std::fs::write(root.join("index.html"), b"<html><body>omnilet T6</body></html>").unwrap();
-        std::fs::write(root.join("pages/app.js"), b"console.log(1)").unwrap();
-
-        let st = ServingState::default();
-        *st.root.lock().unwrap() = Some(root.clone());
-        let provider = OfflineProvider { state: st.clone() };
-
-        // normal + default document
-        let (p, mime) = provider.resolve_omnilet("omnilet://app/index.html").expect("index");
-        assert!(p.ends_with("index.html") && mime == "text/html");
-        let (p, _) = provider.resolve_omnilet("omnilet://app/pages/app.js").expect("js");
-        assert!(p.ends_with("pages/app.js"));
-        let (p, _) = provider.resolve_omnilet("omnilet://app/").expect("root default");
-        assert!(p.ends_with("index.html"));
-        // query/fragment stripped
-        assert!(provider.resolve_omnilet("omnilet://app/index.html?x=1#y").is_some());
-        // traversal refused (delegated to omnilet-protocol proofs)
-        assert!(provider.resolve_omnilet("omnilet://app/../../etc/passwd").is_none());
-        // foreign scheme not ours
-        assert!(provider.resolve_omnilet("https://example.com/x").is_none());
-        assert_eq!(provider.served_hits(), 4, "each hit counted (example-side proof)");
-        let _ = std::fs::remove_dir_all(&root);
-    }
-}
