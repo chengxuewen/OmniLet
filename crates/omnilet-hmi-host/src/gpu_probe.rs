@@ -2,7 +2,23 @@
 
 use std::sync::{Arc, Mutex};
 
-use crate::gpu::{request_adapter, request_device};
+use crate::gpu::{PresentBackend, request_adapter, request_device};
+
+/// Probe one presentation backend and describe the selected adapter.
+pub fn probe_backend(backend: PresentBackend) -> Result<String, String> {
+    let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+    desc.backends = backend.wgpu_backends();
+    let instance = wgpu::Instance::new(desc);
+    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::default(),
+        force_fallback_adapter: false,
+        compatible_surface: None,
+        ..Default::default()
+    }))
+    .map_err(|error| format!("no adapter: {error}"))?;
+    let info = adapter.get_info();
+    Ok(format!("{} ({:?})", info.name, info.backend))
+}
 
 /// Result of the dependency/host preflight probe.
 #[derive(Debug, Clone, PartialEq, Eq)]

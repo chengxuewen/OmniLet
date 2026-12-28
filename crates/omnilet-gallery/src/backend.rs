@@ -6,6 +6,7 @@ use crate::shell::Shell;
 
 pub const METAL_DISABLED_REASON: &str = "not available on Linux host";
 pub const DX12_DISABLED_REASON: &str = "not available on Linux host";
+pub const MACOS_DISABLED_REASON: &str = "not available on macOS host";
 pub const WEBGL_DISABLED_REASON: &str = "CEF OSR software path only (no GPU)";
 pub const WEBGPU_DISABLED_REASON: &str = "CEF OSR software path only (no GPU)";
 
@@ -81,26 +82,42 @@ pub fn build_probe_table(
 }
 
 pub fn probe_backend(backend: PresentBackend) -> Result<String, String> {
-    let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
-    desc.backends = backend.wgpu_backends();
-    let instance = wgpu::Instance::new(desc);
-    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-        power_preference: wgpu::PowerPreference::default(),
-        force_fallback_adapter: false,
-        compatible_surface: None,
-        ..Default::default()
-    }))
-    .map_err(|error| format!("no adapter: {error}"))?;
-    let info = adapter.get_info();
-    Ok(format!("{} ({:?})", info.name, info.backend))
+    omnilet_hmi_host::gpu::probe_backend(backend)
 }
 
-/// Probe the current Linux host for native presentation backends.
+/// Build the deterministic macOS backend table from an injected Metal probe.
+#[cfg(target_os = "macos")]
+pub fn build_macos_probe_table(metal: Result<String, String>) -> Vec<BackendEntry> {
+    let disabled = |id: &str, label: &str| BackendEntry {
+        id: id.to_string(),
+        label: label.to_string(),
+        kind: BackendKind::Native,
+        enabled: false,
+        reason: MACOS_DISABLED_REASON.to_string(),
+    };
+    vec![
+        disabled("vulkan", "Vulkan"),
+        disabled("gl", "OpenGL/GLES"),
+        native_entry("metal", "Metal", metal),
+        disabled("dx12", "Direct3D 12"),
+        disabled_web("webgl", "WebGL", WEBGL_DISABLED_REASON),
+        disabled_web("webgpu", "WebGPU", WEBGPU_DISABLED_REASON),
+    ]
+}
+
+/// Probe the current host for native presentation backends.
 pub fn probe_native_entries() -> Vec<BackendEntry> {
-    build_probe_table(
-        probe_backend(PresentBackend::Vulkan),
-        probe_backend(PresentBackend::Gl),
-    )
+    #[cfg(target_os = "macos")]
+    {
+        build_macos_probe_table(probe_backend(PresentBackend::Metal))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        build_probe_table(
+            probe_backend(PresentBackend::Vulkan),
+            probe_backend(PresentBackend::Gl),
+        )
+    }
 }
 
 /// Default Auto selection: first enabled native entry (Vulkan before GL).
@@ -115,6 +132,7 @@ pub fn parse_present_backend(id: &str) -> Result<PresentBackend, String> {
         "auto" => Ok(PresentBackend::Auto),
         "vulkan" => Ok(PresentBackend::Vulkan),
         "gl" => Ok(PresentBackend::Gl),
+        "metal" => Ok(PresentBackend::Metal),
         other => Err(format!("unknown backend id: {other}")),
     }
 }

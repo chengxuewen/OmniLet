@@ -1,6 +1,6 @@
 //! wgpu host-surface preflight and rendering support.
 
-pub use crate::gpu_probe::{ProbeInfo, probe_offscreen};
+pub use crate::gpu_probe::{ProbeInfo, probe_backend, probe_offscreen};
 
 use std::sync::{Arc, Mutex};
 
@@ -35,39 +35,9 @@ fn fs(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
 }
 "#;
 
-/// Surface target passed to [`GpuRenderer::attach`].
-#[derive(Debug, Clone)]
-pub enum GpuSurface {
-    Offscreen { width: u32, height: u32 },
-    Window { window: Arc<winit::window::Window>, width: u32, height: u32 },
-}
-
-/// Presentation backend selection for the wgpu instance.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PresentBackend {
-    Auto,
-    Vulkan,
-    Gl,
-}
-
-impl PresentBackend {
-    pub fn wgpu_backends(self) -> wgpu::Backends {
-        match self {
-            Self::Auto => wgpu::Backends::all(),
-            Self::Vulkan => wgpu::Backends::VULKAN,
-            Self::Gl => wgpu::Backends::GL,
-        }
-    }
-
-    fn instance(self, display: Option<winit::event_loop::OwnedDisplayHandle>) -> wgpu::Instance {
-        let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
-        desc.backends = self.wgpu_backends();
-        if let Some(display) = display {
-            desc.display = Some(Box::new(display));
-        }
-        wgpu::Instance::new(desc)
-    }
-}
+#[path = "gpu_surface.rs"]
+mod gpu_surface;
+pub use gpu_surface::{GpuSurface, PresentBackend};
 
 struct GpuResources {
     device: wgpu::Device,

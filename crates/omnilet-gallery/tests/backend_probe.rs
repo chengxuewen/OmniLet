@@ -3,8 +3,74 @@ use omnilet_gallery::backend::{
     WEBGL_DISABLED_REASON, WEBGPU_DISABLED_REASON, apply_backend_switch, build_probe_table,
     initial_backend, plan_backend_switch, resolve_backend,
 };
+#[cfg(target_os = "macos")]
+use omnilet_gallery::backend::{MACOS_DISABLED_REASON, build_macos_probe_table};
 use omnilet_gallery::shell::Shell;
 use omnilet_hmi_host::gpu::PresentBackend;
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_probe_table_enables_metal_when_adapter_probes() {
+    let table = build_macos_probe_table(Ok("Apple M1 (Metal)".into()));
+    assert_eq!(table.len(), 6);
+    assert_eq!(table[0].id, "vulkan");
+    assert!(!table[0].enabled);
+    assert_eq!(table[0].reason, MACOS_DISABLED_REASON);
+    assert_eq!(table[1].id, "gl");
+    assert!(!table[1].enabled);
+    assert_eq!(table[1].reason, MACOS_DISABLED_REASON);
+    assert_eq!(table[2].id, "metal");
+    assert!(table[2].enabled);
+    assert_eq!(table[2].reason, "Apple M1 (Metal)");
+    assert_eq!(table[3].id, "dx12");
+    assert!(!table[3].enabled);
+    assert_eq!(table[3].reason, MACOS_DISABLED_REASON);
+    assert_eq!(table[4].id, "webgl");
+    assert!(!table[4].enabled);
+    assert_eq!(table[5].id, "webgpu");
+    assert!(!table[5].enabled);
+    assert_eq!(initial_backend(&table).map(|e| e.id.as_str()), Some("metal"));
+    assert_eq!(
+        resolve_backend(&table, None),
+        Ok(("metal".into(), PresentBackend::Metal))
+    );
+    assert_eq!(
+        resolve_backend(&table, Some("metal")),
+        Ok(("metal".into(), PresentBackend::Metal))
+    );
+    assert!(resolve_backend(&table, Some("vulkan")).is_err());
+    assert!(resolve_backend(&table, Some("gl")).is_err());
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_probe_table_disables_metal_with_reason_on_error() {
+    let table = build_macos_probe_table(Err("no adapter: adapter unavailable".into()));
+    assert_eq!(table[2].id, "metal");
+    assert!(!table[2].enabled);
+    assert_eq!(table[2].reason, "no adapter: adapter unavailable");
+    assert!(initial_backend(&table).is_none());
+    let err = resolve_backend(&table, Some("metal")).expect_err("metal disabled");
+    assert!(err.contains("unavailable"));
+    assert!(err.contains("no adapter: adapter unavailable"));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn linux_probe_table_unchanged() {
+    let table = build_probe_table(Ok("vk".into()), Ok("gl".into()));
+    assert_eq!(table[0].id, "vulkan");
+    assert!(table[0].enabled);
+    assert_eq!(table[1].id, "gl");
+    assert!(table[1].enabled);
+    assert_eq!(table[2].id, "metal");
+    assert!(!table[2].enabled);
+    assert_eq!(table[2].reason, METAL_DISABLED_REASON);
+    assert_eq!(table[3].id, "dx12");
+    assert!(!table[3].enabled);
+    assert_eq!(table[3].reason, DX12_DISABLED_REASON);
+    assert_eq!(initial_backend(&table).map(|e| e.id.as_str()), Some("vulkan"));
+}
 
 #[test]
 fn probe_table_enabled_disabled_reasons_and_initial_selection() {

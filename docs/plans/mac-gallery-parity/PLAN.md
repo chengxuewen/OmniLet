@@ -205,10 +205,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: `PresentBackend`, gallery `BackendEntry` table.
 - Produces: `PresentBackend::Metal` mapping to `wgpu::Backends::METAL`; mac `probe_native_entries()` returns `vulkan`/`gl` disabled reason `not available on macOS host`, `metal` enabled via adapter probe (`<adapter name> (<backend>)`) or disabled `no adapter: <error>`, `dx12` disabled `not available on macOS host`, `webgl`/`webgpu` unchanged; Linux table unchanged.
 
-- [ ] **Step 1: Write failing tests** in `gpu.rs`/`backend_probe.rs`: `metal_backend_maps_to_wgpu_metal`, `macos_probe_table_enables_metal_when_adapter_probes`, `macos_probe_table_disables_metal_with_reason_on_error`, `linux_probe_table_unchanged` (`#[cfg(target_os="linux")]`). Run `cargo test -p omnilet-hmi-host --lib`; expected FAIL.
-- [ ] **Step 2: Implement** `gpu_surface.rs` extraction, Metal variant and platform cfg probe table; keep explicit `--backend metal` fail-closed when probe disabled.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test backend_probe`; real `.app` `./omnilet.sh gallery-backends` metal-enabled assertion runs in Task 5 after the bundle exists; Linux `pixi run cargo test -p omnilet-gallery --test backend_probe` unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): enable Metal backend probe on macOS"`.
+- [x] **Step 1: Write failing tests** in `gpu.rs`/`backend_probe.rs`: `metal_backend_maps_to_wgpu_metal`, `macos_probe_table_enables_metal_when_adapter_probes`, `macos_probe_table_disables_metal_with_reason_on_error`, `linux_probe_table_unchanged` (`#[cfg(target_os="linux")]`). Run `cargo test -p omnilet-hmi-host --lib`; expected FAIL.
+- [x] **Step 2: Implement** `gpu_surface.rs` extraction, Metal variant and platform cfg probe table; keep explicit `--backend metal` fail-closed when probe disabled.
+- [x] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test backend_probe`; real `.app` `./omnilet.sh gallery-backends` metal-enabled assertion runs in Task 5 after the bundle exists; Linux `pixi run cargo test -p omnilet-gallery --test backend_probe` unchanged.
+- [x] **Step 4: Commit** `git commit -m "feat(hmi-host): enable Metal backend probe on macOS"`.
 
 ### Task 4: macOS CEF helper target and `.app` bundler
 
@@ -329,7 +329,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 
 - [ ] **Step 1: Write failing tests** in `keymap.rs`/`native_view.rs`: `macos_default_keymap_binds_command_aliases` (all 10 actions resolve), `macos_default_keymap_keeps_ctrl_bindings`, `linux_default_keymap_has_no_command_aliases`, `unbound_command_chord_returns_none`; expected FAIL.
 - [ ] **Step 2: Implement** platform-aware defaults and adapter wiring on mac.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test native_view`; Linux `pixi run cargo test -p omnilet-hmi-host` and fixed-X11 eleventh line unchanged.
+- [x] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test native_view`; Linux `pixi run cargo test -p omnilet-hmi-host` and fixed-X11 eleventh line unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): add macOS Command keymap aliases"`.
 
 ### Task 11: macOS input helper and winit IME path
@@ -379,7 +379,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 
 - [ ] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/hidpi.rs`: `gpu_surface_physical_size_is_logical_times_scale`, `presenter_compose_scale_two_keeps_topbar_height_physical_112`; expected FAIL.
 - [ ] **Step 2: Implement** physical surface sizing and presenter scale parameter; no shell/main change yet.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test hidpi`; Linux existing tests/outputs unchanged.
+- [x] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test hidpi`; Linux existing tests/outputs unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): size GPU surface and presenter by backing scale"`.
 
 ### Task 14: HiDPI — shell composition and ready-line scale
