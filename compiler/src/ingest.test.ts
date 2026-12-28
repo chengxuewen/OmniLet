@@ -143,6 +143,18 @@ describe('ingest — optional/required files + degenerate cases', () => {
     expect(ingest(root).pages).toEqual([])
   })
 
+  it('nonexistent root fails closed with IngestError naming the path', () => {
+    const root = join(work, 'does-not-exist')
+    expect(() => ingest(root)).toThrowError(IngestError)
+    expect(() => ingest(root)).toThrowError(/does-not-exist/)
+  })
+
+  it('root that is a file fails closed with IngestError', () => {
+    const root = join(work, 'root-file')
+    writeFileSync(root, 'not a directory')
+    expect(() => ingest(root)).toThrowError(IngestError)
+  })
+
   it('page dir with a lone orphan .html (no .ts) is a required-file error, not a skip', () => {
     const root = makeDir('lone')
     makeDir('lone/pages/index')

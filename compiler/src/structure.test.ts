@@ -163,6 +163,31 @@ describe('CLI thin shell (exit codes + diagnostic text)', () => {
     expect(r.stderr).toContain('usage:')
   })
 
+  it('nonexistent project root exits 1 with named error and writes nothing', () => {
+    const out = join(mkdtempSync(join(tmpdir(), 'omnilet-cli-missing-root-')), 'pkg')
+    try {
+      const r = spawnSync(
+        tsx,
+        [
+          cli,
+          '--dir',
+          join(PKG, 'tests', 'fixtures', 'DOES-NOT-EXIST'),
+          '--out',
+          out,
+          '--app-id',
+          'dev.omnilet.missing',
+        ],
+        { encoding: 'utf8', cwd: PKG },
+      )
+      expect(r.status).toBe(1)
+      expect(r.stderr).toContain('IngestError')
+      expect(r.stderr).toContain('DOES-NOT-EXIST')
+      expect(existsSync(out)).toBe(false)
+    } finally {
+      rmSync(dirname(out), { recursive: true, force: true })
+    }
+  })
+
   it('missing --app-id exits 1 with named error and writes nothing', () => {
     const out = join(mkdtempSync(join(tmpdir(), 'omnilet-cli-noid-')), 'pkg')
     try {

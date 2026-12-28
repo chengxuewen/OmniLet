@@ -6,7 +6,7 @@
 //
 // Deliberately dumb: no JSON validation, no template parsing — diagnostics are T7+.
 // Authoring errors of the missing-required-file class throw IngestError (CLI surfaces).
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 /** One page's paired source files, platform-resolved. Contract consumed by T8/T10. */
@@ -49,6 +49,9 @@ export type IngestOptions = {
 const DEFAULT_PLATFORM = 'web'
 
 export function ingest(root: string, options: IngestOptions = {}): IngestResult {
+  if (!existsSync(root) || !statSync(root).isDirectory()) {
+    throw new IngestError(`project root is not an existing directory: ${root}`)
+  }
   const platform = options.platform ?? DEFAULT_PLATFORM
   const pages: PageUnit[] = []
 

@@ -179,7 +179,7 @@ Each track opens only when its trigger exists. Before that, it stays blocked/unv
 
 ### Task C6: Registered deferred items (non-critical backlog)
 
-- Open items recorded in `.agents/memorys/status.md` (for example compiler CLI nonexistent project root fail-closed fix, G7 container hardening, G5 crash-domain `WebviewEvent::Failed`, G3 DSL skeleton, U1 SDK self-upgrade strategy) remain tracked there with their triggers. They enter a round only through a new plan or explicit user authorization; this long-range sequence does not silently pull them into Phase 4/5 acceptance.
+- Open items recorded in `.agents/memorys/status.md` (for example G7 container hardening, G5 crash-domain `WebviewEvent::Failed`, G3 DSL skeleton, U1 SDK self-upgrade strategy) remain tracked there with their triggers. They enter a round only through a new plan or explicit user authorization; this long-range sequence does not silently pull them into Phase 4/5 acceptance.
 
 ---
 
