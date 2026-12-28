@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Gate: native HMI and web gallery layout/style parity across all 7 sections.
+"""Gate: native HMI and web gallery layout/style parity across 7 sections and 10 states.
 
 Compiles examples/hmi-gallery to temporary web/HMI packages, dumps both layout
 trees (Rust DynamicSession vs real Chromium computed boxes/styles), and compares
-geometry (<=1px), colors, borders, text and font size node by node.
+geometry (<=1px), colors, borders, outlines, text, font size and full-frame
+pixels for the initial sections and interactive states.
 """
 import json
 import os
@@ -17,6 +18,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GALLERY = os.path.join(ROOT, "examples", "hmi-gallery")
 APP_ID = "dev.omnilet.gallery"
 SECTIONS = ["layout", "text", "buttons", "lists", "state", "input", "updates"]
+STATES = [
+    "buttons-increment",
+    "buttons-echo",
+    "buttons-reset",
+    "lists-add-toggle",
+    "state-reactive-ref",
+    "state-reset",
+    "input-focused",
+    "input-edited",
+    "updates-tick",
+    "updates-reset",
+]
 
 
 def run(cmd, cwd=ROOT):
@@ -122,23 +135,46 @@ def read_png_rgb(path):
     return width, height, bytes(rgb)
 
 
-def pixel_equal_percent(native_ppm, web_png):
+def pixel_equal_percent(native_ppm, web_png, mask_rects=()):
     nw, nh, nrgb = read_ppm(native_ppm)
     ww, wh, wrgb = read_png_rgb(web_png)
     if (nw, nh) != (ww, wh):
         raise SystemExit(
             f"GALLERY_PARITY_ERROR frame size native={nw}x{nh} web={ww}x{wh}"
         )
-    total = nw * nh
+    masked = set()
+    for rect in mask_rects:
+        if len(rect) != 4:
+            raise SystemExit(f"GALLERY_PARITY_ERROR bad mask rect {rect!r}")
+        x, y, width, height = (int(v) for v in rect)
+        for yy in range(max(0, y), min(nh, y + height)):
+            for xx in range(max(0, x), min(nw, x + width)):
+                masked.add(yy * nw + xx)
+    total = nw * nh - len(masked)
+    if total <= 0:
+        raise SystemExit("GALLERY_PARITY_ERROR mask covers the whole frame")
     equal = 0
-    for i in range(0, len(nrgb), 3):
-        if nrgb[i:i + 3] == wrgb[i:i + 3]:
+    for index in range(nw * nh):
+        if index in masked:
+            continue
+        offset = index * 3
+        if nrgb[offset:offset + 3] == wrgb[offset:offset + 3]:
             equal += 1
     return equal * 100.0 / total
 
 
 def diff_node(path, native, web, errors):
-    for key in ("role", "text", "background", "border_color", "border_width", "text_color", "font_size"):
+    for key in (
+        "role",
+        "text",
+        "background",
+        "border_color",
+        "border_width",
+        "outline_width",
+        "outline_color",
+        "text_color",
+        "font_size",
+    ):
         if native.get(key) != web.get(key):
             errors.append(f"{path}.{key}: native={native.get(key)!r} web={web.get(key)!r}")
     ntr, wtr = native.get("text_rect"), web.get("text_rect")
@@ -169,6 +205,7 @@ def main():
         compile_target("hmi", hmi_dir)
         frames_dir = os.path.join(tmp, "native-frames")
         shots_dir = os.path.join(tmp, "web-shots")
+        states_shots_dir = os.path.join(tmp, "web-state-shots")
         native = json.loads(
             run(
                 [
@@ -187,7 +224,27 @@ def main():
                 ]
             )
         )
-        web = json.loads(
+        native_states = json.loads(
+            run(
+                [
+                    "cargo",
+                    "run",
+                    "--quiet",
+                    "-p",
+                    "omnilet-gallery",
+                    "--example",
+                    "layout_dump",
+                    "--",
+                    "--hmi-dir",
+                    hmi_dir,
+                    "--mode",
+                    "states",
+                    "--frames-dir",
+                    frames_dir,
+                ]
+            )
+        )
+        web_data = json.loads(
             run(
                 [
                     "node",
@@ -195,23 +252,51 @@ def main():
                     web_dir,
                     "--shots-dir",
                     shots_dir,
+                    "--states-dir",
+                    states_shots_dir,
                 ]
             )
         )
+        if not isinstance(web_data, dict):
+            raise SystemExit(
+                "GALLERY_PARITY_ERROR web output must be an object with sections and states arrays"
+            )
+        web = web_data.get("sections")
+        web_states = web_data.get("states")
+        if not isinstance(web, list) or not isinstance(web_states, list):
+            raise SystemExit(
+                "GALLERY_PARITY_ERROR web output must be an object with sections and states arrays"
+            )
         pixel_results = {}
         for section in SECTIONS:
             pixel_results[section] = pixel_equal_percent(
                 os.path.join(frames_dir, f"{section}.ppm"),
                 os.path.join(shots_dir, f"{section}.png"),
             )
+        state_pixel_results = {}
+        for state in STATES:
+            state_entry = next(
+                (entry for entry in native_states if entry.get("state") == state), None
+            )
+            mask_rects = state_entry.get("mask_rects", []) if state_entry else []
+            state_pixel_results[state] = pixel_equal_percent(
+                os.path.join(frames_dir, f"{state}.ppm"),
+                os.path.join(states_shots_dir, f"{state}.png"),
+                mask_rects,
+            )
 
-    if [entry["section"] for entry in native] != SECTIONS:
+    if [entry.get("section") for entry in native] != SECTIONS:
         raise SystemExit("GALLERY_PARITY_ERROR native section catalog mismatch")
-    if [entry["section"] for entry in web] != SECTIONS:
+    if [entry.get("section") for entry in web] != SECTIONS:
         raise SystemExit("GALLERY_PARITY_ERROR web section catalog mismatch")
+    if [entry.get("state") for entry in native_states] != STATES:
+        raise SystemExit("GALLERY_PARITY_ERROR native state catalog mismatch")
+    if [entry.get("state") for entry in web_states] != STATES:
+        raise SystemExit("GALLERY_PARITY_ERROR web state catalog mismatch")
 
     errors = []
     nodes = 0
+    state_nodes = 0
 
     def count(tree):
         return 1 + sum(count(c) for c in tree.get("children", []))
@@ -221,19 +306,44 @@ def main():
         nodes += count(n_entry["tree"])
         diff_node(section, n_entry["tree"], w_entry["tree"], errors)
 
+    for n_entry, w_entry in zip(native_states, web_states):
+        state = n_entry["state"]
+        state_nodes += count(n_entry["tree"])
+        diff_node(f"state:{state}", n_entry["tree"], w_entry["tree"], errors)
+        mask_rects = n_entry.get("mask_rects", [])
+        if not isinstance(mask_rects, list):
+            errors.append(f"state:{state}.mask_rects: expected list, got {mask_rects!r}")
+        elif state == "input-focused":
+            if not mask_rects:
+                errors.append(f"state:{state}.mask_rects: expected non-empty caret mask")
+        elif mask_rects:
+            errors.append(f"state:{state}.mask_rects: expected empty, got {mask_rects!r}")
+
     pixel_min = min(pixel_results.values())
+    state_pixel_min = min(state_pixel_results.values())
     if pixel_min < 95.0:
         errors.append(
             "pixel equality below 95%: "
             + ", ".join(f"{k}={v:.2f}%" for k, v in pixel_results.items())
         )
+    if state_pixel_min < 95.0:
+        errors.append(
+            "state pixel equality below 95%: "
+            + ", ".join(f"{k}={v:.2f}%" for k, v in state_pixel_results.items())
+        )
     if errors:
         sys.stderr.write("\n".join(errors[:40]) + "\n")
-        raise SystemExit(f"GALLERY_PARITY_ERROR {len(errors)} mismatch(es) across {len(SECTIONS)} sections")
+        raise SystemExit(
+            f"GALLERY_PARITY_ERROR {len(errors)} mismatch(es) across "
+            f"{len(SECTIONS)} sections and {len(STATES)} states"
+        )
     print(
         f"GALLERY_PARITY ok sections={len(SECTIONS)} nodes={nodes} "
-        f"pixel_min={pixel_min:.2f}% "
+        f"states={len(STATES)} state_nodes={state_nodes} "
+        f"pixel_min={pixel_min:.2f}% state_pixel_min={state_pixel_min:.2f}% "
         + " ".join(f"{k}={v:.2f}%" for k, v in pixel_results.items())
+        + " "
+        + " ".join(f"state_{k}={v:.2f}%" for k, v in state_pixel_results.items())
     )
 
 
