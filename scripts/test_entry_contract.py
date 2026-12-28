@@ -57,6 +57,20 @@ class EntryContractTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 127, output)
         self.assertIn("pixi not found", output)
 
+    def test_help_prints_front_door_cli_without_pixi(self):
+        for flag in ("-h", "--help"):
+            proc = subprocess.run(
+                [OMNILET, flag],
+                cwd=self.cwd, env=self.env(), capture_output=True, text=True,
+            )
+            output = proc.stdout + proc.stderr
+            self.assertEqual(proc.returncode, 0, output)
+            self.assertIn("Usage:", output)
+            self.assertIn("./omnilet.sh gallery", output)
+            self.assertIn("--list-backends", output)
+            self.assertIn("--smoke", output)
+            self.assertIn("Gallery task aliases:", output)
+
     def test_arguments_pass_through_and_exit_code_propagates(self):
         log = os.path.join(self.tmp, "argv.log")
         write_exec(os.path.join(self.bin, "pixi"),
