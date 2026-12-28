@@ -1,6 +1,6 @@
 # macOS Gallery Parity Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-28 | Adjudications 1-9 ruled (D56) + review adjudications 1-6 ruled (D57) + post-review corrections 1-2 ruled (D58) on 2026-12-28; execution gate: **NOT opened**
+> Status: 🚧 executing | opened 2026-12-28 | Adjudications 1-9 ruled (D56) + review adjudications 1-6 ruled (D57) + post-review corrections 1-2 ruled (D58) on 2026-12-28; execution gate: **OPENED** 2026-12-28 (user instruction "开工/mac-gallery-parity")
 > Goal: Bring `./omnilet.sh gallery` on macOS to full user-visible parity with the Ubuntu gallery: the same single window, native top bar, 7-section body, Native/Web switching, probe-driven backend/engine selectors, platform-native Web engine (WKWebView via wry) as default with CEF OSR kept as a switchable comparison engine, macOS native clipboard/Command-key/winit-IME behavior, Retina-quality rendering, and equivalent `--check` / `--smoke` / visual-parity evidence.
 > Attachments: none — PLAN.md only. Evidence directory `docs/plans/mac-gallery-parity/evidence/` is created during execution.
 > Rulings: D56 (2026-12-28, 9-card design walk), D57 (2026-12-28, 6-card post-review repair walk), D58 (2026-12-28, 2-card second re-review corrections), D18 (Linux standard = CEF; Windows/macOS = wry), D28 (plan shape), D33/C4 (English-only docs), C2 (no circled glyphs), C11 (decision-lenses web search), D51, D52 card 1 (macOS native commands; `pixi.toml` stays `linux-64`), D55/Track H D1-D11, archived `docs/plans/_archive/hmi-gallery-demo/PLAN.md` (Adjudications 1-6).
@@ -320,7 +320,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 **Files:**
 - Modify: `crates/omnilet-hmi-host/src/keymap.rs`
 - Modify: `crates/omnilet-hmi-host/src/host_input.rs` (platform default selection hook)
-- Modify: `crates/omnilet-gallery/src/native_view.rs` (use platform default keymap if needed)
+- Modify: `crates/omnilet-gallery/src/native_view.rs` (use platform default keymap)
 - Modify: `crates/omnilet-gallery/tests/native_view.rs` (mac/linux default expectations)
 
 **Interfaces:**
@@ -404,11 +404,11 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Modify: `crates/omnilet-cef/src/osr.rs`
 - Modify: `crates/omnilet-cef/src/lib.rs` (boot/open APIs)
 - Modify: `crates/omnilet-gallery/src/web_view.rs`
-- Modify: `crates/omnilet-gallery/tests/cef_mapping.rs` (or new `crates/omnilet-gallery/tests/osr_scale.rs`)
+- Create: `crates/omnilet-gallery/tests/osr_scale.rs`
 
 **Interfaces:**
 - Consumes: CEF 154 `CefWindowInfo.device_scale_factor` binding, OSR `OsrFrame`.
-- Produces: `BootOptions { device_scale_factor: f32, .. }` (default 1.0) or equivalent setter honored when creating the windowless browser; OSR paint buffer/bounds physical at `logical * scale`; existing frame conversion accepts physical dimensions; gallery passes window scale; `--web-probe` and ready lines print actual `scale=<n>`.
+- Produces: `BootOptions { device_scale_factor: f32, .. }` (default 1.0) honored when creating the windowless browser; OSR paint buffer/bounds physical at `logical * scale`; existing frame conversion accepts physical dimensions; gallery passes window scale; `--web-probe` and ready lines print actual `scale=<n>`.
 
 - [ ] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/osr_scale.rs`: `osr_device_scale_defaults_to_one`, `osr_frame_physical_dimensions_scale_two`, `osr_invalid_scale_rejected`; expected FAIL.
 - [ ] **Step 2: Implement** device-scale plumbing verified against CEF bindings (no guessed API), gallery wiring.
