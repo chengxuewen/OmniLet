@@ -253,3 +253,10 @@
 - **Solution**: format individual leaf files only, or pass `--config skip_children=true` when touching a module root; never run workspace-wide `cargo fmt`.
 - **Verification**: after formatting a touched file, `git status --short` lists only the intended files; revert unrelated formatting with `git checkout HEAD -- <paths>`.
 - **Forbidden**: naming `lib.rs`/`mod.rs` in a multi-file rustfmt invocation without `skip_children=true` and assuming only listed files change.
+
+## PIT-37: CEF session D-Bus probes trigger a GNOME shell pointer grab that blocks XTEST clicks (2026-12-28, HMI gallery Task 6)
+- **Symptom**: after switching to Web mode (or after headless CEF `--check`), synthetic XTEST clicks stopped reaching the gallery window and `XGrabPointer` returned AlreadyGrabbed; pressing Escape released the grab. The same failure also hit CEF OSR lifecycle examples on the fixed-X11 desktop.
+- **Root cause**: Chromium/CEF connects to the session D-Bus (`DBUS_SESSION_BUS_ADDRESS`) during pump even under Ozone headless; on this GNOME Shell desktop that triggers a mutter guard-window pointer grab that persists after the CEF process exits.
+- **Solution**: `scripts/run_gallery.sh` unsets `DBUS_SESSION_BUS_ADDRESS` for the gallery process (offline OSR needs no desktop session bus), and `xtest_smoke.rs` uses the XTEST pointer device (`XTestFakeDeviceButtonEvent` on the `Virtual core XTEST pointer`) plus live `XTranslateCoordinates` client-to-root mapping with focus/topmost/button-release guards.
+- **Verification**: `DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --smoke` three repeats rc=0 with exact `GALLERY_WINDOW_SMOKE ... input=xtest`; `XGrabPointer` probe stays 0 before and after the run.
+- **Forbidden**: running CEF OSR on a shared GNOME fixed-X11 desktop without isolating the session bus, or assuming XTEST core button events still reach winit while a mutter grab is active.

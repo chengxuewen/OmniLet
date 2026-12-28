@@ -198,3 +198,13 @@ Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
 - Changing web target artifacts or web golden bytes, existing diagnostic
   wording for codes below 215, or the frozen `Renderer` three ops.
 - `scripts/check_goldens.py` coverage of HMI baselines (separate trigger above).
+
+## HMI gallery example (2026-12-28)
+- `examples/hmi-gallery` is the same-source dual-target gallery project
+  (7 sections: layout/text/buttons/lists/state/input/updates) compiled with
+  the existing shared template/CSS/script subset to both web and HMI outputs
+  with zero diagnostics and deterministic artifacts; no new compiler rules,
+  opcodes, goldens or CSS/template capabilities were added.
+- Added compiler test `compiler/tests/gallery-project.test.ts` (dual-target
+  artifacts + deterministic build) and browser spec `tests/browser/gallery.spec.ts`;
+  compiler tests now 269 (baseline 267 + 2). Existing fixture goldens unchanged.

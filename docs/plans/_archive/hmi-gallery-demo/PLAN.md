@@ -1,10 +1,10 @@
 # HMI Gallery Demo — Single-Window Web/Native Showcase Plan
-> Status: 🔄 in progress | opened 2026-12-27 | Adjudications 1-6 ruled C/A/A/A/A/A one by one (2026-12-27); detailed Tasks 0-7, Automated Test Acceptance matrix and two sequential plan/test/acceptance review records recorded; execution gate OPENED by user authorization 2026-12-27
+> Status: ✅ delivered and archived 2026-12-28 | opened 2026-12-27 | Adjudications 1-6 ruled C/A/A/A/A/A one by one (2026-12-27); detailed Tasks 0-7, Automated Test Acceptance matrix and two sequential plan/test/acceptance review records recorded; execution gate OPENED 2026-12-27; Tasks 0-7 delivered, fixed-X11 evidence in `evidence/gallery.log`
 > Goal: define the single-window gallery demo ruled by the user: one native window with a native top control bar, whole body (left menu + right content) drawn by the active stack (native HMI or embedded web), same gallery source compiled for both targets, launched directly through `./omnilet.sh gallery`, and a backend selector that only offers truly available backends.
 > Attachments: none — PLAN.md only. Evidence directory `docs/plans/hmi-gallery-demo/evidence/` is created during execution and holds commands, outputs and screenshots.
 > Rulings: D55 (2026-12-24: Track H opened; new DisplayList ops or version changes need a new ruling), D51 (2026-12-23: B performance/HMI foundation, C industrial HMI/configuration wedge design-partner gated, D one runtime across OS/hosts), D28 (plan shape), D33/C4 (English-only), C2 (no circled glyphs), C11 (decision-lenses web search); D11 delivered/archived (`docs/plans/_archive/track-h-d11-scope/PLAN.md`).
 > Program authority: `docs/plans/mvp-long-range/PLAN.md` Phase D; predecessor `docs/plans/_archive/track-h-d11-scope/PLAN.md`.
-> Execution gate: **OPENED** 2026-12-27 by explicit user authorization ("开工hmi-gallery-demo"); Tasks 0-7 execute in order.
+> Execution gate: **OPENED** 2026-12-27 by explicit user start authorization; Tasks 0-7 executed in order.
 
 ## Context
 

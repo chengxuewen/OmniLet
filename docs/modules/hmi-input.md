@@ -592,3 +592,21 @@ shaping/ligature/bidi caret accuracy, performance thresholds or WebView
 comparisons, OS-level partial presentation, and D6 full-surface-damage
 optimization remain out of scope. MVP entries and T4/runner/backlog items are
 unchanged.
+
+## HMI gallery demo input routing (2026-12-28)
+- The gallery native view reuses `DynamicSession` + `HostInputAdapter` +
+  `WinitInputState` (D8-D11 paths preserved: focus/blur, IME preedit/commit,
+  confirm, selection/undo/redo/word move/clipboard/keymap); body events are
+  routed only to the active view with top-bar (56 px) coordinate translation.
+- Mode switches release active focus, cancel preedit and clear tracked
+  modifiers/held keys (`HostInputEvent::Focused(false)` plus default modifiers;
+  CEF `set_focus(false)`/`was_hidden(true)`/IME cancel on the web side), and
+  independent per-mode state survives round trips without cross-mode sync.
+- CEF OSR input forwarding lives in `omnilet-cef/src/osr.rs` (`OsrFrame`
+  BGRA->RGBA, mouse move/click, key press, IME preedit/commit/cancel,
+  focus/hidden, pump) with pure mapping tests; `xtest_smoke.rs` drives real
+  fixed-X11 clicks on top-bar mode buttons and both-mode left menu with
+  focus/topmost/coordinate guards and button/key release cleanup.
+- Evidence: `docs/plans/_archive/hmi-gallery-demo/evidence/gallery.log`
+  (`--check`, 3x `--smoke` exact line, per-enabled-backend smoke, metal
+  rejection, D11 11-line regression unchanged).

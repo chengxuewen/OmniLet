@@ -78,8 +78,22 @@ stderr IME_CANDIDATE count=1; ibus engine restored to xkb:us::eng.
 === Screenshots ===
 Captured from the real smoke compositor frames (native + web modes) via
 OMNILET_GALLERY_SCREEN_DIR during the fixed-X11 --smoke run:
-- docs/plans/hmi-gallery-demo/evidence/screens/native.png (1024x768)
-- docs/plans/hmi-gallery-demo/evidence/screens/web.png (1024x768)
+- docs/plans/_archive/hmi-gallery-demo/evidence/screens/native.png (1024x768)
+- docs/plans/_archive/hmi-gallery-demo/evidence/screens/web.png (1024x768)
 Inspection: top bar stays native dark #111827 (sample 10,10), left menu button #374151
 (sample 90,130), right content differs between native and web frames (diff bbox covers
 body 0,8..1024,768; native content sample #10b981 vs web content sample #eef2ff).
+
+=== Task 7 full gates (2026-12-28) ===
+pixi run cargo test --workspace -> rc=0; 370 passed, 0 failed, 15 ignored
+  (baseline 334 + new gallery/CEF tests; hmi-render 77, hmi-host 110 default + 15 ignored)
+pixi run cargo clippy --workspace --all-targets -- -D warnings -> rc=0
+pixi run check-goldens -> rc=0 (status pass, whitelist [])
+pixi run test-unit -> rc=0; compiler 269 tests, console 22, runtime 5, rule-schema 22
+pixi run accept-mvp -> rc=0 (pass)
+pixi run ci-all -> rc=0; 0 red / 23 check tasks
+pixi run language-gate -> rc=0 (826 files scanned)
+python3 scripts/check-memory-budget.py -> rc=0; 17979 <= 18000 tokens
+Fixed-X11 evidence already recorded above: --check rc=0 exact lines, 3x --smoke rc=0 exact line,
+--smoke --backend vulkan rc=0, --smoke --backend gl rc=0, --smoke --backend metal rc=1 fail closed,
+interactive GALLERY_READY, D11 11-line window_smoke regression rc=0.

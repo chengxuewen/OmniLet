@@ -273,6 +273,10 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 - **Verification**: hmi-host keymap/word/session/adapter tests (110 default + 15 ignored), workspace 334 passed + 15 ignored, D1-D10 goldens/parity unchanged, clippy, ci-all 23/23, accept-mvp, language-gate, memory budget, exact eleven-line fixed-X11 smoke three times.
 - **Exit**: word editing, configurable keymaps and clipboard proven end to end on fixed X11; fallback order for future Track H work: HMI-Renderer consumer on design-partner/demo trigger, else binary-envelope performance, winmac-wry last until Windows/macOS runners/resources confirmed.
 
+### Task D12: HMI gallery consumer demo (demo trigger)
+
+- **Status (2026-12-28)**: delivered and archived as `docs/plans/_archive/hmi-gallery-demo/PLAN.md` (adjudications 1-6 C/A/A/A/A/A; Tasks 0-7; evidence `docs/plans/_archive/hmi-gallery-demo/evidence/gallery.log`). Delivered: `crates/omnilet-gallery` single-window demo via `./omnilet.sh gallery` (native top bar, whole-body Native/Web switch, 7-section same-source gallery, CEF OSR early boot, probed Vulkan/OpenGL backends with disabled reasons, independent per-mode state), fixed-X11 `--check` + 3x `--smoke` exact lines + per-backend smokes green; workspace 370 passed + 15 ignored, compiler 269, ci-all 23/23, accept-mvp pass. Next fallback: binary-envelope performance, then winmac-wry until runners/resources confirmed; WebGL/WebGPU/Metal/Direct3D and cross-mode state sync remain deferred by ruling.
+
 ---
 
 ## Dependency graph

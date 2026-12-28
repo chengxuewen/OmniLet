@@ -275,3 +275,25 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   thresholds, and unruled DisplayList/compiler/golden changes remain out of
   scope; the frozen three `Renderer` ops and MVP checklist entries stay
   unchanged.
+
+## HMI gallery demo (2026-12-28)
+- `crates/omnilet-gallery` delivers the single-window showcase ruled in
+  `docs/plans/_archive/hmi-gallery-demo/PLAN.md` (adjudications 1-6
+  C/A/A/A/A/A): a native top control bar (56 px) with `[Native]`/`[Web]`
+  buttons and a probed backend selector above a 1024x712 body drawn wholly by
+  the active stack (native HMI `DynamicSession` or embedded CEF OSR web frame).
+- `omnilet-hmi-host` additions: `gpu::PresentBackend::{Auto,Vulkan,Gl}`,
+  raw RGBA `GpuRenderer::present_rgba`, and a winit owned-display-handle path
+  for GL presenter attach; `new()`/`with_fonts()` keep Auto behavior and old
+  goldens unchanged.
+- Backend honesty: runtime probe enables Vulkan/OpenGL-GLES only when an
+  adapter is present; Metal/Direct3D-12 and WebGL/WebGPU stay disabled with
+  explicit reasons; runtime switch failure keeps the previous backend with
+  `GALLERY_BACKEND ... status=fallback`; `--list-backends` prints the table.
+- CLI: `./omnilet.sh gallery` builds both packages from
+  `examples/hmi-gallery` and launches the window; `gallery-build`,
+  `gallery-check`, `gallery-smoke`, `gallery-backends` and direct flags are
+  supported. Evidence: `docs/plans/_archive/hmi-gallery-demo/evidence/gallery.log`
+  plus `evidence/screens/{native,web}.png`.
+- Non-goals: real WebGL/WebGPU content, Metal/Direct3D hosts, cross-mode
+  state synchronization, persisted gallery state, new DisplayList ops/version.
