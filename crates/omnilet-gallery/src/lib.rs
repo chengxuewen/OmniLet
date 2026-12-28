@@ -1,1 +1,37 @@
 //! HMI gallery demo: single-window native/web gallery application.
+
+pub mod backend;
+pub mod cli;
+pub mod native_view;
+pub mod presenter;
+pub mod shell;
+pub mod smoke;
+
+use std::fmt;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GalleryError {
+    NativeLoad(String),
+    NativeInput(String),
+    Web(String),
+    Backend(String),
+    Cli(String),
+    Render(String),
+    Io(String),
+}
+
+impl fmt::Display for GalleryError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NativeLoad(message) => write!(f, "native load failed: {message}"),
+            Self::NativeInput(message) => write!(f, "native input failed: {message}"),
+            Self::Web(message) => write!(f, "web failed: {message}"),
+            Self::Backend(message) => write!(f, "backend failed: {message}"),
+            Self::Cli(message) => write!(f, "cli failed: {message}"),
+            Self::Render(message) => write!(f, "render failed: {message}"),
+            Self::Io(message) => write!(f, "io failed: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for GalleryError {}

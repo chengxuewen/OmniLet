@@ -42,6 +42,30 @@ pub enum GpuSurface {
     Window { window: Arc<winit::window::Window>, width: u32, height: u32 },
 }
 
+/// Presentation backend selection for the wgpu instance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PresentBackend {
+    Auto,
+    Vulkan,
+    Gl,
+}
+
+impl PresentBackend {
+    pub fn wgpu_backends(self) -> wgpu::Backends {
+        match self {
+            Self::Auto => wgpu::Backends::all(),
+            Self::Vulkan => wgpu::Backends::VULKAN,
+            Self::Gl => wgpu::Backends::GL,
+        }
+    }
+
+    fn instance(self) -> wgpu::Instance {
+        let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
+        desc.backends = self.wgpu_backends();
+        wgpu::Instance::new(desc)
+    }
+}
+
 struct GpuResources {
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -57,6 +81,7 @@ struct GpuResources {
 /// wgpu-backed presenter for deterministic CPU raster frames.
 pub struct GpuRenderer {
     instance: wgpu::Instance,
+    backend: PresentBackend,
     target: Option<GpuSurface>,
     resources: Option<GpuResources>,
     frame_rgba: Option<Vec<u8>>,
@@ -76,8 +101,16 @@ impl GpuRenderer {
     }
 
     pub fn with_fonts(fonts: FontRegistry) -> Result<Self, RenderError> {
+        Self::with_fonts_and_backend(fonts, PresentBackend::Auto)
+    }
+
+    pub fn with_fonts_and_backend(
+        fonts: FontRegistry,
+        backend: PresentBackend,
+    ) -> Result<Self, RenderError> {
         Ok(Self {
-            instance: wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle()),
+            instance: backend.instance(),
+            backend,
             target: None,
             resources: None,
             frame_rgba: None,
@@ -90,6 +123,47 @@ impl GpuRenderer {
             reattach_required: false,
             fonts,
         })
+    }
+
+    pub fn backend(&self) -> PresentBackend {
+        self.backend
+    }
+
+    /// Upload a complete RGBA frame and present it to the attached surface.
+    pub fn present_rgba(&mut self, rgba: &[u8]) -> Result<(), RenderError> {
+        if self.reattach_required {
+            return Err(RenderError::AttachFailed("device lost; reattach required"));
+        }
+        let (width, height, is_window) = match self.target.as_ref() {
+            Some(GpuSurface::Offscreen { width, height }) => (*width, *height, false),
+            Some(GpuSurface::Window { width, height, .. }) => (*width, *height, true),
+            None => return Err(RenderError::AttachFailed("attach before present")),
+        };
+        if rgba.len() != width as usize * height as usize * 4 {
+            return Err(RenderError::CommandsRejected("raw frame size mismatch"));
+        }
+        let Some(resources) = self.resources.as_ref() else {
+            return Err(RenderError::AttachFailed("attach before present"));
+        };
+        upload_full(resources, width, height, rgba);
+        let blit = if is_window {
+            present_window(resources).map(|()| None)
+        } else {
+            render_offscreen(resources, width, height).map(Some)
+        };
+        match blit {
+            Ok(frame) => {
+                self.frame_rgba = frame;
+                Ok(())
+            }
+            Err(error) => {
+                self.frame_rgba = None;
+                if matches!(error, RenderError::SurfaceLost) {
+                    self.reattach_required = true;
+                }
+                Err(error)
+            }
+        }
     }
 
     pub fn register_font(&mut self, id: &str, data: Vec<u8>) -> Result<(), FontError> {

@@ -9,6 +9,7 @@ omnilet-cef = { path = "../omnilet-cef", version = "0.1.0" }
 omnilet-displaylist = { path = "../omnilet-displaylist", version = "0.1.0" }
 omnilet-hmi-host = { path = "../omnilet-hmi-host", version = "0.1.0" }
 omnilet-hmi-render = { path = "../omnilet-hmi-render", version = "0.1.0" }
+omnilet-render = { path = "../omnilet-render", version = "0.1.0" }
 omnilet-webview = { path = "../omnilet-webview", version = "0.1.0" }
 pollster = "=1.0.3"
 serde_json = "=1.0.157"

@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -60,15 +61,16 @@ pub fn compile_gallery(target: &str) -> PathBuf {
     out
 }
 
+pub fn gallery_hmi_dir() -> &'static PathBuf {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| compile_gallery("hmi"))
+}
+
 pub fn gallery_hmi_script() -> &'static str {
     static SCRIPT: OnceLock<String> = OnceLock::new();
     SCRIPT.get_or_init(|| {
-        let out = compile_gallery("hmi");
-        let path = out.join("pages/index/index.hmi.js");
-        let script = fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-        let _ = fs::remove_dir_all(&out);
-        script
+        let path = gallery_hmi_dir().join("pages/index/index.hmi.js");
+        fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
     })
 }
 
