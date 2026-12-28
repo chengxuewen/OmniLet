@@ -31,7 +31,7 @@ export function emitHtml(
     // defaults with the HMI host contract: zero body margin, border-box sizing
     // (HMI width/height include padding+border), left-aligned unstyled controls,
     // and the bundled-font family so Web and HMI render the same geometry.
-    '<style>html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; } *, *::before, *::after { box-sizing: border-box; } body { font-family: "Noto Sans CJK SC", "Noto Sans", sans-serif; line-height: 1.2; } #app { width: 100%; height: 100%; } button, input { font: inherit; line-height: 1; margin: 0; border: 0; padding: 0; background: transparent; color: inherit; text-align: left; outline: none; appearance: none; -webkit-appearance: none; }</style>',
+    '<style>html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; } *, *::before, *::after { box-sizing: border-box; } body { font-family: "Noto Sans CJK SC", "Noto Sans", sans-serif; line-height: 1.3; } #app { width: 100%; height: 100%; } button, input { font: inherit; line-height: 1; margin: 0; border: 0; padding: 0; background: transparent; color: inherit; text-align: left; outline: none; appearance: none; -webkit-appearance: none; }</style>',
     ...cssLinks,
     '</head>',
     '<body>',

@@ -1,12 +1,16 @@
 // Dump the compiled gallery web layout tree for all 7 sections as JSON using real Chromium.
 // Used by scripts/gallery_parity.py.
+import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
 const webDir = process.argv[2]
+let shotsDir = null
+if (process.argv[3] === '--shots-dir') shotsDir = process.argv[4]
 if (!webDir) {
-  console.error('usage: node scripts/gallery_web_layout.mjs <web-dir>')
+  console.error('usage: node compiler/tests/browser/gallery_web_layout.mjs <web-dir> [--shots-dir <dir>]')
   process.exit(2)
 }
+if (shotsDir) mkdirSync(shotsDir, { recursive: true })
 
 const sections = [
   ['Layout', 'layout'],
@@ -32,6 +36,10 @@ try {
         `Gallery section: ${expected}`,
       name,
     )
+    if (shotsDir) {
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+      await page.screenshot({ path: `${shotsDir}/${name}.png` })
+    }
     const tree = await page.evaluate(() => {
       const root = document.querySelector('.omnilet-root')
       const dump = (el) => {

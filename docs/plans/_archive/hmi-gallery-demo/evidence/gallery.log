@@ -127,3 +127,11 @@ pixi run accept-mvp -> rc=0 (pass)
 pixi run ci-all -> rc=0; 0 red / 24 check tasks (new gate-gallery-parity)
 Fixed-X11 --check rc=0 exact lines; --smoke rc=0 exact line.
 Body pixel-equal improved 63.65% -> 98.61%; all layout box bboxes exact; remaining diff glyph raster only.
+
+=== Pixel-level all-section verification follow-up (2026-12-28) ===
+Line-height tuned 1.2 -> 1.3 (matches Native text baseline 1px alignment).
+gate-gallery-parity now also compares full-frame pixels for all 7 sections in real Chromium:
+GALLERY_PARITY ok sections=7 nodes=144 pixel_min=98.22%
+layout=98.72% text=98.22% buttons=98.80% lists=98.73% state=98.72% input=98.82% updates=98.79%
+(threshold <95% fails; remaining pixels are glyph antialias/rasterization only; geometry/colors/styles exact)
+Screenshots refreshed from this run.

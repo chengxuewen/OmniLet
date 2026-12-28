@@ -7,9 +7,11 @@ geometry (<=1px), colors, borders, text and font size node by node.
 """
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GALLERY = os.path.join(ROOT, "examples", "hmi-gallery")
@@ -47,6 +49,94 @@ def compile_target(target, out):
     )
 
 
+def read_ppm(path):
+    data = open(path, "rb").read()
+    parts = data.split(b"\n", 3)
+    if parts[0] != b"P6":
+        raise SystemExit(f"GALLERY_PARITY_ERROR bad PPM {path}")
+    w, h = (int(v) for v in parts[1].split())
+    return w, h, parts[3]
+
+
+def read_png_rgb(path):
+    data = open(path, "rb").read()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise SystemExit(f"GALLERY_PARITY_ERROR bad PNG {path}")
+    idx = 8
+    idat = bytearray()
+    width = height = color_type = None
+    while idx + 8 <= len(data):
+        length, kind = struct.unpack(">I4s", data[idx:idx + 8])
+        payload = data[idx + 8:idx + 8 + length]
+        idx += 12 + length
+        if kind == b"IHDR":
+            width, height, depth, color_type, _, _, interlace = struct.unpack(">IIBBBBB", payload)
+            if depth != 8 or interlace != 0 or color_type not in (2, 6):
+                raise SystemExit(f"GALLERY_PARITY_ERROR unsupported PNG {path}")
+        elif kind == b"IDAT":
+            idat.extend(payload)
+        elif kind == b"IEND":
+            break
+    channels = 4 if color_type == 6 else 3
+    raw = zlib.decompress(bytes(idat))
+    stride = width * channels
+    rows = []
+    prev = bytearray(stride)
+    pos = 0
+    for _ in range(height):
+        filter_type = raw[pos]
+        pos += 1
+        row = bytearray(raw[pos:pos + stride])
+        pos += stride
+        if filter_type == 1:
+            for i in range(channels, stride):
+                row[i] = (row[i] + row[i - channels]) & 0xFF
+        elif filter_type == 2:
+            for i in range(stride):
+                row[i] = (row[i] + prev[i]) & 0xFF
+        elif filter_type == 3:
+            for i in range(stride):
+                left = row[i - channels] if i >= channels else 0
+                row[i] = (row[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif filter_type == 4:
+            for i in range(stride):
+                left = row[i - channels] if i >= channels else 0
+                up = prev[i]
+                upper_left = prev[i - channels] if i >= channels else 0
+                p = left + up - upper_left
+                pa, pb, pc = abs(p - left), abs(p - up), abs(p - upper_left)
+                pred = left if pa <= pb and pa <= pc else (up if pb <= pc else upper_left)
+                row[i] = (row[i] + pred) & 0xFF
+        elif filter_type != 0:
+            raise SystemExit(f"GALLERY_PARITY_ERROR PNG filter {filter_type}")
+        rows.append(bytes(row))
+        prev = row
+    if channels == 3:
+        return width, height, b"".join(rows)
+    rgb = bytearray(width * height * 3)
+    out = 0
+    for row in rows:
+        for x in range(width):
+            rgb[out:out + 3] = row[x * 4:x * 4 + 3]
+            out += 3
+    return width, height, bytes(rgb)
+
+
+def pixel_equal_percent(native_ppm, web_png):
+    nw, nh, nrgb = read_ppm(native_ppm)
+    ww, wh, wrgb = read_png_rgb(web_png)
+    if (nw, nh) != (ww, wh):
+        raise SystemExit(
+            f"GALLERY_PARITY_ERROR frame size native={nw}x{nh} web={ww}x{wh}"
+        )
+    total = nw * nh
+    equal = 0
+    for i in range(0, len(nrgb), 3):
+        if nrgb[i:i + 3] == wrgb[i:i + 3]:
+            equal += 1
+    return equal * 100.0 / total
+
+
 def diff_node(path, native, web, errors):
     for key in ("role", "text", "background", "border_color", "border_width", "text_color", "font_size"):
         if native.get(key) != web.get(key):
@@ -70,6 +160,8 @@ def main():
         hmi_dir = os.path.join(tmp, "hmi")
         compile_target("web", web_dir)
         compile_target("hmi", hmi_dir)
+        frames_dir = os.path.join(tmp, "native-frames")
+        shots_dir = os.path.join(tmp, "web-shots")
         native = json.loads(
             run(
                 [
@@ -83,10 +175,28 @@ def main():
                     "--",
                     "--hmi-dir",
                     hmi_dir,
+                    "--frames-dir",
+                    frames_dir,
                 ]
             )
         )
-        web = json.loads(run(["node", "compiler/tests/browser/gallery_web_layout.mjs", web_dir]))
+        web = json.loads(
+            run(
+                [
+                    "node",
+                    "compiler/tests/browser/gallery_web_layout.mjs",
+                    web_dir,
+                    "--shots-dir",
+                    shots_dir,
+                ]
+            )
+        )
+        pixel_results = {}
+        for section in SECTIONS:
+            pixel_results[section] = pixel_equal_percent(
+                os.path.join(frames_dir, f"{section}.ppm"),
+                os.path.join(shots_dir, f"{section}.png"),
+            )
 
     if [entry["section"] for entry in native] != SECTIONS:
         raise SystemExit("GALLERY_PARITY_ERROR native section catalog mismatch")
@@ -104,10 +214,20 @@ def main():
         nodes += count(n_entry["tree"])
         diff_node(section, n_entry["tree"], w_entry["tree"], errors)
 
+    pixel_min = min(pixel_results.values())
+    if pixel_min < 95.0:
+        errors.append(
+            "pixel equality below 95%: "
+            + ", ".join(f"{k}={v:.2f}%" for k, v in pixel_results.items())
+        )
     if errors:
         sys.stderr.write("\n".join(errors[:40]) + "\n")
         raise SystemExit(f"GALLERY_PARITY_ERROR {len(errors)} mismatch(es) across {len(SECTIONS)} sections")
-    print(f"GALLERY_PARITY ok sections={len(SECTIONS)} nodes={nodes}")
+    print(
+        f"GALLERY_PARITY ok sections={len(SECTIONS)} nodes={nodes} "
+        f"pixel_min={pixel_min:.2f}% "
+        + " ".join(f"{k}={v:.2f}%" for k, v in pixel_results.items())
+    )
 
 
 if __name__ == "__main__":
