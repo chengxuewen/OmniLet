@@ -4,15 +4,18 @@ use std::env;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use omnilet_gallery::backend::{self, BackendEntry, BackendKind};
 use omnilet_gallery::cli;
+use omnilet_gallery::mode_router::{ModeRouter, to_body_coords};
 use omnilet_gallery::native_view::NativeView;
 use omnilet_gallery::presenter::GalleryPresenter;
 use omnilet_gallery::shell::{
     AppMode, Shell, ShellHit, TOP_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH,
 };
 use omnilet_gallery::smoke;
+use omnilet_gallery::web_view::WebView;
 use omnilet_hmi_host::gpu::PresentBackend;
 use omnilet_hmi_host::host_input::{HostInputEvent, HostWindowAction};
 use omnilet_hmi_host::winit_input::WinitInputState;
@@ -26,30 +29,38 @@ fn resolve_backend(
     entries: &[BackendEntry],
     requested: Option<&str>,
 ) -> Result<(String, PresentBackend), String> {
-    if let Some(id) = requested {
-        if id != "auto" {
-            let entry = entries
-                .iter()
-                .find(|entry| entry.id == id)
-                .ok_or_else(|| format!("unknown backend id '{id}'"))?;
-            if !entry.enabled || entry.kind != BackendKind::Native {
-                return Err(format!("backend '{}' unavailable: {}", entry.id, entry.reason));
-            }
-            let parsed = backend::parse_present_backend(id)?;
-            return Ok((entry.id.clone(), parsed));
+    if let Some(id) = requested
+        && id != "auto"
+    {
+        let entry = entries
+            .iter()
+            .find(|entry| entry.id == id)
+            .ok_or_else(|| format!("unknown backend id '{id}'"))?;
+        if !entry.enabled || entry.kind != BackendKind::Native {
+            return Err(format!(
+                "backend '{}' unavailable: {}",
+                entry.id, entry.reason
+            ));
         }
+        return Ok((
+            entry.id.clone(),
+            backend::parse_present_backend(id)?,
+        ));
     }
     let entry = backend::initial_backend(entries)
         .ok_or_else(|| "no enabled native backend probed".to_string())?;
-    let parsed = backend::parse_present_backend(&entry.id)?;
-    Ok((entry.id.clone(), parsed))
+    Ok((
+        entry.id.clone(),
+        backend::parse_present_backend(&entry.id)?,
+    ))
 }
 
 struct GalleryApp {
     hmi_dir: PathBuf,
+    web_dir: PathBuf,
     backend_requested: Option<String>,
-    shell: Option<Shell>,
-    native: Option<NativeView>,
+    web_boot_error: Option<String>,
+    router: Option<ModeRouter>,
     presenter: Option<GalleryPresenter>,
     window: Option<Arc<Window>>,
     input: WinitInputState,
@@ -59,12 +70,18 @@ struct GalleryApp {
 }
 
 impl GalleryApp {
-    fn new(hmi_dir: PathBuf, backend_requested: Option<String>) -> Self {
+    fn new(
+        hmi_dir: PathBuf,
+        web_dir: PathBuf,
+        backend_requested: Option<String>,
+        web_boot_error: Option<String>,
+    ) -> Self {
         Self {
             hmi_dir,
+            web_dir,
             backend_requested,
-            shell: None,
-            native: None,
+            web_boot_error,
+            router: None,
             presenter: None,
             window: None,
             input: WinitInputState::new(),
@@ -87,13 +104,36 @@ impl GalleryApp {
         }
     }
 
+    fn apply_window_actions(&self, actions: Vec<HostWindowAction>) {
+        if let Some(window) = self.window.as_ref() {
+            for action in actions {
+                match action {
+                    HostWindowAction::SetImeAllowed(allowed) => {
+                        window.set_ime_allowed(allowed);
+                    }
+                    HostWindowAction::SetImeCursorArea(area) => {
+                        window.set_ime_cursor_area(
+                            winit::dpi::PhysicalPosition::new(
+                                area.x as f64,
+                                f64::from(TOP_BAR_HEIGHT) + f64::from(area.y),
+                            ),
+                            winit::dpi::PhysicalSize::new(area.width.max(1), area.height.max(1)),
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     fn render_and_present(&mut self, event_loop: &ActiveEventLoop) {
         let fonts = omnilet_hmi_render::font::FontRegistry::new();
-        let frame = match (self.shell.as_ref(), self.native.as_ref()) {
-            (Some(shell), Some(native)) => {
-                omnilet_gallery::presenter::render_window_frame(shell, &fonts, native.frame_rgba())
+        let frame = match self.router.as_mut() {
+            Some(router) => {
+                let body = router.active_body_frame();
+                let shell = router.shell();
+                omnilet_gallery::presenter::render_window_frame(shell, &fonts, &body)
             }
-            _ => return,
+            None => return,
         };
         let frame = match frame {
             Ok(frame) => frame,
@@ -111,89 +151,56 @@ impl GalleryApp {
         }
     }
 
-    fn apply_native_event(&mut self, event: HostInputEvent) {
-        let Some(native) = self.native.as_mut() else {
+    fn route_body(&mut self, event: HostInputEvent) {
+        let Some(router) = self.router.as_mut() else {
             return;
         };
-        match native.handle(event) {
-            Ok(outcome) => {
-                if let Some(window) = self.window.as_ref() {
-                    for action in outcome.actions {
-                        match action {
-                            HostWindowAction::SetImeAllowed(allowed) => {
-                                window.set_ime_allowed(allowed);
-                            }
-                            HostWindowAction::SetImeCursorArea(area) => {
-                                window.set_ime_cursor_area(
-                                    winit::dpi::PhysicalPosition::new(
-                                        area.x as f64,
-                                        f64::from(TOP_BAR_HEIGHT) + f64::from(area.y),
-                                    ),
-                                    winit::dpi::PhysicalSize::new(
-                                        area.width.max(1),
-                                        area.height.max(1),
-                                    ),
-                                );
-                            }
-                        }
-                    }
-                }
-            }
-            Err(error) => {
-                eprintln!("GALLERY_ERROR native {error}");
-                self.failed = true;
+        match router.route_body_input(event) {
+            Ok(actions) => self.apply_window_actions(actions),
+            Err(_) => {
+                // Web failure already fell back to Native with a visible status.
             }
         }
+        self.request_redraw();
     }
 
-    fn handle_shell_hit(&mut self, event_loop: &ActiveEventLoop, hit: ShellHit) {
+    fn handle_shell_hit(&mut self, hit: ShellHit) {
+        let Some(router) = self.router.as_mut() else {
+            return;
+        };
         match hit {
             ShellHit::NativeButton => {
-                if let Some(shell) = self.shell.as_mut() {
-                    shell.set_mode(AppMode::Native);
-                }
-                if let Some(native) = self.native.as_mut() {
-                    let _ = native.release_focus();
+                if let Ok(actions) = router.switch_mode(AppMode::Native) {
+                    self.apply_window_actions(actions);
                 }
                 self.request_redraw();
             }
             ShellHit::WebButton => {
-                if let Some(shell) = self.shell.as_mut() {
-                    shell.set_status("Web view not embedded yet");
+                if let Ok(actions) = router.switch_mode(AppMode::Web) {
+                    self.apply_window_actions(actions);
                 }
                 self.request_redraw();
             }
             ShellHit::BackendButton => {
-                if let Some(shell) = self.shell.as_mut() {
-                    shell.set_overlay_open(!shell.overlay_open());
-                }
+                let open = !router.shell().overlay_open();
+                router.shell_mut().set_overlay_open(open);
                 self.request_redraw();
             }
             ShellHit::BackendEntry(index) => {
-                let Some(entry) = self
-                    .shell
-                    .as_ref()
-                    .and_then(|shell| shell.entries().get(index).cloned())
-                else {
-                    return;
-                };
-                if entry.enabled && entry.kind == BackendKind::Native {
-                    // Runtime presenter re-creation arrives with Task 5.
-                    if let Some(shell) = self.shell.as_mut() {
-                        shell.select_backend(&entry.id);
-                        shell.set_overlay_open(false);
+                let entry = router.shell().entries().get(index).cloned();
+                if let Some(entry) = entry {
+                    if entry.enabled && entry.kind == BackendKind::Native {
+                        router.shell_mut().select_backend(&entry.id);
+                        router.shell_mut().set_overlay_open(false);
+                    } else {
+                        let status = format!("{} disabled: {}", entry.label, entry.reason);
+                        router.shell_mut().set_status(status);
                     }
                     self.request_redraw();
-                } else if let Some(shell) = self.shell.as_mut() {
-                    shell.set_status(format!("{} disabled: {}", entry.label, entry.reason));
-                    self.request_redraw();
                 }
-                let _ = event_loop;
             }
             ShellHit::OverlayOutside => {
-                if let Some(shell) = self.shell.as_mut() {
-                    shell.set_overlay_open(false);
-                }
+                router.shell_mut().set_overlay_open(false);
                 self.request_redraw();
             }
             ShellHit::TopBar | ShellHit::Body => {}
@@ -224,34 +231,20 @@ impl GalleryApp {
                 let translated = self.input.translate(&event);
                 if state == ElementState::Released && button == MouseButton::Left {
                     let Some(hit) = self
-                        .shell
+                        .router
                         .as_ref()
-                        .map(|shell| shell.hit_test(self.cursor.0, self.cursor.1))
+                        .map(|router| router.shell().hit_test(self.cursor.0, self.cursor.1))
                     else {
                         return;
                     };
                     match hit {
                         ShellHit::Body => {
-                            let native_mode = self
-                                .shell
-                                .as_ref()
-                                .is_some_and(|shell| shell.mode() == AppMode::Native);
-                            if native_mode {
-                                let point = match translated {
-                                    Some(HostInputEvent::PointerTap { x, y }) => (x, y),
-                                    _ => (
-                                        self.cursor.0 as f32,
-                                        self.cursor.1 as f32,
-                                    ),
-                                };
-                                self.apply_native_event(HostInputEvent::PointerTap {
-                                    x: point.0,
-                                    y: point.1 - TOP_BAR_HEIGHT as f32,
-                                });
-                                self.request_redraw();
+                            if let Some((bx, by)) = to_body_coords(self.cursor.0, self.cursor.1) {
+                                let _ = translated;
+                                self.route_body(HostInputEvent::PointerTap { x: bx, y: by });
                             }
                         }
-                        other => self.handle_shell_hit(event_loop, other),
+                        other => self.handle_shell_hit(other),
                     }
                 }
                 return;
@@ -259,13 +252,26 @@ impl GalleryApp {
             _ => {}
         }
         let translated = self.input.translate(&event);
-        let native_mode = self
-            .shell
-            .as_ref()
-            .is_some_and(|shell| shell.mode() == AppMode::Native);
-        if native_mode && let Some(host) = translated {
-            self.apply_native_event(host);
-            self.request_redraw();
+        let Some(host) = translated else {
+            return;
+        };
+        match host {
+            HostInputEvent::PointerDrag {
+                start_x,
+                start_y,
+                x,
+                y,
+            } => {
+                if y >= TOP_BAR_HEIGHT as f32 {
+                    self.route_body(HostInputEvent::PointerDrag {
+                        start_x,
+                        start_y: start_y - TOP_BAR_HEIGHT as f32,
+                        x,
+                        y: y - TOP_BAR_HEIGHT as f32,
+                    });
+                }
+            }
+            other => self.route_body(other),
         }
     }
 }
@@ -310,12 +316,13 @@ impl ApplicationHandler for GalleryApp {
             }
         };
         let mut shell = Shell::new(entries);
-        if !shell.select_backend(&backend_id) && shell.active_backend_id() != Some(&backend_id) {
-            // Keep shell label consistent with presenter selection.
-            shell.select_backend(&backend_id);
+        shell.select_backend(&backend_id);
+        if self.web_boot_error.is_some() {
+            shell.set_status("Web unavailable: CEF boot failed");
         }
-        self.shell = Some(shell);
-        self.native = Some(native);
+        let web = WebView::new(self.web_boot_error.clone());
+        let router = ModeRouter::new(shell, native, Box::new(web), self.web_dir.clone());
+        self.router = Some(router);
         self.presenter = Some(presenter);
         self.window = Some(window);
         println!(
@@ -337,11 +344,45 @@ impl ApplicationHandler for GalleryApp {
         self.handle_window_event(event_loop, event);
     }
 
-    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {}
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        let web_mode = self
+            .router
+            .as_ref()
+            .is_some_and(|router| router.mode() == AppMode::Web);
+        if !web_mode {
+            event_loop.set_control_flow(ControlFlow::Wait);
+            return;
+        }
+        if let Some(router) = self.router.as_mut() {
+            let _ = router.pump();
+        }
+        let still_web = self
+            .router
+            .as_ref()
+            .is_some_and(|router| router.mode() == AppMode::Web);
+        self.request_redraw();
+        if still_web {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(
+                Instant::now() + Duration::from_millis(16),
+            ));
+        } else {
+            event_loop.set_control_flow(ControlFlow::Wait);
+        }
+    }
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    // CEF child processes re-exec this binary with --type=...; handle them before
+    // strict CLI parsing so Chromium helpers are accepted.
+    if args.iter().any(|arg| arg.starts_with("--type=")) {
+        if let Err(error) = WebView::boot_early() {
+            eprintln!("GALLERY_ERROR cef_child {error}");
+            return ExitCode::from(1);
+        }
+        eprintln!("GALLERY_ERROR cef_child execute_process returned for child arguments");
+        return ExitCode::from(1);
+    }
     let options = match cli::parse_args(args) {
         Ok(options) => options,
         Err(error) => {
@@ -368,6 +409,15 @@ fn main() -> ExitCode {
         eprintln!("GALLERY_ERROR cli missing --hmi-dir <dir>");
         return ExitCode::from(2);
     };
+    let web_dir = options
+        .web_dir
+        .clone()
+        .unwrap_or_else(|| PathBuf::from(""));
+    // Adjudication 5 A: early windowless OSR boot in the main process before winit.
+    let web_boot_error = match WebView::boot_early() {
+        Ok(()) => None,
+        Err(error) => Some(error.to_string()),
+    };
     let event_loop = match EventLoop::new() {
         Ok(event_loop) => event_loop,
         Err(error) => {
@@ -376,7 +426,7 @@ fn main() -> ExitCode {
         }
     };
     event_loop.set_control_flow(ControlFlow::Wait);
-    let mut app = GalleryApp::new(hmi_dir, options.backend.clone());
+    let mut app = GalleryApp::new(hmi_dir, web_dir, options.backend.clone(), web_boot_error);
     if let Err(error) = event_loop.run_app(&mut app) {
         eprintln!("GALLERY_ERROR run_app {error}");
         return ExitCode::from(1);

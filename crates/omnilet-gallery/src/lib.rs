@@ -2,10 +2,12 @@
 
 pub mod backend;
 pub mod cli;
+pub mod mode_router;
 pub mod native_view;
 pub mod presenter;
 pub mod shell;
 pub mod smoke;
+pub mod web_view;
 
 use std::fmt;
 

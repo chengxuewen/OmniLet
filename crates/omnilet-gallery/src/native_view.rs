@@ -3,7 +3,9 @@
 use std::fs;
 use std::path::Path;
 
-use omnilet_hmi_host::host_input::{HostInputAdapter, HostInputEvent, HostInputOutcome};
+use omnilet_hmi_host::host_input::{
+    HostInputAdapter, HostInputEvent, HostInputOutcome, HostModifiers,
+};
 use omnilet_hmi_host::session::DynamicSession;
 use omnilet_hmi_render::dynamic::{InputCaretPixels, ViewportSize};
 
@@ -63,7 +65,21 @@ impl NativeView {
                 .map_err(|error| GalleryError::NativeInput(error.to_string()))?;
             outcome.input = Some(cancelled);
         }
+        let cleared = self.handle(HostInputEvent::Modifiers(HostModifiers::default()))?;
+        outcome.actions.extend(cleared.actions);
         Ok(outcome)
+    }
+
+    pub fn modifiers(&self) -> HostModifiers {
+        self.adapter.modifiers()
+    }
+
+    pub fn ime_allowed(&self) -> bool {
+        self.adapter.ime_allowed()
+    }
+
+    pub fn composing(&self) -> bool {
+        self.adapter.composing()
     }
 
     pub fn frame_rgba(&self) -> &[u8] {
