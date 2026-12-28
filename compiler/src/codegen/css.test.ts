@@ -80,3 +80,16 @@ describe('web codegen volumes g-web-g020..g025 (recorded by T3, styleRules/manif
     })
   }
 })
+
+describe('emitCss HMI border-box parity mapping', () => {
+  it('maps the shared border shorthand to inset box-shadow so layout geometry matches HMI', () => {
+    const r = emitCss('.panel { border: 1px solid #d1d5db; }', 't.css', t)
+    expect(r.diagnostics).toEqual([])
+    expect(r.code).toBe('.omnilet-panel { box-shadow: inset 0 0 0 1px #d1d5db; }\n')
+  })
+  it('leaves non-shorthand declarations untouched', () => {
+    const r = emitCss('.panel { color: #112233; }', 't.css', t)
+    expect(r.diagnostics).toEqual([])
+    expect(r.code).toBe('.omnilet-panel { color: #112233; }\n')
+  })
+})

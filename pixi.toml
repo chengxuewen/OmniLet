@@ -75,7 +75,8 @@ gallery-build = "bash scripts/run_gallery.sh --build-only"
 gallery-check = "bash scripts/run_gallery.sh --check"
 gallery-smoke = "bash scripts/run_gallery.sh --smoke"
 gallery-backends = "bash scripts/run_gallery.sh --list-backends"
-ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe", "gate-agent-tests", "gate-testlab", "gate-cargo-deny", "gate-citations", "gate-ruling-evidence", "gate-promises", "gate-memory-ledger", "gate-memory-index", "gate-quotas"] }
+gate-gallery-parity = "python3 scripts/gallery_parity.py"
+ci = { depends-on = ["gate-agents", "gate-mcp", "rule-ref", "gate-skills", "language-gate", "gate-generated", "gate-rules-lint", "gate-memory-budget", "gate-numbering", "gate-prose", "gate-no-parent", "gate-scripts-lint", "gate-agent-lint", "gate-mcp-probe", "gate-agent-tests", "gate-testlab", "gate-cargo-deny", "gate-citations", "gate-ruling-evidence", "gate-promises", "gate-memory-ledger", "gate-memory-index", "gate-quotas", "gate-gallery-parity"] }
 # `mcp` / `agents` are subcommand CLIs: the task names the SCRIPT, and pixi appends
 # the trailing words, so `./omnilet.sh mcp setup` and `./omnilet.sh agents sync` work.
 # The flat aliases below (mcp-setup / agent-sync / gate-*) stay for `ci` and the docs.

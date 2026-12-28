@@ -58,6 +58,17 @@ export function emitCss(css: string, file: string, tables: TableSet): CssResult 
       }
     })
   }
+  // HMI border-box contract: the HMI renderer draws `border` inside width/height
+  // without consuming padding space. Browser borders shrink content in
+  // border-box; map the shared shorthand to an inset shadow to keep child
+  // geometry identical across targets.
+  root.walkDecls((decl) => {
+    if (decl.prop.toLowerCase() !== 'border') return
+    const m = /^(\d+)px\s+solid\s+(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$/.exec(decl.value.trim())
+    if (!m) return
+    decl.prop = 'box-shadow'
+    decl.value = `inset 0 0 0 ${m[1]}px ${m[2]}`
+  })
 
   const body = root.toString().replace(/\r\n?/g, '\n')
   const code = body.trim() === '' ? '' : body.endsWith('\n') ? body : `${body}\n`

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { compileProject, type CompileOptions, type CompileResult } from './compileProject'
 import { parseHmiCss, resolveHmiStyle } from './codegen/hmi'
+import { restoreHmiBorderShorthand } from './hmi-semantic'
 import { loadTables } from './tables'
 import { webTables } from '../rules/web'
 const COMPILER_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -166,7 +167,7 @@ function setInputValue(
 async function recordWebStates(webDir: string): Promise<StateSnapshot[]> {
   const table = loadTables(webTables)
   const cssText = readFileSync(join(webDir, 'pages', 'index', 'index.css'), 'utf8')
-  const css = parseHmiCss(cssText, 'index.css', table)
+  const css = parseHmiCss(restoreHmiBorderShorthand(cssText), 'index.css', table)
   expect(css.diagnostics).toEqual([])
   const dom = new JSDOM(readFileSync(join(webDir, 'index.html'), 'utf8'), {
     runScripts: 'dangerously',

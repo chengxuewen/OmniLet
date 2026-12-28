@@ -208,3 +208,21 @@ Tool versions: rustc/cargo 1.97.1, node 26.10.0, pnpm 11.24.0, pixi 0.77.1.
 - Added compiler test `compiler/tests/gallery-project.test.ts` (dual-target
   artifacts + deterministic build) and browser spec `tests/browser/gallery.spec.ts`;
   compiler tests now 269 (baseline 267 + 2). Existing fixture goldens unchanged.
+
+## Web presentation reset and native parity gate (2026-12-28)
+- Every web package shell (`compiler/src/codegen/html.ts`) carries a fixed reset:
+  `html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#fff; }`,
+  `*, *::before, *::after { box-sizing:border-box; }`,
+  `body { font-family:"Noto Sans CJK SC","Noto Sans",sans-serif; line-height:1.2; }`,
+  `#app { width:100%; height:100%; }`, and
+  `button, input { font:inherit; line-height:1; margin:0; border:0; padding:0; background:transparent; color:inherit; text-align:left; outline:none; appearance:none; -webkit-appearance:none; }`.
+  This matches the HMI host contract: zero body margin, width/height border-box,
+  left-aligned unstyled controls, and the bundled Noto Sans CJK SC family.
+- The shared `border: <n>px solid <hex>` shorthand is emitted in web CSS as
+  `box-shadow: inset 0 0 0 <n>px <hex>` (`compiler/src/codegen/css.ts`). The HMI
+  renderer draws `border` inside width/height without consuming padding space;
+  an inset shadow preserves the same child geometry and visual stroke in Chromium.
+- Automated contracts:
+  - unit: `compiler/src/codegen/html.test.ts` (reset pins), `compiler/src/codegen/css.test.ts` (border mapping, 2 tests), `compiler/src/codegen.test.ts` and `compiler/src/golden-whitelist.test.ts` (updated measured web goldens);
+  - E2E Chromium: `compiler/tests/browser/gallery.spec.ts` asserts reset computed styles, exact geometry (`root`/`menu`/`section`/`box-a`/`box-b`), zero overflow, and all section/input behaviors;
+  - gate: `pixi run gate-gallery-parity` (`scripts/gallery_parity.py`) compiles both targets and compares native `DynamicSession` boxes/styles (`crates/omnilet-gallery/examples/layout_dump.rs`) against real Chromium computed boxes/styles (`compiler/tests/browser/gallery_web_layout.mjs`) across all 7 sections / 144 nodes: geometry tolerance <=1px, exact text/colors/borders/font-size. Planted-red proof: removing the reset fails with `layout.rect[0]: native=0 web=8`; with the reset it prints `GALLERY_PARITY ok sections=7 nodes=144`.

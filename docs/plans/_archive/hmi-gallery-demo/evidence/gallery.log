@@ -104,3 +104,26 @@ Fix: reject blank/uniform frames (frame_has_content) and wait for a content fram
 Verification rerun: interactive Web click first-frame dump shows content (#eef2ff body sample, not black);
 fixed-X11 --check rc=0 exact lines; fixed-X11 --smoke rc=0 exact line; cargo test -p omnilet-gallery green;
 PIT-38 recorded in .agents/memorys/pitfalls.md.
+
+
+=== Post-closeout fix: Web/Native visual parity (2026-12-28) ===
+Root causes measured: browser body margin 8px, content-box sizing, UA button/input styles, border consuming layout space.
+Fix: web shell reset in compiler/src/codegen/html.ts; border shorthand -> inset box-shadow in compiler/src/codegen/css.ts; updated measured web goldens.
+Before fix: body pixel-equal 63.65%; box-a native 240x88 vs web 264x112; menu shifted +8px.
+After fix: body pixel-equal 98.61%; layout boxes exact; menu/box bboxes match Native; remaining diff is glyph rendering only.
+Gate: pixi run gate-gallery-parity -> GALLERY_PARITY ok sections=7 nodes=144 (planted red without reset fails layout.rect[0]: native=0 web=8).
+E2E: compiler/tests/browser/gallery.spec.ts reset/geometry test green; unit html/css reset tests green.
+Screenshots refreshed: docs/plans/_archive/hmi-gallery-demo/evidence/screens/{native,web}.png.
+
+=== Visual parity gate / SDD / E2E closeout (2026-12-28) ===
+pixi run gate-gallery-parity -> GALLERY_PARITY ok sections=7 nodes=144 (geometry <=1px, styles/text exact)
+Planted-red proof: reset removed -> GALLERY_PARITY_ERROR layout.rect[0]: native=0 web=8 (and 24px box growth)
+pixi run pnpm --dir compiler exec vitest run -> 32 files, 271 tests passed
+pixi run test-ui-web -> 8 passed (gallery behavior + reset/geometry E2E + container loop)
+pixi run cargo test --workspace -> 371 passed, 0 failed, 15 ignored
+pixi run test-unit -> rc=0 (compiler 271, console 22, runtime 5, rule-schema 22)
+pixi run check-goldens -> rc=0 (measured web goldens updated for reset/border mapping)
+pixi run accept-mvp -> rc=0 (pass)
+pixi run ci-all -> rc=0; 0 red / 24 check tasks (new gate-gallery-parity)
+Fixed-X11 --check rc=0 exact lines; --smoke rc=0 exact line.
+Body pixel-equal improved 63.65% -> 98.61%; all layout box bboxes exact; remaining diff glyph raster only.

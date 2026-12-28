@@ -12,6 +12,11 @@ describe('emitHtml web shell', () => {
     expect(html).toContain('<script type="text/omnilet-template" data-page="pages/index/index">')
     expect(html).toContain('<script src="./omnilet-runtime.js"></script>')
     expect(html).toContain('<script src="./main.js"></script>')
+    expect(html).toContain('html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;')
+    expect(html).toContain('*, *::before, *::after { box-sizing: border-box; }')
+    expect(html).toContain('font-family: "Noto Sans CJK SC"')
+    expect(html).toContain('button, input { font: inherit;')
+    expect(html).toContain('text-align: left;')
   })
   it('template block carries emitted elements verbatim; braces preserved', () => {
     const tpl = emitPageTemplate('pages/index/index', [

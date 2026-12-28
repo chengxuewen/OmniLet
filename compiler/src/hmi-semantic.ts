@@ -110,6 +110,15 @@ function webElement(
   return { role, ...(own ? { style: own } : {}), children }
 }
 
+/** Map web-emitted inset border shadows back to the shared HMI border shorthand. */
+export function restoreHmiBorderShorthand(cssText: string | null): string | null {
+  if (cssText === null) return null
+  return cssText.replace(
+    /box-shadow:\s*inset 0 0 0 (\d+)px (#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})/g,
+    'border: $1px solid $2',
+  )
+}
+
 export function snapshotWebPackage(pkgDir: string): SemNode[] {
   const html = readFileSync(join(pkgDir, 'index.html'), 'utf8')
   const blocks = extractTemplateBlocks(html)
@@ -128,7 +137,8 @@ export function snapshotWebPackage(pkgDir: string): SemNode[] {
     } catch {
       cssText = null
     }
-    const css = parseHmiCss(cssText, `${page}.css`, tables)
+    const hmiCssText = restoreHmiBorderShorthand(cssText)
+    const css = parseHmiCss(hmiCssText, `${page}.css`, tables)
     if (css.diagnostics.length > 0) {
       throw new Error(`snapshotWebPackage: ${css.diagnostics[0]!.message}`)
     }

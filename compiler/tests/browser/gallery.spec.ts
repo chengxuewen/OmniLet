@@ -93,3 +93,45 @@ test('gallery web sections and input', async ({ page }) => {
   await expect(page.getByText('Updates: 1')).toBeVisible()
   await expect(page.getByText('Partial update note: tick 1')).toBeVisible()
 })
+
+test('gallery web reset and box geometry match the native layout contract', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 712 })
+  await page.goto('file://' + join(out, 'index.html'))
+  await expect(page.getByText('Gallery section: layout')).toBeVisible()
+  const data = await page.evaluate(() => {
+    const rect = (sel: string) => {
+      const el = document.querySelector(sel)
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]
+    }
+    const style = (sel: string) => {
+      const el = document.querySelector(sel)
+      return el ? getComputedStyle(el) : null
+    }
+    return {
+      bodyMargin: getComputedStyle(document.body).margin,
+      bodyOverflow: getComputedStyle(document.body).overflow,
+      boxSizing: style('.omnilet-section')?.boxSizing,
+      buttonBorder: style('.omnilet-menu-btn')?.borderTopWidth,
+      fontFamily: getComputedStyle(document.body).fontFamily,
+      root: rect('.omnilet-root'),
+      menu: rect('.omnilet-menu'),
+      section: rect('.omnilet-section'),
+      boxA: rect('.omnilet-box-a'),
+      boxB: rect('.omnilet-box-b'),
+      scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+    }
+  })
+  expect(data.bodyMargin).toBe('0px')
+  expect(data.bodyOverflow).toBe('hidden')
+  expect(data.boxSizing).toBe('border-box')
+  expect(data.buttonBorder).toBe('0px')
+  expect(data.fontFamily).toContain('Noto Sans CJK SC')
+  expect(data.root).toEqual([0, 0, 1024, 712])
+  expect(data.menu).toEqual([0, 0, 180, 712])
+  expect(data.section).toEqual([200, 62, 804, 620])
+  expect(data.boxA).toEqual([222, 84, 240, 88])
+  expect(data.boxB).toEqual([474, 84, 240, 88])
+  expect(data.scroll).toEqual([1024, 712])
+})

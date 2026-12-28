@@ -66,4 +66,5 @@ without removing that class is the failure it guards against.
 21. `gate-memory-ledger`
 22. `gate-memory-index`
 23. `gate-quotas`
+24. `gate-gallery-parity`
 <!-- END:ci-gates -->

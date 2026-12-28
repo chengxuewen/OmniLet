@@ -25,13 +25,7 @@
 
 > Entries PIT-13..PIT-13 were moved to [pitfalls-archived.md](pitfalls-archived.md) on 2026-12-28 (threshold 40000 chars). Ids are unchanged and citations still resolve.
 
-## PIT-14: A shared registry field read by three tools with three vocabularies — and an entry point nobody registered (2026-12-14, user-reported `./omnilet.sh mcp setup`)
-
-- **Symptom**: `./omnilet.sh mcp setup` answered `mcp: command not found` and dumped the task list. Behind that one line were two independent defects: (a) no `mcp` task existed although `scripts/mcp-cli.py` prints `run via: pixi run mcp <subcommand>` in five places and carries `index`/`sync` subcommands that no task could reach; (b) `./omnilet.sh agents sync` silently ran `status`, because the task cmd hardcoded the subcommand — a sync request came back `clean`.
-- **Root cause**: the CLI-to-task wiring was written per task with the subcommand frozen into the cmd string instead of letting pixi forward the trailing words; and `kind` in `scripts/mcp-servers.json` had three spellings (`npm`, `pixi`, `pypi`) read by three tools with different vocabularies: `mcp-cli.py` and `gate-mcp.py` key off `== "pixi"`, `mcp-probe.py` had a `== "pypi"` branch. The serena entry said `pypi`, so `mcp setup` npm-installed a pypi package (its postinstall died in dash with `Bad substitution`) while `gate-mcp` stayed green through the probe's pypi branch. The one path nobody ran was the broken one.
-- **Solution**: the task names the script only — pixi 0.77.1 appends trailing words to the task cmd (verified: `pixi run memory-rotate --help` executed `memory-rotate.py --help`); bare `agents` means `status`, an unknown subcommand exits 2 instead of printing help and claiming success; `kind` now means distribution only (`npm` / `pixi`) and `launcher` means how it starts, so the pixi env check and the launch wrapper are separate fields; the `pypi` branch is deleted.
-- **Verification**: `./omnilet.sh mcp setup` → all three servers ready; `mcp status` / `mcp -h` / bare `agents` / `agents sync` (actually syncs) / `agents snyc` → rc 2; `test_registry_kinds_are_one_of_two` planted-red proven (`'pypi' not found in ('npm','pixi') : local-serena`); `ci-all` 16/16.
-- **Forbidden**: writing a task cmd that ends in a fixed subcommand when the script is a subcommand CLI; adding a value to a shared registry field without grepping every reader of that field.
+> Entries PIT-14..PIT-14 were moved to [pitfalls-archived.md](pitfalls-archived.md) on 2026-12-28 (threshold 40000 chars). Ids are unchanged and citations still resolve.
 
 ## PIT-15: Generator backups swept into commits — twice, because the ignore rule was narrower than the generator (2026-12-14, session review)
 
@@ -261,3 +255,10 @@
 - **Solution**: `web_view.rs` rejects uniform black/transparent frames via `frame_has_content` and waits for a content frame plus the gallery's four offline assets before switching visible mode; blank frames never replace the cached content frame.
 - **Verification**: unit test `rejects_uniform_black_and_accepts_two_tone_content`; interactive Web click first-frame dump has page content (`#eef2ff` body sample); fixed-X11 `--check` and `--smoke` still exit 0 with exact lines.
 - **Forbidden**: treating the first CEF OSR paint callback as proof the page content is rendered, or letting uniform startup frames enter the interactive composer.
+
+## PIT-39: Web/Native visual mismatch from browser defaults and border layout (2026-12-28, gallery parity)
+- **Symptom**: gallery Web mode boxes were shifted/scaled vs Native (body equal pixels 63.65%; `box-a` 264x112 vs 240x88; body shifted +8px).
+- **Root cause**: browser `body` margin 8px, content-box vs HMI border-box sizing, default button/input styles/text alignment, and `border` consuming content space in CSS border-box while HMI draws it inside width/height.
+- **Solution**: web shell reset (margin 0, border-box, overflow hidden, Noto Sans CJK SC font, unstyled left-aligned controls) plus CSS emitter mapping `border` shorthand to inset box-shadow; gate `gate-gallery-parity` compares all 7 sections' native/web boxes and styles in real Chromium (144 nodes).
+- **Verification**: `pixi run gate-gallery-parity` -> `GALLERY_PARITY ok sections=7 nodes=144`; planted red without reset fails `layout.rect[0]: native=0 web=8`; Playwright gallery geometry test green; web screenshots body equal 98.61%.
+- **Forbidden**: authoring Web/Native parity from a single-target screenshot or assuming browser defaults match the HMI layout contract.

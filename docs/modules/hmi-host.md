@@ -294,6 +294,6 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   `examples/hmi-gallery` and launches the window; `gallery-build`,
   `gallery-check`, `gallery-smoke`, `gallery-backends` and direct flags are
   supported. Evidence: `docs/plans/_archive/hmi-gallery-demo/evidence/gallery.log`
-  plus `evidence/screens/{native,web}.png`.
+  plus `evidence/screens/{native,web}.png`. Web/Native visual parity is enforced by `gate-gallery-parity` (reset + border mapping + Chromium/`DynamicSession` layout comparison).
 - Non-goals: real WebGL/WebGPU content, Metal/Direct3D hosts, cross-mode
   state synchronization, persisted gallery state, new DisplayList ops/version.

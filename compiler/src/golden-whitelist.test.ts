@@ -2,7 +2,7 @@
 // match the checked-in output baseline; the whitelist is schema-checked here
 // and its enforcement is exercised by scripts/test_check_goldens.py.
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -58,6 +58,11 @@ describe('R3 output baseline and whitelist', () => {
         'pages/index/index.css',
         'pages/index/index.js',
       ])
+      if (process.env.RECORD_GOLDEN) {
+        rmSync(BASELINE, { recursive: true, force: true })
+        cpSync(tmpA, BASELINE, { recursive: true })
+        return
+      }
       expect(snapshot(tmpA)).toEqual(baseline)
       expect(snapshot(tmpB)).toEqual(baseline)
     } finally {
