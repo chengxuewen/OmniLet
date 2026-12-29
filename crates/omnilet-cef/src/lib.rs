@@ -17,7 +17,11 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 mod bridge;
 mod cage;
+pub mod macos;
 pub mod osr;
+
+#[cfg(target_os = "macos")]
+pub use macos::run_macos_helper;
 
 #[cfg(test)]
 mod dispatch_guard_tests;

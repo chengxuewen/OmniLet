@@ -223,10 +223,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: `cef` 154 helper execution entry (`execute_process`).
 - Produces: `omnilet_cef::run_macos_helper() -> !` calling CEF helper entry per official separate-executable model; `omnilet-gallery-helper` binary calling it; `scripts/build_gallery_macos_app.sh` deterministic bundle at `build/gallery/OmniLet Gallery.app` with `Contents/MacOS/OmniLet Gallery`, `Contents/Frameworks/Chromium Embedded Framework.framework`, and 5 Helper apps (`OmniLet Gallery Helper.app`, `(GPU)`, `(Renderer)`, `(Plugin)`, `(Alerts)`) each with Info.plist + executable; bundle failure returns `GALLERY_ERROR bundle MACOS_BUNDLE_BUILD_FAILED`.
 
-- [ ] **Step 1: Write failing tests**: `crates/omnilet-cef` unit test `macos_bundle_paths_require_framework_and_helpers`; shell test bundle existence/deterministic path + framework/5 helpers in `scripts/test_gallery_macos_cli.sh`; run `cargo test -p omnilet-cef`; expected FAIL.
-- [ ] **Step 2: Implement** helper entry/target/metadata and bundler script (framework copy + 5 helper bundles + Info.plist; ad-hoc `codesign --force --deep -s -` if sandbox/entitlements verification requires; record measured result).
-- [ ] **Step 3: Verify** `cargo test -p omnilet-cef`; `bash scripts/build_gallery_macos_app.sh` rc0; bundle contains framework + 5 Helper `.app`s; Linux `pixi run cargo test -p omnilet-cef` unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(cef): add macOS helper target and app bundler"`.
+- [x] **Step 1: Write failing tests**: `crates/omnilet-cef` unit test `macos_bundle_paths_require_framework_and_helpers`; shell test bundle existence/deterministic path + framework/5 helpers in `scripts/test_gallery_macos_cli.sh`; run `cargo test -p omnilet-cef`; expected FAIL.
+- [x] **Step 2: Implement** helper entry/target/metadata and bundler script (framework copy + 5 helper bundles + Info.plist; ad-hoc `codesign --force --deep -s -` if sandbox/entitlements verification requires; record measured result).
+- [x] **Step 3: Verify** `cargo test -p omnilet-cef`; `bash scripts/build_gallery_macos_app.sh` rc0; bundle contains framework + 5 Helper `.app`s; Linux `pixi run cargo test -p omnilet-cef` unchanged.
+- [x] **Step 4: Commit** `git commit -m "feat(cef): add macOS helper target and app bundler"`.
 
 ### Task 5: macOS CEF boot, raw-binary guard, CEF web probe, and boot-failure fault hook
 

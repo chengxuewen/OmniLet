@@ -49,6 +49,7 @@ rm -rf build/gallery
 [ -f build/gallery/hmi/pages/index/index.hmi.js ] || fail "hmi package missing hmi.js"
 
 fake_shim_dir="$(mktemp -d)"
+trap 'rm -rf "$fake_shim_dir"' EXIT
 cat > "$fake_shim_dir/ninja" <<'SH'
 #!/bin/sh
 echo "fake ninja failure" >&2
@@ -62,5 +63,17 @@ fi
 grep -q "GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE" /tmp/opencode/gallery-mac-cli-err.log \
   || fail "broken ninja error token missing: $(cat /tmp/opencode/gallery-mac-cli-err.log)"
 rm -rf "$fake_shim_dir"
+
+bash scripts/build_gallery_macos_app.sh >/tmp/opencode/gallery-mac-cli-out.log 2>&1
+app_dir="build/gallery/OmniLet Gallery.app"
+[ -x "$app_dir/Contents/MacOS/OmniLet Gallery" ] || fail "bundle missing main executable"
+[ -f "$app_dir/Contents/Frameworks/Chromium Embedded Framework.framework/Chromium Embedded Framework" ] \
+  || fail "bundle missing CEF framework"
+for helper in "OmniLet Gallery Helper" "OmniLet Gallery Helper (GPU)" "OmniLet Gallery Helper (Renderer)" "OmniLet Gallery Helper (Plugin)" "OmniLet Gallery Helper (Alerts)"; do
+  [ -x "$app_dir/Contents/Frameworks/$helper.app/Contents/MacOS/$helper" ] \
+    || fail "bundle missing helper executable: $helper"
+  [ -f "$app_dir/Contents/Frameworks/$helper.app/Contents/Info.plist" ] \
+    || fail "bundle missing helper Info.plist: $helper"
+done
 
 echo "GALLERY_MACOS_CLI_CONTRACT ok"
