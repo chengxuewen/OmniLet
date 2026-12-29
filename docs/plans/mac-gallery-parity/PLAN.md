@@ -393,10 +393,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: Task 12 `rasterize_with_fonts_scaled`; Task 13 presenter scale.
 - Produces: `Shell::render_frame_scaled(&self, fonts, scale) -> Result<Vec<u8>, String>` (physical width/height; top bar physical height 56*scale), `render_frame` delegates scale=1; `GALLERY_READY` prints `scale=<n>` via canonical decimal formatter; main passes `window.scale_factor()` to presenter/shell.
 
-- [ ] **Step 1: Write failing tests** in `crates/omnilet-gallery/tests/hidpi.rs`: `shell_scale_two_frame_is_2048x1536`, `ready_line_includes_scale`; expected FAIL.
-- [ ] **Step 2: Implement** scaled shell render, canonical scale formatting helper, main wiring.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test hidpi --test shell_layout`; Linux existing tests/outputs unchanged; mac real run later verifies Retina 2x frame dimensions.
-- [ ] **Step 4: Commit** `git commit -m "feat(gallery): compose physical frames at backing scale"`.
+- [x] **Step 1: Write failing tests** in `crates/omnilet-gallery/tests/hidpi.rs`: `shell_scale_two_frame_is_2048x1536`, `ready_line_includes_scale`; expected FAIL.
+- [x] **Step 2: Implement** scaled shell render, canonical scale formatting helper, main wiring.
+- [x] **Step 3: Verify** `cargo test -p omnilet-gallery --test hidpi --test shell_layout`; Linux existing tests/outputs unchanged; mac real run later verifies Retina 2x frame dimensions.
+- [x] **Step 4: Commit** `git commit -m "feat(gallery): compose physical frames at backing scale"`.
 
 ### Task 15: HiDPI — CEF OSR device scale and web probe scale
 

@@ -37,6 +37,7 @@ struct GalleryApp {
     display_handle: Option<winit::event_loop::OwnedDisplayHandle>,
     input: WinitInputState,
     cursor: (f64, f64),
+    scale: f32,
     failed: bool,
     exiting: bool,
 }
@@ -62,6 +63,7 @@ impl GalleryApp {
             display_handle: None,
             input: WinitInputState::new(),
             cursor: (0.0, 0.0),
+            scale: 1.0,
             failed: false,
             exiting: false,
         }
@@ -132,11 +134,14 @@ impl GalleryApp {
 
     fn render_and_present(&mut self, event_loop: &ActiveEventLoop) {
         let fonts = omnilet_hmi_render::font::FontRegistry::new();
+        let scale = self.scale;
         let frame = match self.router.as_mut() {
             Some(router) => {
                 let body = router.active_body_frame();
                 let shell = router.shell();
-                omnilet_gallery::presenter::render_window_frame(shell, &fonts, &body)
+                omnilet_gallery::presenter::render_window_frame_scaled(
+                    shell, &fonts, &body, scale,
+                )
             }
             None => return,
         };
@@ -203,6 +208,7 @@ impl GalleryApp {
             ShellHit::BackendEntry(index) => {
                 let entry = router.shell().entries().get(index).cloned();
                 let window = self.window.clone();
+                let scale = self.scale;
                 if let (Some(entry), Some(window)) = (entry, window) {
                     let display = self.display_handle.clone();
                     let outcome = backend::apply_backend_switch(
@@ -213,7 +219,7 @@ impl GalleryApp {
                                 window,
                                 present_backend,
                                 display,
-                                1.0,
+                                scale,
                             )
                         },
                     );
@@ -322,7 +328,9 @@ impl ApplicationHandler for GalleryApp {
                 return;
             }
         };
-        let native = match NativeView::load(&self.hmi_dir) {
+        let scale = window.scale_factor() as f32;
+        self.scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+        let native = match NativeView::load_with_scale(&self.hmi_dir, self.scale) {
             Ok(native) => native,
             Err(error) => {
                 self.fail(event_loop, "native_load", &error.to_string());
@@ -343,7 +351,7 @@ impl ApplicationHandler for GalleryApp {
             Arc::clone(&window),
             present_backend,
             Some(display.clone()),
-            1.0,
+            self.scale,
         ) {
             Ok(presenter) => presenter,
             Err(error) => {
@@ -408,10 +416,7 @@ impl ApplicationHandler for GalleryApp {
             }
             self.smoke = Some(smoke::SmokeDriver::new());
         } else {
-            println!(
-                "GALLERY_READY mode=native size={}x{} backend={}",
-                WINDOW_WIDTH, WINDOW_HEIGHT, backend_id
-            );
+            println!("{}", omnilet_gallery::shell::ready_line(self.scale, &backend_id));
         }
         self.request_redraw();
     }

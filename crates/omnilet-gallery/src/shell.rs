@@ -2,7 +2,9 @@
 
 use omnilet_displaylist::{Color, DisplayList, Op, Rect};
 use omnilet_hmi_render::font::FontRegistry;
-use omnilet_hmi_render::renderer::rasterize_pixels_with_fonts;
+use omnilet_hmi_render::renderer::{
+    rasterize_pixels_with_fonts, rasterize_pixels_with_fonts_scaled,
+};
 
 use crate::backend::{BackendEntry, BackendKind, WebEngineEntry, initial_backend};
 
@@ -344,6 +346,18 @@ impl Shell {
 
     /// Render the shell layer as a 1024x768 RGBA frame (top bar + optional overlay).
     pub fn render_frame(&self, fonts: &FontRegistry) -> Result<Vec<u8>, String> {
+        self.render_frame_scaled(fonts, 1.0)
+    }
+
+    /// Render the shell layer at a physical backing scale (logical 1024x768 layout).
+    pub fn render_frame_scaled(
+        &self,
+        fonts: &FontRegistry,
+        scale: f32,
+    ) -> Result<Vec<u8>, String> {
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err("invalid scale factor".to_string());
+        }
         let mut ops = vec![Op::Clear {
             color: rgba(0, 0, 0),
         }];
@@ -499,8 +513,12 @@ impl Shell {
             height: WINDOW_HEIGHT,
             ops,
         };
-        let pixels = rasterize_pixels_with_fonts(&list, fonts)
-            .map_err(|error| format!("shell raster failed: {error:?}"))?;
+        let pixels = if scale == 1.0 {
+            rasterize_pixels_with_fonts(&list, fonts)
+        } else {
+            rasterize_pixels_with_fonts_scaled(&list, fonts, scale)
+        }
+        .map_err(|error| format!("shell raster failed: {error:?}"))?;
         Ok(pixels.rgba)
     }
 
@@ -510,8 +528,27 @@ impl Shell {
         shell_frame: &[u8],
         body_rgba: &[u8],
     ) -> Result<Vec<u8>, String> {
-        let shell_len = WINDOW_WIDTH as usize * WINDOW_HEIGHT as usize * 4;
-        let body_len = BODY_WIDTH as usize * BODY_HEIGHT as usize * 4;
+        self.compose_frame_scaled(shell_frame, body_rgba, 1.0)
+    }
+
+    /// Compose shell (top bar + optional overlay) with a physical-scale body frame.
+    pub fn compose_frame_scaled(
+        &self,
+        shell_frame: &[u8],
+        body_rgba: &[u8],
+        scale: f32,
+    ) -> Result<Vec<u8>, String> {
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err("invalid scale factor".to_string());
+        }
+        let phys = |logical: u32| -> usize { (f64::from(logical) * f64::from(scale)).round() as usize };
+        let width = phys(WINDOW_WIDTH);
+        let height = phys(WINDOW_HEIGHT);
+        let body_width = phys(BODY_WIDTH);
+        let body_height = phys(BODY_HEIGHT);
+        let top = phys(TOP_BAR_HEIGHT);
+        let shell_len = width * height * 4;
+        let body_len = body_width * body_height * 4;
         if shell_frame.len() != shell_len {
             return Err(format!(
                 "shell frame length {} != {shell_len}",
@@ -524,20 +561,40 @@ impl Shell {
                 body_rgba.len()
             ));
         }
-        let width_bytes = BODY_WIDTH as usize * 4;
+        let width_bytes = width * 4;
         let mut out = vec![0u8; shell_len];
-        let top_bytes = TOP_BAR_HEIGHT as usize * width_bytes;
+        let top_bytes = top * width_bytes;
         out[..top_bytes].copy_from_slice(&shell_frame[..top_bytes]);
         out[top_bytes..].copy_from_slice(body_rgba);
         if let Some(panel) = self.overlay_panel_rect() {
-            let x_start = panel.x as usize * 4;
-            let x_end = x_start + panel.width as usize * 4;
-            for y in (panel.y as usize)..((panel.y as usize) + panel.height as usize).min(WINDOW_HEIGHT as usize) {
+            let x_start = phys(panel.x.max(0) as u32).min(width);
+            let x_end = (phys((panel.x.max(0) as u32) + panel.width)).min(width);
+            let y_start = phys(panel.y.max(0) as u32).min(height);
+            let y_end = phys((panel.y.max(0) as u32) + panel.height).min(height);
+            for y in y_start..y_end {
                 let row = y * width_bytes;
-                out[row + x_start..row + x_end]
-                    .copy_from_slice(&shell_frame[row + x_start..row + x_end]);
+                out[row + x_start * 4..row + x_end * 4]
+                    .copy_from_slice(&shell_frame[row + x_start * 4..row + x_end * 4]);
             }
         }
         Ok(out)
+    }
+}
+
+/// Interactive ready line; mac includes the backing scale, Linux stays unchanged.
+pub fn ready_line(scale: f32, backend: &str) -> String {
+    #[cfg(target_os = "macos")]
+    {
+        format!(
+            "GALLERY_READY mode=native size={WINDOW_WIDTH}x{WINDOW_HEIGHT} scale={} backend={backend}",
+            crate::format_scale(scale)
+        )
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = scale;
+        format!(
+            "GALLERY_READY mode=native size={WINDOW_WIDTH}x{WINDOW_HEIGHT} backend={backend}"
+        )
     }
 }

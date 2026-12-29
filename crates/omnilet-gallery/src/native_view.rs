@@ -33,6 +33,10 @@ fn platform_adapter() -> HostInputAdapter {
 
 impl NativeView {
     pub fn load(hmi_dir: &Path) -> Result<Self, GalleryError> {
+        Self::load_with_scale(hmi_dir, 1.0)
+    }
+
+    pub fn load_with_scale(hmi_dir: &Path, scale: f32) -> Result<Self, GalleryError> {
         let script_path = hmi_dir.join("pages/index/index.hmi.js");
         let script = fs::read_to_string(&script_path).map_err(|error| {
             GalleryError::NativeLoad(format!("missing {}: {error}", script_path.display()))
@@ -43,8 +47,12 @@ impl NativeView {
                 script_path.display()
             )));
         }
-        let session = DynamicSession::load(&script, BODY_VIEWPORT)
-            .map_err(|error| GalleryError::NativeLoad(format!("load failed: {error}")))?;
+        let session = if scale == 1.0 {
+            DynamicSession::load(&script, BODY_VIEWPORT)
+        } else {
+            DynamicSession::load_with_scale(&script, BODY_VIEWPORT, scale)
+        }
+        .map_err(|error| GalleryError::NativeLoad(format!("load failed: {error}")))?;
         Ok(Self {
             session,
             adapter: platform_adapter(),

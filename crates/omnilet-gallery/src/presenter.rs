@@ -102,6 +102,16 @@ pub fn render_window_frame(
     fonts: &FontRegistry,
     body_rgba: &[u8],
 ) -> Result<Vec<u8>, String> {
-    let shell_frame = shell.render_frame(fonts)?;
-    shell.compose_frame(&shell_frame, body_rgba)
+    render_window_frame_scaled(shell, fonts, body_rgba, 1.0)
+}
+
+/// Render and compose one physical-scale window frame.
+pub fn render_window_frame_scaled(
+    shell: &Shell,
+    fonts: &FontRegistry,
+    body_rgba: &[u8],
+    scale: f32,
+) -> Result<Vec<u8>, String> {
+    let shell_frame = shell.render_frame_scaled(fonts, scale)?;
+    shell.compose_frame_scaled(&shell_frame, body_rgba, scale)
 }
