@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use omnilet_displaylist::NodeRole;
@@ -17,7 +18,13 @@ fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
+fn compile_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
+
 fn compile_fixture_hmi_script() -> String {
+    let _guard = compile_lock().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let root = workspace_root();
     let fixture = root.join("compiler/tests/fixtures/dynamic-hmi-card");
     let nanos = SystemTime::now()
