@@ -510,6 +510,27 @@ impl WebBackendPort for WkWebViewBackend {
         })
     }
 
+    fn set_overlay_open(&mut self, open: bool) -> Result<(), GalleryError> {
+        let Some(webview) = self.webview.as_ref() else {
+            return Ok(());
+        };
+        webview
+            .set_visible(self.active && !open)
+            .map_err(|error| GalleryError::Web(format!("set_visible failed: {error}")))?;
+        if !open && self.active {
+            let _ = webview.focus();
+        }
+        Ok(())
+    }
+
+    fn eval_script(&mut self, script: &str) -> Result<(), GalleryError> {
+        self.eval_with_callback(script)
+    }
+
+    fn take_eval_result(&mut self) -> Option<String> {
+        WkWebViewBackend::take_eval_result(self)
+    }
+
     fn snapshot_rgba(&mut self) -> Result<CapturedFrame, GalleryError> {
         self.start_snapshot()?;
         let deadline = Instant::now() + Duration::from_secs(5);

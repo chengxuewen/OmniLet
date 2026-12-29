@@ -202,9 +202,17 @@ wrap_render_process_handler! {
 wrap_life_span_handler! {
     pub struct OmniletLsp {
         pub closed: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        pub browser_slot: Option<std::sync::Arc<std::sync::Mutex<Option<crate::SendBrowser>>>>,
     }
 
     impl LifeSpanHandler {
+        fn on_after_created(&self, browser: Option<&mut Browser>) {
+            if let (Some(browser), Some(slot)) = (browser, self.browser_slot.as_ref())
+                && let Ok(mut guard) = slot.lock()
+            {
+                *guard = Some(crate::SendBrowser(browser.clone()));
+            }
+        }
         fn on_before_close(&self, _browser: Option<&mut Browser>) {
             self.closed.store(true, std::sync::atomic::Ordering::SeqCst);
         }

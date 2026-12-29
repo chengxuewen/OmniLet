@@ -234,13 +234,21 @@ impl CefBackend {
         Ok(())
     }
 
-    pub fn osr_set_focus(&self, focused: bool) -> Result<(), WebviewError> {
-        self.host()?.set_focus(i32::from(focused));
+    pub fn osr_set_focus(&mut self, focused: bool) -> Result<(), WebviewError> {
+        if let Ok(host) = self.host() {
+            host.set_focus(i32::from(focused));
+        } else {
+            self.pending_focus = Some(focused);
+        }
         Ok(())
     }
 
-    pub fn osr_set_hidden(&self, hidden: bool) -> Result<(), WebviewError> {
-        self.host()?.was_hidden(i32::from(hidden));
+    pub fn osr_set_hidden(&mut self, hidden: bool) -> Result<(), WebviewError> {
+        if let Ok(host) = self.host() {
+            host.was_hidden(i32::from(hidden));
+        } else {
+            self.pending_hidden = Some(hidden);
+        }
         Ok(())
     }
 

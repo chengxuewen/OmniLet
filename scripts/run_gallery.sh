@@ -146,6 +146,18 @@ fi
 if [ "$is_darwin" -eq 1 ]; then
   darwin_preflight_ninja
   bash "$repo_root/scripts/build_gallery_macos_app.sh" >&2
+  smoke_requested=0
+  for arg in ${pass[@]+"${pass[@]}"}; do
+    if [ "$arg" = "--smoke" ]; then
+      smoke_requested=1
+    fi
+  done
+  if [ "$smoke_requested" -eq 1 ]; then
+    bash "$repo_root/scripts/build_macos_input.sh" >&2
+    if [ -z "${OMNILET_MACOS_INPUT_HELPER:-}" ]; then
+      export OMNILET_MACOS_INPUT_HELPER="$repo_root/build/gallery/macos_input"
+    fi
+  fi
   exec "$repo_root/build/gallery/OmniLet Gallery.app/Contents/MacOS/OmniLet Gallery" \
     --web-dir "$repo_root/build/gallery/web" \
     --hmi-dir "$repo_root/build/gallery/hmi" \

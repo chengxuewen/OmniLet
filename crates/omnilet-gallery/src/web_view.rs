@@ -48,6 +48,8 @@ pub struct WebView {
     modifiers: OsrModifiers,
     active: bool,
     frame: Option<Vec<u8>>,
+    has_content_frame: bool,
+    last_generation: u64,
     web_dir: Option<std::path::PathBuf>,
     probe_payload: Arc<Mutex<Option<String>>>,
 }
@@ -87,6 +89,8 @@ impl WebView {
             modifiers: OsrModifiers::default(),
             active: false,
             frame: None,
+            has_content_frame: false,
+            last_generation: 0,
             web_dir: None,
             probe_payload: Arc::new(Mutex::new(None)),
         }
@@ -114,6 +118,14 @@ impl WebView {
         let mut web = WebView::new(None);
         WebBackendPort::load(&mut web, web_dir)?;
         WebBackendPort::set_active(&mut web, true)?;
+        let ready_deadline = Instant::now() + Duration::from_secs(10);
+        while !(web.has_content_frame && web.backend.offline_served() >= 4) {
+            web.pump()?;
+            if Instant::now() >= ready_deadline {
+                return Err(GalleryError::WebEngine("CEF_PROBE_FAILED".into()));
+            }
+            std::thread::sleep(Duration::from_millis(16));
+        }
         web.backend
             .eval(CEF_PROBE_JS)
             .map_err(|error| GalleryError::Web(error.to_string()))?;
@@ -170,12 +182,18 @@ impl WebView {
 
     fn pump_frame(&mut self) -> Result<(), GalleryError> {
         self.backend.pump_drive();
+        let generation = self.backend.paint_generation();
+        if self.has_content_frame && generation == self.last_generation {
+            return Ok(());
+        }
         if let Some(frame) = self.backend.osr_frame_rgba()
             && frame.width as usize * frame.height as usize * 4 == frame.rgba.len()
             && frame_has_content(&frame.rgba)
         {
             self.frame = Some(frame.rgba);
+            self.has_content_frame = true;
         }
+        self.last_generation = generation;
         Ok(())
     }
 
@@ -307,19 +325,22 @@ impl WebBackendPort for WebView {
         // CEF can deliver an initial uniform black/transparent paint before the
         // page renders; wait for a real content frame plus the gallery's four
         // offline assets (index.html, css, runtime.js, page js) before switch-in.
-        const EXPECTED_WEB_ASSETS: usize = 4;
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-        while self.frame.is_none() || self.backend.offline_served() < EXPECTED_WEB_ASSETS {
-            self.pump_frame()?;
-            if self.frame.is_some() && self.backend.offline_served() >= EXPECTED_WEB_ASSETS {
-                break;
+        #[cfg(not(target_os = "macos"))]
+        {
+            const EXPECTED_WEB_ASSETS: usize = 4;
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            while self.frame.is_none() || self.backend.offline_served() < EXPECTED_WEB_ASSETS {
+                self.pump_frame()?;
+                if self.frame.is_some() && self.backend.offline_served() >= EXPECTED_WEB_ASSETS {
+                    break;
+                }
+                if std::time::Instant::now() >= deadline {
+                    return Err(GalleryError::Web(
+                        "initial OSR content frame timeout (5s)".into(),
+                    ));
+                }
+                std::thread::sleep(std::time::Duration::from_millis(16));
             }
-            if std::time::Instant::now() >= deadline {
-                return Err(GalleryError::Web(
-                    "initial OSR content frame timeout (5s)".into(),
-                ));
-            }
-            std::thread::sleep(std::time::Duration::from_millis(16));
         }
         Ok(())
     }
@@ -343,6 +364,9 @@ impl WebBackendPort for WebView {
         self.backend.osr_set_focus(active).map_err(map)?;
         self.backend.osr_set_hidden(!active).map_err(map)?;
         self.active = active;
+        // On macOS the event is dispatched from inside a winit callback; pumping
+        // CEF's run loop there re-enters AppKit and trips winit's event guard.
+        #[cfg(not(target_os = "macos"))]
         if active {
             self.backend.pump_drive();
         }
@@ -352,8 +376,12 @@ impl WebBackendPort for WebView {
     fn handle_input(&mut self, event: HostInputEvent) -> Result<(), GalleryError> {
         self.ensure_ready()?;
         self.send_host_event(event)?;
-        self.backend.pump_drive();
-        self.pump_frame()
+        #[cfg(not(target_os = "macos"))]
+        {
+            self.backend.pump_drive();
+            self.pump_frame()?;
+        }
+        Ok(())
     }
 
     fn served_hits(&self) -> usize {
@@ -390,13 +418,21 @@ impl WebBackendPort for WebView {
     fn probe_state(&mut self) -> Result<crate::mode_router::WebProbe, GalleryError> {
         self.ensure_ready()?;
         self.pump_frame()?;
-        let loaded = self.web_dir.is_some() && self.frame.is_some();
+        let loaded = self.web_dir.is_some() && self.has_content_frame;
         Ok(crate::mode_router::WebProbe {
             loaded,
             served: self.served_hits(),
             bridge_ok: loaded,
             state: None,
         })
+    }
+
+    fn has_content(&self) -> bool {
+        self.has_content_frame
+    }
+
+    fn paint_generation(&self) -> u64 {
+        self.backend.paint_generation()
     }
 
     fn snapshot_rgba(&mut self) -> Result<crate::mode_router::CapturedFrame, GalleryError> {
@@ -411,6 +447,26 @@ impl WebBackendPort for WebView {
             height: frame.height,
             rgba: frame.rgba,
         })
+    }
+
+    fn eval_script(&mut self, script: &str) -> Result<(), GalleryError> {
+        self.ensure_ready()?;
+        let expression = serde_json::to_string(script)
+            .map_err(|error| GalleryError::Web(format!("script encode failed: {error}")))?;
+        let wrapped = format!(
+            r#"(function(){{try{{var v=(0,eval)({expression});window.cefQuery({{request:JSON.stringify({{m:"omnilet.gallery.probe",a:JSON.stringify(v)}}),onSuccess:function(){{}},onFailure:function(){{}}}});}}catch(e){{window.cefQuery({{request:JSON.stringify({{m:"omnilet.gallery.probe",a:JSON.stringify({{__error:String(e)}})}}),onSuccess:function(){{}},onFailure:function(){{}}}});}}}})();"#
+        );
+        self.backend
+            .eval(&wrapped)
+            .map(|_| ())
+            .map_err(|error| GalleryError::Web(error.to_string()))
+    }
+
+    fn take_eval_result(&mut self) -> Option<String> {
+        self.probe_payload
+            .lock()
+            .ok()
+            .and_then(|mut guard| guard.take())
     }
 }
 

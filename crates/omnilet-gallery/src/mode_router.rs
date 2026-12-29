@@ -50,6 +50,26 @@ pub trait WebBackendPort {
     fn focus(&mut self, focused: bool) -> Result<(), GalleryError>;
     fn probe_state(&mut self) -> Result<WebProbe, GalleryError>;
     fn snapshot_rgba(&mut self) -> Result<CapturedFrame, GalleryError>;
+    /// Whether the engine has produced real content (false while loading).
+    fn has_content(&self) -> bool {
+        true
+    }
+    /// Native subviews hide while a shell overlay is open so the overlay is clickable.
+    fn set_overlay_open(&mut self, _open: bool) -> Result<(), GalleryError> {
+        Ok(())
+    }
+    /// Evaluate a JS expression that returns a JSON-serializable value.
+    fn eval_script(&mut self, _script: &str) -> Result<(), GalleryError> {
+        Ok(())
+    }
+    /// Take the latest evaluated JS result (JSON text).
+    fn take_eval_result(&mut self) -> Option<String> {
+        None
+    }
+    /// Monotonic frame counter for on-demand redraw decisions.
+    fn paint_generation(&self) -> u64 {
+        0
+    }
 }
 
 /// Translate window coordinates to body-relative coordinates below the top bar.
@@ -207,8 +227,8 @@ impl ModeRouter {
             .engines
             .get_mut(id)
             .ok_or_else(|| GalleryError::Web(format!("web engine {id} missing")))?;
-        slot.backend.set_body_bounds(Self::body_bounds())?;
         slot.backend.load(&self.web_dir)?;
+        slot.backend.set_body_bounds(Self::body_bounds())?;
         slot.loaded = true;
         Ok(())
     }
@@ -378,6 +398,7 @@ impl ModeRouter {
             enum FrameOutcome {
                 Frame(Vec<u8>),
                 NativeView,
+                Loading,
                 SizeMismatch,
                 Missing,
             }
@@ -396,6 +417,7 @@ impl ModeRouter {
                                 FrameOutcome::Frame(frame.to_vec())
                             }
                             Some(_) => FrameOutcome::SizeMismatch,
+                            None if !slot.backend.has_content() => FrameOutcome::Loading,
                             None => FrameOutcome::Missing,
                         }
                     }
@@ -404,7 +426,9 @@ impl ModeRouter {
             };
             match outcome {
                 FrameOutcome::Frame(frame) => return frame,
-                FrameOutcome::NativeView => return self.native.frame_rgba().to_vec(),
+                FrameOutcome::NativeView | FrameOutcome::Loading => {
+                    return self.native.frame_rgba().to_vec();
+                }
                 FrameOutcome::SizeMismatch => self.fallback_to_native("web frame size mismatch"),
                 FrameOutcome::Missing => self.fallback_to_native("web frame missing"),
             }
@@ -442,5 +466,51 @@ impl ModeRouter {
             .get(&id)
             .filter(|slot| slot.loaded)
             .map_or(0, |slot| slot.backend.served_hits())
+    }
+
+    pub fn active_paint_generation(&self) -> u64 {
+        let id = self.current_engine_id();
+        self.engines
+            .get(&id)
+            .filter(|slot| slot.loaded)
+            .map_or(0, |slot| slot.backend.paint_generation())
+    }
+
+    /// Sync active engine native subview visibility with shell overlay state.
+    pub fn sync_overlay_visibility(&mut self) {
+        let open = self.shell.overlay_open();
+        let id = self.current_engine_id();
+        if let Some(slot) = self.engines.get_mut(&id)
+            && slot.loaded
+        {
+            let _ = slot.backend.set_overlay_open(open);
+        }
+    }
+
+    pub fn web_probe_state(&mut self) -> Result<WebProbe, GalleryError> {
+        let id = self.current_engine_id();
+        let slot = self
+            .engines
+            .get_mut(&id)
+            .filter(|slot| slot.loaded)
+            .ok_or_else(|| GalleryError::Web("web engine not loaded".into()))?;
+        slot.backend.probe_state()
+    }
+
+    pub fn eval_web_script(&mut self, script: &str) -> Result<(), GalleryError> {
+        let id = self.current_engine_id();
+        let slot = self
+            .engines
+            .get_mut(&id)
+            .filter(|slot| slot.loaded)
+            .ok_or_else(|| GalleryError::Web("web engine not loaded".into()))?;
+        slot.backend.eval_script(script)
+    }
+
+    pub fn take_web_eval_result(&mut self) -> Option<String> {
+        let id = self.current_engine_id();
+        self.engines
+            .get_mut(&id)
+            .and_then(|slot| slot.backend.take_eval_result())
     }
 }

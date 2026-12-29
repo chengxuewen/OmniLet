@@ -214,3 +214,109 @@ mod tests {
         assert!(error.to_string().contains("CEF_BOOT_FAILED"), "{error}");
     }
 }
+
+#[cfg(target_os = "macos")]
+mod pump {
+    use std::ffi::c_void;
+    use std::sync::Once;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static ASYNC_PUMP: AtomicBool = AtomicBool::new(false);
+    static INSTALL: Once = Once::new();
+
+    #[repr(C)]
+    struct TimerContext {
+        version: isize,
+        info: *mut c_void,
+        retain: Option<unsafe extern "C" fn(*const c_void) -> *const c_void>,
+        release: Option<unsafe extern "C" fn(*const c_void)>,
+        copy_description: Option<unsafe extern "C" fn(*const c_void) -> *const c_void>,
+    }
+
+    type CFRunLoopRef = *mut c_void;
+    type CFRunLoopTimerRef = *mut c_void;
+    type CFStringRef = *const c_void;
+
+    unsafe extern "C" {
+        fn CFRunLoopGetMain() -> CFRunLoopRef;
+        fn CFRunLoopTimerCreate(
+            allocator: *mut c_void,
+            fire_date: f64,
+            interval: f64,
+            flags: usize,
+            order: isize,
+            callout: extern "C" fn(CFRunLoopTimerRef, *mut c_void),
+            context: *mut TimerContext,
+        ) -> CFRunLoopTimerRef;
+        fn CFRunLoopAddTimer(run_loop: CFRunLoopRef, timer: CFRunLoopTimerRef, mode: CFStringRef);
+        fn CFRunLoopTimerSetNextFireDate(timer: CFRunLoopTimerRef, fire_date: f64);
+        fn CFAbsoluteTimeGetCurrent() -> f64;
+        static kCFRunLoopCommonModes: CFStringRef;
+    }
+
+    extern "C" fn pump_timer(timer: CFRunLoopTimerRef, _info: *mut c_void) {
+        // Runs from the main run loop outside winit's event-handler guard, so
+        // CEF's nested dispatch cannot trip winit's reentrancy panic. Disarm the
+        // timer while pumping so CEF's run loop cannot re-enter this callback.
+        static IN_PUMP: AtomicBool = AtomicBool::new(false);
+        if IN_PUMP.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        unsafe {
+            CFRunLoopTimerSetNextFireDate(timer, CFAbsoluteTimeGetCurrent() + 3600.0);
+        }
+        cef::do_message_loop_work();
+        unsafe {
+            CFRunLoopTimerSetNextFireDate(timer, CFAbsoluteTimeGetCurrent() + 0.016);
+        }
+        IN_PUMP.store(false, Ordering::SeqCst);
+    }
+
+    pub fn enabled() -> bool {
+        ASYNC_PUMP.load(Ordering::SeqCst)
+    }
+
+    pub fn enable() {
+        ASYNC_PUMP.store(true, Ordering::SeqCst);
+        INSTALL.call_once(|| unsafe {
+            let mut context = TimerContext {
+                version: 0,
+                info: std::ptr::null_mut(),
+                retain: None,
+                release: None,
+                copy_description: None,
+            };
+            let interval = 0.016;
+            let timer = CFRunLoopTimerCreate(
+                std::ptr::null_mut(),
+                CFAbsoluteTimeGetCurrent() + interval,
+                interval,
+                0,
+                0,
+                pump_timer,
+                &mut context,
+            );
+            if !timer.is_null() {
+                CFRunLoopAddTimer(CFRunLoopGetMain(), timer, kCFRunLoopCommonModes);
+            }
+        });
+    }
+}
+
+/// Route CEF message pumping to a main-run-loop timer (required inside winit).
+pub fn enable_async_pump() {
+    #[cfg(target_os = "macos")]
+    pump::enable();
+}
+
+/// Whether direct `do_message_loop_work` calls are deferred to the run-loop timer.
+pub fn async_pump_enabled() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        pump::enabled()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}

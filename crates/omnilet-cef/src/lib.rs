@@ -21,7 +21,7 @@ pub mod macos;
 pub mod osr;
 
 #[cfg(target_os = "macos")]
-pub use macos::run_macos_helper;
+pub use macos::{async_pump_enabled, enable_async_pump, run_macos_helper};
 
 #[cfg(test)]
 mod dispatch_guard_tests;
@@ -192,12 +192,22 @@ static BOOT: OnceLock<Result<(), String>> = OnceLock::new();
 /// Thread-CAVEAT (CEF-01): pump_drive must run on the SAME thread that
 /// booted (external message pump contract); the container core pumps on
 /// the main thread (invariant ④), so this holds by construction.
-struct SendBrowser(Browser);
+pub(crate) struct SendBrowser(pub(crate) Browser);
 // SAFETY: CEF threading model guarantees CefBrowser method thread-safety.
 unsafe impl Send for SendBrowser {}
 
 #[derive(Clone)]
 struct AppCore;
+
+wrap_browser_process_handler! {
+    struct EngineBrowserProc {}
+
+    impl BrowserProcessHandler {
+        // Required on macOS: registers the external-pump scheduler callback so
+        // CEF does not fall back to the blocking NSApplication pump.
+        fn on_schedule_message_pump_work(&self, _delay_ms: i64) {}
+    }
+}
 
 wrap_app! {
     struct EngineApp {
@@ -205,6 +215,10 @@ wrap_app! {
     }
 
     impl App {
+        fn browser_process_handler(&self) -> Option<BrowserProcessHandler> {
+            Some(EngineBrowserProc::new())
+        }
+
         fn render_process_handler(&self) -> Option<RenderProcessHandler> {
             Some(crate::bridge::OmniletRph::new())
         }
@@ -249,6 +263,20 @@ wrap_app! {
                 // standard host posture (osr/cefsimple examples): suppress the
                 // implicit startup browser — the host creates what it needs
                 cl.append_switch(Some(&"no-startup-window".into()));
+                #[cfg(target_os = "macos")]
+                {
+                    // Gallery has no persistent cookie/profile secrets; avoid the
+                    // macOS Keychain "Chromium Safe Storage" access prompt on every
+                    // ad-hoc-signed rebuild.
+                    cl.append_switch(Some(&"use-mock-keychain".into()));
+                    if std::env::var_os("OMNILET_CEF_VERBOSE").is_some() {
+                        cl.append_switch_with_value(
+                            Some(&"enable-logging".into()),
+                            Some(&"stderr".into()),
+                        );
+                        cl.append_switch_with_value(Some(&"v".into()), Some(&"1".into()));
+                    }
+                }
             }
         }
     }
@@ -261,6 +289,7 @@ struct FrameSink {
     bounds: Arc<Mutex<(i32, i32)>>,
     painted: Arc<AtomicBool>,
     last_frame: Arc<Mutex<Option<FrameBuf>>>,
+    generation: Arc<std::sync::atomic::AtomicU64>,
 }
 
 /// Shared serving state for the offline lane (T6): current offline root +
@@ -372,6 +401,9 @@ wrap_render_handler! {
             _height: ::std::os::raw::c_int,
         ) {
             self.sink.painted.store(true, Ordering::Relaxed);
+            self.sink
+                .generation
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             // keep the latest frame for pixel-level proofs (eval visibility check)
             let len = (_width.max(0) * _height.max(0) * 4) as usize;
             if !_buffer.is_null() && len > 0 {
@@ -495,6 +527,7 @@ wrap_client! {
         render_handler: Option<RenderHandler>,
         request_handler: RequestHandler,
         closed: Arc<AtomicBool>,
+        browser_slot: Arc<Mutex<Option<SendBrowser>>>,
     }
 
     impl Client {
@@ -505,7 +538,10 @@ wrap_client! {
             Some(self.request_handler.clone())
         }
         fn life_span_handler(&self) -> Option<LifeSpanHandler> {
-            Some(bridge::OmniletLsp::new(self.closed.clone()))
+            Some(bridge::OmniletLsp::new(
+                self.closed.clone(),
+                Some(self.browser_slot.clone()),
+            ))
         }
         fn on_process_message_received(
             &self,
@@ -523,10 +559,15 @@ wrap_client! {
 /// The Linux standard-mode backend (D16 final form).
 pub struct CefBackend {
     browser: Option<SendBrowser>,
+    browser_slot: Arc<Mutex<Option<SendBrowser>>>,
+    pending_url: Option<String>,
+    pending_focus: Option<bool>,
+    pending_hidden: Option<bool>,
     serving: ServingState,
     bounds: Arc<Mutex<(i32, i32)>>,
     painted: Arc<AtomicBool>,
     last_frame: Arc<Mutex<Option<FrameBuf>>>,
+    paint_generation: Arc<std::sync::atomic::AtomicU64>,
     offline_dir: Option<std::path::PathBuf>,
     bridges: Vec<(String, crate::bridge::SharedBridge)>, // registered set (T7 live)
     event_cb: Option<Box<dyn Fn(WebviewEvent) + Send>>, // consumed T7/T8
@@ -615,6 +656,11 @@ impl CefBackend {
         self.painted.load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    /// Monotonic paint counter; changes only when a new OSR frame arrives.
+    pub fn paint_generation(&self) -> u64 {
+        self.paint_generation.load(Ordering::Relaxed)
+    }
+
     /// Center pixel (R,G,B) of the latest painted frame — eval-visibility proofs.
     pub fn center_pixel(&self) -> Option<(u8, u8, u8)> {
         let guard = self.last_frame.lock().ok()?;
@@ -648,16 +694,47 @@ impl CefBackend {
             .and_then(|b| b.0.main_frame())
             .ok_or(WebviewError::Lifecycle("no main frame".into()))
     }
+
+    /// Adopt the asynchronously created browser handle and flush deferred state.
+    fn poll_browser_ready(&mut self) {
+        if self.browser.is_none()
+            && let Ok(mut slot) = self.browser_slot.lock()
+            && let Some(browser) = slot.take()
+        {
+            self.browser = Some(browser);
+        }
+        if let Some(host) = self.browser.as_ref().and_then(|browser| browser.0.host()) {
+            if let Some(hidden) = self.pending_hidden.take() {
+                host.was_hidden(i32::from(hidden));
+            }
+            if let Some(focused) = self.pending_focus.take() {
+                host.set_focus(i32::from(focused));
+            }
+            if let Some(url) = self.pending_url.take()
+                && let Some(frame) = self
+                    .browser
+                    .as_ref()
+                    .and_then(|browser| browser.0.main_frame())
+            {
+                frame.load_url(Some(&CefString::from(url.as_str())));
+            }
+        }
+    }
 }
 
 impl Default for CefBackend {
     fn default() -> Self {
         Self {
             browser: None,
+            browser_slot: Arc::new(Mutex::new(None)),
+            pending_url: None,
+            pending_focus: None,
+            pending_hidden: None,
             serving: ServingState::default(),
             bounds: Arc::new(Mutex::new((0, 0))),
             painted: Arc::new(AtomicBool::new(false)),
             last_frame: Arc::new(Mutex::new(None)),
+            paint_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             offline_dir: None,
             bridges: Vec::new(),
             event_cb: None,
@@ -675,10 +752,15 @@ impl WebViewBackend for CefBackend {
         *self.bounds.lock().unwrap() = size;
         let windowed = WINDOWED_MODE.load(Ordering::SeqCst);
         self.closed.store(false, Ordering::SeqCst);
+        self.browser = None;
+        if let Ok(mut slot) = self.browser_slot.lock() {
+            *slot = None;
+        }
         let sink = FrameSink {
             bounds: self.bounds.clone(),
             painted: self.painted.clone(),
             last_frame: self.last_frame.clone(),
+            generation: self.paint_generation.clone(),
         };
         let render_handler = if windowed { None } else { Some(FrameSinkHolder::new(sink)) };
         let rrh = OfflineRrh::new(OfflineProvider { state: self.serving.clone() });
@@ -719,35 +801,66 @@ impl WebViewBackend for CefBackend {
                 ..Default::default()
             }
         };
-        let mut client = EngineClient::new(render_handler, rh, self.closed.clone());
-        let browser = browser_host_create_browser_sync(
-            Some(&window_info),
-            Some(&mut client),
-            // about:blank first; navigate()/load_offline_dir() own content
-            Some(&"about:blank".into()),
-            Some(&BrowserSettings {
-                windowless_frame_rate: if windowed { 0 } else { 60 },
-                ..Default::default()
-            }),
-            None,
-            None,
-        )
-        .ok_or_else(|| WebviewError::Lifecycle("browser create returned null".into()))?;
-        // OSR wake: visible + focused (hidden browsers throttle/park JS tasks)
-        if let Some(h) = browser.host() {
-            h.was_hidden(0);
-            h.set_focus(1);
+        let mut client = EngineClient::new(
+            render_handler,
+            rh,
+            self.closed.clone(),
+            self.browser_slot.clone(),
+        );
+        #[cfg(target_os = "macos")]
+        {
+            // Async creation avoids spinning the run loop inside the winit event
+            // handler; the browser handle arrives via LifeSpanHandler::on_after_created.
+            let ok = browser_host_create_browser(
+                Some(&window_info),
+                Some(&mut client),
+                Some(&"about:blank".into()),
+                Some(&BrowserSettings {
+                    windowless_frame_rate: if windowed { 0 } else { 60 },
+                    ..Default::default()
+                }),
+                None,
+                None,
+            );
+            if ok == 0 {
+                return Err(WebviewError::Lifecycle("browser create returned false".into()));
+            }
+            std::mem::forget(client);
+            Ok(())
         }
-        self.browser = Some(SendBrowser(browser));
-        Ok(())
+        #[cfg(not(target_os = "macos"))]
+        {
+            let browser = browser_host_create_browser_sync(
+                Some(&window_info),
+                Some(&mut client),
+                // about:blank first; navigate()/load_offline_dir() own content
+                Some(&"about:blank".into()),
+                Some(&BrowserSettings {
+                    windowless_frame_rate: if windowed { 0 } else { 60 },
+                    ..Default::default()
+                }),
+                None,
+                None,
+            )
+            .ok_or_else(|| WebviewError::Lifecycle("browser create returned null".into()))?;
+            // OSR wake: visible + focused (hidden browsers throttle/park JS tasks)
+            if let Some(h) = browser.host() {
+                h.was_hidden(0);
+                h.set_focus(1);
+            }
+            self.browser = Some(SendBrowser(browser));
+            Ok(())
+        }
     }
 
     fn resize(&mut self, bounds: Bounds) -> Result<(), WebviewError> {
         *self.bounds.lock().unwrap() = (bounds.width as i32, bounds.height as i32);
         // OSR resize = view_rect reports new size; was_resized() updates the viewport
         // (spike-measured 2026-12-17: invalidate alone left innerWidth stale).
-        self.host()?.was_resized();
-        self.host()?.invalidate(PaintElementType::VIEW);
+        if let Ok(host) = self.host() {
+            host.was_resized();
+            host.invalidate(PaintElementType::VIEW);
+        }
         Ok(())
     }
 
@@ -775,7 +888,16 @@ impl WebViewBackend for CefBackend {
         self.offline_dir = Some(dir.to_path_buf());
         *self.serving.root.lock().map_err(|_| WebviewError::Lifecycle("serving poisoned".into()))? =
             Some(dir.to_path_buf());
-        self.navigate("omnilet://app/index.html")
+        #[cfg(target_os = "macos")]
+        {
+            self.pending_url = Some("omnilet://app/index.html".to_string());
+            self.poll_browser_ready();
+            Ok(())
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            self.navigate("omnilet://app/index.html")
+        }
     }
 
     fn eval(&mut self, script: &str) -> Result<String, WebviewError> {
@@ -835,6 +957,10 @@ impl WebViewBackend for CefBackend {
     }
 
     fn pump_drive(&mut self) -> bool {
+        self.poll_browser_ready();
+        if crate::macos::async_pump_enabled() {
+            return true;
+        }
         do_message_loop_work();
         true
     }

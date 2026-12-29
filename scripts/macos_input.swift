@@ -96,14 +96,17 @@ func keyCode(_ name: String) -> CGKeyCode? {
 }
 
 func postKey(_ code: CGKeyCode, flags: CGEventFlags) {
-    guard let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true),
-          let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false) else {
+    let source = CGEventSource(stateID: .hidSystemState)
+    guard let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
+          let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false) else {
         fail("EVENT_POST_FAILED")
     }
     down.flags = flags
     up.flags = flags
     down.post(tap: .cghidEventTap)
+    usleep(20_000)
     up.post(tap: .cghidEventTap)
+    usleep(20_000)
 }
 
 func frontmostWindowBounds() -> CGRect? {
@@ -111,14 +114,17 @@ func frontmostWindowBounds() -> CGRect? {
     guard let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else {
         return nil
     }
-    let frontPid = NSWorkspace.shared.frontmostApplication?.processIdentifier
+    let envPid = ProcessInfo.processInfo.environment["OMNILET_MACOS_WINDOW_PID"].flatMap { pid_t($0) }
+    let frontPid = envPid ?? NSWorkspace.shared.frontmostApplication?.processIdentifier
     for entry in list {
-        guard let layer = entry[kCGWindowLayer as String] as? Int, layer == 0 else {
-            continue
-        }
         if let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
            let frontPid = frontPid, pid != frontPid {
             continue
+        }
+        if envPid == nil {
+            guard let layer = entry[kCGWindowLayer as String] as? Int, layer == 0 else {
+                continue
+            }
         }
         guard let boundsDict = entry[kCGWindowBounds as String] as? [String: Any],
               let x = boundsDict["X"] as? CGFloat,

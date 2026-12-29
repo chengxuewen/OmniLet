@@ -19,7 +19,6 @@ use omnilet_gallery::web_view::WebView;
 use omnilet_hmi_host::host_input::{HostInputEvent, HostWindowAction};
 use omnilet_hmi_host::winit_input::WinitInputState;
 use winit::application::ApplicationHandler;
-use winit::dpi::PhysicalSize;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
@@ -28,9 +27,12 @@ struct GalleryApp {
     hmi_dir: PathBuf,
     web_dir: PathBuf,
     backend_requested: Option<String>,
+    web_engine_requested: Option<String>,
     web_boot_error: Option<String>,
     smoke_mode: bool,
     smoke: Option<smoke::SmokeDriver>,
+    #[cfg(target_os = "macos")]
+    mac_smoke: Option<omnilet_gallery::macos_smoke::MacSmokeDriver>,
     router: Option<ModeRouter>,
     presenter: Option<GalleryPresenter>,
     window: Option<Arc<Window>>,
@@ -38,6 +40,8 @@ struct GalleryApp {
     input: WinitInputState,
     cursor: (f64, f64),
     scale: f32,
+    #[cfg(target_os = "macos")]
+    last_paint_generation: u64,
     failed: bool,
     exiting: bool,
 }
@@ -47,6 +51,7 @@ impl GalleryApp {
         hmi_dir: PathBuf,
         web_dir: PathBuf,
         backend_requested: Option<String>,
+        web_engine_requested: Option<String>,
         web_boot_error: Option<String>,
         smoke_mode: bool,
     ) -> Self {
@@ -54,9 +59,12 @@ impl GalleryApp {
             hmi_dir,
             web_dir,
             backend_requested,
+            web_engine_requested,
             web_boot_error,
             smoke_mode,
             smoke: None,
+            #[cfg(target_os = "macos")]
+            mac_smoke: None,
             router: None,
             presenter: None,
             window: None,
@@ -64,6 +72,8 @@ impl GalleryApp {
             input: WinitInputState::new(),
             cursor: (0.0, 0.0),
             scale: 1.0,
+            #[cfg(target_os = "macos")]
+            last_paint_generation: 0,
             failed: false,
             exiting: false,
         }
@@ -91,11 +101,14 @@ impl GalleryApp {
                     }
                     HostWindowAction::SetImeCursorArea(area) => {
                         window.set_ime_cursor_area(
-                            winit::dpi::PhysicalPosition::new(
+                            winit::dpi::LogicalPosition::new(
                                 area.x as f64,
                                 f64::from(TOP_BAR_HEIGHT) + f64::from(area.y),
                             ),
-                            winit::dpi::PhysicalSize::new(area.width.max(1), area.height.max(1)),
+                            winit::dpi::LogicalSize::new(
+                                area.width.max(1),
+                                area.height.max(1),
+                            ),
                         );
                     }
                 }
@@ -195,14 +208,17 @@ impl GalleryApp {
             ShellHit::BackendButton => {
                 let open = !router.shell().backend_overlay_open();
                 router.shell_mut().set_overlay_open(open);
+                router.sync_overlay_visibility();
                 self.request_redraw();
             }
             ShellHit::EngineButton => {
                 router.shell_mut().toggle_engine_overlay();
+                router.sync_overlay_visibility();
                 self.request_redraw();
             }
             ShellHit::EngineEntry(index) => {
                 let _ = router.select_engine_entry(index);
+                router.sync_overlay_visibility();
                 self.request_redraw();
             }
             ShellHit::BackendEntry(index) => {
@@ -233,11 +249,13 @@ impl GalleryApp {
                         }
                         BackendSwitchResult::Rejected { .. } => {}
                     }
+                    router.sync_overlay_visibility();
                     self.request_redraw();
                 }
             }
             ShellHit::OverlayOutside => {
                 router.shell_mut().set_overlay_open(false);
+                router.sync_overlay_visibility();
                 self.request_redraw();
             }
             ShellHit::TopBar | ShellHit::Body => {}
@@ -260,7 +278,12 @@ impl GalleryApp {
         }
         match &event {
             WindowEvent::CursorMoved { position, .. } => {
-                self.cursor = (position.x, position.y);
+                let scale = if self.scale > 0.0 {
+                    f64::from(self.scale)
+                } else {
+                    1.0
+                };
+                self.cursor = (position.x / scale, position.y / scale);
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let state = *state;
@@ -292,6 +315,7 @@ impl GalleryApp {
         let Some(host) = translated else {
             return;
         };
+        let host = scale_host_event(host, self.scale);
         match host {
             HostInputEvent::PointerDrag {
                 start_x,
@@ -318,9 +342,18 @@ impl ApplicationHandler for GalleryApp {
         if self.window.is_some() {
             return;
         }
-        let attributes = Window::default_attributes()
+        let mut attributes = Window::default_attributes()
             .with_title("OmniLet HMI Gallery")
-            .with_inner_size(PhysicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT));
+            .with_inner_size(winit::dpi::LogicalSize::new(
+                WINDOW_WIDTH as f64,
+                WINDOW_HEIGHT as f64,
+            ));
+        #[cfg(target_os = "macos")]
+        {
+            attributes = attributes
+                .with_position(winit::dpi::LogicalPosition::new(100.0, 100.0))
+                .with_decorations(false);
+        }
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),
             Err(error) => {
@@ -369,6 +402,11 @@ impl ApplicationHandler for GalleryApp {
         } else {
             backend::probe_web_engines()
         });
+        if let Some(requested) = self.web_engine_requested.as_deref()
+            && !shell.select_engine(requested)
+        {
+            shell.set_status(format!("Web engine '{requested}' unavailable"));
+        }
         let factory_window = Arc::clone(&window);
         let factory_boot_error = self.web_boot_error.clone();
         let factory_scale = window.scale_factor() as f32;
@@ -415,7 +453,28 @@ impl ApplicationHandler for GalleryApp {
             if let Some(window) = self.window.as_ref() {
                 window.focus_window();
             }
-            self.smoke = Some(smoke::SmokeDriver::new());
+            #[cfg(target_os = "macos")]
+            {
+                if let Some(mtm) = objc2::MainThreadMarker::new() {
+                    let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
+                    #[allow(deprecated)]
+                    app.activateIgnoringOtherApps(true);
+                }
+                match omnilet_gallery::macos_smoke::MacSmokeDriver::new(self.scale) {
+                    Ok(driver) => self.mac_smoke = Some(driver),
+                    Err(error) => {
+                        eprintln!("GALLERY_ERROR {} {}", error.stage, error.reason);
+                        self.failed = true;
+                        self.exiting = true;
+                        event_loop.exit();
+                        return;
+                    }
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                self.smoke = Some(smoke::SmokeDriver::new());
+            }
         } else {
             println!("{}", omnilet_gallery::shell::ready_line(self.scale, &backend_id));
         }
@@ -440,12 +499,27 @@ impl ApplicationHandler for GalleryApp {
             .as_ref()
             .is_some_and(|router| router.mode() == AppMode::Web);
         if web_mode {
+            let mut generation = 0;
             if let Some(router) = self.router.as_mut() {
                 let _ = router.pump();
+                generation = router.active_paint_generation();
             }
-            self.request_redraw();
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = generation;
+                self.request_redraw();
+            }
+            #[cfg(target_os = "macos")]
+            if generation != self.last_paint_generation {
+                self.last_paint_generation = generation;
+                self.request_redraw();
+            }
         }
-        if self.smoke.is_none() {
+        #[cfg(target_os = "macos")]
+        let mac_smoke_active = self.mac_smoke.is_some();
+        #[cfg(not(target_os = "macos"))]
+        let mac_smoke_active = false;
+        if self.smoke.is_none() && !mac_smoke_active {
             if web_mode {
                 event_loop.set_control_flow(ControlFlow::WaitUntil(
                     Instant::now() + Duration::from_millis(16),
@@ -455,29 +529,84 @@ impl ApplicationHandler for GalleryApp {
             }
             return;
         }
+        #[cfg(target_os = "macos")]
+        {
+            event_loop.set_control_flow(ControlFlow::WaitUntil(
+                Instant::now() + Duration::from_millis(16),
+            ));
+            let outcome = match (self.mac_smoke.as_mut(), self.router.as_mut()) {
+                (Some(driver), Some(router)) => driver.tick(router),
+                _ => None,
+            };
+            if let Some(outcome) = outcome {
+                self.mac_smoke = None;
+                match outcome {
+                    Ok(line) => {
+                        println!("{line}");
+                        self.exiting = true;
+                        event_loop.exit();
+                    }
+                    Err(error) => {
+                        eprintln!("GALLERY_ERROR {} {}", error.stage, error.reason);
+                        self.failed = true;
+                        self.exiting = true;
+                        event_loop.exit();
+                    }
+                }
+            }
+            return;
+        }
+        #[cfg(not(target_os = "macos"))]
         event_loop.set_control_flow(ControlFlow::WaitUntil(
             Instant::now() + Duration::from_millis(16),
         ));
-        let Some(window) = self.window.clone() else {
-            return;
-        };
-        let outcome = match (self.smoke.as_mut(), self.router.as_mut()) {
-            (Some(driver), Some(router)) => driver.tick(router, &window),
-            _ => None,
-        };
-        match outcome {
-            Some(Ok(line)) => {
-                println!("{line}");
-                self.smoke = None;
-                self.exiting = true;
-                event_loop.exit();
+        #[cfg(not(target_os = "macos"))]
+        {
+            let Some(window) = self.window.clone() else {
+                return;
+            };
+            let outcome = match (self.smoke.as_mut(), self.router.as_mut()) {
+                (Some(driver), Some(router)) => driver.tick(router, &window),
+                _ => None,
+            };
+            match outcome {
+                Some(Ok(line)) => {
+                    println!("{line}");
+                    self.smoke = None;
+                    self.exiting = true;
+                    event_loop.exit();
+                }
+                Some(Err(reason)) => {
+                    self.smoke = None;
+                    self.fail(event_loop, "smoke", &reason);
+                }
+                None => {}
             }
-            Some(Err(reason)) => {
-                self.smoke = None;
-                self.fail(event_loop, "smoke", &reason);
-            }
-            None => {}
         }
+    }
+}
+
+fn scale_host_event(event: HostInputEvent, scale: f32) -> HostInputEvent {
+    let scale = if scale.is_finite() && scale > 0.0 {
+        f64::from(scale)
+    } else {
+        1.0
+    };
+    let sx = |value: f32| (f64::from(value) / scale) as f32;
+    match event {
+        HostInputEvent::PointerTap { x, y } => HostInputEvent::PointerTap { x: sx(x), y: sx(y) },
+        HostInputEvent::PointerDrag {
+            start_x,
+            start_y,
+            x,
+            y,
+        } => HostInputEvent::PointerDrag {
+            start_x: sx(start_x),
+            start_y: sx(start_y),
+            x: sx(x),
+            y: sx(y),
+        },
+        other => other,
     }
 }
 
@@ -647,6 +776,8 @@ fn main() -> ExitCode {
             Err(error) => Some(error.to_string()),
         }
     };
+    #[cfg(target_os = "macos")]
+    omnilet_cef::enable_async_pump();
     let event_loop = match EventLoop::new() {
         Ok(event_loop) => event_loop,
         Err(error) => {
@@ -659,6 +790,7 @@ fn main() -> ExitCode {
         hmi_dir,
         web_dir,
         options.backend.clone(),
+        options.web_engine.clone(),
         web_boot_error,
         options.smoke,
     );

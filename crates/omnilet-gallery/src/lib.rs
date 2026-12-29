@@ -3,6 +3,8 @@
 pub mod backend;
 pub mod cli;
 pub mod interactive_states;
+#[cfg(target_os = "macos")]
+pub mod macos_smoke;
 pub mod mode_router;
 pub mod native_view;
 pub mod presenter;
