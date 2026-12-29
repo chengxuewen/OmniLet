@@ -88,7 +88,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
           width: 100%;
           height: 100%;
           max-width: 100%;
-          padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+          padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
           gap: 0;
           box-sizing: border-box;
           background-color: #f5f7fa;
@@ -101,12 +101,11 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
           width: 100%;
           height: auto;
           min-height: 52px;
-          padding: calc(8px + env(safe-area-inset-top)) 12px 8px 12px;
+          padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px 12px;
           gap: 8px;
           box-sizing: border-box;
-          overflow-x: auto;
-          overflow-y: hidden;
-          -webkit-overflow-scrolling: touch;
+          flex-wrap: wrap;
+          overflow: visible;
           background-color: #1f2937;
         }
         .omnilet-menu::-webkit-scrollbar { display: none; }
@@ -284,7 +283,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         @media (orientation: landscape) and (max-height: 500px) {
           .omnilet-menu {
             min-height: 42px;
-            padding: calc(4px + env(safe-area-inset-top)) 10px 4px 10px;
+            padding: calc(4px + env(safe-area-inset-top, 0px)) 10px 4px 10px;
             gap: 6px;
           }
           .omnilet-menu-btn {
@@ -303,6 +302,33 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
           .omnilet-action-btn, .omnilet-action-btn2, .omnilet-action-btn3 {
             height: 40px;
             padding: 8px 10px;
+          }
+        }
+
+        @media (max-width: 520px) {
+          .omnilet-menu {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 6px;
+            padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 8px 10px;
+          }
+          .omnilet-menu-title {
+            grid-column: 1 / -1;
+            width: auto;
+            height: auto;
+            font-size: 14px;
+            line-height: 1.2;
+          }
+          .omnilet-menu-btn {
+            width: 100%;
+            min-width: 0;
+            height: 34px;
+            padding: 6px 4px;
+            font-size: 13px;
+            flex: none;
+          }
+          .omnilet-menu-btn:last-child {
+            grid-column: span 2;
           }
         }
         """#
