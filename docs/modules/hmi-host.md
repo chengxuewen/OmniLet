@@ -302,9 +302,11 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   plus `evidence/screens/{native,web}.png`. Web/Native visual parity is enforced by `gate-gallery-parity` (reset + border mapping + Chromium/`DynamicSession` layout comparison).
 - Non-goals: real WebGL/WebGPU content, Direct3D hosts, cross-mode
   state synchronization, persisted gallery state, new DisplayList ops/version.
-- macOS parity details (2026-12-29): native default web engine is WKWebView
-  (wry `os-webview`) with CEF OSR switchable comparison; `--dump-layout` and
-  `scripts/gallery_parity.py` compare native/WKWebView/CEF trees and normalized
-  scale-2 frames; `scripts/accept_macos_gallery.py` is the aggregate macOS
-  acceptance runner. Evidence lives in
-  `docs/plans/_archive/mac-gallery-parity/evidence/`.
+- macOS parity details (2026-12-29): standard macOS titlebar (fixed 1024x768
+  content, non-resizable, drag/close/minimize work); native default web engine
+  is WKWebView (wry `os-webview`) with CEF OSR switchable comparison; Metal
+  presentation renders into a non-sRGB target view so CPU sRGB frames are not
+  gamma-encoded twice; `--dump-layout` and `scripts/gallery_parity.py` compare
+  native/WKWebView/CEF trees and normalized scale-2 frames;
+  `scripts/accept_macos_gallery.py` is the aggregate macOS acceptance runner.
+  Evidence lives in `docs/plans/_archive/mac-gallery-parity/evidence/`.

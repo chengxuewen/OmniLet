@@ -270,9 +270,10 @@
 - **Verification**: planted red -> `text_rect[0]: native=16 web=26`; green -> `GALLERY_PARITY ok sections=7 nodes=144 pixel_min=98.42%`; button text bbox identical `(27,122,70,136)` both targets.
 - **Forbidden**: trusting element bounding boxes/styles alone as text-layout parity proof; padded text must be checked at the content-box rect and pixel frame.
 
-## PIT-41: macOS winit+CEF OSR panics and starves mouse input (2026-12-29)
-- **Symptom**: CEF switch in winit panicked reentrantly; initial OSR frame timed out; mouse clicks arrived 2-3s late.
-- **Root cause**: blocking NSApplication pump under winit guard; missing BrowserProcessHandler schedule hook; per-tick 11MB BGRA conversion.
-- **Solution**: async browser create, CFRunLoopTimer pump (no direct pump in winit callbacks), `on_schedule_message_pump_work`, paint-generation on-demand redraw.
-- **Verification**: `--smoke` 3x rc=0 exact line; CEF body click 0.2s.
-- **Forbidden**: direct `do_message_loop_work` in winit callbacks or per-tick frame conversion.
+## PIT-41: macOS winit+CEF OSR reentrancy/input lag (2026-12-29)
+- **Cause/fix**: NSApp pump under winit guard, no schedule hook, per-tick conversion; fixed by async create, CFRunLoopTimer pump, BrowserProcessHandler hook, paint-gen redraw.
+- **Verify**: `--smoke` 3x rc=0. **Forbidden**: pump in winit callbacks; per-tick conversion.
+
+## PIT-42: macOS Metal double-sRGB colors (2026-12-29)
+- **Cause/fix**: sRGB bytes in `Rgba8Unorm` into `Bgra8UnormSrgb` double-encode (`#1f2937` -> `(100,111,126)`); fixed with non-sRGB target view/pipeline in `render_target_format()`.
+- **Verify**: host lib test; live check; acceptance. **Forbidden**: raw sRGB into sRGB target.

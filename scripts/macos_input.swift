@@ -186,7 +186,13 @@ case "click":
     guard let bounds = frontmostWindowBounds() else {
         fail("WINDOW_NOT_FOUND")
     }
-    let point = CGPoint(x: bounds.origin.x + CGFloat(x), y: bounds.origin.y + CGFloat(y))
+    let env = ProcessInfo.processInfo.environment
+    let offsetX = env["OMNILET_MACOS_CONTENT_OFFSET_X"].flatMap(Double.init) ?? 0
+    let offsetY = env["OMNILET_MACOS_CONTENT_OFFSET_Y"].flatMap(Double.init) ?? 0
+    let point = CGPoint(
+        x: bounds.origin.x + CGFloat(offsetX) + CGFloat(x),
+        y: bounds.origin.y + CGFloat(offsetY) + CGFloat(y)
+    )
     guard let move = CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left) else {
         fail("EVENT_POST_FAILED")
     }

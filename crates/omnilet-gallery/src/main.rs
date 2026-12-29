@@ -355,7 +355,7 @@ impl ApplicationHandler for GalleryApp {
         {
             attributes = attributes
                 .with_position(winit::dpi::LogicalPosition::new(100.0, 100.0))
-                .with_decorations(false);
+                .with_resizable(false);
         }
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),
@@ -366,6 +366,14 @@ impl ApplicationHandler for GalleryApp {
         };
         let scale = window.scale_factor() as f32;
         self.scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+        #[cfg(target_os = "macos")]
+        let smoke_content_offset = match (window.inner_position(), window.outer_position()) {
+            (Ok(inner), Ok(outer)) if self.scale > 0.0 => (
+                f64::from(inner.x - outer.x) / f64::from(self.scale),
+                f64::from(inner.y - outer.y) / f64::from(self.scale),
+            ),
+            _ => (0.0, 0.0),
+        };
         let native = match NativeView::load_with_scale(&self.hmi_dir, self.scale) {
             Ok(native) => native,
             Err(error) => {
@@ -463,7 +471,10 @@ impl ApplicationHandler for GalleryApp {
                     #[allow(deprecated)]
                     app.activateIgnoringOtherApps(true);
                 }
-                match omnilet_gallery::macos_smoke::MacSmokeDriver::new(self.scale) {
+                match omnilet_gallery::macos_smoke::MacSmokeDriver::with_content_offset(
+                    self.scale,
+                    smoke_content_offset,
+                ) {
                     Ok(driver) => self.mac_smoke = Some(driver),
                     Err(error) => {
                         eprintln!("GALLERY_ERROR {} {}", error.stage, error.reason);

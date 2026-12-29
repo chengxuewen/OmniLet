@@ -1,17 +1,18 @@
 $ cargo test -p omnilet-hmi-host
 --- stdout ---
 
-running 16 tests
+running 17 tests
 test gpu::gpu_surface::tests::metal_backend_maps_to_wgpu_metal ... ok
+test gpu::tests::srgb_surface_uses_non_srgb_render_view ... ok
 test winit_input::tests::map_key_ignores_release_and_modifier_keys ... ok
 test winit_input::tests::map_key_maps_named_editing_keys_and_shift_tab ... ok
+test keymap::tests::macos_default_keymap_binds_command_aliases ... ok
 test keymap::tests::unbound_command_chord_returns_none ... ok
 test keymap::tests::linux_default_keymap_has_no_command_aliases ... ok
-test keymap::tests::macos_default_keymap_binds_command_aliases ... ok
 test keymap::tests::macos_default_keymap_keeps_ctrl_bindings ... ok
 test winit_input::tests::translate_tracks_cursor_and_emits_pointer_tap_on_left_release ... ok
-test winit_input::tests::winit_pointer_tap_vs_live_drag ... ok
 test winit_input::tests::translate_maps_modifiers_ime_and_focus ... ok
+test winit_input::tests::winit_pointer_tap_vs_live_drag ... ok
 test winit_input::ime_mapping_tests::winit_ime_preedit_cursor_and_commit_map_to_host_events ... ok
 test winit_input::tests::winit_chord_emission_and_case ... ok
 test winit_input::tests::map_key_uses_text_filters_controls_and_preserves_repeat ... ok
@@ -19,17 +20,17 @@ test winit_input::ime_mapping_tests::winit_ime_disabled_cancels_preedit ... ok
 test session::scale_tests::session_scale_two_logical_caret_and_ime_area_unchanged ... ok
 test session::scale_tests::session_scale_two_damage_rect_maps_to_physical_pixels ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
 
 
 running 7 tests
+test direct_text_is_not_attached_to_parent_frames ... ok
 test v1_list_yields_empty_snapshot ... ok
+test v3_draw_text_populates_text_and_bounds ... ok
+test unbalanced_ops_return_err_without_panicking ... ok
+test nested_node_bounds_are_the_union_of_paint_in_subtree ... ok
 test snapshot_preserves_roles_parents_text_and_subtree_bounds ... ok
 test multiple_direct_draw_text_ops_concatenate_in_order ... ok
-test unbalanced_ops_return_err_without_panicking ... ok
-test v3_draw_text_populates_text_and_bounds ... ok
-test direct_text_is_not_attached_to_parent_frames ... ok
-test nested_node_bounds_are_the_union_of_paint_in_subtree ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -42,22 +43,22 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 
 running 7 tests
+test hit_id_zero_and_out_of_range_fail_closed ... ok
+test tap_inside_button_updates_frame_and_two_taps_keep_seq_order ... ok
 test stale_or_future_view_seq_is_held_until_state_is_applied ... ok
+test hit_ids_map_to_current_stable_uid_after_list_removal ... ok
+test array_mutations_emit_whole_array_set_patches_and_render_lists ... ok
 test damage_rects_cover_changed_text_and_full_redraw_is_false ... ok
 test unknown_unbound_exception_and_candidate_failures_keep_last_good_frame_and_seq ... ok
-test array_mutations_emit_whole_array_set_patches_and_render_lists ... ok
-test hit_id_zero_and_out_of_range_fail_closed ... ok
-test hit_ids_map_to_current_stable_uid_after_list_removal ... ok
-test tap_inside_button_updates_frame_and_two_taps_keep_seq_order ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
 
 
 running 2 tests
-test hmi_dynamic_states_match_shared_web_golden ... ok
 test hmi_dynamic_fail_closed_duplicate_key_preserves_last_good_frame ... ok
+test hmi_dynamic_states_match_shared_web_golden ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.14s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.13s
 
 
 running 4 tests
@@ -66,7 +67,7 @@ test session_partial_failure_keeps_last_good_pixels_and_seq ... ok
 test session_font_replacement_resets_damage_and_rebuilds_pixels ... ok
 test session_partial_tap_matches_full_raster_bytes ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
 
 
 running 3 tests
@@ -74,7 +75,7 @@ test channel_flush_and_event_drain_order ... ok
 test patch_validate_apply_merge_roundtrip ... ok
 test engine_eval_roundtrip_without_dom_globals ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
 
 running 8 tests
@@ -91,10 +92,10 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 
 running 2 tests
-test session_fail_closed_paths_keep_last_good_frame_and_gap_free_seq ... ok
 test session_renders_deterministically_updates_cpu_frame_and_reports_damage ... ok
+test session_fail_closed_paths_keep_last_good_frame_and_gap_free_seq ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
 
 
 running 14 tests
@@ -117,41 +118,41 @@ test result: ok. 0 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; fin
 
 
 running 7 tests
-test focus_switch_resets_ime_and_avoids_duplicate_actions ... ok
-test pointer_focus_blur_emits_ime_actions ... ok
 test session_errors_are_atomic_and_following_valid_events_recover ... ok
-test blur_failure_is_atomic_and_resyncs_on_focus_gain ... ok
-test ime_lifecycle_notifications_and_preedit_precedence ... ok
 test window_focus_loss_blurs_and_disables_ime ... ok
+test pointer_focus_blur_emits_ime_actions ... ok
+test ime_lifecycle_notifications_and_preedit_precedence ... ok
+test focus_switch_resets_ime_and_avoids_duplicate_actions ... ok
+test blur_failure_is_atomic_and_resyncs_on_focus_gain ... ok
 test key_text_editing_modifiers_and_repeat_contract ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.63s
 
 
 running 3 tests
-test enabled_after_disabled_reemits_caret_marker_not_full_box ... ok
 test caret_geometry_error_is_atomic_and_recovers ... ok
+test enabled_after_disabled_reemits_caret_marker_not_full_box ... ok
 test caret_x_tracks_cursor_text_and_preedit_actions ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.55s
 
 
 running 3 tests
 test adapter_regression_d8_tap_click ... ok
-test adapter_shortcut_routing_and_preedit_precedence ... ok
 test adapter_pointer_drag_and_caret_actions ... ok
+test adapter_shortcut_routing_and_preedit_precedence ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.94s
 
 
 running 5 tests
-test adapter_legacy_shortcut_compatibility ... ok
+test adapter_cut_rollback_preserves_clipboard_and_pixels ... ok
 test adapter_clipboard_actions_and_caret_actions ... ok
 test adapter_preedit_repeat_and_unbound_noop ... ok
-test adapter_cut_rollback_preserves_clipboard_and_pixels ... ok
 test adapter_default_and_custom_keybindings ... ok
+test adapter_legacy_shortcut_compatibility ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.31s
 
 
 running 4 tests
@@ -160,27 +161,27 @@ test ime_preedit_commit_cancel_and_failures_preserve_state ... ok
 test cursor_keys_insert_backspace_delete_confirm_escape_and_limits ... ok
 test reconcile_tracks_tree_state_and_event_json_is_exact ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
 
 running 4 tests
-test history_coalesces_plain_typing_and_breaks ... ok
 test selection_keyboard_and_bounds ... ok
+test history_coalesces_plain_typing_and_breaks ... ok
 test selection_editing_replaces_and_deletes ... ok
 test history_is_per_input_bounded_and_restores_snapshots ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
 
 running 8 tests
-test replace_hits_clears_armed_press ... ok
-test empty_commit_returns_none ... ok
-test cancel_clears_press_and_composition ... ok
-test preedit_rejects_invalid_cursor_and_retains_state ... ok
-test ime_preedit_commit_is_bounded_and_clears_state ... ok
-test commit_without_preedit_returns_text_and_clears_composition ... ok
 test down_outside_or_non_finite_returns_none ... ok
 test activation_requires_down_and_up_on_the_same_topmost_region ... ok
+test replace_hits_clears_armed_press ... ok
+test cancel_clears_press_and_composition ... ok
+test ime_preedit_commit_is_bounded_and_clears_state ... ok
+test preedit_rejects_invalid_cursor_and_retains_state ... ok
+test empty_commit_returns_none ... ok
+test commit_without_preedit_returns_text_and_clears_composition ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -188,25 +189,25 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test hmi_input_states_match_shared_web_golden ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.66s
 
 
 running 2 tests
 test event_payload_reaches_method_and_existing_invoke_stays_zero_arg ... ok
 test invalid_event_payloads_targets_methods_and_sequences_fail_closed ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
 
 running 6 tests
 test blur_input_without_focus_is_noop ... ok
 test blur_input_emits_handler_and_local_damage ... ok
-test pointer_tap_focus_blur_button_and_removal_grouping ... ok
 test handler_normalization_rejection_and_failures_roll_back ... ok
+test pointer_tap_focus_blur_button_and_removal_grouping ... ok
 test local_focus_damage_report_and_replace_fonts ... ok
 test insert_key_editing_damage_and_confirm_contract ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
 
 
 running 4 tests
@@ -215,7 +216,7 @@ test pointer_drag_selects_clamped_live_range ... ok
 test session_shortcuts_and_selection_keys ... ok
 test pointer_tap_places_caret_and_clears_selection ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s
 
 
 running 5 tests
@@ -225,7 +226,7 @@ test paste_rejects_nul_and_1025_bytes_atomically ... ok
 test cut_delete_error_atomicity ... ok
 test paste_replaces_selection_and_breaks_coalescing ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
 
 
 running 5 tests
@@ -239,10 +240,10 @@ test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 
 running 4 tests
-test keymap_rejects_invalid_keys ... ok
-test keymap_case_and_modifier_exactness ... ok
 test keymap_defaults_preserve_and_extend ... ok
 test keymap_bind_unbind_rejects_duplicates ... ok
+test keymap_case_and_modifier_exactness ... ok
+test keymap_rejects_invalid_keys ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -263,9 +264,9 @@ test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
 
 
 running 6 tests
-test handle_render_error_maps_surface_lost_and_outdated ... ok
 test close_requested_emits_exit ... ok
 test invalid_resize_is_rejected_without_mutating_state ... ok
+test handle_render_error_maps_surface_lost_and_outdated ... ok
 test new_rejects_zero_or_oversized_dimensions ... ok
 test resize_configures_and_submits_new_size ... ok
 test surface_loss_recreates_and_outdated_reconfigures ... ok
@@ -278,7 +279,7 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 --- stderr ---
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.50s
      Running unittests src/lib.rs (target/debug/deps/omnilet_hmi_host-210321a1b1db22b4)
      Running tests/accessibility.rs (target/debug/deps/accessibility-a8b7b56296c4bd11)
      Running tests/benchmark_fixture.rs (target/debug/deps/benchmark_fixture-00d8eb2d0e9db04d)

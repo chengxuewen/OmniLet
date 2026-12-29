@@ -1,5 +1,5 @@
 $ python3.10 scripts/gate-citations.py
 --- stdout ---
-GATE-CITATIONS ✓ 645 file(s) scanned (110 local ids, 11 allowlisted)
+GATE-CITATIONS ✓ 647 file(s) scanned (111 local ids, 11 allowlisted)
 
 [exit=0]

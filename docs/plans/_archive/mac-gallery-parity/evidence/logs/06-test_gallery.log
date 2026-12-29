@@ -4,7 +4,7 @@ $ cargo test -p omnilet-gallery
 running 1 test
 test web_view::tests::rejects_uniform_black_and_accepts_two_tone_content ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
 
 
 running 0 tests
@@ -18,60 +18,60 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 
 running 9 tests
-test macos_probe_table_enables_metal_when_adapter_probes ... ok
-test selector_rejects_disabled_and_missing_entries_and_accepts_enabled ... ok
 test backend_switch_plan_rejects_disabled_and_same_backend ... ok
-test macos_probe_table_disables_metal_with_reason_on_error ... ok
-test backend_switch_success_updates_shell_and_returns_presenter ... ok
-test backend_switch_rejects_disabled_entries_without_attaching ... ok
 test backend_switch_failure_keeps_previous_backend_with_fallback_log ... ok
-test probe_table_enabled_disabled_reasons_and_initial_selection ... ok
+test backend_switch_rejects_disabled_entries_without_attaching ... ok
+test backend_switch_success_updates_shell_and_returns_presenter ... ok
 test cli_backend_validation_fails_closed_for_disabled_unknown_and_unavailable ... ok
+test macos_probe_table_disables_metal_with_reason_on_error ... ok
+test probe_table_enabled_disabled_reasons_and_initial_selection ... ok
+test selector_rejects_disabled_and_missing_entries_and_accepts_enabled ... ok
+test macos_probe_table_enables_metal_when_adapter_probes ... ok
 
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 
 running 3 tests
-test cef_key_mapping_printable_control_named_and_modifiers ... ok
 test cef_mouse_mapping_validates_bounds_and_click_flags ... ok
 test cef_ime_preedit_commit_and_boot_failure_mapping ... ok
+test cef_key_mapping_printable_control_named_and_modifiers ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 
 running 10 tests
+test check_native_stage_fails_closed_with_named_stage ... ok
+test check_report_lines_match_pinned_contract ... ok
 test macos_checks::macos_check_fails_closed_on_frame_dimension_mismatch ... ok
 test macos_checks::macos_check_fails_closed_on_wkwebview_unavailable ... ok
-test macos_checks::macos_check_fails_closed_when_cef_unavailable ... ok
-test linux_check_lines_unchanged ... ok
-test check_native_stage_fails_closed_with_named_stage ... ok
-test macos_checks::macos_check_lines_are_exact_in_order ... ok
-test check_report_lines_match_pinned_contract ... ok
 test macos_checks::macos_check_display_line_scale_two_is_2048x1536_topbar_112 ... ok
+test macos_checks::macos_check_fails_closed_when_cef_unavailable ... ok
+test macos_checks::macos_check_lines_are_exact_in_order ... ok
+test linux_check_lines_unchanged ... ok
 test check_backend_stage_reports_enabled_native_and_disabled_web ... ok
 test check_native_stage_drives_all_sections_input_and_edit_paths ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.32s
 
 
 running 5 tests
-test cli_rejects_unknown_web_engine ... ok
 test cli_parses_web_engine_wkwebview_and_cef ... ok
 test cli_parses_web_probe_and_dump_layout ... ok
-test cli_parses_supported_flags_and_rejects_bad_combinations ... ok
 test backend_list_lines_include_enabled_and_disabled_reasons ... ok
+test cli_parses_supported_flags_and_rejects_bad_combinations ... ok
+test cli_rejects_unknown_web_engine ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 
 running 5 tests
-test web_probe_engine_entries_match_platform ... ok
 test engine_default_is_wkwebview_on_macos_cef_on_linux ... ok
-test engine_switch_releases_focus_and_input ... ok
+test web_probe_engine_entries_match_platform ... ok
 test engine_state_retained_across_switch_no_sync ... ok
 test disabled_engine_click_keeps_previous_engine_and_status_reason ... ok
+test engine_switch_releases_focus_and_input ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.36s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.38s
 
 
 running 3 tests
@@ -79,7 +79,7 @@ test gallery_sections_all_seven_switch_and_render_unique_content ... ok
 test gallery_input_echo_ime_and_updates_paths ... ok
 test gallery_state_reactive_ref_computed_watch_and_buttons_lists ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.61s
 
 
 running 4 tests
@@ -88,23 +88,23 @@ test ready_line_includes_scale ... ok
 test presenter_compose_scale_two_keeps_topbar_height_physical_112 ... ok
 test shell_scale_two_frame_is_2048x1536 ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
 
 
 running 2 tests
 test state_scenarios_cover_interaction_states ... ok
 test state_scenarios_reach_expected_native_markers ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.24s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.24s
 
 
 running 4 tests
-test mode_switch_round_trip_preserves_independent_state_without_sync ... ok
 test mode_body_coordinates_and_active_view_only_routing ... ok
 test mode_focus_release_on_every_switch_clears_input_and_modifiers ... ok
+test mode_switch_round_trip_preserves_independent_state_without_sync ... ok
 test web_fallback_load_pump_and_frame_failures_keep_native_visible ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.28s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
 
 
 running 4 tests
@@ -113,7 +113,7 @@ test native_view_macos_uses_command_keymap_aliases ... ok
 test native_input_tap_key_text_ime_confirm_focus_blur_and_caret_action ... ok
 test native_edit_shortcuts_clipboard_word_move_and_keymap ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.16s
 
 
 running 3 tests
@@ -121,24 +121,24 @@ test osr_device_scale_defaults_to_one ... ok
 test osr_invalid_scale_rejected ... ok
 test osr_frame_physical_dimensions_scale_two ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
 
 
 running 1 test
 test section_render_hashes_are_deterministic_and_match_pinned_baseline ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.96s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.53s
 
 
 running 6 tests
-test shell_topbar_geometry_and_hit_regions_are_exact ... ok
 test engine_overlay_rows_match_pinned_geometry ... ok
-test overlays_are_mutually_exclusive ... ok
 test engine_button_rect_is_456_8_220_40 ... ok
+test overlays_are_mutually_exclusive ... ok
+test shell_topbar_geometry_and_hit_regions_are_exact ... ok
 test shell_mode_switch_changes_selection_but_topbar_stays_native ... ok
 test shell_hit_overlay_compose_is_bounded_to_panel_rect ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
 
 
 running 6 tests
@@ -152,18 +152,19 @@ test web_backend_port_capability_and_body_rect ... ok
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
 
-running 9 tests
+running 10 tests
 test macos_smoke_contract_compiles ... ok
-test macos_smoke_contract::smoke_fails_closed_with_cef_boot_fault ... ok
-test macos_smoke_contract::smoke_assertion_failure_tokens_are_exact ... ok
 test macos_smoke_contract::smoke_engine_state_independent_and_retained ... ok
+test macos_smoke_contract::smoke_assertion_failure_tokens_are_exact ... ok
 test macos_smoke_contract::macos_smoke_success_line_is_exact ... ok
 test macos_smoke_contract::smoke_fails_closed_without_ax_trust ... ok
-test macos_smoke_contract::smoke_fails_closed_without_scim_source ... ok
+test macos_smoke_contract::smoke_fails_closed_with_cef_boot_fault ... ok
 test macos_smoke_contract::smoke_edit_closure_sequence_assertions ... ok
+test macos_smoke_contract::smoke_fails_closed_without_scim_source ... ok
+test macos_smoke_contract::smoke_helper_passes_content_offset ... ok
 test macos_smoke_contract::smoke_releases_inputs_on_failure ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
 
 running 0 tests
@@ -171,7 +172,8 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 --- stderr ---
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.67s
+   Compiling omnilet-gallery v0.1.0 (/Users/cxw/Documents/Code/Work/OmniLet/crates/omnilet-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.43s
      Running unittests src/lib.rs (target/debug/deps/omnilet_gallery-55c3d74650df1dfb)
      Running unittests src/main.rs (target/debug/deps/omnilet_gallery-30589535a7637e20)
      Running unittests src/bin/omnilet-gallery-helper.rs (target/debug/deps/omnilet_gallery_helper-c99aa6ad27e915b6)

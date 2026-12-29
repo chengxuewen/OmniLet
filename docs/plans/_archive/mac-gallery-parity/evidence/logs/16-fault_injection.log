@@ -16,7 +16,7 @@ OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
   omnilet.manifest.json
   pages/index/index.hmi.js
 
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.40s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
 GALLERY_ERROR web_engine CEF_BOOT_FAILED
 
@@ -37,7 +37,7 @@ OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
   omnilet.manifest.json
   pages/index/index.hmi.js
 
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.72s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
 GALLERY_ERROR web_engine CEF_BOOT_FAILED
 
@@ -58,7 +58,7 @@ OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
   omnilet.manifest.json
   pages/index/index.hmi.js
 
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.49s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
 GALLERY_MACOS_INPUT ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input
 GALLERY_ERROR web_engine CEF_BOOT_FAILED
@@ -73,7 +73,7 @@ BACKEND id=webgpu kind=web label=WebGPU status=disabled reason=CEF OSR software 
 WEB_ENGINE id=wkwebview label=WKWebView status=enabled default=1
 WEB_ENGINE id=cef label=CEF OSR status=disabled default=0 reason=CEF_BOOT_FAILED
 
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.63s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
 
 [fault-injection passed]

@@ -1,5 +1,5 @@
 $ python3.10 scripts/gate-memory-ledger.py
 --- stdout ---
-GATE-MEMORY-LEDGER ✓ .agents/memorys/decisions.md 57228 <= 60000; .agents/memorys/pitfalls.md 39994 <= 40000
+GATE-MEMORY-LEDGER ✓ .agents/memorys/decisions.md 57228 <= 60000; .agents/memorys/pitfalls.md 39998 <= 40000
 
 [exit=0]

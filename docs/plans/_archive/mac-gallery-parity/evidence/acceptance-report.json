@@ -79,6 +79,7 @@
           "com.apple.CharacterPaletteIM",
           "com.apple.PressAndHold",
           "com.apple.inputmethod.SCIM",
+          "com.apple.inputmethod.EmojiFunctionRowItem",
           "com.tencent.inputmethod.wetype.pinyin",
           "com.tencent.inputmethod.wetype"
         ]

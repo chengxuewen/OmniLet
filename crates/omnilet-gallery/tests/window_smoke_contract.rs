@@ -79,7 +79,7 @@ mod macos_smoke_contract {
         };
         let body = format!(
             r#"#!/bin/sh
-echo "$@" >> "{log}"
+echo "$@ offset=$OMNILET_MACOS_CONTENT_OFFSET_X,$OMNILET_MACOS_CONTENT_OFFSET_Y" >> "{log}"
 case "$1" in
   status) printf '{{"axTrusted":true,"inputSource":"com.apple.keylayout.ABC","sources":["com.apple.keylayout.ABC","com.apple.inputmethod.SCIM.ITABC"]}}\n' ;;
   ime-restore) {restore_body} ;;
@@ -159,6 +159,15 @@ esac
             .expect_err("restore failure must fail closed");
         assert_eq!(error.stage, "smoke");
         assert_eq!(error.reason, "RELEASE_INPUT_FAILED");
+    }
+
+    #[test]
+    fn smoke_helper_passes_content_offset() {
+        let (script, log) = fake_helper("content-offset", false);
+        let helper = MacInputHelper::new(script).with_content_offset(0.0, 28.0);
+        helper.click(10, 20).expect("click");
+        let calls = fs::read_to_string(&log).expect("calls log");
+        assert!(calls.contains("click 10 20 offset=0,28"), "{calls}");
     }
 
     #[test]

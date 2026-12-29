@@ -90,6 +90,7 @@ pub fn validate_helper_status(json: &str) -> Result<HelperStatus, StageError> {
 #[derive(Debug, Clone)]
 pub struct MacInputHelper {
     pub path: PathBuf,
+    pub content_offset: (f64, f64),
 }
 
 impl MacInputHelper {
@@ -101,13 +102,39 @@ impl MacInputHelper {
     }
 
     pub fn new(path: PathBuf) -> Self {
-        Self { path }
+        Self {
+            path,
+            content_offset: (0.0, 0.0),
+        }
+    }
+
+    pub fn with_content_offset(mut self, x: f64, y: f64) -> Self {
+        self.content_offset = (
+            if x.is_finite() { x } else { 0.0 },
+            if y.is_finite() { y } else { 0.0 },
+        );
+        self
+    }
+
+    fn command(&self, args: &[&str]) -> Command {
+        let mut command = Command::new(&self.path);
+        command
+            .args(args)
+            .env("OMNILET_MACOS_WINDOW_PID", std::process::id().to_string())
+            .env(
+                "OMNILET_MACOS_CONTENT_OFFSET_X",
+                self.content_offset.0.to_string(),
+            )
+            .env(
+                "OMNILET_MACOS_CONTENT_OFFSET_Y",
+                self.content_offset.1.to_string(),
+            );
+        command
     }
 
     pub fn call(&self, args: &[&str]) -> Result<serde_json::Value, StageError> {
-        let output = Command::new(&self.path)
-            .args(args)
-            .env("OMNILET_MACOS_WINDOW_PID", std::process::id().to_string())
+        let output = self
+            .command(args)
             .output()
             .map_err(|_| StageError::new("ime", "HELPER_FAILED"))?;
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -133,9 +160,8 @@ impl MacInputHelper {
     }
 
     pub fn status(&self) -> Result<HelperStatus, StageError> {
-        let output = Command::new(&self.path)
-            .arg("status")
-            .env("OMNILET_MACOS_WINDOW_PID", std::process::id().to_string())
+        let output = self
+            .command(&["status"])
             .output()
             .map_err(|_| StageError::new("ime", "HELPER_FAILED"))?;
         if !output.status.success() {
@@ -342,7 +368,15 @@ pub struct MacSmokeDriver {
 
 impl MacSmokeDriver {
     pub fn new(scale: f32) -> Result<Self, StageError> {
-        let helper = MacInputHelper::new(MacInputHelper::default_path());
+        Self::with_content_offset(scale, (0.0, 0.0))
+    }
+
+    pub fn with_content_offset(
+        scale: f32,
+        content_offset: (f64, f64),
+    ) -> Result<Self, StageError> {
+        let helper = MacInputHelper::new(MacInputHelper::default_path())
+            .with_content_offset(content_offset.0, content_offset.1);
         // Clear any stale saved source from a previous aborted run.
         let _ = helper.ime_restore();
         let status = helper.status()?;

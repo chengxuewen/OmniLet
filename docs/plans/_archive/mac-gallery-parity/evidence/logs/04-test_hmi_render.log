@@ -11,29 +11,29 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test compiler_card_v3_renders_to_golden_png ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
 
 
 running 6 tests
 test parses_valid_input_nodes_and_rejects_invalid_metadata ... ok
-test focused_edges_skip_empty_segments_and_show_placeholder_without_preedit ... ok
 test layout_emits_only_v3_ops_with_exact_ascii_and_cjk_geometry ... ok
+test focused_edges_skip_empty_segments_and_show_placeholder_without_preedit ... ok
 test input_damage_rects_cover_focus_cursor_preedit_and_clamp ... ok
-test golden_png_records_and_default_mode_is_read_only ... ok
 test layout_fails_closed_on_invalid_render_state_and_padding ... ok
+test golden_png_records_and_default_mode_is_read_only ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
 
 
 running 6 tests
 test damage_rects_cover_changed_added_removed_and_merge_deterministically ... ok
 test dynamic_padded_button_text_rect_insets_by_padding ... ok
-test invalid_trees_styles_fonts_roles_and_uids_fail_closed ... ok
 test conditional_and_list_trees_are_deterministic_with_stable_uids ... ok
 test row_column_tree_matches_literal_integer_geometry_and_v3_ops ... ok
+test invalid_trees_styles_fonts_roles_and_uids_fail_closed ... ok
 test dynamic_frame_golden_png_matches_rasterize_and_repeats ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
 
 
 running 1 test
@@ -44,19 +44,19 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 6 tests
 test font_registry_is_send ... ok
-test unknown_font_and_system_family_are_not_resolved ... ok
 test shape_text_wraps_at_max_width_and_is_empty_for_empty_text ... ok
+test unknown_font_and_system_family_are_not_resolved ... ok
 test default_registry_shapes_latin_and_cjk_deterministically ... ok
-test explicit_font_registration_loads_bytes_and_matches_default ... ok
 test invalid_duplicate_and_corrupt_fonts_are_rejected_without_mutating_registry ... ok
+test explicit_font_registration_loads_bytes_and_matches_default ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
 
 
 running 1 test
 test boxed_renderer_golden_path_goes_through_frozen_ops ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
 
 
 running 3 tests
@@ -64,7 +64,7 @@ test overlapping_regions_pick_topmost_and_edges_are_half_open ... ok
 test zero_size_and_outside_return_none ... ok
 test injects_pointer_into_layout_fixture_boxes ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
 
 running 3 tests
@@ -72,17 +72,17 @@ test input_caret_pixels_rejects_invalid_geometry ... ok
 test input_caret_pixels_matches_rasterized_caret_column ... ok
 test input_caret_query_matches_rendered_caret ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
 
 
 running 5 tests
-test selection_highlight_uses_v3_fill_rect_before_text ... ok
-test input_caret_still_matches_rendered_caret_with_selection ... ok
 test selection_validation_rejects_invalid_ranges ... ok
 test selection_default_golden_unchanged_and_partial_matches_full ... ok
+test input_caret_still_matches_rendered_caret_with_selection ... ok
+test selection_highlight_uses_v3_fill_rect_before_text ... ok
 test input_offset_at_x_maps_ascii_cjk_bounds ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
 
 
 running 4 tests
@@ -97,37 +97,37 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 10 tests
 test surface_error_variants_are_additive ... ok
 test device_lost_clears_frame_but_allows_next_submit ... ok
-test full_redraw_clears_partial_rects ... ok
-test resize_before_attach_fails ... ok
-test report_damage_full_redraw_is_unchanged ... ok
 test damage_rects_are_replaced_in_order_and_clear_full_redraw ... ok
-test detach_blocks_submit_until_reattach ... ok
 test resize_rejects_invalid_dimensions ... ok
 test zero_size_damage_rects_are_preserved ... ok
+test resize_before_attach_fails ... ok
+test detach_blocks_submit_until_reattach ... ok
+test report_damage_full_redraw_is_unchanged ... ok
 test resize_clears_frame_and_rejects_old_dimensions ... ok
+test full_redraw_clears_partial_rects ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
 
 
 running 6 tests
 test normalize_damage_rects_filters_and_validates ... ok
+test partial_raster_rejects_bad_clear_dimensions_and_out_of_bounds_damage ... ok
+test partial_raster_empty_damage_returns_previous_frame ... ok
+test partial_raster_matches_full_raster_for_text_shapes_and_clips ... ok
 test partial_raster_merges_overlapping_damage_and_matches_full_raster ... ok
 test partial_raster_preserves_fractional_edge_pixels ... ok
-test partial_raster_empty_damage_returns_previous_frame ... ok
-test partial_raster_rejects_bad_clear_dimensions_and_out_of_bounds_damage ... ok
-test partial_raster_matches_full_raster_for_text_shapes_and_clips ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
 
 
 running 5 tests
 test damage_plan_rules_are_exhaustive ... ok
-test headless_lifecycle_resets_partial_state ... ok
 test headless_report_damage_state_machine_matches_rules ... ok
+test headless_lifecycle_resets_partial_state ... ok
 test headless_invalid_damage_falls_back_to_full_and_consumes_hint ... ok
 test headless_partial_submit_matches_full_and_updates_stats ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
 
 
 running 1 test
@@ -138,35 +138,35 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 7 tests
 test headless_renderer_is_send ... ok
-test decode_rejected_payloads_return_commands_rejected ... ok
 test dimension_mismatch_rejected ... ok
+test decode_rejected_payloads_return_commands_rejected ... ok
 test submit_before_attach_and_wrong_surface_fail ... ok
 test malformed_display_list_returns_commands_rejected ... ok
-test renderer_renders_encoded_ops_and_repeats_identically ... ok
 test clip_does_not_leak_across_frames ... ok
+test renderer_renders_encoded_ops_and_repeats_identically ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
 
 
 running 5 tests
+test truncated_text_box_clips_glyphs ... ok
 test v1_golden_remains_byte_identical ... ok
 test invalid_v2_payload_returns_commands_rejected ... ok
-test truncated_text_box_clips_glyphs ... ok
-test ascii_space_draws_nothing ... ok
 test v2_text_renders_deterministically_and_matches_golden ... ok
+test ascii_space_draws_nothing ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
 
 
 running 6 tests
 test v3_unknown_font_is_rejected ... ok
 test v3_text_renders_real_font_golden_png ... ok
-test headless_renderer_with_fonts_uses_custom_registry ... ok
 test v3_explicit_font_registration_matches_default_render ... ok
+test headless_renderer_with_fonts_uses_custom_registry ... ok
 test mixed_v2_and_v3_text_renders_and_v2_golden_stays_unchanged ... ok
 test v3_text_is_deterministic_and_differs_from_5x7_fallback ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
 
 
 running 3 tests
@@ -174,7 +174,7 @@ test scale_two_rejects_zero_negative_nonfinite ... ok
 test scale_two_dimensions_are_logical_times_two ... ok
 test scale_one_matches_existing_raster_byte_identical ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
 
 
 running 0 tests
@@ -182,7 +182,7 @@ running 0 tests
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
 --- stderr ---
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.28s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.35s
      Running unittests src/lib.rs (target/debug/deps/omnilet_hmi_render-fbf3a03d02703d24)
      Running tests/compiler_v3.rs (target/debug/deps/compiler_v3-7eaca032f2028d2d)
      Running tests/dynamic_input.rs (target/debug/deps/dynamic_input-c4514fbc59769444)

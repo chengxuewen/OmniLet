@@ -22,7 +22,7 @@ GALLERY_WEB engine=cef painted=1 served=4 click=ok key=ok
 GALLERY_BACKENDS native_enabled=1 webgl=disabled webgpu=disabled
 GALLERY_CHECK ok scale=2
 --- stderr ---
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.47s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
 
 [exit=0]

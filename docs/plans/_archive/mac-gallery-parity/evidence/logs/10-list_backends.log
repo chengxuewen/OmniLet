@@ -9,7 +9,7 @@ BACKEND id=webgpu kind=web label=WebGPU status=disabled reason=CEF OSR software 
 WEB_ENGINE id=wkwebview label=WKWebView status=enabled default=1
 WEB_ENGINE id=cef label=CEF OSR status=enabled default=0
 --- stderr ---
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.97s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
 
 [exit=0]

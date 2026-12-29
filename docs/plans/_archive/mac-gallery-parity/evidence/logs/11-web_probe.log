@@ -19,7 +19,7 @@ OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
 GALLERY_WEB_PROBE engine=wkwebview loaded=1 served=4 bridge=ok scale=2
 
 --- stderr ---
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.46s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.11s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
 
 [exit=0]
@@ -43,9 +43,9 @@ OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
 GALLERY_WEB_PROBE engine=cef loaded=1 served=4 bridge=ok scale=2
 
 --- stderr ---
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.94s
 GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
-[62337:37248344:1229/131244.805375:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget
+[82653:37504359:1229/135338.173238:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget
 
 [exit=0]
 
