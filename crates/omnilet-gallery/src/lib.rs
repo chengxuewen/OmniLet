@@ -9,6 +9,8 @@ pub mod presenter;
 pub mod shell;
 pub mod smoke;
 pub mod web_view;
+#[cfg(target_os = "macos")]
+pub mod web_wkwebview;
 #[cfg(target_os = "linux")]
 pub mod xtest_smoke;
 

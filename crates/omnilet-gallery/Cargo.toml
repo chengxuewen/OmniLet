@@ -17,6 +17,9 @@ wgpu = "=31.0.1"
 winit = { version = "=0.30.13", default-features = false, features = ["x11", "rwh_06"] }
 x11-dl = "=2.21.0"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+wry = { version = "=0.58.2", default-features = false, features = ["os-webview"] }
+
 [[bin]]
 name = "omnilet-gallery-helper"
 path = "src/bin/omnilet-gallery-helper.rs"

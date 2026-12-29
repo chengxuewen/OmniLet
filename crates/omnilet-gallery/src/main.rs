@@ -467,9 +467,18 @@ fn main() -> ExitCode {
         };
         let result = match engine.as_str() {
             "cef" => WebView::run_probe(&web_dir, 1.0),
-            "wkwebview" => Err(omnilet_gallery::GalleryError::WebEngine(
-                "WKWEBVIEW_UNAVAILABLE".into(),
-            )),
+            "wkwebview" => {
+                #[cfg(target_os = "macos")]
+                {
+                    omnilet_gallery::web_wkwebview::run_probe(&web_dir, 1.0)
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    Err(omnilet_gallery::GalleryError::WebEngine(
+                        "WKWEBVIEW_UNAVAILABLE".into(),
+                    ))
+                }
+            }
             other => Err(omnilet_gallery::GalleryError::Cli(format!(
                 "invalid web probe: {other}"
             ))),

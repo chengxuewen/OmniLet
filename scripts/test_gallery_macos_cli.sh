@@ -76,6 +76,13 @@ for helper in "OmniLet Gallery Helper" "OmniLet Gallery Helper (GPU)" "OmniLet G
     || fail "bundle missing helper Info.plist: $helper"
 done
 
+wk_probe_out="$(./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi 2>/tmp/opencode/gallery-mac-cli-err.log)"
+wk_probe_line="$(printf '%s\n' "$wk_probe_out" | grep '^GALLERY_WEB_PROBE ' | tail -1 || true)"
+case "$wk_probe_line" in
+  "GALLERY_WEB_PROBE engine=wkwebview loaded=1 served="*" bridge=ok scale="*) ;;
+  *) fail "wkwebview probe line unexpected: $wk_probe_line ($(tail -5 /tmp/opencode/gallery-mac-cli-err.log))" ;;
+esac
+
 probe_out="$(./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi 2>/tmp/opencode/gallery-mac-cli-err.log)"
 probe_line="$(printf '%s\n' "$probe_out" | grep '^GALLERY_WEB_PROBE ' | tail -1 || true)"
 case "$probe_line" in
