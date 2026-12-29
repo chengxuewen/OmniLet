@@ -55,9 +55,11 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
   mirroring `omnilet-android-jni`; `crates/omnilet-jsengine-jsc` links Apple
   `JavaScriptCore.framework` and `omnilet-abi` selects it with
   `--no-default-features --features jsc` (D52 card 2).
-- `mobile/ios/OmniLetDemo` injects a mobile viewport meta plus responsive CSS
-  (scrollable top menu, full-width content, safe-area insets) and supports
-  portrait + landscape rotations on the iOS Simulator.
+- `mobile/ios/OmniLetDemo` and `mobile/android` inject a mobile viewport meta
+  plus responsive CSS (scrollable top menu, full-width content, safe-area
+  insets) and support portrait + landscape rotations; Android uses
+  `configChanges` to keep WebView state across rotation and handles pre-API-33
+  asset reading.
 - `mobile/ios/OmniLetDemo` embeds the SDK in a WKWebView host with
   `omnilet://appassets` custom-scheme serving, `omnilet-bridge.js` storage
   bridge, lifecycle forwarding, and debug-only E2E toolbar/probe writing

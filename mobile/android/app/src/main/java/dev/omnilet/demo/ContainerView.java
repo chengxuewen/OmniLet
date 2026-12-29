@@ -23,6 +23,7 @@ import android.widget.FrameLayout;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -58,6 +59,12 @@ public class ContainerView extends FrameLayout {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setDomStorageEnabled(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(false);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
+        settings.setTextZoom(100);
         webView.addJavascriptInterface(new Bridge(), "OmniLetBridge");
         webView.setWebViewClient(new ContainerWebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
@@ -267,8 +274,13 @@ public class ContainerView extends FrameLayout {
                 return textResponse(404, "Not Found", "missing file");
             }
             try (InputStream in = new FileInputStream(target)) {
-                byte[] data = in.readAllBytes();
-                return new WebResourceResponse(mimeFor(rel), "utf-8", 200, "OK",
+                byte[] data = readAllBytes(in);
+                String mime = mimeFor(rel);
+                if ("text/html".equals(mime)) {
+                    data = injectMobileHtml(new String(data, StandardCharsets.UTF_8))
+                            .getBytes(StandardCharsets.UTF_8);
+                }
+                return new WebResourceResponse(mime, "utf-8", 200, "OK",
                         new HashMap<>(), new ByteArrayInputStream(data));
             }
         } catch (IOException err) {
@@ -277,9 +289,33 @@ public class ContainerView extends FrameLayout {
         }
     }
 
+    private String injectMobileHtml(String html) {
+        if (html.contains("name=\"viewport\"") || html.contains("name='viewport'")) {
+            return html;
+        }
+        String css = readAsset("gallery-mobile.css");
+        String head = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
+                + "<style id=\"omnilet-mobile-style\">\n" + css + "\n</style>\n";
+        int index = html.indexOf("</head>");
+        if (index >= 0) {
+            return html.substring(0, index) + head + html.substring(index);
+        }
+        return head + html;
+    }
+
+    private static byte[] readAllBytes(InputStream in) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int n;
+        while ((n = in.read(buffer)) > 0) {
+            out.write(buffer, 0, n);
+        }
+        return out.toByteArray();
+    }
+
     private String readAsset(String name) {
         try (InputStream in = getContext().getAssets().open(name)) {
-            byte[] data = in.readAllBytes();
+            byte[] data = readAllBytes(in);
             return new String(data, StandardCharsets.UTF_8);
         } catch (IOException err) {
             return "";
