@@ -87,8 +87,8 @@ while [ "$#" -gt 0 ]; do
       pass+=("$1" "$2")
       shift 2
       ;;
-    --web-engine)
-      [ "$#" -ge 2 ] || die "missing value for --web-engine"
+    --web-engine|--web-probe|--web-dir|--hmi-dir)
+      [ "$#" -ge 2 ] || die "missing value for $1"
       pass+=("$1" "$2")
       shift 2
       ;;
@@ -109,7 +109,8 @@ if [ "$list_backends" -eq 1 ]; then
   command -v cargo >/dev/null 2>&1 || die "required command missing: cargo"
   if [ "$is_darwin" -eq 1 ]; then
     darwin_preflight_ninja
-    exec cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- --list-backends
+    bash "$repo_root/scripts/build_gallery_macos_app.sh" >&2
+    exec "$repo_root/build/gallery/OmniLet Gallery.app/Contents/MacOS/OmniLet Gallery" --list-backends
   fi
   exec env "LD_LIBRARY_PATH=$repo_root/target/debug${pixi_lib:+:$pixi_lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
     cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- --list-backends
@@ -144,7 +145,8 @@ fi
 
 if [ "$is_darwin" -eq 1 ]; then
   darwin_preflight_ninja
-  exec cargo run --quiet -p omnilet-gallery --bin omnilet-gallery -- \
+  bash "$repo_root/scripts/build_gallery_macos_app.sh" >&2
+  exec "$repo_root/build/gallery/OmniLet Gallery.app/Contents/MacOS/OmniLet Gallery" \
     --web-dir "$repo_root/build/gallery/web" \
     --hmi-dir "$repo_root/build/gallery/hmi" \
     ${pass[@]+"${pass[@]}"}

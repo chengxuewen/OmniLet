@@ -19,6 +19,7 @@ pub enum GalleryError {
     NativeLoad(String),
     NativeInput(String),
     Web(String),
+    WebEngine(String),
     Backend(String),
     Cli(String),
     Render(String),
@@ -31,6 +32,7 @@ impl fmt::Display for GalleryError {
             Self::NativeLoad(message) => write!(f, "native load failed: {message}"),
             Self::NativeInput(message) => write!(f, "native input failed: {message}"),
             Self::Web(message) => write!(f, "web failed: {message}"),
+            Self::WebEngine(message) => write!(f, "{message}"),
             Self::Backend(message) => write!(f, "backend failed: {message}"),
             Self::Cli(message) => write!(f, "{message}"),
             Self::Render(message) => write!(f, "render failed: {message}"),
@@ -40,3 +42,17 @@ impl fmt::Display for GalleryError {
 }
 
 impl std::error::Error for GalleryError {}
+
+/// Canonical decimal scale without trailing zeros (`1`, `2`, `1.5`).
+pub fn format_scale(scale: f32) -> String {
+    if !scale.is_finite() || scale <= 0.0 {
+        return "1".to_string();
+    }
+    let formatted = format!("{scale:.4}");
+    let trimmed = formatted.trim_end_matches('0').trim_end_matches('.');
+    if trimmed.is_empty() {
+        "0".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}

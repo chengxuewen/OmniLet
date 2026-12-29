@@ -76,4 +76,34 @@ for helper in "OmniLet Gallery Helper" "OmniLet Gallery Helper (GPU)" "OmniLet G
     || fail "bundle missing helper Info.plist: $helper"
 done
 
+probe_out="$(./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi 2>/tmp/opencode/gallery-mac-cli-err.log)"
+probe_line="$(printf '%s\n' "$probe_out" | grep '^GALLERY_WEB_PROBE ' | tail -1 || true)"
+case "$probe_line" in
+  "GALLERY_WEB_PROBE engine=cef loaded=1 served="*" bridge=ok scale="*) ;;
+  *) fail "cef probe line unexpected: $probe_line ($(tail -5 /tmp/opencode/gallery-mac-cli-err.log))" ;;
+esac
+
+if OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi \
+  >/tmp/opencode/gallery-mac-cli-out.log 2>/tmp/opencode/gallery-mac-cli-err.log; then
+  fail "fault-injected cef probe must fail"
+fi
+grep -q "GALLERY_ERROR web_engine CEF_BOOT_FAILED" /tmp/opencode/gallery-mac-cli-err.log \
+  || fail "fault-injected probe error token missing: $(tail -5 /tmp/opencode/gallery-mac-cli-err.log)"
+
+if target/debug/omnilet-gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi \
+  >/tmp/opencode/gallery-mac-cli-out.log 2>/tmp/opencode/gallery-mac-cli-err.log; then
+  fail "raw binary cef probe must fail"
+fi
+grep -q "GALLERY_ERROR web_engine CEF_BUNDLE_MISSING" /tmp/opencode/gallery-mac-cli-err.log \
+  || fail "raw binary error token missing: $(tail -5 /tmp/opencode/gallery-mac-cli-err.log)"
+
+backends_out="$(./omnilet.sh gallery-backends 2>/tmp/opencode/gallery-mac-cli-err.log)"
+grep -q "BACKEND id=metal .*status=enabled" <<<"$backends_out" || fail "metal backend not enabled in app bundle"
+grep -q "WEB_ENGINE id=wkwebview .*default=1" <<<"$backends_out" || fail "wkwebview engine line missing"
+grep -q "WEB_ENGINE id=cef .*status=enabled" <<<"$backends_out" || fail "cef engine line missing"
+
+fault_backends="$(OMNILET_TEST_CEF_BOOT_FAIL=1 ./omnilet.sh gallery-backends 2>/tmp/opencode/gallery-mac-cli-err.log)"
+grep -q "WEB_ENGINE id=cef .*status=disabled.*reason=CEF_BOOT_FAILED" <<<"$fault_backends" \
+  || fail "fault list-backends cef disabled line missing: $fault_backends"
+
 echo "GALLERY_MACOS_CLI_CONTRACT ok"

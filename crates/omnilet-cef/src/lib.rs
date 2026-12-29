@@ -77,6 +77,7 @@ static WINDOWED_MODE: AtomicBool = AtomicBool::new(false);
 /// Resolve CEF resources/locales paths (CEF-03): env override, packaged install
 /// tree (`<prefix>/share/omnilet`), binary-adjacent resources (`target/debug`),
 /// then the compile-time dev path.
+#[cfg(not(target_os = "macos"))]
 fn resource_dirs() -> (std::path::PathBuf, std::path::PathBuf) {
     if let Some(v) = std::env::var_os("OMNILET_CEF_RESOURCES_DIR")
         && !v.is_empty()
@@ -211,12 +212,15 @@ wrap_app! {
         ) {
             if let Some(cl) = command_line {
                 if !WINDOWED_MODE.load(Ordering::SeqCst) {
-                    // CEF-02 headless launch contract (both switches required)
-                    cl.append_switch(Some(&"headless=new".into()));
-                    cl.append_switch_with_value(
-                        Some(&"ozone-platform".into()),
-                        Some(&"headless".into()),
-                    );
+                    // CEF-02 headless launch contract (both switches required on Linux)
+                    #[cfg(not(target_os = "macos"))]
+                    {
+                        cl.append_switch(Some(&"headless=new".into()));
+                        cl.append_switch_with_value(
+                            Some(&"ozone-platform".into()),
+                            Some(&"headless".into()),
+                        );
+                    }
                     // OSR black-frame gate (windowless contract): GPU compositing
                     // under headless SwiftShader submits to a surface OnPaint never
                     // reads — force software compositing.
@@ -507,9 +511,23 @@ impl CefBackend {
     /// Boot with explicit window/debug-port options (Phase 1 B0 windowed host).
     pub fn boot_with(options: BootOptions) -> Result<(), WebviewError> {
         WINDOWED_MODE.store(options.windowed, Ordering::SeqCst);
+        #[cfg(target_os = "macos")]
+        {
+            let bundle_ok = crate::macos::current_macos_bundle_root().is_ok();
+            crate::macos::boot_failure_token(
+                crate::macos::injected_cef_boot_failure(),
+                bundle_ok,
+            )
+            .map_err(|token| WebviewError::Lifecycle(token.into()))?;
+        }
         let result = BOOT.get_or_init(|| {
             if osr::injected_boot_failure() {
                 return Err("injected boot failure (OMNILET_TEST_ENGINE_BOOT_FAIL)".into());
+            }
+            #[cfg(target_os = "macos")]
+            {
+                let loader = crate::macos::load_framework(false)?;
+                std::mem::forget(loader);
             }
             // CEF-01 order, each step crash-witnessed 2026-10-19:
             let _ = api_hash(sys::CEF_API_VERSION_LAST, 0);
@@ -523,8 +541,10 @@ impl CefBackend {
             // CEF-03: parameterized resource/locale resolution.
             // precedence: explicit env override -> packaged install tree (prefix/share/omnilet)
             // -> binary-adjacent resources (cargo target/debug) -> compile-time dev path.
+            #[cfg(not(target_os = "macos"))]
             let (resources, locales) = resource_dirs();
             let cache_dir = std::env::temp_dir().join(format!("omnilet-cef-cache-{}", std::process::id()));
+            #[cfg(not(target_os = "macos"))]
             let settings = Settings {
                 windowless_rendering_enabled: !options.windowed as _,
                 external_message_pump: true as _,
@@ -533,6 +553,15 @@ impl CefBackend {
                 root_cache_path: CefString::from(cache_dir.display().to_string().as_str()),
                 resources_dir_path: CefString::from(resources.display().to_string().as_str()),
                 locales_dir_path: CefString::from(locales.display().to_string().as_str()),
+                ..Default::default()
+            };
+            #[cfg(target_os = "macos")]
+            let settings = Settings {
+                windowless_rendering_enabled: !options.windowed as _,
+                external_message_pump: true as _,
+                no_sandbox: true as _, // CEF-05 security stance (omnilet layer owns promises)
+                remote_debugging_port: options.debug_port as i32,
+                root_cache_path: CefString::from(cache_dir.display().to_string().as_str()),
                 ..Default::default()
             };
             let ok = initialize(

@@ -1,7 +1,8 @@
 //! Embedded web view over CEF windowless OSR.
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use omnilet_cef::osr::{OsrKey, OsrModifiers};
 use omnilet_cef::{BootOptions, CefBackend};
@@ -15,6 +16,32 @@ use crate::GalleryError;
 
 pub const WEB_FAIL_HOOK: &str = "OMNILET_GALLERY_TEST_WEB_FAIL";
 
+const CEF_PROBE_JS: &str = r#"
+(function () {
+  window.omnilet.storage.set("gallery-probe", "ok");
+  window.cefQuery({
+    request: JSON.stringify({ m: "omnilet.storage.get", a: "gallery-probe" }),
+    onSuccess: function (v) {
+      var got = v;
+      try { got = JSON.parse(v); } catch (e) {}
+      var payload = got === "ok" ? "ok" : ("bad:" + v);
+      window.cefQuery({
+        request: JSON.stringify({ m: "omnilet.gallery.probe", a: payload }),
+        onSuccess: function () {},
+        onFailure: function () {}
+      });
+    },
+    onFailure: function (c, m) {
+      window.cefQuery({
+        request: JSON.stringify({ m: "omnilet.gallery.probe", a: "get-fail:" + m }),
+        onSuccess: function () {},
+        onFailure: function () {}
+      });
+    }
+  });
+})();
+"#;
+
 pub struct WebView {
     backend: CefBackend,
     boot_error: Option<String>,
@@ -22,12 +49,28 @@ pub struct WebView {
     active: bool,
     frame: Option<Vec<u8>>,
     web_dir: Option<std::path::PathBuf>,
+    probe_payload: Arc<Mutex<Option<String>>>,
 }
 
 impl WebView {
     pub fn boot_early() -> Result<(), GalleryError> {
-        CefBackend::boot_with(BootOptions::default())
-            .map_err(|error| GalleryError::Web(format!("cef boot failed: {error}")))
+        match CefBackend::boot_with(BootOptions::default()) {
+            Ok(()) => Ok(()),
+            Err(error) => {
+                #[cfg(target_os = "macos")]
+                {
+                    let message = error.to_string();
+                    if message.contains("CEF_BUNDLE_MISSING") {
+                        return Err(GalleryError::WebEngine("CEF_BUNDLE_MISSING".into()));
+                    }
+                    return Err(GalleryError::WebEngine("CEF_BOOT_FAILED".into()));
+                }
+                #[cfg(not(target_os = "macos"))]
+                {
+                    Err(GalleryError::Web(format!("cef boot failed: {error}")))
+                }
+            }
+        }
     }
 
     pub fn new(boot_error: Option<String>) -> Self {
@@ -38,7 +81,61 @@ impl WebView {
             active: false,
             frame: None,
             web_dir: None,
+            probe_payload: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// Whether the CEF comparison engine is available on this host.
+    pub fn cef_engine_status() -> Result<(), &'static str> {
+        #[cfg(target_os = "macos")]
+        {
+            let bundle_ok = omnilet_cef::macos::current_macos_bundle_root().is_ok();
+            omnilet_cef::macos::boot_failure_token(
+                omnilet_cef::macos::injected_cef_boot_failure(),
+                bundle_ok,
+            )
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            Ok(())
+        }
+    }
+
+    /// Headless `--web-probe cef` run: load, storage roundtrip, exact line.
+    pub fn run_probe(web_dir: &Path, scale: f32) -> Result<String, GalleryError> {
+        Self::boot_early()?;
+        let mut web = WebView::new(None);
+        WebBackendPort::load(&mut web, web_dir)?;
+        WebBackendPort::set_active(&mut web, true)?;
+        web.backend
+            .eval(CEF_PROBE_JS)
+            .map_err(|error| GalleryError::Web(error.to_string()))?;
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let payload = loop {
+            web.pump()?;
+            if let Some(value) = web
+                .probe_payload
+                .lock()
+                .ok()
+                .and_then(|guard| guard.clone())
+            {
+                break value;
+            }
+            if Instant::now() >= deadline {
+                return Err(GalleryError::WebEngine("CEF_PROBE_FAILED".into()));
+            }
+            std::thread::sleep(Duration::from_millis(16));
+        };
+        if payload != "ok" {
+            return Err(GalleryError::WebEngine(format!(
+                "CEF_PROBE_FAILED: {payload}"
+            )));
+        }
+        let served = web.served_hits();
+        Ok(format!(
+            "GALLERY_WEB_PROBE engine=cef loaded=1 served={served} bridge=ok scale={}",
+            crate::format_scale(scale)
+        ))
     }
 
     fn ensure_ready(&self) -> Result<(), GalleryError> {
@@ -151,6 +248,23 @@ impl WebBackendPort for WebView {
                 "injected web failure ({WEB_FAIL_HOOK})"
             )));
         }
+        let data_root = web_dir
+            .parent()
+            .unwrap_or(web_dir)
+            .join("gallery-data");
+        omnilet_cef::register_storage_handlers(&data_root);
+        let slot = Arc::clone(&self.probe_payload);
+        self.backend
+            .register_bridge(
+                "omnilet.gallery.probe",
+                Box::new(move |request| {
+                    if let Ok(mut guard) = slot.lock() {
+                        *guard = Some(request.payload);
+                    }
+                    request.responder.respond(Ok("ok".to_string()));
+                }),
+            )
+            .map_err(|error| GalleryError::Web(error.to_string()))?;
         self.backend
             .create(
                 WebviewParent(Arc::new(())),

@@ -78,6 +78,16 @@ pub fn print_backends(entries: &[BackendEntry]) {
 pub fn list_backends() -> Result<(), GalleryError> {
     let entries = backend::probe_native_entries();
     print_backends(&entries);
+    #[cfg(target_os = "macos")]
+    {
+        println!("WEB_ENGINE id=wkwebview label=WKWebView status=enabled default=1");
+        match crate::web_view::WebView::cef_engine_status() {
+            Ok(()) => println!("WEB_ENGINE id=cef label=CEF OSR status=enabled default=0"),
+            Err(reason) => println!(
+                "WEB_ENGINE id=cef label=CEF OSR status=disabled default=0 reason={reason}"
+            ),
+        }
+    }
     Ok(())
 }
 

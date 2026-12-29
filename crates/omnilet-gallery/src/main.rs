@@ -421,6 +421,15 @@ impl ApplicationHandler for GalleryApp {
     }
 }
 
+fn print_web_boot_error(error: &omnilet_gallery::GalleryError) {
+    match error {
+        omnilet_gallery::GalleryError::WebEngine(reason) => {
+            eprintln!("GALLERY_ERROR web_engine {reason}")
+        }
+        other => eprintln!("GALLERY_ERROR web {other}"),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     // CEF child processes re-exec this binary with --type=...; handle them before
@@ -451,6 +460,35 @@ fn main() -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
+    if let Some(engine) = options.web_probe.clone() {
+        let Some(web_dir) = options.web_dir.clone() else {
+            eprintln!("GALLERY_ERROR cli --web-probe requires --web-dir");
+            return ExitCode::from(2);
+        };
+        let result = match engine.as_str() {
+            "cef" => WebView::run_probe(&web_dir, 1.0),
+            "wkwebview" => Err(omnilet_gallery::GalleryError::WebEngine(
+                "WKWEBVIEW_UNAVAILABLE".into(),
+            )),
+            other => Err(omnilet_gallery::GalleryError::Cli(format!(
+                "invalid web probe: {other}"
+            ))),
+        };
+        match result {
+            Ok(line) => {
+                println!("{line}");
+                return ExitCode::SUCCESS;
+            }
+            Err(omnilet_gallery::GalleryError::WebEngine(reason)) => {
+                eprintln!("GALLERY_ERROR web_engine {reason}");
+                return ExitCode::from(1);
+            }
+            Err(error) => {
+                eprintln!("GALLERY_ERROR web {error}");
+                return ExitCode::from(1);
+            }
+        }
+    }
     if options.check {
         let (Some(hmi_dir), Some(web_dir)) = (options.hmi_dir.clone(), options.web_dir.clone())
         else {
@@ -458,7 +496,7 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         };
         if let Err(error) = WebView::boot_early() {
-            eprintln!("GALLERY_ERROR web {error}");
+            print_web_boot_error(&error);
             return ExitCode::from(1);
         }
         match smoke::run_check(&web_dir, &hmi_dir) {
@@ -484,7 +522,7 @@ fn main() -> ExitCode {
         .unwrap_or_else(|| PathBuf::from(""));
     if options.smoke {
         if let Err(error) = WebView::boot_early() {
-            eprintln!("GALLERY_ERROR web {error}");
+            print_web_boot_error(&error);
             return ExitCode::from(1);
         }
         if options.web_dir.is_none() {

@@ -40,21 +40,73 @@ pub fn validate_macos_bundle_layout(app_root: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Debug-only deterministic boot failure hook for acceptance tests.
+pub fn injected_cef_boot_failure() -> bool {
+    #[cfg(debug_assertions)]
+    {
+        std::env::var_os("OMNILET_TEST_CEF_BOOT_FAIL").is_some()
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        false
+    }
+}
+
+/// Resolve and validate the `.app` bundle root of the running executable.
+#[cfg(target_os = "macos")]
+pub fn current_macos_bundle_root() -> Result<std::path::PathBuf, String> {
+    let exe = std::env::current_exe().map_err(|error| format!("current exe: {error}"))?;
+    let macos_dir = exe
+        .parent()
+        .ok_or_else(|| format!("current exe has no parent: {}", exe.display()))?;
+    if macos_dir.file_name().and_then(|name| name.to_str()) != Some("MacOS") {
+        return Err(format!("not inside an app bundle: {}", exe.display()));
+    }
+    let contents = macos_dir
+        .parent()
+        .ok_or_else(|| format!("missing Contents: {}", exe.display()))?;
+    if contents.file_name().and_then(|name| name.to_str()) != Some("Contents") {
+        return Err(format!("not inside an app bundle: {}", exe.display()));
+    }
+    let app_root = contents
+        .parent()
+        .ok_or_else(|| format!("missing app root: {}", exe.display()))?;
+    validate_macos_bundle_layout(app_root)?;
+    Ok(app_root.to_path_buf())
+}
+
+/// Map bundle/fault state to the pinned mac boot token.
+pub fn boot_failure_token(fault_hook: bool, bundle_ok: bool) -> Result<(), &'static str> {
+    if fault_hook {
+        return Err("CEF_BOOT_FAILED");
+    }
+    if !bundle_ok {
+        return Err("CEF_BUNDLE_MISSING");
+    }
+    Ok(())
+}
+
+/// Load the CEF framework from inside the app bundle.
+#[cfg(target_os = "macos")]
+pub fn load_framework(helper: bool) -> Result<cef::library_loader::LibraryLoader, String> {
+    let exe = std::env::current_exe().map_err(|error| format!("current exe: {error}"))?;
+    let loader = cef::library_loader::LibraryLoader::new(&exe, helper);
+    if !loader.load() {
+        return Err("cef framework load failed".into());
+    }
+    Ok(loader)
+}
+
 /// CEF helper-process entry: load the framework and hand off to execute_process.
 #[cfg(target_os = "macos")]
 pub fn run_macos_helper() -> ! {
-    let exe = match std::env::current_exe() {
-        Ok(path) => path,
+    let loader = match load_framework(true) {
+        Ok(loader) => loader,
         Err(error) => {
-            eprintln!("GALLERY_ERROR cef_child current_exe failed: {error}");
+            eprintln!("GALLERY_ERROR cef_child {error}");
             std::process::exit(1);
         }
     };
-    let loader = cef::library_loader::LibraryLoader::new(&exe, true);
-    if !loader.load() {
-        eprintln!("GALLERY_ERROR cef_child framework load failed");
-        std::process::exit(1);
-    }
     let _ = cef::api_hash(cef::sys::CEF_API_VERSION_LAST, 0);
     let args = cef::args::Args::new();
     let app: &mut cef::App = Box::leak(Box::new(crate::EngineApp::new(crate::AppCore)));
@@ -70,6 +122,9 @@ pub fn run_macos_helper() -> ! {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    static TEST_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn touch(path: &Path) {
         if let Some(parent) = path.parent() {
@@ -133,5 +188,29 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
         let _ = std::fs::remove_dir_all(&no_framework);
         let _ = std::fs::remove_dir_all(&no_helper);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn raw_binary_cef_boot_rejects_missing_bundle() {
+        let _guard = TEST_ENV_LOCK.lock().unwrap();
+        unsafe { std::env::remove_var("OMNILET_TEST_CEF_BOOT_FAIL") };
+        let error = crate::CefBackend::boot_with(crate::BootOptions::default())
+            .expect_err("raw binary must be rejected");
+        assert!(error.to_string().contains("CEF_BUNDLE_MISSING"), "{error}");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn boot_failure_fault_hook_maps_to_cef_boot_failed() {
+        assert_eq!(super::boot_failure_token(true, true), Err("CEF_BOOT_FAILED"));
+        assert_eq!(super::boot_failure_token(false, false), Err("CEF_BUNDLE_MISSING"));
+        assert_eq!(super::boot_failure_token(false, true), Ok(()));
+        let _guard = TEST_ENV_LOCK.lock().unwrap();
+        unsafe { std::env::set_var("OMNILET_TEST_CEF_BOOT_FAIL", "1") };
+        let error = crate::CefBackend::boot_with(crate::BootOptions::default())
+            .expect_err("fault hook must fail boot");
+        unsafe { std::env::remove_var("OMNILET_TEST_CEF_BOOT_FAIL") };
+        assert!(error.to_string().contains("CEF_BOOT_FAILED"), "{error}");
     }
 }
