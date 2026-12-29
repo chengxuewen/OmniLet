@@ -1,22 +1,32 @@
 mod common;
 
-use std::cell::RefCell;
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use omnilet_gallery::backend::{build_probe_table, platform_web_engine_entries, web_engine_lines};
+use omnilet_gallery::shell::Shell;
 
+#[cfg(target_os = "macos")]
 use common::gallery_hmi_dir;
-use omnilet_gallery::backend::{
-    build_probe_table, platform_web_engine_entries, web_engine_lines,
-};
+#[cfg(target_os = "macos")]
 use omnilet_gallery::mode_router::{
     CapturedFrame, ModeRouter, WebBackendPort, WebPresentation, WebProbe, WebEngineFactory,
 };
+#[cfg(target_os = "macos")]
 use omnilet_gallery::native_view::NativeView;
-use omnilet_gallery::shell::{AppMode, Shell, UiRect};
+#[cfg(target_os = "macos")]
+use omnilet_gallery::shell::{AppMode, UiRect};
+#[cfg(target_os = "macos")]
 use omnilet_gallery::GalleryError;
+#[cfg(target_os = "macos")]
 use omnilet_hmi_host::host_input::HostInputEvent;
+#[cfg(target_os = "macos")]
+use std::cell::RefCell;
+#[cfg(target_os = "macos")]
+use std::collections::BTreeMap;
+#[cfg(target_os = "macos")]
+use std::path::{Path, PathBuf};
+#[cfg(target_os = "macos")]
+use std::rc::Rc;
 
+#[cfg(target_os = "macos")]
 #[derive(Default)]
 struct EngineState {
     created: bool,
@@ -27,11 +37,13 @@ struct EngineState {
     input_calls: usize,
 }
 
+#[cfg(target_os = "macos")]
 struct FakeEngine {
     id: String,
     state: Rc<RefCell<EngineState>>,
 }
 
+#[cfg(target_os = "macos")]
 impl FakeEngine {
     fn new(id: &str, state: Rc<RefCell<EngineState>>) -> Self {
         state.borrow_mut().created = true;
@@ -42,6 +54,7 @@ impl FakeEngine {
     }
 }
 
+#[cfg(target_os = "macos")]
 impl WebBackendPort for FakeEngine {
     fn load(&mut self, _web_dir: &Path) -> Result<(), GalleryError> {
         self.state.borrow_mut().load_calls += 1;
@@ -96,12 +109,15 @@ impl WebBackendPort for FakeEngine {
     }
 }
 
+#[cfg(target_os = "macos")]
 type EngineStates = Rc<RefCell<BTreeMap<String, Rc<RefCell<EngineState>>>>>;
 
+#[cfg(target_os = "macos")]
 fn engine_states() -> EngineStates {
     Rc::new(RefCell::new(BTreeMap::new()))
 }
 
+#[cfg(target_os = "macos")]
 fn state_for(states: &EngineStates, id: &str) -> Rc<RefCell<EngineState>> {
     states
         .borrow_mut()
@@ -110,6 +126,7 @@ fn state_for(states: &EngineStates, id: &str) -> Rc<RefCell<EngineState>> {
         .clone()
 }
 
+#[cfg(target_os = "macos")]
 fn factory_for(states: &EngineStates) -> WebEngineFactory {
     let states = Rc::clone(states);
     Box::new(move |id: &str| {
@@ -127,6 +144,7 @@ fn shell_with(engines: Vec<omnilet_gallery::backend::WebEngineEntry>) -> Shell {
     shell
 }
 
+#[cfg(target_os = "macos")]
 fn native() -> NativeView {
     NativeView::load(gallery_hmi_dir()).expect("native load")
 }

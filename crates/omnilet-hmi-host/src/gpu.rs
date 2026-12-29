@@ -251,9 +251,10 @@ fn create_source(
 /// sRGB, rendering through a non-sRGB view avoids a second linear->sRGB encode.
 fn render_target_format(
     format: wgpu::TextureFormat,
+    surface_view_formats: bool,
 ) -> (wgpu::TextureFormat, Vec<wgpu::TextureFormat>) {
     let render = format.remove_srgb_suffix();
-    if render != format {
+    if surface_view_formats && render != format {
         (render, vec![render])
     } else {
         (format, Vec::new())
@@ -594,7 +595,12 @@ impl Renderer for GpuRenderer {
                 let mut config = surface
                     .get_default_config(&adapter, surface_width, surface_height)
                     .ok_or(RenderError::AttachFailed("surface unsupported by adapter"))?;
-                let (format, view_formats) = render_target_format(config.format);
+                let surface_view_formats = adapter
+                    .get_downlevel_capabilities()
+                    .flags
+                    .contains(wgpu::DownlevelFlags::SURFACE_VIEW_FORMATS);
+                let (format, view_formats) =
+                    render_target_format(config.format, surface_view_formats);
                 config.view_formats = view_formats;
                 let (_, device, queue) = request_device(&adapter)
                     .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
@@ -827,15 +833,23 @@ mod tests {
     #[test]
     fn srgb_surface_uses_non_srgb_render_view() {
         assert_eq!(
-            render_target_format(wgpu::TextureFormat::Bgra8UnormSrgb),
+            render_target_format(wgpu::TextureFormat::Bgra8UnormSrgb, true),
             (
                 wgpu::TextureFormat::Bgra8Unorm,
                 vec![wgpu::TextureFormat::Bgra8Unorm]
             )
         );
         assert_eq!(
-            render_target_format(wgpu::TextureFormat::Bgra8Unorm),
+            render_target_format(wgpu::TextureFormat::Bgra8Unorm, true),
             (wgpu::TextureFormat::Bgra8Unorm, Vec::new())
+        );
+    }
+
+    #[test]
+    fn srgb_surface_keeps_default_view_without_surface_view_formats() {
+        assert_eq!(
+            render_target_format(wgpu::TextureFormat::Bgra8UnormSrgb, false),
+            (wgpu::TextureFormat::Bgra8UnormSrgb, Vec::new())
         );
     }
 }

@@ -345,18 +345,16 @@ impl ApplicationHandler for GalleryApp {
         if self.window.is_some() {
             return;
         }
-        let mut attributes = Window::default_attributes()
+        let attributes = Window::default_attributes()
             .with_title("OmniLet HMI Gallery")
             .with_inner_size(winit::dpi::LogicalSize::new(
                 WINDOW_WIDTH as f64,
                 WINDOW_HEIGHT as f64,
             ));
         #[cfg(target_os = "macos")]
-        {
-            attributes = attributes
-                .with_position(winit::dpi::LogicalPosition::new(100.0, 100.0))
-                .with_resizable(false);
-        }
+        let attributes = attributes
+            .with_position(winit::dpi::LogicalPosition::new(100.0, 100.0))
+            .with_resizable(false);
         let window = match event_loop.create_window(attributes) {
             Ok(window) => Arc::new(window),
             Err(error) => {

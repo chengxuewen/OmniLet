@@ -119,102 +119,6 @@ pub fn run_macos_helper() -> ! {
     std::process::exit(ret.max(0));
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[cfg(target_os = "macos")]
-    static TEST_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    fn touch(path: &Path) {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).expect("create dirs");
-        }
-        std::fs::write(path, b"x").expect("write file");
-    }
-
-    fn temp_root(tag: &str) -> std::path::PathBuf {
-        let root = std::env::temp_dir().join(format!(
-            "omnilet-macos-bundle-{tag}-{}",
-            std::process::id()
-        ));
-        let _ = std::fs::remove_dir_all(&root);
-        std::fs::create_dir_all(&root).expect("create temp root");
-        root
-    }
-
-    fn write_layout(root: &Path) {
-        touch(&root.join("Contents/MacOS").join(MACOS_APP_NAME));
-        touch(
-            &root
-                .join("Contents/Frameworks")
-                .join(MACOS_FRAMEWORK)
-                .join("Chromium Embedded Framework"),
-        );
-        for helper in MACOS_HELPERS {
-            let app = root.join("Contents/Frameworks").join(format!("{helper}.app"));
-            touch(&app.join("Contents/MacOS").join(helper));
-            touch(&app.join("Contents/Info.plist"));
-        }
-    }
-
-    #[test]
-    fn macos_bundle_paths_require_framework_and_helpers() {
-        let root = temp_root("complete");
-        write_layout(&root);
-        validate_macos_bundle_layout(&root).expect("complete layout accepted");
-
-        let no_framework = temp_root("noframework");
-        write_layout(&no_framework);
-        std::fs::remove_file(
-            no_framework
-                .join("Contents/Frameworks")
-                .join(MACOS_FRAMEWORK)
-                .join("Chromium Embedded Framework"),
-        )
-        .expect("remove framework");
-        let err = validate_macos_bundle_layout(&no_framework).expect_err("framework required");
-        assert!(err.contains("framework"), "{err}");
-
-        let no_helper = temp_root("nohelper");
-        write_layout(&no_helper);
-        let helper = no_helper
-            .join("Contents/Frameworks")
-            .join(format!("{}.app", MACOS_HELPERS[2]));
-        std::fs::remove_dir_all(&helper).expect("remove helper app");
-        let err = validate_macos_bundle_layout(&no_helper).expect_err("helper required");
-        assert!(err.contains("helper"), "{err}");
-
-        let _ = std::fs::remove_dir_all(&root);
-        let _ = std::fs::remove_dir_all(&no_framework);
-        let _ = std::fs::remove_dir_all(&no_helper);
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn raw_binary_cef_boot_rejects_missing_bundle() {
-        let _guard = TEST_ENV_LOCK.lock().unwrap();
-        unsafe { std::env::remove_var("OMNILET_TEST_CEF_BOOT_FAIL") };
-        let error = crate::CefBackend::boot_with(crate::BootOptions::default())
-            .expect_err("raw binary must be rejected");
-        assert!(error.to_string().contains("CEF_BUNDLE_MISSING"), "{error}");
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn boot_failure_fault_hook_maps_to_cef_boot_failed() {
-        assert_eq!(super::boot_failure_token(true, true), Err("CEF_BOOT_FAILED"));
-        assert_eq!(super::boot_failure_token(false, false), Err("CEF_BUNDLE_MISSING"));
-        assert_eq!(super::boot_failure_token(false, true), Ok(()));
-        let _guard = TEST_ENV_LOCK.lock().unwrap();
-        unsafe { std::env::set_var("OMNILET_TEST_CEF_BOOT_FAIL", "1") };
-        let error = crate::CefBackend::boot_with(crate::BootOptions::default())
-            .expect_err("fault hook must fail boot");
-        unsafe { std::env::remove_var("OMNILET_TEST_CEF_BOOT_FAIL") };
-        assert!(error.to_string().contains("CEF_BOOT_FAILED"), "{error}");
-    }
-}
-
 #[cfg(target_os = "macos")]
 mod pump {
     use std::ffi::c_void;
@@ -318,5 +222,101 @@ pub fn async_pump_enabled() -> bool {
     #[cfg(not(target_os = "macos"))]
     {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(target_os = "macos")]
+    static TEST_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn touch(path: &Path) {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).expect("create dirs");
+        }
+        std::fs::write(path, b"x").expect("write file");
+    }
+
+    fn temp_root(tag: &str) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "omnilet-macos-bundle-{tag}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("create temp root");
+        root
+    }
+
+    fn write_layout(root: &Path) {
+        touch(&root.join("Contents/MacOS").join(MACOS_APP_NAME));
+        touch(
+            &root
+                .join("Contents/Frameworks")
+                .join(MACOS_FRAMEWORK)
+                .join("Chromium Embedded Framework"),
+        );
+        for helper in MACOS_HELPERS {
+            let app = root.join("Contents/Frameworks").join(format!("{helper}.app"));
+            touch(&app.join("Contents/MacOS").join(helper));
+            touch(&app.join("Contents/Info.plist"));
+        }
+    }
+
+    #[test]
+    fn macos_bundle_paths_require_framework_and_helpers() {
+        let root = temp_root("complete");
+        write_layout(&root);
+        validate_macos_bundle_layout(&root).expect("complete layout accepted");
+
+        let no_framework = temp_root("noframework");
+        write_layout(&no_framework);
+        std::fs::remove_file(
+            no_framework
+                .join("Contents/Frameworks")
+                .join(MACOS_FRAMEWORK)
+                .join("Chromium Embedded Framework"),
+        )
+        .expect("remove framework");
+        let err = validate_macos_bundle_layout(&no_framework).expect_err("framework required");
+        assert!(err.contains("framework"), "{err}");
+
+        let no_helper = temp_root("nohelper");
+        write_layout(&no_helper);
+        let helper = no_helper
+            .join("Contents/Frameworks")
+            .join(format!("{}.app", MACOS_HELPERS[2]));
+        std::fs::remove_dir_all(&helper).expect("remove helper app");
+        let err = validate_macos_bundle_layout(&no_helper).expect_err("helper required");
+        assert!(err.contains("helper"), "{err}");
+
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&no_framework);
+        let _ = std::fs::remove_dir_all(&no_helper);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn raw_binary_cef_boot_rejects_missing_bundle() {
+        let _guard = TEST_ENV_LOCK.lock().unwrap();
+        unsafe { std::env::remove_var("OMNILET_TEST_CEF_BOOT_FAIL") };
+        let error = crate::CefBackend::boot_with(crate::BootOptions::default())
+            .expect_err("raw binary must be rejected");
+        assert!(error.to_string().contains("CEF_BUNDLE_MISSING"), "{error}");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn boot_failure_fault_hook_maps_to_cef_boot_failed() {
+        assert_eq!(super::boot_failure_token(true, true), Err("CEF_BOOT_FAILED"));
+        assert_eq!(super::boot_failure_token(false, false), Err("CEF_BUNDLE_MISSING"));
+        assert_eq!(super::boot_failure_token(false, true), Ok(()));
+        let _guard = TEST_ENV_LOCK.lock().unwrap();
+        unsafe { std::env::set_var("OMNILET_TEST_CEF_BOOT_FAIL", "1") };
+        let error = crate::CefBackend::boot_with(crate::BootOptions::default())
+            .expect_err("fault hook must fail boot");
+        unsafe { std::env::remove_var("OMNILET_TEST_CEF_BOOT_FAIL") };
+        assert!(error.to_string().contains("CEF_BOOT_FAILED"), "{error}");
     }
 }

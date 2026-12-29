@@ -317,7 +317,7 @@ impl Shell {
                         return ShellHit::BackendEntry(index);
                     }
                 }
-                return ShellHit::OverlayOutside;
+                ShellHit::OverlayOutside
             }
             OverlayKind::Engine => {
                 for index in 0..self.web_engines.len() {
@@ -325,7 +325,7 @@ impl Shell {
                         return ShellHit::EngineEntry(index);
                     }
                 }
-                return ShellHit::OverlayOutside;
+                ShellHit::OverlayOutside
             }
             OverlayKind::None => ShellHit::Body,
         }

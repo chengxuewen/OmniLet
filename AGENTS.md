@@ -200,7 +200,7 @@ file. Read the source file before acting on a rule you are unsure about.
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- D33: Docs tree English-only and reference-repo shaped (2026-12-15, user ruling)
+- ... 1 older entry omitted (read the full file)
 - D34: Agent-governance hardening — reference-repo parity across config, models, MCP, gates, memory, language, roles, skills, and cleanup (2026-12-16, user-adjudicated one by one; 10 cards + 8 re-review corrections, all A)
 - D35: Code-review findings on agent-governance-hardening — four fixes adjudicated A (2026-12-16, user-adjudicated one by one; 4 cards)
 - D36: MVP roadmap plan — four adjudications and provider-based two-tier test lab (2026-12-17, user-adjudicated one by one; 4 cards + accepted optimal design)
@@ -223,13 +223,14 @@ file. Read the source file before acting on a rule you are unsure about.
 - D53: mvp-ios-host plan review follow-up — four cards, all A (2026-12-24, user-adjudicated one by one)
 - D54: mvp-ios-host re-review residual — two cards, all A (2026-12-24, user-adjudicated one by one)
 - D55: Track H opening — DisplayList v1 and deterministic headless renderer first round (2026-12-24, user ruling)
+- D56: macOS gallery parity adjudications — nine cards, all A except card 9 B (2026-12-28, user-adjudicated one by one)
+- D57: macOS gallery parity post-review repairs — six cards, all A (2026-12-28, user-adjudicated one by one)
+- D58: macOS gallery parity second re-review corrections — two cards, both A (2026-12-28, user-adjudicated one by one)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
 - archive (rotated out): `.agents/memorys/pitfalls-archived.md`
-- ... 11 older entries omitted (read the full file)
-- PIT-26: A new workspace member with a conflicting feature graph breaks `cargo test --workspace` (2026-12-18, Phase 5 Task 5.3)
-- PIT-27: Testlab suites write into tracked evidence paths, so `release-gate` dirties the worktree (2026-12-18, Phase 5 Task 5.3)
+- ... 13 older entries omitted (read the full file)
 - PIT-28: Python os.wait4 child ru_maxrss inherits the parent RSS high-water mark (2026-12-18, Phase 5 G1 follow-up)
 - PIT-29: V8 158.1.0 Android source build fails on excluded crate inputs and Cargo job override (2026-12-18, Android standard V8 unblock)
 - PIT-30: skia-safe prebuilt archive pins glibc 2.32 symbol and crate tarball lacks Skia submodules (2026-12-24, Track H D1 Task 0)
@@ -243,6 +244,8 @@ file. Read the source file before acting on a rule you are unsure about.
 - PIT-38: First CEF OSR paint can be a uniform black frame before page content renders (2026-12-28, HMI gallery Web mode)
 - PIT-39: Web/Native visual mismatch from browser defaults and border layout (2026-12-28, gallery parity)
 - PIT-40: Structural box parity missed padded text placement (2026-12-28)
+- PIT-41: macOS winit+CEF OSR reentrancy/input lag (2026-12-29)
+- PIT-42: macOS Metal double-sRGB colors (2026-12-29)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`

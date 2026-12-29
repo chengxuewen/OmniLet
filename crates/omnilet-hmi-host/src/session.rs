@@ -765,6 +765,64 @@ impl DynamicSession {
     }
 }
 
+fn find_node<'a>(node: &'a DynamicNode, uid: &str) -> Option<&'a DynamicNode> {
+    if node.uid == uid {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| find_node(child, uid))
+}
+
+fn collect_nodes<'a>(node: &'a DynamicNode, out: &mut HashMap<&'a str, &'a DynamicNode>) {
+    out.insert(node.uid.as_str(), node);
+    for child in &node.children {
+        collect_nodes(child, out);
+    }
+}
+
+fn collect_rects<'a>(frame: &'a DynamicFrame, out: &mut HashMap<&'a str, DamageRect>) {
+    for node in &frame.nodes {
+        out.insert(node.uid.as_str(), node.rect);
+    }
+}
+
+fn node_self_changed(a: &DynamicNode, b: &DynamicNode) -> bool {
+    a.role != b.role
+        || a.style != b.style
+        || a.text != b.text
+        || a.tap != b.tap
+        || a.input != b.input
+}
+
+fn content_damage(
+    prev_tree: &DynamicNode,
+    next_tree: &DynamicNode,
+    prev_frame: &DynamicFrame,
+    next_frame: &DynamicFrame,
+) -> Vec<DamageRect> {
+    let mut prev_nodes = HashMap::new();
+    let mut next_nodes = HashMap::new();
+    collect_nodes(prev_tree, &mut prev_nodes);
+    collect_nodes(next_tree, &mut next_nodes);
+    let mut prev_rects = HashMap::new();
+    let mut next_rects = HashMap::new();
+    collect_rects(prev_frame, &mut prev_rects);
+    collect_rects(next_frame, &mut next_rects);
+    let mut extra = Vec::new();
+    for (uid, prev_node) in prev_nodes {
+        if let Some(next_node) = next_nodes.get(uid) {
+            if node_self_changed(prev_node, next_node) {
+                if let Some(rect) = prev_rects.get(uid) {
+                    extra.push(*rect);
+                }
+                if let Some(rect) = next_rects.get(uid) {
+                    extra.push(*rect);
+                }
+            }
+        }
+    }
+    extra
+}
+
 #[cfg(test)]
 mod scale_tests {
     use super::*;
@@ -867,62 +925,4 @@ globalThis.__omniletRender = function (stateJson) {
         assert_eq!(logical.state_json(), scaled.state_json());
         assert_eq!(logical.editor().cursor(), scaled.editor().cursor());
     }
-}
-
-fn find_node<'a>(node: &'a DynamicNode, uid: &str) -> Option<&'a DynamicNode> {
-    if node.uid == uid {
-        return Some(node);
-    }
-    node.children.iter().find_map(|child| find_node(child, uid))
-}
-
-fn collect_nodes<'a>(node: &'a DynamicNode, out: &mut HashMap<&'a str, &'a DynamicNode>) {
-    out.insert(node.uid.as_str(), node);
-    for child in &node.children {
-        collect_nodes(child, out);
-    }
-}
-
-fn collect_rects<'a>(frame: &'a DynamicFrame, out: &mut HashMap<&'a str, DamageRect>) {
-    for node in &frame.nodes {
-        out.insert(node.uid.as_str(), node.rect);
-    }
-}
-
-fn node_self_changed(a: &DynamicNode, b: &DynamicNode) -> bool {
-    a.role != b.role
-        || a.style != b.style
-        || a.text != b.text
-        || a.tap != b.tap
-        || a.input != b.input
-}
-
-fn content_damage(
-    prev_tree: &DynamicNode,
-    next_tree: &DynamicNode,
-    prev_frame: &DynamicFrame,
-    next_frame: &DynamicFrame,
-) -> Vec<DamageRect> {
-    let mut prev_nodes = HashMap::new();
-    let mut next_nodes = HashMap::new();
-    collect_nodes(prev_tree, &mut prev_nodes);
-    collect_nodes(next_tree, &mut next_nodes);
-    let mut prev_rects = HashMap::new();
-    let mut next_rects = HashMap::new();
-    collect_rects(prev_frame, &mut prev_rects);
-    collect_rects(next_frame, &mut next_rects);
-    let mut extra = Vec::new();
-    for (uid, prev_node) in prev_nodes {
-        if let Some(next_node) = next_nodes.get(uid) {
-            if node_self_changed(prev_node, next_node) {
-                if let Some(rect) = prev_rects.get(uid) {
-                    extra.push(*rect);
-                }
-                if let Some(rect) = next_rects.get(uid) {
-                    extra.push(*rect);
-                }
-            }
-        }
-    }
-    extra
 }
