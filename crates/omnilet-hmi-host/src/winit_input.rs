@@ -218,3 +218,99 @@ impl WinitInputState {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod ime_mapping_tests {
+    use super::*;
+    use crate::host_input::HostInputAdapter;
+    use crate::session::DynamicSession;
+    use omnilet_hmi_render::dynamic::ViewportSize;
+
+    const INPUT_SCRIPT: &str = r#"
+const { reactive, createPage } = require('omnilet-hmi-runtime.js')
+const state = reactive({ value: '' })
+createPage({
+  state,
+  methods: { onInput(ev) { state.value = ev.value } },
+  onLoad() {},
+})
+globalThis.__omniletRender = function () {
+  return JSON.stringify({
+    uid: '1',
+    role: 'box',
+    style: { width: 300, height: 200, flexDirection: 'column', padding: 8, gap: 4, fill: '#f0f0f0' },
+    children: [
+      {
+        uid: '2',
+        role: 'input',
+        style: { width: 284, height: 40, flexDirection: 'row', padding: 8, gap: 0, fill: '#ffffff', stroke: '#cccccc', strokeWidth: 1, textColor: '#112233', fontSize: 16 },
+        input: { value: '', input: 'onInput' },
+        children: [],
+      },
+    ],
+  })
+}
+"#;
+
+    #[test]
+    fn winit_ime_preedit_cursor_and_commit_map_to_host_events() {
+        let mut state = WinitInputState::new();
+        assert_eq!(
+            state.translate(&WindowEvent::Ime(Ime::Preedit("ni".into(), Some((1, 2))))),
+            Some(HostInputEvent::Ime(HostImeEvent::Preedit {
+                text: "ni".into(),
+                cursor: Some(1),
+            }))
+        );
+        assert_eq!(
+            state.translate(&WindowEvent::Ime(Ime::Preedit("ni".into(), None))),
+            Some(HostInputEvent::Ime(HostImeEvent::Preedit {
+                text: "ni".into(),
+                cursor: None,
+            }))
+        );
+        assert_eq!(
+            state.translate(&WindowEvent::Ime(Ime::Commit("你".into()))),
+            Some(HostInputEvent::Ime(HostImeEvent::Commit("你".into())))
+        );
+        assert_eq!(
+            state.translate(&WindowEvent::Ime(Ime::Enabled)),
+            Some(HostInputEvent::Ime(HostImeEvent::Enabled))
+        );
+    }
+
+    #[test]
+    fn winit_ime_disabled_cancels_preedit() {
+        let mut input = WinitInputState::new();
+        let mut adapter = HostInputAdapter::new();
+        let mut session = DynamicSession::load(
+            INPUT_SCRIPT,
+            ViewportSize { width: 300, height: 200 },
+        )
+        .expect("session load");
+        adapter
+            .handle(&mut session, HostInputEvent::PointerTap { x: 20.0, y: 20.0 })
+            .expect("focus input");
+        let preedit_event = input
+            .translate(&WindowEvent::Ime(Ime::Preedit("ni".into(), Some((2, 2)))))
+            .expect("preedit event");
+        adapter
+            .handle(&mut session, preedit_event)
+            .expect("preedit applied");
+        assert_eq!(
+            session.editor().preedit().map(|p| p.text.as_str()),
+            Some("ni")
+        );
+        let disabled_event = input
+            .translate(&WindowEvent::Ime(Ime::Disabled))
+            .expect("disabled event");
+        assert_eq!(
+            disabled_event,
+            HostInputEvent::Ime(HostImeEvent::Disabled)
+        );
+        adapter
+            .handle(&mut session, disabled_event)
+            .expect("disabled applied");
+        assert!(session.editor().preedit().is_none());
+    }
+}

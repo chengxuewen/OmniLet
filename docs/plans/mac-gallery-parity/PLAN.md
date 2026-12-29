@@ -344,10 +344,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: ApplicationServices CGEvent/AXIsProcessTrusted, Carbon TIS APIs, winit `Ime` events.
 - Produces: `scripts/build_macos_input.sh` compiles `scripts/macos_input.swift` to `build/gallery/macos_input` and fails `GALLERY_ERROR preflight MACOS_INPUT_HELPER_BUILD_FAILED`; helper protocol per Ruled scope (status/click/key/chord/ime-select/ime-restore/text JSON); winit_input maps IME preedit (text, optional cursor range), commit, enabled/disabled events to `HostImeEvent` with pinned unit tests.
 
-- [ ] **Step 1: Write failing tests**: shell test compiles helper and checks `build/gallery/macos_input status` returns JSON with keys `axTrusted`, `inputSource`, `sources` and rc0; Rust unit tests `winit_ime_preedit_cursor_and_commit_map_to_host_events`, `winit_ime_disabled_cancels_preedit` (if missing behavior, fail first). Run `bash scripts/test_gallery_macos_cli.sh`; `cargo test -p omnilet-hmi-host winit_ime`; expected FAIL.
-- [ ] **Step 2: Implement** Swift helper with TIS select/restore and CGEvent posting, AX preflight (`status` reports false; event commands exit 3 with `{"error":"AX_TRUSTED_MISSING"}`), JSON errors; compile script; fix winit_input mapping gaps.
-- [ ] **Step 3: Verify** `bash scripts/build_macos_input.sh` rc0; `./build/gallery/macos_input status` shows `axTrusted:true` and an enabled `com.apple.inputmethod.SCIM.ITABC` source on this machine; `cargo test -p omnilet-hmi-host winit_ime` PASS; Linux unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(macos): add input helper and winit IME mapping"`.
+- [x] **Step 1: Write failing tests**: shell test compiles helper and checks `build/gallery/macos_input status` returns JSON with keys `axTrusted`, `inputSource`, `sources` and rc0; Rust unit tests `winit_ime_preedit_cursor_and_commit_map_to_host_events`, `winit_ime_disabled_cancels_preedit` (if missing behavior, fail first). Run `bash scripts/test_gallery_macos_cli.sh`; `cargo test -p omnilet-hmi-host winit_ime`; expected FAIL.
+- [x] **Step 2: Implement** Swift helper with TIS select/restore and CGEvent posting, AX preflight (`status` reports false; event commands exit 3 with `{"error":"AX_TRUSTED_MISSING"}`), JSON errors; compile script; fix winit_input mapping gaps.
+- [x] **Step 3: Verify** `bash scripts/build_macos_input.sh` rc0; `./build/gallery/macos_input status` shows `axTrusted:true` and an enabled `com.apple.inputmethod.SCIM.ITABC` source on this machine; `cargo test -p omnilet-hmi-host winit_ime` PASS; Linux unchanged.
+- [x] **Step 4: Commit** `git commit -m "feat(macos): add input helper and winit IME mapping"`.
 
 ### Task 12: HiDPI — scale-aware renderer and session
 

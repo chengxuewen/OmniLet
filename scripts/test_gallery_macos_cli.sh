@@ -64,6 +64,17 @@ grep -q "GALLERY_ERROR preflight MACOS_NINJA_UNAVAILABLE" /tmp/opencode/gallery-
   || fail "broken ninja error token missing: $(cat /tmp/opencode/gallery-mac-cli-err.log)"
 rm -rf "$fake_shim_dir"
 
+bash scripts/build_macos_input.sh >/tmp/opencode/gallery-mac-cli-out.log 2>&1
+helper_status="$(./build/gallery/macos_input status)" || fail "input helper status failed"
+python3.10 - "$helper_status" <<'PY' || fail "input helper status JSON invalid"
+import json, sys
+data = json.loads(sys.argv[1])
+assert data.get("axTrusted") is True, data
+assert isinstance(data.get("inputSource"), str), data
+assert "sources" in data and isinstance(data["sources"], list), data
+assert "com.apple.inputmethod.SCIM.ITABC" in data["sources"], data["sources"]
+PY
+
 bash scripts/build_gallery_macos_app.sh >/tmp/opencode/gallery-mac-cli-out.log 2>&1
 app_dir="build/gallery/OmniLet Gallery.app"
 [ -x "$app_dir/Contents/MacOS/OmniLet Gallery" ] || fail "bundle missing main executable"
