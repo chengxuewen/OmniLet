@@ -4,7 +4,7 @@ use omnilet_displaylist::{Color, DisplayList, Op, Rect};
 use omnilet_hmi_render::font::FontRegistry;
 use omnilet_hmi_render::renderer::rasterize_pixels_with_fonts;
 
-use crate::backend::{BackendEntry, BackendKind, initial_backend};
+use crate::backend::{BackendEntry, BackendKind, WebEngineEntry, initial_backend};
 
 pub const WINDOW_WIDTH: u32 = 1024;
 pub const WINDOW_HEIGHT: u32 = 768;
@@ -50,11 +50,14 @@ impl UiRect {
 pub const NATIVE_BUTTON: UiRect = UiRect::new(12, 8, 100, 40);
 pub const WEB_BUTTON: UiRect = UiRect::new(120, 8, 100, 40);
 pub const BACKEND_BUTTON: UiRect = UiRect::new(228, 8, 220, 40);
+pub const ENGINE_BUTTON: UiRect = UiRect::new(456, 8, 220, 40);
 pub const OVERLAY_START_Y: i32 = 64;
 pub const OVERLAY_ROW_HEIGHT: i32 = 44;
 pub const OVERLAY_PANEL_X: i32 = 228;
+pub const ENGINE_OVERLAY_PANEL_X: i32 = 456;
 pub const OVERLAY_PANEL_WIDTH: u32 = 420;
 pub const OVERLAY_ENTRY_X: i32 = 236;
+pub const ENGINE_OVERLAY_ENTRY_X: i32 = 464;
 pub const OVERLAY_ENTRY_WIDTH: u32 = 404;
 pub const OVERLAY_ENTRY_HEIGHT: u32 = 40;
 
@@ -80,8 +83,17 @@ pub enum ShellHit {
     WebButton,
     BackendButton,
     BackendEntry(usize),
+    EngineButton,
+    EngineEntry(usize),
     OverlayOutside,
     Body,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OverlayKind {
+    None,
+    Backend,
+    Engine,
 }
 
 #[derive(Debug, Clone)]
@@ -89,7 +101,9 @@ pub struct Shell {
     mode: AppMode,
     entries: Vec<BackendEntry>,
     active_backend: Option<String>,
-    overlay_open: bool,
+    web_engines: Vec<WebEngineEntry>,
+    active_engine: Option<String>,
+    overlay: OverlayKind,
     status: String,
 }
 
@@ -104,9 +118,80 @@ impl Shell {
             mode: AppMode::Native,
             entries,
             active_backend,
-            overlay_open: false,
+            web_engines: Vec::new(),
+            active_engine: None,
+            overlay: OverlayKind::None,
             status: String::new(),
         }
+    }
+
+    pub fn web_engines(&self) -> &[WebEngineEntry] {
+        &self.web_engines
+    }
+
+    pub fn set_web_engines(&mut self, engines: Vec<WebEngineEntry>) {
+        self.web_engines = engines;
+        if self
+            .active_engine
+            .as_deref()
+            .is_some_and(|id| self.web_engines.iter().any(|entry| entry.id == id && entry.enabled))
+        {
+            return;
+        }
+        self.active_engine = self
+            .web_engines
+            .iter()
+            .find(|entry| entry.enabled && entry.is_default())
+            .or_else(|| self.web_engines.iter().find(|entry| entry.enabled))
+            .map(|entry| entry.id.clone());
+    }
+
+    pub fn active_engine_id(&self) -> Option<&str> {
+        self.active_engine.as_deref()
+    }
+
+    pub fn active_engine_label(&self) -> &str {
+        self.active_engine
+            .as_deref()
+            .and_then(|id| self.web_engines.iter().find(|entry| entry.id == id))
+            .map(|entry| entry.label.as_str())
+            .unwrap_or("none")
+    }
+
+    /// Select an enabled web engine; disabled or unknown ids are rejected.
+    pub fn select_engine(&mut self, id: &str) -> bool {
+        let Some(entry) = self.web_engines.iter().find(|entry| entry.id == id) else {
+            return false;
+        };
+        if !entry.enabled {
+            return false;
+        }
+        self.active_engine = Some(entry.id.clone());
+        true
+    }
+
+    pub fn backend_overlay_open(&self) -> bool {
+        self.overlay == OverlayKind::Backend
+    }
+
+    pub fn engine_overlay_open(&self) -> bool {
+        self.overlay == OverlayKind::Engine
+    }
+
+    pub fn set_engine_overlay_open(&mut self, open: bool) {
+        self.overlay = if open {
+            OverlayKind::Engine
+        } else {
+            OverlayKind::None
+        };
+    }
+
+    pub fn toggle_engine_overlay(&mut self) {
+        self.overlay = if self.overlay == OverlayKind::Engine {
+            OverlayKind::None
+        } else {
+            OverlayKind::Engine
+        };
     }
 
     pub fn mode(&self) -> AppMode {
@@ -134,11 +219,15 @@ impl Shell {
     }
 
     pub fn overlay_open(&self) -> bool {
-        self.overlay_open
+        self.overlay != OverlayKind::None
     }
 
     pub fn set_overlay_open(&mut self, open: bool) {
-        self.overlay_open = open;
+        self.overlay = if open {
+            OverlayKind::Backend
+        } else {
+            OverlayKind::None
+        };
     }
 
     pub fn status(&self) -> &str {
@@ -162,21 +251,41 @@ impl Shell {
     }
 
     pub fn overlay_panel_rect(&self) -> Option<UiRect> {
-        if !self.overlay_open {
-            return None;
+        match self.overlay {
+            OverlayKind::None => None,
+            OverlayKind::Backend => {
+                let height = 16 + self.entries.len() as u32 * OVERLAY_ROW_HEIGHT as u32;
+                Some(UiRect::new(
+                    OVERLAY_PANEL_X,
+                    TOP_BAR_HEIGHT as i32,
+                    OVERLAY_PANEL_WIDTH,
+                    height,
+                ))
+            }
+            OverlayKind::Engine => {
+                let height = 16 + self.web_engines.len() as u32 * OVERLAY_ROW_HEIGHT as u32;
+                Some(UiRect::new(
+                    ENGINE_OVERLAY_PANEL_X,
+                    TOP_BAR_HEIGHT as i32,
+                    OVERLAY_PANEL_WIDTH,
+                    height,
+                ))
+            }
         }
-        let height = 16 + self.entries.len() as u32 * OVERLAY_ROW_HEIGHT as u32;
-        Some(UiRect::new(
-            OVERLAY_PANEL_X,
-            TOP_BAR_HEIGHT as i32,
-            OVERLAY_PANEL_WIDTH,
-            height,
-        ))
     }
 
     pub fn overlay_entry_rect(&self, index: usize) -> UiRect {
         UiRect::new(
             OVERLAY_ENTRY_X,
+            OVERLAY_START_Y + index as i32 * OVERLAY_ROW_HEIGHT,
+            OVERLAY_ENTRY_WIDTH,
+            OVERLAY_ENTRY_HEIGHT,
+        )
+    }
+
+    pub fn engine_overlay_entry_rect(&self, index: usize) -> UiRect {
+        UiRect::new(
+            ENGINE_OVERLAY_ENTRY_X,
             OVERLAY_START_Y + index as i32 * OVERLAY_ROW_HEIGHT,
             OVERLAY_ENTRY_WIDTH,
             OVERLAY_ENTRY_HEIGHT,
@@ -193,18 +302,31 @@ impl Shell {
         if BACKEND_BUTTON.contains(x, y) {
             return ShellHit::BackendButton;
         }
+        if ENGINE_BUTTON.contains(x, y) {
+            return ShellHit::EngineButton;
+        }
         if y < f64::from(TOP_BAR_HEIGHT) {
             return ShellHit::TopBar;
         }
-        if self.overlay_open {
-            for index in 0..self.entries.len() {
-                if self.overlay_entry_rect(index).contains(x, y) {
-                    return ShellHit::BackendEntry(index);
+        match self.overlay {
+            OverlayKind::Backend => {
+                for index in 0..self.entries.len() {
+                    if self.overlay_entry_rect(index).contains(x, y) {
+                        return ShellHit::BackendEntry(index);
+                    }
                 }
+                return ShellHit::OverlayOutside;
             }
-            return ShellHit::OverlayOutside;
+            OverlayKind::Engine => {
+                for index in 0..self.web_engines.len() {
+                    if self.engine_overlay_entry_rect(index).contains(x, y) {
+                        return ShellHit::EngineEntry(index);
+                    }
+                }
+                return ShellHit::OverlayOutside;
+            }
+            OverlayKind::None => ShellHit::Body,
         }
-        ShellHit::Body
     }
 
     fn text(ops: &mut Vec<Op>, rect: UiRect, color: Color, font_size: f32, text: &str) {
@@ -254,6 +376,10 @@ impl Shell {
             rect: BACKEND_BUTTON.display_rect(),
             color: rgba(55, 65, 81),
         });
+        ops.push(Op::FillRect {
+            rect: ENGINE_BUTTON.display_rect(),
+            color: rgba(55, 65, 81),
+        });
         for (rect, label, color) in [
             (NATIVE_BUTTON, "Native", rgba(255, 255, 255)),
             (WEB_BUTTON, "Web", rgba(255, 255, 255)),
@@ -269,59 +395,104 @@ impl Shell {
             14.0,
             &backend_label,
         );
+        let engine_label = format!("Engine: {}", self.active_engine_label());
+        Self::text(
+            &mut ops,
+            UiRect::new(ENGINE_BUTTON.x + 12, ENGINE_BUTTON.y + 12, 196, 20),
+            rgba(255, 255, 255),
+            14.0,
+            &engine_label,
+        );
         if !self.status.is_empty() {
             Self::text(
                 &mut ops,
-                UiRect::new(464, 16, 540, 24),
+                UiRect::new(684, 16, 328, 24),
                 rgba(251, 191, 36),
                 14.0,
                 &self.status,
             );
         }
-        if self.overlay_open {
-            if let Some(panel) = self.overlay_panel_rect() {
-                ops.push(Op::FillRect {
-                    rect: panel.display_rect(),
-                    color: rgba(31, 41, 55),
-                });
-                ops.push(Op::StrokeRect {
-                    rect: panel.display_rect(),
-                    color: rgba(75, 85, 99),
-                    width: 1.0,
-                });
-            }
-            for (index, entry) in self.entries.iter().enumerate() {
-                let rect = self.overlay_entry_rect(index);
-                ops.push(Op::FillRect {
-                    rect: rect.display_rect(),
-                    color: if entry.enabled {
-                        rgba(55, 65, 81)
+        if let Some(panel) = self.overlay_panel_rect() {
+            ops.push(Op::FillRect {
+                rect: panel.display_rect(),
+                color: rgba(31, 41, 55),
+            });
+            ops.push(Op::StrokeRect {
+                rect: panel.display_rect(),
+                color: rgba(75, 85, 99),
+                width: 1.0,
+            });
+        }
+        match self.overlay {
+            OverlayKind::Backend => {
+                for (index, entry) in self.entries.iter().enumerate() {
+                    let rect = self.overlay_entry_rect(index);
+                    ops.push(Op::FillRect {
+                        rect: rect.display_rect(),
+                        color: if entry.enabled {
+                            rgba(55, 65, 81)
+                        } else {
+                            rgba(17, 24, 39)
+                        },
+                    });
+                    let label_color = if entry.enabled {
+                        rgba(255, 255, 255)
                     } else {
-                        rgba(17, 24, 39)
-                    },
-                });
-                let label_color = if entry.enabled {
-                    rgba(255, 255, 255)
-                } else {
-                    rgba(156, 163, 175)
-                };
-                Self::text(
-                    &mut ops,
-                    UiRect::new(rect.x + 12, rect.y + 11, 140, 20),
-                    label_color,
-                    14.0,
-                    &entry.label,
-                );
-                if !entry.enabled {
+                        rgba(156, 163, 175)
+                    };
                     Self::text(
                         &mut ops,
-                        UiRect::new(rect.x + 160, rect.y + 12, 236, 18),
-                        rgba(248, 113, 113),
-                        11.0,
-                        &entry.reason,
+                        UiRect::new(rect.x + 12, rect.y + 11, 140, 20),
+                        label_color,
+                        14.0,
+                        &entry.label,
                     );
+                    if !entry.enabled {
+                        Self::text(
+                            &mut ops,
+                            UiRect::new(rect.x + 160, rect.y + 12, 236, 18),
+                            rgba(248, 113, 113),
+                            11.0,
+                            &entry.reason,
+                        );
+                    }
                 }
             }
+            OverlayKind::Engine => {
+                for (index, entry) in self.web_engines.iter().enumerate() {
+                    let rect = self.engine_overlay_entry_rect(index);
+                    ops.push(Op::FillRect {
+                        rect: rect.display_rect(),
+                        color: if entry.enabled {
+                            rgba(55, 65, 81)
+                        } else {
+                            rgba(17, 24, 39)
+                        },
+                    });
+                    let label_color = if entry.enabled {
+                        rgba(255, 255, 255)
+                    } else {
+                        rgba(156, 163, 175)
+                    };
+                    Self::text(
+                        &mut ops,
+                        UiRect::new(rect.x + 12, rect.y + 11, 140, 20),
+                        label_color,
+                        14.0,
+                        &entry.label,
+                    );
+                    if !entry.enabled {
+                        Self::text(
+                            &mut ops,
+                            UiRect::new(rect.x + 160, rect.y + 12, 236, 18),
+                            rgba(248, 113, 113),
+                            11.0,
+                            &entry.reason,
+                        );
+                    }
+                }
+            }
+            OverlayKind::None => {}
         }
         let list = DisplayList {
             width: WINDOW_WIDTH,

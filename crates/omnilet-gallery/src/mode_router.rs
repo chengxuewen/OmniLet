@@ -1,11 +1,15 @@
 //! Mode router: whole-body Native/Web switching, focus release and fallback.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use omnilet_hmi_host::host_input::{HostInputEvent, HostWindowAction};
 
+use crate::backend;
 use crate::native_view::NativeView;
-use crate::shell::{AppMode, Shell, TOP_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH, UiRect};
+use crate::shell::{
+    AppMode, BODY_HEIGHT, BODY_WIDTH, Shell, TOP_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH, UiRect,
+};
 use crate::GalleryError;
 
 /// How a web engine presents its content in the gallery window.
@@ -60,27 +64,69 @@ pub fn to_body_coords(x: f64, y: f64) -> Option<(f32, f32)> {
     Some((x as f32, (y - f64::from(TOP_BAR_HEIGHT)) as f32))
 }
 
+pub type WebEngineFactory =
+    Box<dyn FnMut(&str) -> Result<Box<dyn WebBackendPort>, GalleryError>>;
+
+struct EngineSlot {
+    backend: Box<dyn WebBackendPort>,
+    loaded: bool,
+}
+
 pub struct ModeRouter {
     shell: Shell,
     native: NativeView,
-    web: Box<dyn WebBackendPort>,
+    engines: BTreeMap<String, EngineSlot>,
+    factory: Option<WebEngineFactory>,
     web_dir: PathBuf,
-    web_loaded: bool,
 }
 
 impl ModeRouter {
     pub fn new(
-        shell: Shell,
+        mut shell: Shell,
         native: NativeView,
         web: Box<dyn WebBackendPort>,
         web_dir: PathBuf,
     ) -> Self {
+        if shell.web_engines().is_empty() {
+            shell.set_web_engines(vec![backend::default_web_engine_entry()]);
+        }
+        let engine_id = shell
+            .active_engine_id()
+            .unwrap_or(backend::default_web_engine_id())
+            .to_string();
+        let mut engines = BTreeMap::new();
+        engines.insert(
+            engine_id,
+            EngineSlot {
+                backend: web,
+                loaded: false,
+            },
+        );
         Self {
             shell,
             native,
-            web,
+            engines,
+            factory: None,
             web_dir,
-            web_loaded: false,
+        }
+    }
+
+    /// Construct a router that lazily creates engines through the supplied factory.
+    pub fn with_engine_factory(
+        mut shell: Shell,
+        native: NativeView,
+        factory: WebEngineFactory,
+        web_dir: PathBuf,
+    ) -> Self {
+        if shell.web_engines().is_empty() {
+            shell.set_web_engines(backend::probe_web_engines());
+        }
+        Self {
+            shell,
+            native,
+            engines: BTreeMap::new(),
+            factory: Some(factory),
+            web_dir,
         }
     }
 
@@ -100,18 +146,82 @@ impl ModeRouter {
         &mut self.native
     }
 
+    fn current_engine_id(&self) -> String {
+        self.shell
+            .active_engine_id()
+            .unwrap_or(backend::default_web_engine_id())
+            .to_string()
+    }
+
     pub fn web_loaded(&self) -> bool {
-        self.web_loaded
+        self.engines
+            .get(&self.current_engine_id())
+            .is_some_and(|slot| slot.loaded)
     }
 
     pub fn mode(&self) -> AppMode {
         self.shell.mode()
     }
 
-    fn fallback_to_native(&mut self, reason: &str) {
-        if self.web_loaded {
-            let _ = self.web.set_active(false);
+    fn body_bounds() -> UiRect {
+        UiRect::new(0, TOP_BAR_HEIGHT as i32, BODY_WIDTH, BODY_HEIGHT)
+    }
+
+    fn ensure_engine_loaded(&mut self, id: &str) -> Result<(), GalleryError> {
+        if self.engines.get(id).is_some_and(|slot| slot.loaded) {
+            return Ok(());
         }
+        if !self.engines.contains_key(id) {
+            let backend = match self.factory.as_mut() {
+                Some(factory) => factory(id)?,
+                None => {
+                    return Err(GalleryError::Web(format!(
+                        "no web engine factory for {id}"
+                    )));
+                }
+            };
+            self.engines.insert(
+                id.to_string(),
+                EngineSlot {
+                    backend,
+                    loaded: false,
+                },
+            );
+        }
+        let slot = self
+            .engines
+            .get_mut(id)
+            .ok_or_else(|| GalleryError::Web(format!("web engine {id} missing")))?;
+        slot.backend.set_body_bounds(Self::body_bounds())?;
+        slot.backend.load(&self.web_dir)?;
+        slot.loaded = true;
+        Ok(())
+    }
+
+    fn deactivate_engine(&mut self, id: &str) -> Result<(), GalleryError> {
+        if let Some(slot) = self.engines.get_mut(id)
+            && slot.loaded
+        {
+            slot.backend.set_active(false)?;
+            slot.backend.focus(false)?;
+        }
+        Ok(())
+    }
+
+    fn activate_engine(&mut self, id: &str) -> Result<(), GalleryError> {
+        let slot = self
+            .engines
+            .get_mut(id)
+            .ok_or_else(|| GalleryError::Web(format!("web engine {id} missing")))?;
+        slot.backend.set_body_bounds(Self::body_bounds())?;
+        slot.backend.set_active(true)?;
+        slot.backend.focus(true)?;
+        Ok(())
+    }
+
+    fn fallback_to_native(&mut self, reason: &str) {
+        let id = self.current_engine_id();
+        let _ = self.deactivate_engine(&id);
         self.shell.set_mode(AppMode::Native);
         self.shell.set_status(format!("Web fallback: {reason}"));
         let _ = self.native.handle(HostInputEvent::Focused(true));
@@ -129,7 +239,8 @@ impl ModeRouter {
                 actions.extend(released.actions);
             }
             AppMode::Web => {
-                if let Err(error) = self.web.set_active(false) {
+                let id = self.current_engine_id();
+                if let Err(error) = self.deactivate_engine(&id) {
                     self.fallback_to_native(&error.to_string());
                     return Err(error);
                 }
@@ -137,14 +248,12 @@ impl ModeRouter {
         }
         match target {
             AppMode::Web => {
-                if !self.web_loaded {
-                    if let Err(error) = self.web.load(&self.web_dir) {
-                        self.fallback_to_native(&error.to_string());
-                        return Err(error);
-                    }
-                    self.web_loaded = true;
+                let id = self.current_engine_id();
+                if let Err(error) = self.ensure_engine_loaded(&id) {
+                    self.fallback_to_native(&error.to_string());
+                    return Err(error);
                 }
-                if let Err(error) = self.web.set_active(true) {
+                if let Err(error) = self.activate_engine(&id) {
                     self.fallback_to_native(&error.to_string());
                     return Err(error);
                 }
@@ -162,11 +271,85 @@ impl ModeRouter {
         Ok(actions)
     }
 
+    /// Switch the active web engine, releasing focus/input on the previous one.
+    pub fn select_web_engine(&mut self, id: &str) -> Result<bool, GalleryError> {
+        let Some(entry) = self
+            .shell
+            .web_engines()
+            .iter()
+            .find(|entry| entry.id == id)
+            .cloned()
+        else {
+            self.shell
+                .set_status(format!("Web engine rejected: unknown engine '{id}'"));
+            return Ok(false);
+        };
+        if !entry.enabled {
+            self.shell.set_engine_overlay_open(false);
+            self.shell.set_status(format!(
+                "Web engine '{}' unavailable: {}",
+                entry.label, entry.reason
+            ));
+            return Ok(false);
+        }
+        let previous = self.shell.active_engine_id().map(str::to_string);
+        if previous.as_deref() == Some(id) {
+            self.shell.set_engine_overlay_open(false);
+            return Ok(true);
+        }
+        if self.shell.mode() == AppMode::Web
+            && let Some(previous_id) = previous.as_deref()
+            && let Err(error) = self.deactivate_engine(previous_id)
+        {
+            self.fallback_to_native(&error.to_string());
+            return Err(error);
+        }
+        if !self.shell.select_engine(id) {
+            self.shell.set_engine_overlay_open(false);
+            self.shell
+                .set_status(format!("Web engine '{id}' unavailable"));
+            return Ok(false);
+        }
+        self.shell.set_engine_overlay_open(false);
+        if self.shell.mode() == AppMode::Web {
+            if let Err(error) = self
+                .ensure_engine_loaded(id)
+                .and_then(|()| self.activate_engine(id))
+            {
+                self.fallback_to_native(&error.to_string());
+                return Err(error);
+            }
+            self.shell.set_status("");
+        }
+        Ok(true)
+    }
+
+    pub fn select_engine_entry(&mut self, index: usize) -> Result<bool, GalleryError> {
+        let Some(entry) = self.shell.web_engines().get(index).cloned() else {
+            self.shell.set_engine_overlay_open(false);
+            return Ok(false);
+        };
+        if !entry.enabled {
+            self.shell.set_engine_overlay_open(false);
+            self.shell.set_status(format!(
+                "Web engine '{}' unavailable: {}",
+                entry.label, entry.reason
+            ));
+            return Ok(false);
+        }
+        self.select_web_engine(&entry.id)
+    }
+
     pub fn pump(&mut self) -> Result<(), GalleryError> {
         if self.mode() != AppMode::Web {
             return Ok(());
         }
-        if let Err(error) = self.web.pump() {
+        let id = self.current_engine_id();
+        let result = match self.engines.get_mut(&id) {
+            Some(slot) if slot.loaded => slot.backend.pump(),
+            _ => Ok(()),
+        };
+        if let Err(error) = result {
             self.fallback_to_native(&error.to_string());
             return Err(error);
         }
@@ -176,12 +359,37 @@ impl ModeRouter {
     /// Return the active body's RGBA frame, falling back to Native on web frame loss.
     pub fn active_body_frame(&mut self) -> Vec<u8> {
         if self.mode() == AppMode::Web {
-            match self.web.frame_rgba() {
-                Some(frame) if frame.len() == (crate::shell::BODY_WIDTH * crate::shell::BODY_HEIGHT * 4) as usize => {
-                    return frame.to_vec();
+            let id = self.current_engine_id();
+            enum FrameOutcome {
+                Frame(Vec<u8>),
+                NativeView,
+                SizeMismatch,
+                Missing,
+            }
+            let outcome = match self.engines.get(&id) {
+                Some(slot) if slot.loaded => {
+                    if slot.backend.presentation() == WebPresentation::NativeView {
+                        FrameOutcome::NativeView
+                    } else {
+                        match slot.backend.frame_rgba() {
+                            Some(frame)
+                                if frame.len()
+                                    == (BODY_WIDTH * BODY_HEIGHT * 4) as usize =>
+                            {
+                                FrameOutcome::Frame(frame.to_vec())
+                            }
+                            Some(_) => FrameOutcome::SizeMismatch,
+                            None => FrameOutcome::Missing,
+                        }
+                    }
                 }
-                Some(_) => self.fallback_to_native("web frame size mismatch"),
-                None => self.fallback_to_native("web frame missing"),
+                _ => FrameOutcome::Missing,
+            };
+            match outcome {
+                FrameOutcome::Frame(frame) => return frame,
+                FrameOutcome::NativeView => return self.native.frame_rgba().to_vec(),
+                FrameOutcome::SizeMismatch => self.fallback_to_native("web frame size mismatch"),
+                FrameOutcome::Missing => self.fallback_to_native("web frame missing"),
             }
         }
         self.native.frame_rgba().to_vec()
@@ -197,7 +405,12 @@ impl ModeRouter {
                 Ok(outcome.actions)
             }
             AppMode::Web => {
-                if let Err(error) = self.web.handle_input(event) {
+                let id = self.current_engine_id();
+                let result = match self.engines.get_mut(&id) {
+                    Some(slot) if slot.loaded => slot.backend.handle_input(event),
+                    _ => Err(GalleryError::Web("web engine not loaded".into())),
+                };
+                if let Err(error) = result {
                     self.fallback_to_native(&error.to_string());
                     return Err(error);
                 }
@@ -207,6 +420,10 @@ impl ModeRouter {
     }
 
     pub fn web_served_hits(&self) -> usize {
-        self.web.served_hits()
+        let id = self.current_engine_id();
+        self.engines
+            .get(&id)
+            .filter(|slot| slot.loaded)
+            .map_or(0, |slot| slot.backend.served_hits())
     }
 }

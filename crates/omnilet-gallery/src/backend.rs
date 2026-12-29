@@ -25,6 +25,109 @@ pub struct BackendEntry {
     pub reason: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebEngineEntry {
+    pub id: String,
+    pub label: String,
+    pub enabled: bool,
+    pub reason: String,
+}
+
+/// Platform default web engine id: WKWebView on macOS, CEF on Linux.
+pub fn default_web_engine_id() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "wkwebview"
+    } else {
+        "cef"
+    }
+}
+
+impl WebEngineEntry {
+    pub fn is_default(&self) -> bool {
+        self.id == default_web_engine_id()
+    }
+}
+
+/// Build the ordered web engine list from an injected CEF availability result.
+pub fn platform_web_engine_entries(
+    cef_status: Result<(), &'static str>,
+) -> Vec<WebEngineEntry> {
+    #[cfg(target_os = "macos")]
+    {
+        let cef = match cef_status {
+            Ok(()) => WebEngineEntry {
+                id: "cef".into(),
+                label: "CEF OSR".into(),
+                enabled: true,
+                reason: String::new(),
+            },
+            Err(reason) => WebEngineEntry {
+                id: "cef".into(),
+                label: "CEF OSR".into(),
+                enabled: false,
+                reason: reason.to_string(),
+            },
+        };
+        vec![
+            WebEngineEntry {
+                id: "wkwebview".into(),
+                label: "WKWebView".into(),
+                enabled: true,
+                reason: String::new(),
+            },
+            cef,
+        ]
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = cef_status;
+        vec![WebEngineEntry {
+            id: "cef".into(),
+            label: "CEF OSR".into(),
+            enabled: true,
+            reason: String::new(),
+        }]
+    }
+}
+
+/// Probe web engines on the current host.
+pub fn probe_web_engines() -> Vec<WebEngineEntry> {
+    #[cfg(target_os = "macos")]
+    let cef_status = crate::web_view::WebView::cef_engine_status();
+    #[cfg(not(target_os = "macos"))]
+    let cef_status: Result<(), &'static str> = Ok(());
+    platform_web_engine_entries(cef_status)
+}
+
+pub fn web_engine_lines(entries: &[WebEngineEntry]) -> Vec<String> {
+    entries
+        .iter()
+        .map(|entry| {
+            let status = if entry.enabled { "enabled" } else { "disabled" };
+            let default = usize::from(entry.is_default());
+            let reason = if entry.reason.is_empty() {
+                String::new()
+            } else {
+                format!(" reason={}", entry.reason)
+            };
+            format!(
+                "WEB_ENGINE id={} label={} status={} default={}{}",
+                entry.id, entry.label, status, default, reason
+            )
+        })
+        .collect()
+}
+
+pub fn default_web_engine_entry() -> WebEngineEntry {
+    let id = default_web_engine_id();
+    WebEngineEntry {
+        id: id.to_string(),
+        label: if id == "wkwebview" { "WKWebView" } else { "CEF OSR" }.to_string(),
+        enabled: true,
+        reason: String::new(),
+    }
+}
+
 fn native_entry(id: &str, label: &str, probe: Result<String, String>) -> BackendEntry {
     match probe {
         Ok(detail) => BackendEntry {

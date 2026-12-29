@@ -80,12 +80,8 @@ pub fn list_backends() -> Result<(), GalleryError> {
     print_backends(&entries);
     #[cfg(target_os = "macos")]
     {
-        println!("WEB_ENGINE id=wkwebview label=WKWebView status=enabled default=1");
-        match crate::web_view::WebView::cef_engine_status() {
-            Ok(()) => println!("WEB_ENGINE id=cef label=CEF OSR status=enabled default=0"),
-            Err(reason) => println!(
-                "WEB_ENGINE id=cef label=CEF OSR status=disabled default=0 reason={reason}"
-            ),
+        for line in backend::web_engine_lines(&backend::probe_web_engines()) {
+            println!("{line}");
         }
     }
     Ok(())

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use omnilet_gallery::backend::{self, BackendSwitchResult};
 use omnilet_gallery::cli;
-use omnilet_gallery::mode_router::{ModeRouter, to_body_coords};
+use omnilet_gallery::mode_router::{ModeRouter, WebBackendPort, to_body_coords};
 use omnilet_gallery::native_view::NativeView;
 use omnilet_gallery::presenter::GalleryPresenter;
 use omnilet_gallery::shell::{
@@ -188,8 +188,16 @@ impl GalleryApp {
                 self.request_redraw();
             }
             ShellHit::BackendButton => {
-                let open = !router.shell().overlay_open();
+                let open = !router.shell().backend_overlay_open();
                 router.shell_mut().set_overlay_open(open);
+                self.request_redraw();
+            }
+            ShellHit::EngineButton => {
+                router.shell_mut().toggle_engine_overlay();
+                self.request_redraw();
+            }
+            ShellHit::EngineEntry(index) => {
+                let _ = router.select_engine_entry(index);
                 self.request_redraw();
             }
             ShellHit::BackendEntry(index) => {
@@ -342,8 +350,48 @@ impl ApplicationHandler for GalleryApp {
         if self.web_boot_error.is_some() {
             shell.set_status("Web unavailable: CEF boot failed");
         }
-        let web = WebView::new(self.web_boot_error.clone());
-        let router = ModeRouter::new(shell, native, Box::new(web), self.web_dir.clone());
+        shell.set_web_engines(if self.web_boot_error.is_some() {
+            backend::platform_web_engine_entries(Err("CEF_BOOT_FAILED"))
+        } else {
+            backend::probe_web_engines()
+        });
+        let factory_window = Arc::clone(&window);
+        let factory_boot_error = self.web_boot_error.clone();
+        let factory_scale = window.scale_factor() as f32;
+        let factory = Box::new(
+            move |id: &str| -> Result<Box<dyn WebBackendPort>, omnilet_gallery::GalleryError> {
+                match id {
+                    "cef" => Ok(Box::new(WebView::new(factory_boot_error.clone()))),
+                    "wkwebview" => {
+                        #[cfg(target_os = "macos")]
+                        {
+                            Ok(Box::new(
+                                omnilet_gallery::web_wkwebview::WkWebViewBackend::new(
+                                    Arc::clone(&factory_window),
+                                    factory_scale,
+                                ),
+                            ))
+                        }
+                        #[cfg(not(target_os = "macos"))]
+                        {
+                            let _ = (&factory_window, factory_scale);
+                            Err(omnilet_gallery::GalleryError::WebEngine(
+                                "WKWEBVIEW_UNAVAILABLE".into(),
+                            ))
+                        }
+                    }
+                    other => Err(omnilet_gallery::GalleryError::WebEngine(format!(
+                        "unknown web engine: {other}"
+                    ))),
+                }
+            },
+        );
+        let router = ModeRouter::with_engine_factory(
+            shell,
+            native,
+            factory,
+            self.web_dir.clone(),
+        );
         self.router = Some(router);
         self.presenter = Some(presenter);
         self.window = Some(window);

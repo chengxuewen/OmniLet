@@ -275,10 +275,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: Task 6 `WebBackendPort` methods; `omnilet://` serving path `omnilet://app/index.html`; wry 0.58.2 APIs.
 - Produces: `WkWebViewBackend` starting on macOS: native WKWebView subview bounds logical body `UiRect { x: 0, y: 56, width: 1024, height: 712 }` (wry top-left logical coords, verified from wry source), custom protocol `omnilet` serving `web_dir` with traversal guard (reject `..`, absolute escapes, NUL), injected init script shim mapping `window.cefQuery`/`window.omnilet.storage` to `window.ipc.postMessage` JSON requests; Rust IPC handler storage get/set; JS probe/state/layout dump/evaluate callback; `--web-probe wkwebview` prints exact `GALLERY_WEB_PROBE engine=wkwebview loaded=1 served=<n> bridge=ok scale=<n>`.
 
-- [ ] **Step 1: Write failing tests** in `tests/web_engine.rs`: `wkwebview_protocol_rejects_traversal` (`omnilet://app/../secret` denied), `wkwebview_bridge_shim_maps_storage_get_set` (request JSON to Rust handler, response/error mapping), `wkwebview_body_clip_never_covers_topbar`, `wkwebview_probe_line_is_exact`; expected FAIL.
-- [ ] **Step 2: Implement** `WkWebViewBackend` (wry pinned with `os-webview`, mac-only dep and cfg), protocol/handler, init script shim, probe/snapshot/evaluate, body rect/visibility/focus; wire `--web-probe wkwebview`.
+- [x] **Step 1: Write failing tests** in `tests/web_engine.rs`: `wkwebview_protocol_rejects_traversal` (`omnilet://app/../secret` denied), `wkwebview_bridge_shim_maps_storage_get_set` (request JSON to Rust handler, response/error mapping), `wkwebview_body_clip_never_covers_topbar`, `wkwebview_probe_line_is_exact`; expected FAIL.
+- [x] **Step 2: Implement** `WkWebViewBackend` (wry pinned with `os-webview`, mac-only dep and cfg), protocol/handler, init script shim, probe/snapshot/evaluate, body rect/visibility/focus; wire `--web-probe wkwebview`.
 - [x] **Step 3: Verify** `cargo test -p omnilet-gallery --test web_engine`; macOS `./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi` exact line rc0; Linux `pixi run cargo test -p omnilet-gallery` compiles/uses CEF only; `pixi run cargo test -p omnilet-gallery --test mode_switch` unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(gallery): add WKWebView backend with storage bridge shim"`.
+- [x] **Step 4: Commit** `git commit -m "feat(gallery): add WKWebView backend with storage bridge shim"`.
 
 ### Task 8: Web engine selector UI and independent retained state
 
@@ -293,10 +293,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: Task 5/7 engines; `WebBackendPort`.
 - Produces: `WebEngineEntry { id, label, enabled, reason }`; platform probe: mac `[wkwebview(enabled,default), cef(enabled unless boot failed reason CEF_BOOT_FAILED)]`, Linux `[cef(enabled,default)]`; shell constants `ENGINE_BUTTON=UiRect::new(456,8,220,40)`, `ENGINE_OVERLAY_PANEL_X=456`, `ENGINE_OVERLAY_ENTRY_X=464`, overlay rows same as backend overlay; `ShellHit::EngineButton`, `ShellHit::EngineEntry(usize)`; overlays mutually exclusive; disabled click leaves active engine and sets status reason; each engine created lazily on first activation, hidden alive on deactivation, independent state, no sync, input/focus released on switch.
 
-- [ ] **Step 1: Write failing tests**: in `engine_selector.rs`: `engine_default_is_wkwebview_on_macos_cef_on_linux`, `disabled_engine_click_keeps_previous_engine_and_status_reason`, `engine_state_retained_across_switch_no_sync`, `engine_switch_releases_focus_and_input`, `web_probe_engine_entries_match_platform`; in `shell_layout.rs`: `engine_button_rect_is_456_8_220_40`, `engine_overlay_rows_match_pinned_geometry`, `overlays_are_mutually_exclusive`. Expected FAIL.
-- [ ] **Step 2: Implement** entries/selection/shell hit-test & rendering/overlays/state lifecycle.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test engine_selector --test shell_layout`; macOS `./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi` and `--web-probe cef` both exact lines rc0 (real window switching/state retention is verified in Task 17 smoke `state=ok`); Linux `pixi run cargo test -p omnilet-gallery --test shell_layout --test mode_switch` exact lines unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(gallery): add switchable engine selector with retained state"`.
+- [x] **Step 1: Write failing tests**: in `engine_selector.rs`: `engine_default_is_wkwebview_on_macos_cef_on_linux`, `disabled_engine_click_keeps_previous_engine_and_status_reason`, `engine_state_retained_across_switch_no_sync`, `engine_switch_releases_focus_and_input`, `web_probe_engine_entries_match_platform`; in `shell_layout.rs`: `engine_button_rect_is_456_8_220_40`, `engine_overlay_rows_match_pinned_geometry`, `overlays_are_mutually_exclusive`. Expected FAIL.
+- [x] **Step 2: Implement** entries/selection/shell hit-test & rendering/overlays/state lifecycle.
+- [x] **Step 3: Verify** `cargo test -p omnilet-gallery --test engine_selector --test shell_layout`; macOS `./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi` and `--web-probe cef` both exact lines rc0 (real window switching/state retention is verified in Task 17 smoke `state=ok`); Linux `pixi run cargo test -p omnilet-gallery --test shell_layout --test mode_switch` exact lines unchanged.
+- [x] **Step 4: Commit** `git commit -m "feat(gallery): add switchable engine selector with retained state"`.
 
 ### Task 9: macOS native clipboard backend (NSPasteboard)
 
