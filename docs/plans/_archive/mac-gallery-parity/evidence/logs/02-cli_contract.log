@@ -1,0 +1,5 @@
+$ bash scripts/test_gallery_macos_cli.sh
+--- stdout ---
+GALLERY_MACOS_CLI_CONTRACT ok
+
+[exit=0]

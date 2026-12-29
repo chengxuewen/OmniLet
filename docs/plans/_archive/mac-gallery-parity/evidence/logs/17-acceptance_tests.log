@@ -1,0 +1,9 @@
+$ python3.10 -m unittest scripts/test_accept_macos_gallery.py
+--- stderr ---
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+
+[exit=0]

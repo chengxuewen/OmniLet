@@ -1,0 +1,233 @@
+{
+  "notes": [
+    "candidate-window screenshot: not captured (screen-recording permission not asserted; OSR/WK scale-2 frames captured)",
+    "Linux regression gates are executed on a Linux host and are out of scope on this macOS host"
+  ],
+  "passed": true,
+  "platform": {
+    "arch": "x86_64",
+    "macos_version": "26.6.2",
+    "scale": 2.0,
+    "system": "Darwin"
+  },
+  "scale_measured": 2.0,
+  "stages": [
+    {
+      "command": "for f in omnilet.sh scripts/run_gallery.sh scripts/build_gallery_macos_app.sh scripts/build_macos_input.sh scripts/test_gallery_macos_cli.sh; do bash -n \"$f\" || exit 1; done",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/01-shell_syntax.log",
+      "name": "SHELL_SYNTAX",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/test_gallery_macos_cli.sh",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/02-cli_contract.log",
+      "name": "CLI_CONTRACT",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "cargo test -p omnilet-cef",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/03-test_cef.log",
+      "name": "TEST_CEF",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "cargo test -p omnilet-hmi-render",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/04-test_hmi_render.log",
+      "name": "TEST_HMI_RENDER",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "cargo test -p omnilet-hmi-host",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/05-test_hmi_host.log",
+      "name": "TEST_HMI_HOST",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "cargo test -p omnilet-gallery",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/06-test_gallery.log",
+      "name": "TEST_GALLERY",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/build_gallery_macos_app.sh",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/07-app_build.log",
+      "name": "APP_BUILD",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "bash scripts/build_macos_input.sh",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/08-input_build.log",
+      "name": "INPUT_BUILD",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input status",
+      "details": {
+        "axTrusted": true,
+        "inputSource": "com.tencent.inputmethod.wetype.pinyin",
+        "sources": [
+          "com.apple.keylayout.ABC",
+          "com.apple.inputmethod.SCIM.ITABC",
+          "com.apple.CharacterPaletteIM",
+          "com.apple.PressAndHold",
+          "com.apple.inputmethod.SCIM",
+          "com.tencent.inputmethod.wetype.pinyin",
+          "com.tencent.inputmethod.wetype"
+        ]
+      },
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/09-input_status.log",
+      "name": "INPUT_STATUS",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "./omnilet.sh gallery --list-backends",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/10-list_backends.log",
+      "name": "LIST_BACKENDS",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi; ./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi",
+      "details": [
+        "GALLERY_WEB_PROBE engine=wkwebview loaded=1 served=4 bridge=ok scale=2",
+        "GALLERY_WEB_PROBE engine=cef loaded=1 served=4 bridge=ok scale=2"
+      ],
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/11-web_probe.log",
+      "name": "WEB_PROBE",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "./omnilet.sh gallery --check --web-dir build/gallery/web --hmi-dir build/gallery/hmi",
+      "details": [
+        "GALLERY_NATIVE sections=7 input=ok edit=ok",
+        "GALLERY_DISPLAY logical=1024x768 scale=2 physical=2048x1536 topbar=112",
+        "GALLERY_WEB engine=wkwebview painted=1 served=4 click=ok key=ok",
+        "GALLERY_WEB engine=cef painted=1 served=4 click=ok key=ok",
+        "GALLERY_BACKENDS native_enabled=1 webgl=disabled webgpu=disabled",
+        "GALLERY_CHECK ok scale=2"
+      ],
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/12-check.log",
+      "name": "CHECK",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi; ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi; ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi",
+      "details": [
+        "GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=2",
+        "GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=2",
+        "GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=2"
+      ],
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/13-smoke.log",
+      "name": "SMOKE",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 -m unittest scripts/test_gallery_parity_macos.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/14-parity_tests.log",
+      "name": "PARITY_TESTS",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 scripts/gallery_parity.py",
+      "details": [
+        "GALLERY_PARITY engine=wkwebview pixel_min=97.34% state_pixel_min=98.49%",
+        "GALLERY_PARITY engine=cef pixel_min=97.41% state_pixel_min=98.54%",
+        "GALLERY_PARITY ok"
+      ],
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/15-parity.log",
+      "name": "PARITY",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "OMNILET_TEST_CEF_BOOT_FAIL=1 --web-probe cef / --check / --smoke / --list-backends",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/16-fault_injection.log",
+      "name": "FAULT_INJECTION",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 -m unittest scripts/test_accept_macos_gallery.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/17-acceptance_tests.log",
+      "name": "ACCEPTANCE_TESTS",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 scripts/language-gate.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/18-doc_language.log",
+      "name": "DOC_LANGUAGE",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 scripts/check-memory-budget.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/19-doc_memory_budget.log",
+      "name": "DOC_MEMORY_BUDGET",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 scripts/check-numbering.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/20-doc_numbering.log",
+      "name": "DOC_NUMBERING",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 scripts/gate-citations.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/21-doc_citations.log",
+      "name": "DOC_CITATIONS",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 scripts/gate-ruling-evidence.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/22-doc_ruling_evidence.log",
+      "name": "DOC_RULING_EVIDENCE",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "python3.10 scripts/gate-memory-ledger.py",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/23-doc_memory_ledger.log",
+      "name": "DOC_MEMORY_LEDGER",
+      "returncode": 0,
+      "status": "passed"
+    },
+    {
+      "command": "planted-red fixture + scale-2 frame export + environment limits",
+      "log": "docs/plans/_archive/mac-gallery-parity/evidence/logs/24-evidence.log",
+      "name": "EVIDENCE",
+      "returncode": 0,
+      "status": "passed"
+    }
+  ],
+  "unverified": [
+    {
+      "environment": "1x non-Retina real display",
+      "reason": "acceptance host is a Retina scale=2 display; 1x real-display parity is unmeasured"
+    },
+    {
+      "environment": "arm64",
+      "reason": "acceptance host is x86_64; arm64 CEF/WKWebView parity is unmeasured"
+    },
+    {
+      "environment": "other macOS versions",
+      "reason": "measured only on the recorded macOS version; other releases are unmeasured"
+    }
+  ]
+}

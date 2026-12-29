@@ -1,0 +1,87 @@
+$ ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi; ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi; ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+$ ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+--- stdout ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=2
+
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.31s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+GALLERY_MACOS_INPUT ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input
+2026-12-29 13:13:38.124 OmniLet Gallery[65321:37254301] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+[65321:37254301:1229/131345.071675:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget
+[65321:37256843:1229/131347.124640:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+
+[exit=0]
+$ ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+--- stdout ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=2
+
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.01s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+GALLERY_MACOS_INPUT ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input
+2026-12-29 13:14:22.134 OmniLet Gallery[67110:37259501] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+[67110:37259501:1229/131428.953165:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget
+[67110:37259573:1229/131430.975938:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+
+[exit=0]
+$ ./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+--- stdout ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+GALLERY_WINDOW_SMOKE native=ok web=ok cef=ok toggle=ok sections=7 caret=exact edit=ok state=ok ime=ok clipboard=ok keymap=ok input=cgevent scale=2
+
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.01s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+GALLERY_MACOS_INPUT ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input
+2026-12-29 13:15:05.828 OmniLet Gallery[68631:37263582] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+[68631:37263582:1229/131512.680593:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget
+[68631:37266351:1229/131514.724977:ERROR:base/mac/process_requirement.cc:159] Unable to derive validation category for current process. Signature validation of current process failed: Error Domain=NSOSStatusErrorDomain Code=-67030 "(null)" (-67030)
+
+[exit=0]
+
+[exit=0]

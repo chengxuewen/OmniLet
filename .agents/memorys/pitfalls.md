@@ -270,9 +270,9 @@
 - **Verification**: planted red -> `text_rect[0]: native=16 web=26`; green -> `GALLERY_PARITY ok sections=7 nodes=144 pixel_min=98.42%`; button text bbox identical `(27,122,70,136)` both targets.
 - **Forbidden**: trusting element bounding boxes/styles alone as text-layout parity proof; padded text must be checked at the content-box rect and pixel frame.
 
-## PIT-41: macOS winit+CEF OSR panics reentrantly and starves mouse input (2026-12-29, gallery smoke)
-- **Symptom**: CEF engine switch inside winit panicked `tried to handle event while another event is currently being handled`; without async pump the initial OSR frame timed out; with a fixed pump timer virtual mouse presses arrived 2-3 seconds late and smoke waits flaked.
-- **Root cause**: (1) CEF's macOS default message pump blocks in `-[NSApplication nextEventMatchingMask]` and re-dispatches NSEvents while winit's event handler guard is set; (2) without a `BrowserProcessHandler::on_schedule_message_pump_work` hook the external pump still used the blocking NSApp path; (3) `CefBackend::osr_frame_rgba` converted 11 MB BGRA->RGBA and `active_body_frame` cloned it on every about_to_wait tick (60 Hz), saturating the main thread and delaying NSEvent delivery.
-- **Solution**: async browser creation (`browser_host_create_browser` + LifeSpanHandler::on_after_created), a CFRunLoopTimer (common modes, disarmed while pumping) calls `do_message_loop_work`, no direct pump inside winit callbacks on macOS, a BrowserProcessHandler implementing `on_schedule_message_pump_work`, paint-generation counter so frames convert/redraw only when a new paint arrives, and on-demand redraw on macOS.
-- **Verification**: `./omnilet.sh gallery --smoke --web-dir build/gallery/web --hmi-dir build/gallery/hmi` 3/3 rc=0 exact `GALLERY_WINDOW_SMOKE ... input=cgevent scale=2`; interactive CEF body click latency 0.2s.
-- **Forbidden**: calling `do_message_loop_work` directly from winit event/about_to_wait callbacks on macOS, or polling/converting OSR frames every tick.
+## PIT-41: macOS winit+CEF OSR panics and starves mouse input (2026-12-29)
+- **Symptom**: CEF switch in winit panicked reentrantly; initial OSR frame timed out; mouse clicks arrived 2-3s late.
+- **Root cause**: blocking NSApplication pump under winit guard; missing BrowserProcessHandler schedule hook; per-tick 11MB BGRA conversion.
+- **Solution**: async browser create, CFRunLoopTimer pump (no direct pump in winit callbacks), `on_schedule_message_pump_work`, paint-generation on-demand redraw.
+- **Verification**: `--smoke` 3x rc=0 exact line; CEF body click 0.2s.
+- **Forbidden**: direct `do_message_loop_work` in winit callbacks or per-tick frame conversion.

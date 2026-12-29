@@ -1,0 +1,9 @@
+$ python3.10 -m unittest scripts/test_gallery_parity_macos.py
+--- stderr ---
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK
+
+[exit=0]

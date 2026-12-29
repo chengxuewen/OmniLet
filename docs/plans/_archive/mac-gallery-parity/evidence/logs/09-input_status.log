@@ -1,0 +1,5 @@
+$ /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input status
+--- stdout ---
+{"axTrusted":true,"inputSource":"com.tencent.inputmethod.wetype.pinyin","sources":["com.apple.keylayout.ABC","com.apple.inputmethod.SCIM.ITABC","com.apple.CharacterPaletteIM","com.apple.PressAndHold","com.apple.inputmethod.SCIM","com.tencent.inputmethod.wetype.pinyin","com.tencent.inputmethod.wetype"]}
+
+[exit=0]

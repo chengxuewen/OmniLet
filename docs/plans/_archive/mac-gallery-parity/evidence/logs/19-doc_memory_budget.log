@@ -1,0 +1,23 @@
+$ python3.10 scripts/check-memory-budget.py
+--- stdout ---
+     3484 tok  .agents/rules/common/edit-safety.md
+     2921 tok  .agents/memorys/status.md
+     1850 tok  .agents/memorys/conventions.md
+     1796 tok  .agents/rules/common/coding-style.md
+     1272 tok  .agents/rules/common/development-workflow.md
+     1068 tok  .agents/rules/rust/coding-style.md
+      980 tok  .agents/rules/common/lesson-memory.md
+      908 tok  .agents/rules/common/code-review.md
+      785 tok  .agents/rules/common/agents.md
+      714 tok  .agents/rules/common/testing.md
+      705 tok  .agents/rules/common/constraints.md
+      437 tok  .agents/rules/common/performance.md
+      436 tok  .agents/rules/common/security.md
+      287 tok  .agents/rules/common/patterns.md
+      230 tok  .agents/rules/common/hooks.md
+      102 tok  .agents/rules/rust/hooks.md
+GATE-MEMORY-BUDGET total 17974 tok over 16 file(s) (+ root AGENTS.md 5192 tok, info only -- HUB_LIMIT governs it)
+GATE-MEMORY-BUDGET ! 17974 > 17000 warn (headroom nearly gone)
+GATE-MEMORY-BUDGET ✓ 17974 <= 18000
+
+[exit=0]

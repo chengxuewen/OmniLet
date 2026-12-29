@@ -1,0 +1,79 @@
+$ OMNILET_TEST_CEF_BOOT_FAIL=1 probes/check/smoke/list-backends
+--- fault probe rc=1 ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+GALLERY_ERROR web_engine CEF_BOOT_FAILED
+
+--- fault check rc=1 ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.48s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+GALLERY_ERROR web_engine CEF_BOOT_FAILED
+
+--- fault smoke rc=1 ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.49s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+GALLERY_MACOS_INPUT ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input
+GALLERY_ERROR web_engine CEF_BOOT_FAILED
+
+--- fault list-backends rc=0 ---
+BACKEND id=vulkan kind=native label=Vulkan status=disabled reason=not available on macOS host
+BACKEND id=gl kind=native label=OpenGL/GLES status=disabled reason=not available on macOS host
+BACKEND id=metal kind=native label=Metal status=enabled reason=AMD Radeon Pro 5300M (Metal)
+BACKEND id=dx12 kind=native label=Direct3D 12 status=disabled reason=not available on macOS host
+BACKEND id=webgl kind=web label=WebGL status=disabled reason=CEF OSR software path only (no GPU)
+BACKEND id=webgpu kind=web label=WebGPU status=disabled reason=CEF OSR software path only (no GPU)
+WEB_ENGINE id=wkwebview label=WKWebView status=enabled default=1
+WEB_ENGINE id=cef label=CEF OSR status=disabled default=0 reason=CEF_BOOT_FAILED
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+
+[fault-injection passed]

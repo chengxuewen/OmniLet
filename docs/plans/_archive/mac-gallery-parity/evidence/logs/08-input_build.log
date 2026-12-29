@@ -1,0 +1,5 @@
+$ bash scripts/build_macos_input.sh
+--- stdout ---
+GALLERY_MACOS_INPUT ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/macos_input
+
+[exit=0]

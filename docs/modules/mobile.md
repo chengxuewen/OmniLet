@@ -116,9 +116,10 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
 - Android standard V8 is verified on the x86_64 AVD via local source build
   (`mobile-android-standard` 21/21, engine v8); real-device T4 sampling is
   still pending, and the source-build workarounds are local, not automated.
-- iOS/JSC platform evidence is blocked until a macOS resource and Task 4.6 are
-  available; `test-e2e-mobile --platform ios` exits 3 with
-  `APPLE_PROVIDER_UNAVAILABLE`; host Linux JSC (D49) is engine-semantics
+- iOS/JSC Simulator evidence is green on the macOS host via D52-D54 (iPhone 16
+  / iOS 18.3 Simulator, 17/17 at `57cc927`; `test-e2e-mobile --platform ios`
+  uses `apple-local` + `mobile-ios`); real-device T4 sampling and screenshot
+  evidence remain pending/unverified; host Linux JSC (D49) is engine-semantics
   evidence only.
 - T4 real-device sampling is pending; AVD evidence is T3-sim reference only and
   never ticks T4.

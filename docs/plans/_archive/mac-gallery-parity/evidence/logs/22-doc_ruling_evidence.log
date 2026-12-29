@@ -1,0 +1,6 @@
+$ python3.10 scripts/gate-ruling-evidence.py
+--- stdout ---
+GATE-RULING-EVIDENCE ✓ self-test (planted unnamed claim red, planted named claim green)
+GATE-RULING-EVIDENCE ✓ 25 entry/entries from D34 onward carry evidence
+
+[exit=0]

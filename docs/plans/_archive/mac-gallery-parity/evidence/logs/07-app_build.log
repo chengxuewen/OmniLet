@@ -1,0 +1,7 @@
+$ bash scripts/build_gallery_macos_app.sh
+--- stdout ---
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.51s
+
+[exit=0]

@@ -1,0 +1,15 @@
+$ ./omnilet.sh gallery --list-backends
+--- stdout ---
+BACKEND id=vulkan kind=native label=Vulkan status=disabled reason=not available on macOS host
+BACKEND id=gl kind=native label=OpenGL/GLES status=disabled reason=not available on macOS host
+BACKEND id=metal kind=native label=Metal status=enabled reason=AMD Radeon Pro 5300M (Metal)
+BACKEND id=dx12 kind=native label=Direct3D 12 status=disabled reason=not available on macOS host
+BACKEND id=webgl kind=web label=WebGL status=disabled reason=CEF OSR software path only (no GPU)
+BACKEND id=webgpu kind=web label=WebGPU status=disabled reason=CEF OSR software path only (no GPU)
+WEB_ENGINE id=wkwebview label=WKWebView status=enabled default=1
+WEB_ENGINE id=cef label=CEF OSR status=enabled default=0
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.52s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+
+[exit=0]

@@ -1,0 +1,52 @@
+$ ./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi; ./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+$ ./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+--- stdout ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+GALLERY_WEB_PROBE engine=wkwebview loaded=1 served=4 bridge=ok scale=2
+
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.46s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+
+[exit=0]
+$ ./omnilet.sh gallery --web-probe cef --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+--- stdout ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+GALLERY_WEB_PROBE engine=cef loaded=1 served=4 bridge=ok scale=2
+
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.58s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+[62337:37248344:1229/131244.805375:ERROR:mojo/public/cpp/bindings/lib/interface_endpoint_client.cc:748] Message 2 rejected by interface blink.mojom.Widget
+
+[exit=0]
+
+[exit=0]

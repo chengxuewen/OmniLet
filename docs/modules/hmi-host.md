@@ -249,8 +249,13 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   later rulings.
 - Local WebView OSR (Linux WPE, Windows WebView2 Composition) and touch
   coordinate replay (`blocked`, separate platform-dependent slice).
-- Wayland, Windows, and macOS HMI host surfaces (only the fixed Linux X11
-  baseline is implemented and smoked).
+- macOS gallery host parity landed 2026-12-29 (Tasks 0-19, D56-D58): Metal
+  presenter surface, WKWebView default web engine plus switchable CEF OSR,
+  macOS NSPasteboard clipboard, Command keymap aliases, winit IME, CGEvent/SCIM
+  real `--smoke` 3x, `--check` scale=2 physical 2048x1536/2048x1424, and
+  engine-aware normalized visual parity >=95% for WKWebView and CEF. Wayland
+  and Windows HMI host surfaces remain unimplemented (only the fixed Linux X11
+  baseline and the macOS gallery host are implemented and smoked).
 - Preedit internal composition-cursor geometry, exact candidate-window
   placement assertions, direct IBus D-Bus/custom candidate windows, AT-SPI/
   screen-reader bridges, or accessibility semantics beyond the logical
@@ -295,5 +300,11 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   `gallery-check`, `gallery-smoke`, `gallery-backends` and direct flags are
   supported. Evidence: `docs/plans/_archive/hmi-gallery-demo/evidence/gallery.log`
   plus `evidence/screens/{native,web}.png`. Web/Native visual parity is enforced by `gate-gallery-parity` (reset + border mapping + Chromium/`DynamicSession` layout comparison).
-- Non-goals: real WebGL/WebGPU content, Metal/Direct3D hosts, cross-mode
+- Non-goals: real WebGL/WebGPU content, Direct3D hosts, cross-mode
   state synchronization, persisted gallery state, new DisplayList ops/version.
+- macOS parity details (2026-12-29): native default web engine is WKWebView
+  (wry `os-webview`) with CEF OSR switchable comparison; `--dump-layout` and
+  `scripts/gallery_parity.py` compare native/WKWebView/CEF trees and normalized
+  scale-2 frames; `scripts/accept_macos_gallery.py` is the aggregate macOS
+  acceptance runner. Evidence lives in
+  `docs/plans/_archive/mac-gallery-parity/evidence/`.

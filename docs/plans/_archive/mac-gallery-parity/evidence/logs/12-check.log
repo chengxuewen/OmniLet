@@ -1,0 +1,28 @@
+$ ./omnilet.sh gallery --check --web-dir build/gallery/web --hmi-dir build/gallery/hmi
+--- stdout ---
+OK — 8 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/web
+  index.html
+  manifest.json
+  manifest.sig
+  omnilet-runtime.js
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.css
+  pages/index/index.js
+OK — 5 artifacts -> /Users/cxw/Documents/Code/Work/OmniLet/build/gallery/hmi
+  manifest.json
+  manifest.sig
+  omnilet.d.ts
+  omnilet.manifest.json
+  pages/index/index.hmi.js
+GALLERY_NATIVE sections=7 input=ok edit=ok
+GALLERY_DISPLAY logical=1024x768 scale=2 physical=2048x1536 topbar=112
+GALLERY_WEB engine=wkwebview painted=1 served=4 click=ok key=ok
+GALLERY_WEB engine=cef painted=1 served=4 click=ok key=ok
+GALLERY_BACKENDS native_enabled=1 webgl=disabled webgpu=disabled
+GALLERY_CHECK ok scale=2
+--- stderr ---
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.53s
+GALLERY_BUNDLE ok path=/Users/cxw/Documents/Code/Work/OmniLet/build/gallery/OmniLet Gallery.app
+
+[exit=0]

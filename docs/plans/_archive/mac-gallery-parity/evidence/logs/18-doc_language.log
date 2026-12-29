@@ -1,0 +1,5 @@
+$ python3.10 scripts/language-gate.py
+--- stdout ---
+LANGUAGE-GATE ✓ 855 file(s) scanned: 9 functional, 0 historical, 0 record, 0 grace
+
+[exit=0]

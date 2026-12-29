@@ -1,0 +1,7 @@
+$ python3.10 scripts/gallery_parity.py
+--- stdout ---
+GALLERY_PARITY engine=wkwebview pixel_min=97.34% state_pixel_min=98.49%
+GALLERY_PARITY engine=cef pixel_min=97.41% state_pixel_min=98.54%
+GALLERY_PARITY ok
+
+[exit=0]

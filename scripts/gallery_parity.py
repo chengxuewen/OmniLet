@@ -546,7 +546,9 @@ def run_macos_parity():
     schema_errors = macos_report_schema_errors(report, scale)
     errors.extend(schema_errors)
     report["passed"] = not errors
-    evidence_dir = os.path.join(ROOT, "docs", "plans", "mac-gallery-parity", "evidence")
+    active = os.path.join(ROOT, "docs", "plans", "mac-gallery-parity", "evidence")
+    archived = os.path.join(ROOT, "docs", "plans", "_archive", "mac-gallery-parity", "evidence")
+    evidence_dir = active if os.path.isdir(active) or not os.path.isdir(archived) else archived
     os.makedirs(evidence_dir, exist_ok=True)
     report_path = os.path.join(evidence_dir, "visual-parity-macos.json")
     with open(report_path, "w") as handle:
