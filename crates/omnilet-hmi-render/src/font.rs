@@ -63,8 +63,11 @@ fn parse_face(id: &str, data: FontData) -> Option<FontFace> {
     let ids = db.load_font_source(Source::Binary(Arc::clone(&data)));
     let face = db.face(*ids.first()?)?;
     let family = face.families.first()?.0.clone();
-    let font_mgr = FontMgr::custom_empty().unwrap_or_else(FontMgr::empty);
-    let typeface = font_mgr.new_from_bytes(data.as_ref().as_ref(), None)?;
+    let bytes = data.as_ref().as_ref();
+    let typeface = FontMgr::custom_empty()
+        .and_then(|font_mgr| font_mgr.new_from_bytes(bytes, None))
+        .or_else(|| FontMgr::new().new_from_bytes(bytes, None))
+        .or_else(|| FontMgr::empty().new_from_bytes(bytes, None))?;
     Some(FontFace { id: id.to_owned(), family, data, typeface })
 }
 
