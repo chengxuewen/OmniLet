@@ -100,6 +100,46 @@ impl WebBackendPort for FakeWeb {
     fn served_hits(&self) -> usize {
         self.calls.borrow().served
     }
+
+    fn presentation(&self) -> omnilet_gallery::mode_router::WebPresentation {
+        omnilet_gallery::mode_router::WebPresentation::Frame
+    }
+
+    fn set_body_bounds(
+        &mut self,
+        _bounds: omnilet_gallery::shell::UiRect,
+    ) -> Result<(), GalleryError> {
+        Ok(())
+    }
+
+    fn focus(&mut self, _focused: bool) -> Result<(), GalleryError> {
+        Ok(())
+    }
+
+    fn probe_state(
+        &mut self,
+    ) -> Result<omnilet_gallery::mode_router::WebProbe, GalleryError> {
+        Ok(omnilet_gallery::mode_router::WebProbe {
+            loaded: self.frame.is_some(),
+            served: self.served_hits(),
+            bridge_ok: self.frame.is_some(),
+            state: None,
+        })
+    }
+
+    fn snapshot_rgba(
+        &mut self,
+    ) -> Result<omnilet_gallery::mode_router::CapturedFrame, GalleryError> {
+        let frame = self
+            .frame
+            .clone()
+            .ok_or_else(|| GalleryError::Web("snapshot missing".into()))?;
+        Ok(omnilet_gallery::mode_router::CapturedFrame {
+            width: 1024,
+            height: 712,
+            rgba: frame,
+        })
+    }
 }
 
 fn test_shell() -> Shell {

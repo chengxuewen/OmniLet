@@ -12,6 +12,8 @@ pub mod web_view;
 #[cfg(target_os = "linux")]
 pub mod xtest_smoke;
 
+pub use mode_router::{CapturedFrame, WebPresentation, WebProbe};
+
 use std::fmt;
 
 #[derive(Debug, Clone, PartialEq, Eq)]

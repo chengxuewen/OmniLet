@@ -5,8 +5,34 @@ use std::path::{Path, PathBuf};
 use omnilet_hmi_host::host_input::{HostInputEvent, HostWindowAction};
 
 use crate::native_view::NativeView;
-use crate::shell::{AppMode, Shell, TOP_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH};
+use crate::shell::{AppMode, Shell, TOP_BAR_HEIGHT, WINDOW_HEIGHT, WINDOW_WIDTH, UiRect};
 use crate::GalleryError;
+
+/// How a web engine presents its content in the gallery window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebPresentation {
+    /// CPU-rendered RGBA frames composed into the gallery body (CEF OSR).
+    Frame,
+    /// Native platform subview clipped to the body rect (WKWebView).
+    NativeView,
+}
+
+/// Probe result reported by a web engine.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct WebProbe {
+    pub loaded: bool,
+    pub served: usize,
+    pub bridge_ok: bool,
+    pub state: Option<String>,
+}
+
+/// A physical-pixel frame captured from a web engine.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CapturedFrame {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
 
 pub trait WebBackendPort {
     fn load(&mut self, web_dir: &Path) -> Result<(), GalleryError>;
@@ -15,6 +41,11 @@ pub trait WebBackendPort {
     fn set_active(&mut self, active: bool) -> Result<(), GalleryError>;
     fn handle_input(&mut self, event: HostInputEvent) -> Result<(), GalleryError>;
     fn served_hits(&self) -> usize;
+    fn presentation(&self) -> WebPresentation;
+    fn set_body_bounds(&mut self, bounds: UiRect) -> Result<(), GalleryError>;
+    fn focus(&mut self, focused: bool) -> Result<(), GalleryError>;
+    fn probe_state(&mut self) -> Result<WebProbe, GalleryError>;
+    fn snapshot_rgba(&mut self) -> Result<CapturedFrame, GalleryError>;
 }
 
 /// Translate window coordinates to body-relative coordinates below the top bar.

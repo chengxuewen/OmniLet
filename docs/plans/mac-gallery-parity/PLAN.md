@@ -258,10 +258,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: existing `WebBackendPort` frame methods, CEF OSR backend.
 - Produces: `WebPresentation::{Frame, NativeView}`; trait adds `presentation`, `set_body_bounds(UiRect)`, `focus(bool)`, `probe_state() -> Result<WebProbe, GalleryError>`, `snapshot_rgba() -> Result<CapturedFrame, GalleryError>`; CEF adapter reports `Frame`, keeps OSR frame/input behavior and returns `GalleryError::Web` on failures; fake engines in tests exercise both presentations and body rect/focus transitions.
 
-- [ ] **Step 1: Write failing tests** in `tests/web_engine.rs`: `web_backend_port_capability_and_body_rect` (fake Frame/NativeView engines, body bounds and focus transitions), `cef_adapter_reports_frame_presentation_and_keeps_osr_behavior`; expected FAIL.
-- [ ] **Step 2: Implement** trait extension + CEF adapter; keep Linux/CEF behavior unchanged.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test web_engine`; Linux `pixi run cargo test -p omnilet-gallery --test mode_switch` unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(gallery): add capability-aware web backend port"`.
+- [x] **Step 1: Write failing tests** in `tests/web_engine.rs`: `web_backend_port_capability_and_body_rect` (fake Frame/NativeView engines, body bounds and focus transitions), `cef_adapter_reports_frame_presentation_and_keeps_osr_behavior`; expected FAIL.
+- [x] **Step 2: Implement** trait extension + CEF adapter; keep Linux/CEF behavior unchanged.
+- [x] **Step 3: Verify** `cargo test -p omnilet-gallery --test web_engine`; Linux `pixi run cargo test -p omnilet-gallery --test mode_switch` unchanged.
+- [x] **Step 4: Commit** `git commit -m "feat(gallery): add capability-aware web backend port"`.
 
 ### Task 7: WKWebView backend via wry with storage bridge shim and probe
 
@@ -277,7 +277,7 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 
 - [ ] **Step 1: Write failing tests** in `tests/web_engine.rs`: `wkwebview_protocol_rejects_traversal` (`omnilet://app/../secret` denied), `wkwebview_bridge_shim_maps_storage_get_set` (request JSON to Rust handler, response/error mapping), `wkwebview_body_clip_never_covers_topbar`, `wkwebview_probe_line_is_exact`; expected FAIL.
 - [ ] **Step 2: Implement** `WkWebViewBackend` (wry pinned with `os-webview`, mac-only dep and cfg), protocol/handler, init script shim, probe/snapshot/evaluate, body rect/visibility/focus; wire `--web-probe wkwebview`.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-gallery --test web_engine`; macOS `./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi` exact line rc0; Linux `pixi run cargo test -p omnilet-gallery` compiles/uses CEF only; `pixi run cargo test -p omnilet-gallery --test mode_switch` unchanged.
+- [x] **Step 3: Verify** `cargo test -p omnilet-gallery --test web_engine`; macOS `./omnilet.sh gallery --web-probe wkwebview --web-dir build/gallery/web --hmi-dir build/gallery/hmi` exact line rc0; Linux `pixi run cargo test -p omnilet-gallery` compiles/uses CEF only; `pixi run cargo test -p omnilet-gallery --test mode_switch` unchanged.
 - [ ] **Step 4: Commit** `git commit -m "feat(gallery): add WKWebView backend with storage bridge shim"`.
 
 ### Task 8: Web engine selector UI and independent retained state

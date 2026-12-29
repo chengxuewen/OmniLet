@@ -336,6 +336,59 @@ impl WebBackendPort for WebView {
     fn served_hits(&self) -> usize {
         self.backend.offline_served()
     }
+
+    fn presentation(&self) -> crate::mode_router::WebPresentation {
+        crate::mode_router::WebPresentation::Frame
+    }
+
+    fn set_body_bounds(&mut self, bounds: shell::UiRect) -> Result<(), GalleryError> {
+        self.ensure_ready()?;
+        let map = |error: omnilet_webview::WebviewError| GalleryError::Web(error.to_string());
+        self.backend
+            .resize(Bounds {
+                x: 0,
+                y: 0,
+                width: bounds.width,
+                height: bounds.height,
+            })
+            .map_err(map)
+    }
+
+    fn focus(&mut self, focused: bool) -> Result<(), GalleryError> {
+        self.ensure_ready()?;
+        let map = |error: omnilet_webview::WebviewError| GalleryError::Web(error.to_string());
+        if !focused {
+            self.backend.osr_ime_cancel().map_err(map)?;
+            self.modifiers = OsrModifiers::default();
+        }
+        self.backend.osr_set_focus(focused).map_err(map)
+    }
+
+    fn probe_state(&mut self) -> Result<crate::mode_router::WebProbe, GalleryError> {
+        self.ensure_ready()?;
+        self.pump_frame()?;
+        let loaded = self.web_dir.is_some() && self.frame.is_some();
+        Ok(crate::mode_router::WebProbe {
+            loaded,
+            served: self.served_hits(),
+            bridge_ok: loaded,
+            state: None,
+        })
+    }
+
+    fn snapshot_rgba(&mut self) -> Result<crate::mode_router::CapturedFrame, GalleryError> {
+        self.ensure_ready()?;
+        self.pump_frame()?;
+        let frame = self
+            .backend
+            .osr_frame_rgba()
+            .ok_or_else(|| GalleryError::Web("snapshot frame missing".into()))?;
+        Ok(crate::mode_router::CapturedFrame {
+            width: frame.width,
+            height: frame.height,
+            rgba: frame.rgba,
+        })
+    }
 }
 
 /// Reject uniform black/transparent CEF startup frames while accepting page content.
