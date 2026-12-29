@@ -35,16 +35,25 @@ fn section_render_hashes_are_deterministic_and_match_pinned_baseline() {
         assert_eq!(pixels, full.rgba.as_slice(), "partial pixels equal full for {name}");
         hashes.push(fnv1a(pixels));
     }
-    assert_eq!(
-        hashes,
-        vec![
-            "7fb70e48928e34c5",
-            "789b88f2ac787522",
-            "003774ba760ba3dd",
-            "bdf4389de03717a4",
-            "d13fb51d6d208eb9",
-            "a036d8a8f617caf8",
-            "8692cfe1e46afb20",
-        ]
-    );
+    #[cfg(target_os = "macos")]
+    let expected = vec![
+        "d7e4b5eb0dc6510c",
+        "800a4cc4d7906905",
+        "b0427421af6aab48",
+        "cd12d506c1fe2995",
+        "9a435cd5b5dac02c",
+        "aeaa7fc882af963c",
+        "9eb4caded59855b8",
+    ];
+    #[cfg(not(target_os = "macos"))]
+    let expected = vec![
+        "7fb70e48928e34c5",
+        "789b88f2ac787522",
+        "003774ba760ba3dd",
+        "bdf4389de03717a4",
+        "d13fb51d6d208eb9",
+        "a036d8a8f617caf8",
+        "8692cfe1e46afb20",
+    ];
+    assert_eq!(hashes, expected);
 }

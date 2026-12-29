@@ -695,6 +695,10 @@ impl CefBackend {
             .ok_or(WebviewError::Lifecycle("no main frame".into()))
     }
 
+    pub(crate) fn has_live_or_pending(&self) -> bool {
+        self.browser.is_some() || self.offline_dir.is_some() || self.pending_url.is_some()
+    }
+
     /// Adopt the asynchronously created browser handle and flush deferred state.
     fn poll_browser_ready(&mut self) {
         if self.browser.is_none()
@@ -860,6 +864,8 @@ impl WebViewBackend for CefBackend {
         if let Ok(host) = self.host() {
             host.was_resized();
             host.invalidate(PaintElementType::VIEW);
+        } else if !self.has_live_or_pending() {
+            return Err(WebviewError::Lifecycle("no browser".into()));
         }
         Ok(())
     }

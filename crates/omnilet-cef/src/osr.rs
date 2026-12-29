@@ -237,8 +237,10 @@ impl CefBackend {
     pub fn osr_set_focus(&mut self, focused: bool) -> Result<(), WebviewError> {
         if let Ok(host) = self.host() {
             host.set_focus(i32::from(focused));
-        } else {
+        } else if self.has_live_or_pending() {
             self.pending_focus = Some(focused);
+        } else {
+            return Err(WebviewError::Lifecycle("no browser".into()));
         }
         Ok(())
     }
@@ -246,8 +248,10 @@ impl CefBackend {
     pub fn osr_set_hidden(&mut self, hidden: bool) -> Result<(), WebviewError> {
         if let Ok(host) = self.host() {
             host.was_hidden(i32::from(hidden));
-        } else {
+        } else if self.has_live_or_pending() {
             self.pending_hidden = Some(hidden);
+        } else {
+            return Err(WebviewError::Lifecycle("no browser".into()));
         }
         Ok(())
     }
