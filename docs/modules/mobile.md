@@ -55,11 +55,14 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
   mirroring `omnilet-android-jni`; `crates/omnilet-jsengine-jsc` links Apple
   `JavaScriptCore.framework` and `omnilet-abi` selects it with
   `--no-default-features --features jsc` (D52 card 2).
-- `mobile/ios/OmniLetDemo` and `mobile/android` inject a mobile viewport meta
-  plus responsive CSS (scrollable top menu, full-width content, safe-area
-  insets) and support portrait + landscape rotations; Android uses
-  `configChanges` to keep WebView state across rotation and handles pre-API-33
-  asset reading.
+- `mobile/ios/OmniLetDemo` and `mobile/android` provide a native gallery shell
+  for the gallery package: app bar with `Native` (desktop-only placeholder) /
+  `Web` segmented control + overflow info, native 7-section navigation
+  (2-row equal pills on phone portrait, single row on phone landscape, left
+  sidebar on tablet), and a responsive WebView body. They inject a mobile
+  viewport meta plus responsive CSS and support portrait + landscape rotations;
+  Android uses `configChanges` to preserve WebView state across rotation and
+  handles pre-API-33 asset reading.
 - `mobile/ios/OmniLetDemo` embeds the SDK in a WKWebView host with
   `omnilet://appassets` custom-scheme serving, `omnilet-bridge.js` storage
   bridge, lifecycle forwarding, and debug-only E2E toolbar/probe writing

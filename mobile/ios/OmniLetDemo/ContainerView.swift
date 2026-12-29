@@ -10,6 +10,16 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
     private var pageReady = false
     private var packageRoot: URL?
     private var observers: [NSObjectProtocol] = []
+    private let sectionTitles = ["Layout", "Text", "Buttons", "Lists", "State", "Input", "Updates"]
+    private var selectedSection = 0
+    private var galleryShellEnabled = false
+    private var appBarView: UIView!
+    private var navBackgroundView: UIView!
+    private var brandLabel: UILabel!
+    private var nativeButton: UIButton!
+    private var webButton: UIButton!
+    private var moreButton: UIButton!
+    private var sectionButtons: [UIButton] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -28,6 +38,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
         view.addSubview(webView)
+        buildGalleryShell()
         injectScripts(into: configuration.userContentController)
         injectMobileViewport(into: configuration.userContentController)
         injectMobileStyles(into: configuration.userContentController)
@@ -331,6 +342,9 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
             grid-column: span 2;
           }
         }
+
+        /* Mobile shell owns app bar and section navigation. */
+        .omnilet-menu { display: none !important; }
         """#
         let encoded = (try? JSONEncoder().encode([css]))
             .flatMap { String(data: $0, encoding: .utf8) }
@@ -347,6 +361,239 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         controller.addUserScript(
             WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
+    }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if !galleryShellEnabled {
+            webView.frame = view.bounds
+            return
+        }
+        layoutGalleryShell()
+    }
+
+    private func uiColor(_ hex: UInt32) -> UIColor {
+        UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+            green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(hex & 0xFF) / 255.0,
+            alpha: 1.0
+        )
+    }
+
+    private func stylePill(_ button: UIButton, background: UInt32, text: UIColor, active: Bool, fontSize: CGFloat) {
+        button.backgroundColor = uiColor(background)
+        button.setTitleColor(text, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: fontSize, weight: active ? .semibold : .medium)
+        button.layer.cornerRadius = 8
+        button.clipsToBounds = true
+    }
+
+    private func buildGalleryShell() {
+        appBarView = UIView()
+        appBarView.backgroundColor = uiColor(0x111827)
+        appBarView.isHidden = true
+        view.addSubview(appBarView)
+
+        navBackgroundView = UIView()
+        navBackgroundView.backgroundColor = uiColor(0xE5E7EB)
+        navBackgroundView.isHidden = true
+        view.addSubview(navBackgroundView)
+
+        brandLabel = UILabel()
+        brandLabel.text = "HMI Gallery"
+        brandLabel.textColor = .white
+        brandLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        brandLabel.isHidden = true
+        view.addSubview(brandLabel)
+
+        nativeButton = UIButton(type: .custom)
+        nativeButton.setTitle("Native", for: .normal)
+        nativeButton.setTitleColor(UIColor.white.withAlphaComponent(0.45), for: .normal)
+        nativeButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
+        nativeButton.backgroundColor = uiColor(0x374151)
+        nativeButton.layer.cornerRadius = 8
+        nativeButton.clipsToBounds = true
+        nativeButton.addTarget(self, action: #selector(showGalleryInfo), for: .touchUpInside)
+        nativeButton.isHidden = true
+        view.addSubview(nativeButton)
+
+        webButton = UIButton(type: .custom)
+        webButton.setTitle("Web", for: .normal)
+        webButton.setTitleColor(.white, for: .normal)
+        webButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
+        webButton.backgroundColor = uiColor(0x2563EB)
+        webButton.layer.cornerRadius = 8
+        webButton.clipsToBounds = true
+        webButton.isHidden = true
+        view.addSubview(webButton)
+
+        moreButton = UIButton(type: .custom)
+        moreButton.setTitle("⋯", for: .normal)
+        moreButton.setTitleColor(.white, for: .normal)
+        moreButton.titleLabel?.font = .systemFont(ofSize: 18, weight: .bold)
+        moreButton.backgroundColor = uiColor(0x374151)
+        moreButton.layer.cornerRadius = 15
+        moreButton.clipsToBounds = true
+        moreButton.addTarget(self, action: #selector(showGalleryInfo), for: .touchUpInside)
+        moreButton.isHidden = true
+        view.addSubview(moreButton)
+
+        for (index, title) in sectionTitles.enumerated() {
+            let button = UIButton(type: .custom)
+            button.setTitle(title, for: .normal)
+            button.tag = index
+            button.addTarget(self, action: #selector(sectionTapped(_:)), for: .touchUpInside)
+            button.isHidden = true
+            view.addSubview(button)
+            sectionButtons.append(button)
+        }
+    }
+
+    private func enableGalleryShell() {
+        galleryShellEnabled = true
+        appBarView.isHidden = false
+        navBackgroundView.isHidden = false
+        brandLabel.isHidden = false
+        nativeButton.isHidden = false
+        webButton.isHidden = false
+        moreButton.isHidden = false
+        sectionButtons.forEach { $0.isHidden = false }
+        updateSectionStyles(isTablet: false, short: false)
+        view.setNeedsLayout()
+    }
+
+    private func layoutMetrics() -> (width: CGFloat, contentTop: CGFloat, height: CGFloat, isTablet: Bool, short: Bool) {
+        let bounds = view.bounds
+        let topSafe = view.safeAreaInsets.top
+        let leftSafe = view.safeAreaInsets.left
+        let rightSafe = view.safeAreaInsets.right
+        let width = max(0, bounds.width - leftSafe - rightSafe)
+        let contentHeight = max(0, bounds.height - topSafe)
+        let isTablet = width >= 600 && contentHeight >= 500
+        let short = contentHeight < 500
+        let appBarHeight: CGFloat = isTablet ? 52 : (short ? 40 : 48)
+        return (width, topSafe + appBarHeight, bounds.height - (topSafe + appBarHeight), isTablet, short)
+    }
+
+    private func updateSectionStyles(isTablet: Bool, short: Bool) {
+        guard galleryShellEnabled else { return }
+        for (index, button) in sectionButtons.enumerated() {
+            let active = index == selectedSection
+            if isTablet {
+                stylePill(button, background: active ? 0x2563EB : 0x374151, text: .white, active: active, fontSize: 14)
+            } else {
+                stylePill(
+                    button,
+                    background: active ? 0x2563EB : 0xE5E7EB,
+                    text: active ? .white : uiColor(0x111827),
+                    active: active,
+                    fontSize: short ? 12 : 13
+                )
+            }
+        }
+    }
+
+    private func layoutGalleryShell() {
+        let bounds = view.bounds
+        let topSafe = view.safeAreaInsets.top
+        let leftSafe = view.safeAreaInsets.left
+        let rightSafe = view.safeAreaInsets.right
+        let metrics = layoutMetrics()
+        let width = metrics.width
+        let contentTop = metrics.contentTop
+        let contentHeight = metrics.height
+        let isTablet = metrics.isTablet
+        let short = metrics.short
+        let appBarHeight: CGFloat = isTablet ? 52 : (short ? 40 : 48)
+        updateSectionStyles(isTablet: isTablet, short: short)
+
+        appBarView.frame = CGRect(x: 0, y: 0, width: bounds.width, height: topSafe + appBarHeight)
+        let buttonHeight: CGFloat = min(32, appBarHeight - 8)
+        let centerY = topSafe + (appBarHeight - buttonHeight) / 2
+        let moreSize: CGFloat = 30
+        let moreX = leftSafe + width - 12 - moreSize
+        let webWidth: CGFloat = 54
+        let nativeWidth: CGFloat = 62
+        let webX = moreX - 8 - webWidth
+        let nativeX = webX - 6 - nativeWidth
+        brandLabel.frame = CGRect(x: leftSafe + 12, y: topSafe + (appBarHeight - 20) / 2, width: max(60, nativeX - leftSafe - 20), height: 20)
+        nativeButton.frame = CGRect(x: nativeX, y: centerY, width: nativeWidth, height: buttonHeight)
+        webButton.frame = CGRect(x: webX, y: centerY, width: webWidth, height: buttonHeight)
+        moreButton.frame = CGRect(x: moreX, y: topSafe + (appBarHeight - moreSize) / 2, width: moreSize, height: moreSize)
+        moreButton.layer.cornerRadius = moreSize / 2
+
+        if isTablet {
+            let sidebarWidth: CGFloat = 164
+            navBackgroundView.backgroundColor = uiColor(0x1F2937)
+            navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: sidebarWidth, height: contentHeight)
+            webView.frame = CGRect(x: leftSafe + sidebarWidth, y: contentTop, width: width - sidebarWidth, height: contentHeight)
+            for (index, button) in sectionButtons.enumerated() {
+                button.frame = CGRect(x: leftSafe + 12, y: contentTop + 12 + CGFloat(index) * 48, width: sidebarWidth - 24, height: 40)
+            }
+        } else if short {
+            let navHeight: CGFloat = 42
+            navBackgroundView.backgroundColor = uiColor(0xF5F7FA)
+            navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: width, height: navHeight)
+            webView.frame = CGRect(x: leftSafe, y: contentTop + navHeight, width: width, height: contentHeight - navHeight)
+            let pad: CGFloat = 8
+            let gap: CGFloat = 4
+            let buttonWidth = (width - 2 * pad - 6 * gap) / 7
+            for (index, button) in sectionButtons.enumerated() {
+                button.frame = CGRect(x: leftSafe + pad + CGFloat(index) * (buttonWidth + gap), y: contentTop + 5, width: buttonWidth, height: 32)
+            }
+        } else {
+            let navHeight: CGFloat = 86
+            navBackgroundView.backgroundColor = uiColor(0xF5F7FA)
+            navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: width, height: navHeight)
+            webView.frame = CGRect(x: leftSafe, y: contentTop + navHeight, width: width, height: contentHeight - navHeight)
+            let pad: CGFloat = 8
+            let gap: CGFloat = 6
+            let row0Width = (width - 2 * pad - 3 * gap) / 4
+            let row1Width = (width - 2 * pad - 2 * gap) / 3
+            for (index, button) in sectionButtons.enumerated() {
+                if index < 4 {
+                    button.frame = CGRect(x: leftSafe + pad + CGFloat(index) * (row0Width + gap), y: contentTop + 8, width: row0Width, height: 32)
+                } else {
+                    let col = index - 4
+                    button.frame = CGRect(x: leftSafe + pad + CGFloat(col) * (row1Width + gap), y: contentTop + 8 + 32 + 6, width: row1Width, height: 32)
+                }
+            }
+        }
+    }
+
+    @objc private func sectionTapped(_ sender: UIButton) {
+        selectSection(sender.tag)
+    }
+
+    private func selectSection(_ index: Int) {
+        guard index >= 0 && index < sectionTitles.count else { return }
+        selectedSection = index
+        let metrics = layoutMetrics()
+        updateSectionStyles(isTablet: metrics.isTablet, short: metrics.short)
+        guard galleryShellEnabled && pageReady else { return }
+        let label = sectionTitles[index]
+        guard let data = try? JSONSerialization.data(withJSONObject: [label]),
+              let encoded = String(data: data, encoding: .utf8) else { return }
+        let literal = String(encoded.dropFirst().dropLast())
+        let js = "(function(){var label=\(literal);var buttons=Array.prototype.slice.call(document.querySelectorAll('button'));var target=buttons.find(function(b){return (b.textContent||'').trim()===label;});if(target){target.click();return 'ok';}return 'missing';})()"
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    @objc private func showGalleryInfo() {
+        let alert = UIAlertController(
+            title: "Gallery controls",
+            message: "Backend: CPU/Skia (mobile host)\nEngine: WKWebView\nNative: desktop only (mobile HMI host pending)",
+            preferredStyle: .actionSheet
+        )
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = moreButton
+            popover.sourceRect = moreButton.bounds
+        }
+        present(alert, animated: true)
     }
 
     private func prepareDirectories() -> (data: URL, package: URL)? {
@@ -398,6 +645,11 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         #endif
         _ = bridge.attachView(Unmanaged.passUnretained(webView).toOpaque())
         packageRoot = packageDir
+        if let data = try? Data(contentsOf: packageDir.appendingPathComponent("manifest.json")),
+           let manifest = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           (manifest["appId"] as? String) == "dev.omnilet.gallery" {
+            enableGalleryShell()
+        }
         let code = bridge.openPackage(packageDir.path)
         NSLog("OMNILET_OPEN code=%d", code)
     }
@@ -461,6 +713,9 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         let frames = pendingFrames
         pendingFrames.removeAll()
         frames.forEach(dispatchFrame)
+        if galleryShellEnabled {
+            selectSection(selectedSection)
+        }
     }
 
     func userContentController(_ userContentController: WKUserContentController,

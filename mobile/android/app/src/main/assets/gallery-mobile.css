@@ -259,3 +259,6 @@ body {
     grid-column: span 2;
   }
 }
+
+/* Mobile shell owns app bar and section navigation. */
+.omnilet-menu { display: none !important; }
