@@ -37,7 +37,7 @@ fn fs(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
 
 #[path = "gpu_surface.rs"]
 mod gpu_surface;
-pub use gpu_surface::{GpuSurface, PresentBackend};
+pub use gpu_surface::{GpuSurface, PresentBackend, physical_surface_size};
 
 struct GpuResources {
     device: wgpu::Device,
@@ -115,7 +115,16 @@ impl GpuRenderer {
         }
         let (width, height, is_window) = match self.target.as_ref() {
             Some(GpuSurface::Offscreen { width, height }) => (*width, *height, false),
-            Some(GpuSurface::Window { width, height, .. }) => (*width, *height, true),
+            Some(GpuSurface::Window {
+                logical_width,
+                logical_height,
+                scale_factor,
+                ..
+            }) => {
+                let (width, height) =
+                    physical_surface_size(*logical_width, *logical_height, *scale_factor);
+                (width, height, true)
+            }
             None => return Err(RenderError::AttachFailed("attach before present")),
         };
         if rgba.len() != width as usize * height as usize * 4 {
@@ -532,7 +541,12 @@ impl Renderer for GpuRenderer {
         };
         let (width, height) = match &*gpu_surface {
             GpuSurface::Offscreen { width, height } => (*width, *height),
-            GpuSurface::Window { width, height, .. } => (*width, *height),
+            GpuSurface::Window {
+                logical_width,
+                logical_height,
+                scale_factor,
+                ..
+            } => physical_surface_size(*logical_width, *logical_height, *scale_factor),
         };
         if width == 0 || height == 0 || width > MAX_DIMENSION || height > MAX_DIMENSION {
             return Err(RenderError::AttachFailed("invalid surface size"));
@@ -545,15 +559,21 @@ impl Renderer for GpuRenderer {
                     .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
                 (device, queue, wgpu::TextureFormat::Rgba8Unorm, None, None)
             }
-            GpuSurface::Window { window, width, height } => {
+            GpuSurface::Window { window, .. } => {
                 let surface = self
                     .instance
                     .create_surface(Arc::clone(window))
                     .map_err(|_| RenderError::AttachFailed("surface creation failed"))?;
                 let adapter = request_adapter(&self.instance, Some(&surface))
                     .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
+                let inner = window.inner_size();
+                let (surface_width, surface_height) = if inner.width > 0 && inner.height > 0 {
+                    (inner.width, inner.height)
+                } else {
+                    (width, height)
+                };
                 let config = surface
-                    .get_default_config(&adapter, *width, *height)
+                    .get_default_config(&adapter, surface_width, surface_height)
                     .ok_or(RenderError::AttachFailed("surface unsupported by adapter"))?;
                 let (_, device, queue) = request_device(&adapter)
                     .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
@@ -589,7 +609,16 @@ impl Renderer for GpuRenderer {
         };
         let (width, height, is_window) = match target {
             GpuSurface::Offscreen { width, height } => (*width, *height, false),
-            GpuSurface::Window { width, height, .. } => (*width, *height, true),
+            GpuSurface::Window {
+                logical_width,
+                logical_height,
+                scale_factor,
+                ..
+            } => {
+                let (width, height) =
+                    physical_surface_size(*logical_width, *logical_height, *scale_factor);
+                (width, height, true)
+            }
         };
         let list: DisplayList = decode(commands.payload)
             .map_err(|_| RenderError::CommandsRejected("malformed display list"))?;
@@ -705,9 +734,13 @@ impl Renderer for GpuRenderer {
                     *height = size.height;
                     false
                 }
-                GpuSurface::Window { width, height, .. } => {
-                    *width = size.width;
-                    *height = size.height;
+                GpuSurface::Window {
+                    logical_width,
+                    logical_height,
+                    ..
+                } => {
+                    *logical_width = size.width;
+                    *logical_height = size.height;
                     true
                 }
             }

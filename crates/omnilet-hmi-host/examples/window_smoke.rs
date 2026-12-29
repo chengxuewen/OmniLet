@@ -356,8 +356,9 @@ impl Smoke {
         };
         let surface = GpuSurface::Window {
             window: Arc::clone(window),
-            width: self.width,
-            height: self.height,
+            logical_width: self.width,
+            logical_height: self.height,
+            scale_factor: 1.0,
         };
         if let Err(error) = renderer.attach(SurfaceHandle(Box::new(surface))) {
             self.fail(event_loop, &format!("reattach={error:?}"));
@@ -426,8 +427,9 @@ impl ApplicationHandler<HostSmokeEvent> for Smoke {
         };
         let surface = GpuSurface::Window {
             window: Arc::clone(&window),
-            width: self.width,
-            height: self.height,
+            logical_width: self.width,
+            logical_height: self.height,
+            scale_factor: 1.0,
         };
         if let Err(error) = renderer.attach(SurfaceHandle(Box::new(surface))) {
             self.fail(event_loop, &format!("attach={error:?}"));

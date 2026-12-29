@@ -377,10 +377,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: Task 12 scaled rasters; winit `Window::scale_factor()`/`inner_size()`.
 - Produces: `GpuSurface::Window { window, logical_width, logical_height, scale_factor }` (physical width/height = logical * scale; surface config from `window.inner_size()` physical pixels); `GalleryPresenter::attach_window(window, backend, display, scale)` accepts physical frames and reports physical composition; scale=1 behavior unchanged.
 
-- [ ] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/hidpi.rs`: `gpu_surface_physical_size_is_logical_times_scale`, `presenter_compose_scale_two_keeps_topbar_height_physical_112`; expected FAIL.
-- [ ] **Step 2: Implement** physical surface sizing and presenter scale parameter; no shell/main change yet.
+- [x] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/hidpi.rs`: `gpu_surface_physical_size_is_logical_times_scale`, `presenter_compose_scale_two_keeps_topbar_height_physical_112`; expected FAIL.
+- [x] **Step 2: Implement** physical surface sizing and presenter scale parameter; no shell/main change yet.
 - [x] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test hidpi`; Linux existing tests/outputs unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): size GPU surface and presenter by backing scale"`.
+- [x] **Step 4: Commit** `git commit -m "feat(hmi-host): size GPU surface and presenter by backing scale"`.
 
 ### Task 14: HiDPI — shell composition and ready-line scale
 

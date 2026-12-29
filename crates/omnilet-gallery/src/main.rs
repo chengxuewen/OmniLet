@@ -209,7 +209,12 @@ impl GalleryApp {
                         router.shell_mut(),
                         &entry.id,
                         |present_backend| {
-                            GalleryPresenter::attach_window(window, present_backend, display)
+                            GalleryPresenter::attach_window(
+                                window,
+                                present_backend,
+                                display,
+                                1.0,
+                            )
                         },
                     );
                     match outcome {
@@ -338,6 +343,7 @@ impl ApplicationHandler for GalleryApp {
             Arc::clone(&window),
             present_backend,
             Some(display.clone()),
+            1.0,
         ) {
             Ok(presenter) => presenter,
             Err(error) => {
