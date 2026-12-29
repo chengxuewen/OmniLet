@@ -1,7 +1,7 @@
 //! Track H D8: platform-neutral host input adapter over the D7 editor session.
 use crate::clipboard::{ClipboardBackend, HostClipboard};
 pub use crate::editor::EditKey;
-use crate::keymap::{EditAction, KeyChord, KeybindingSet};
+use crate::keymap::{EditAction, KeyChord, KeybindingSet, KeymapPlatform};
 use crate::runtime::DynamicError;
 use crate::session::{DynamicSession, InputOutcome};
 pub const DRAG_THRESHOLD_PX: f32 = 4.0;
@@ -108,6 +108,9 @@ fn caret_area(session: &DynamicSession) -> Result<ImeCursorArea, DynamicError> {
 }
 impl HostInputAdapter {
     pub fn new() -> Self {
+        Self::new_for_platform(KeymapPlatform::current())
+    }
+    pub fn new_for_platform(platform: KeymapPlatform) -> Self {
         Self {
             modifiers: HostModifiers::default(),
             window_focused: true,
@@ -115,7 +118,7 @@ impl HostInputAdapter {
             composing: false,
             ime_allowed: false,
             last_area: None,
-            keybindings: KeybindingSet::default_editing(),
+            keybindings: KeybindingSet::default_editing_for(platform),
             clipboard: HostClipboard::new(),
         }
     }

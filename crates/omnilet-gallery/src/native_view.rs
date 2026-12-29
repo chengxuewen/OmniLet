@@ -6,6 +6,7 @@ use std::path::Path;
 use omnilet_hmi_host::host_input::{
     HostInputAdapter, HostInputEvent, HostInputOutcome, HostModifiers,
 };
+use omnilet_hmi_host::keymap::KeymapPlatform;
 use omnilet_hmi_host::session::DynamicSession;
 use omnilet_hmi_render::dynamic::{InputCaretPixels, ViewportSize};
 
@@ -19,6 +20,15 @@ pub const BODY_VIEWPORT: ViewportSize = ViewportSize {
 pub struct NativeView {
     session: DynamicSession,
     adapter: HostInputAdapter,
+}
+
+fn platform_adapter() -> HostInputAdapter {
+    let adapter = HostInputAdapter::new_for_platform(KeymapPlatform::current());
+    #[cfg(target_os = "macos")]
+    let adapter = adapter.with_clipboard_backend(
+        omnilet_hmi_host::clipboard::platform_clipboard_backend(),
+    );
+    adapter
 }
 
 impl NativeView {
@@ -37,7 +47,7 @@ impl NativeView {
             .map_err(|error| GalleryError::NativeLoad(format!("load failed: {error}")))?;
         Ok(Self {
             session,
-            adapter: HostInputAdapter::new(),
+            adapter: platform_adapter(),
         })
     }
 
@@ -46,7 +56,7 @@ impl NativeView {
             .map_err(|error| GalleryError::NativeLoad(format!("load failed: {error}")))?;
         Ok(Self {
             session,
-            adapter: HostInputAdapter::new(),
+            adapter: platform_adapter(),
         })
     }
 

@@ -51,6 +51,40 @@ fn ctrl() -> HostModifiers {
     }
 }
 
+fn cmd() -> HostModifiers {
+    HostModifiers {
+        super_key: true,
+        ..Default::default()
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn native_view_macos_uses_command_keymap_aliases() {
+    let (mut view, _) = focused_view();
+    view.handle(text("ab cd")).expect("type text");
+    view.handle(chord('a', cmd())).expect("cmd+a");
+    assert_eq!(view.session().editor().selection(), Some((0, 5)));
+    view.handle(chord('c', cmd())).expect("cmd+c");
+    view.handle(key(EditKey::End)).expect("end");
+    view.handle(key(EditKey::Right)).expect("deselect");
+    view.handle(chord('v', cmd())).expect("cmd+v");
+    assert_eq!(common::state_json(view.session())["first"], "ab cdab cd");
+    view.handle(chord('a', ctrl())).expect("ctrl+a still works");
+    assert_eq!(view.session().editor().selection(), Some((0, 10)));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn native_view_linux_has_no_command_keymap_aliases() {
+    let (mut view, _) = focused_view();
+    view.handle(text("ab")).expect("type text");
+    view.handle(chord('a', cmd())).expect("cmd+a ignored");
+    assert_eq!(view.session().editor().selection(), None);
+    view.handle(chord('a', ctrl())).expect("ctrl+a");
+    assert_eq!(view.session().editor().selection(), Some((0, 2)));
+}
+
 #[test]
 fn native_load_ok_and_fails_closed_on_missing_or_invalid_script() {
     let view = NativeView::load(gallery_hmi_dir()).expect("load compiled gallery HMI");

@@ -327,10 +327,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: existing `KeyChord`, `KeybindingSet::default_editing`, `HostInputAdapter`.
 - Produces: `KeymapPlatform { Linux, Macos }`; `KeybindingSet::default_editing_for(platform)`; `default_editing()` delegates Linux (existing behavior unchanged); Macos adds Command (`super_key: true`) aliases for SelectAll/Undo/Redo/Copy/Cut/Paste/WordLeft/WordRight/DeleteWordLeft/DeleteWordRight while retaining all Ctrl bindings; unbound chords return None (swallowed, no panic).
 
-- [ ] **Step 1: Write failing tests** in `keymap.rs`/`native_view.rs`: `macos_default_keymap_binds_command_aliases` (all 10 actions resolve), `macos_default_keymap_keeps_ctrl_bindings`, `linux_default_keymap_has_no_command_aliases`, `unbound_command_chord_returns_none`; expected FAIL.
-- [ ] **Step 2: Implement** platform-aware defaults and adapter wiring on mac.
+- [x] **Step 1: Write failing tests** in `keymap.rs`/`native_view.rs`: `macos_default_keymap_binds_command_aliases` (all 10 actions resolve), `macos_default_keymap_keeps_ctrl_bindings`, `linux_default_keymap_has_no_command_aliases`, `unbound_command_chord_returns_none`; expected FAIL.
+- [x] **Step 2: Implement** platform-aware defaults and adapter wiring on mac.
 - [x] **Step 3: Verify** `cargo test -p omnilet-hmi-host`; `cargo test -p omnilet-gallery --test native_view`; Linux `pixi run cargo test -p omnilet-hmi-host` and fixed-X11 eleventh line unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): add macOS Command keymap aliases"`.
+- [x] **Step 4: Commit** `git commit -m "feat(hmi-host): add macOS Command keymap aliases"`.
 
 ### Task 11: macOS input helper and winit IME path
 
