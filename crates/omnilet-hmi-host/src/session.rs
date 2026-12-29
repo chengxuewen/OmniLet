@@ -12,6 +12,7 @@ use omnilet_hmi_render::dynamic::{
 use omnilet_hmi_render::font::FontRegistry;
 use omnilet_hmi_render::renderer::{
     PixelFrame, rasterize_damage_pixels_with_fonts, rasterize_pixels_with_fonts,
+    rasterize_pixels_with_fonts_scaled,
 };
 use omnilet_patch::Patch;
 use omnilet_render::{DamageRect, DamageReport, Renderer};
@@ -68,10 +69,39 @@ pub struct DynamicSession {
     state_json: String,
     damage: Vec<DamageRect>,
     fonts: FontRegistry,
+    scale: f32,
     router: InputRouter,
     editor: InputEditor,
     last_applied_seq: u64,
     patches_applied: u64,
+}
+
+fn validate_session_scale(scale: f32) -> Result<(), DynamicError> {
+    if !scale.is_finite() || scale <= 0.0 {
+        return Err(DynamicError::Render("invalid scale factor".into()));
+    }
+    Ok(())
+}
+
+fn scale_damage_rects(scale: f32, rects: &[DamageRect]) -> Vec<DamageRect> {
+    if scale == 1.0 {
+        return rects.to_vec();
+    }
+    rects
+        .iter()
+        .map(|rect| {
+            let x0 = (rect.x as f64 * scale as f64).round() as i32;
+            let y0 = (rect.y as f64 * scale as f64).round() as i32;
+            let x1 = ((rect.x + rect.width as i32) as f64 * scale as f64).round() as i32;
+            let y1 = ((rect.y + rect.height as i32) as f64 * scale as f64).round() as i32;
+            DamageRect {
+                x: x0,
+                y: y0,
+                width: (x1 - x0).max(0) as u32,
+                height: (y1 - y0).max(0) as u32,
+            }
+        })
+        .collect()
 }
 
 impl DynamicSession {
@@ -79,11 +109,29 @@ impl DynamicSession {
         Self::load_with_fonts(script, viewport, FontRegistry::new())
     }
 
+    pub fn load_with_scale(
+        script: &str,
+        viewport: ViewportSize,
+        scale: f32,
+    ) -> Result<Self, DynamicError> {
+        Self::load_with_fonts_scale(script, viewport, FontRegistry::new(), scale)
+    }
+
     pub fn load_with_fonts(
         script: &str,
         viewport: ViewportSize,
         fonts: FontRegistry,
     ) -> Result<Self, DynamicError> {
+        Self::load_with_fonts_scale(script, viewport, fonts, 1.0)
+    }
+
+    pub fn load_with_fonts_scale(
+        script: &str,
+        viewport: ViewportSize,
+        fonts: FontRegistry,
+        scale: f32,
+    ) -> Result<Self, DynamicError> {
+        validate_session_scale(scale)?;
         let mut runtime = DynamicRuntime::new(script)?;
         runtime.load()?;
         let state_json = runtime.state_json()?;
@@ -93,8 +141,12 @@ impl DynamicSession {
         let tree = parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
         let frame =
             layout_dynamic(&tree, viewport).map_err(|e| DynamicError::Layout(e.to_string()))?;
-        let rendered = rasterize_pixels_with_fonts(&frame.list, &fonts)
-            .map_err(|e| DynamicError::Render(format!("initial raster failed: {e:?}")))?;
+        let rendered = if scale == 1.0 {
+            rasterize_pixels_with_fonts(&frame.list, &fonts)
+        } else {
+            rasterize_pixels_with_fonts_scaled(&frame.list, &fonts, scale)
+        }
+        .map_err(|e| DynamicError::Render(format!("initial raster failed: {e:?}")))?;
         let router = InputRouter::new(frame.hits.clone());
         Ok(Self {
             runtime,
@@ -107,11 +159,16 @@ impl DynamicSession {
             state_json,
             damage: Vec::new(),
             fonts,
+            scale,
             router,
             editor: InputEditor::new(),
             last_applied_seq: 0,
             patches_applied: 0,
         })
+    }
+
+    pub fn scale(&self) -> f32 {
+        self.scale
     }
 
     pub fn frame(&self) -> &DynamicFrame {
@@ -173,7 +230,12 @@ impl DynamicSession {
         else {
             return;
         };
-        let Ok(rendered) = rasterize_pixels_with_fonts(&frame.list, &fonts) else {
+        let rendered = if self.scale == 1.0 {
+            rasterize_pixels_with_fonts(&frame.list, &fonts)
+        } else {
+            rasterize_pixels_with_fonts_scaled(&frame.list, &fonts, self.scale)
+        };
+        let Ok(rendered) = rendered else {
             return;
         };
         self.fonts = fonts;
@@ -239,22 +301,28 @@ impl DynamicSession {
             self.viewport.width,
             self.viewport.height,
         );
-        let candidate_pixels = match rasterize_damage_pixels_with_fonts(
-            &candidate_frame.list,
-            &self.fonts,
-            &self.pixel_frame,
-            &damage,
-        ) {
-            Ok(pixels) => pixels,
-            Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
-                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+        let candidate_pixels = if self.scale == 1.0 {
+            match rasterize_damage_pixels_with_fonts(
+                &candidate_frame.list,
+                &self.fonts,
+                &self.pixel_frame,
+                &damage,
+            ) {
+                Ok(pixels) => pixels,
+                Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
+                    .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+            }
+        } else {
+            rasterize_pixels_with_fonts_scaled(&candidate_frame.list, &self.fonts, self.scale)
+                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?
         };
+        let physical_damage = scale_damage_rects(self.scale, &damage);
         self.editor = candidate_editor;
         self.frame = candidate_frame;
         self.pixel_frame = candidate_pixels;
         self.router.replace_hits(self.frame.hits.clone());
-        self.damage = damage.clone();
-        Ok(damage)
+        self.damage = physical_damage.clone();
+        Ok(physical_damage)
     }
 
     fn finish_local_or_noop(
@@ -370,16 +438,22 @@ impl DynamicSession {
         ));
         let candidate_damage =
             merge_damage_rects(&raw_damage, self.viewport.width, self.viewport.height);
-        let candidate_pixels = match rasterize_damage_pixels_with_fonts(
-            &candidate_frame.list,
-            &self.fonts,
-            &self.pixel_frame,
-            &candidate_damage,
-        ) {
-            Ok(pixels) => pixels,
-            Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
-                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+        let candidate_pixels = if self.scale == 1.0 {
+            match rasterize_damage_pixels_with_fonts(
+                &candidate_frame.list,
+                &self.fonts,
+                &self.pixel_frame,
+                &candidate_damage,
+            ) {
+                Ok(pixels) => pixels,
+                Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
+                    .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+            }
+        } else {
+            rasterize_pixels_with_fonts_scaled(&candidate_frame.list, &self.fonts, self.scale)
+                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?
         };
+        let physical_damage = scale_damage_rects(self.scale, &candidate_damage);
         let frame_target = target
             .clone()
             .or_else(|| candidate_editor.focused_uid().map(str::to_string))
@@ -403,17 +477,17 @@ impl DynamicSession {
         self.pixel_frame = candidate_pixels;
         self.router.replace_hits(self.frame.hits.clone());
         self.last_applied_seq = new_seq;
-        self.damage = candidate_damage.clone();
+        self.damage = physical_damage.clone();
         self.patches_applied += 1;
         self.editor = candidate_editor;
         let outcome = FrameOutcome {
             target: frame_target,
             seq: new_seq,
             patch: down.patch,
-            damage_rects: candidate_damage.clone(),
+            damage_rects: physical_damage.clone(),
             full_redraw: false,
         };
-        Ok(self.outcome_from_editor(target, Some(outcome), candidate_damage))
+        Ok(self.outcome_from_editor(target, Some(outcome), physical_damage))
     }
 
     pub fn pointer_tap(&mut self, x: f32, y: f32) -> Result<InputOutcome, DynamicError> {
@@ -645,16 +719,22 @@ impl DynamicSession {
         ));
         let candidate_damage =
             merge_damage_rects(&raw_damage, self.viewport.width, self.viewport.height);
-        let candidate_pixels = match rasterize_damage_pixels_with_fonts(
-            &candidate_frame.list,
-            &self.fonts,
-            &self.pixel_frame,
-            &candidate_damage,
-        ) {
-            Ok(pixels) => pixels,
-            Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
-                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+        let candidate_pixels = if self.scale == 1.0 {
+            match rasterize_damage_pixels_with_fonts(
+                &candidate_frame.list,
+                &self.fonts,
+                &self.pixel_frame,
+                &candidate_damage,
+            ) {
+                Ok(pixels) => pixels,
+                Err(_) => rasterize_pixels_with_fonts(&candidate_frame.list, &self.fonts)
+                    .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?,
+            }
+        } else {
+            rasterize_pixels_with_fonts_scaled(&candidate_frame.list, &self.fonts, self.scale)
+                .map_err(|e| DynamicError::Render(format!("candidate raster failed: {e:?}")))?
         };
+        let physical_damage = scale_damage_rects(self.scale, &candidate_damage);
         self.channel.push(patch.clone());
         let mut frames = self.channel.flush();
         if frames.len() != 1 {
@@ -673,15 +753,119 @@ impl DynamicSession {
         self.pixel_frame = candidate_pixels;
         self.router.replace_hits(self.frame.hits.clone());
         self.last_applied_seq = new_seq;
-        self.damage = candidate_damage.clone();
+        self.damage = physical_damage.clone();
         self.patches_applied += 1;
         Ok(FrameOutcome {
             target: target.to_string(),
             seq: new_seq,
             patch: down.patch,
-            damage_rects: candidate_damage,
+            damage_rects: physical_damage,
             full_redraw: false,
         })
+    }
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+
+    const SCRIPT: &str = r#"
+const { reactive, createPage } = require('omnilet-hmi-runtime.js')
+const state = reactive({ value: '' })
+createPage({
+  state,
+  methods: { onInput(ev) { state.value = ev.value } },
+  onLoad() {},
+})
+globalThis.__omniletRender = function (stateJson) {
+  var s = JSON.parse(stateJson)
+  return JSON.stringify({
+    uid: '1',
+    role: 'box',
+    style: { width: 300, height: 200, flexDirection: 'column', padding: 8, gap: 4, fill: '#f0f0f0' },
+    children: [
+      {
+        uid: '2',
+        role: 'input',
+        style: { width: 284, height: 40, flexDirection: 'row', padding: 8, gap: 0, fill: '#ffffff', stroke: '#cccccc', strokeWidth: 1, textColor: '#112233', fontSize: 16 },
+        input: { value: s.value, input: 'onInput' },
+        children: [],
+      },
+    ],
+  })
+}
+"#;
+
+    fn viewport() -> ViewportSize {
+        ViewportSize {
+            width: 300,
+            height: 200,
+        }
+    }
+
+    #[test]
+    fn session_scale_two_damage_rect_maps_to_physical_pixels() {
+        let mut logical = DynamicSession::load(SCRIPT, viewport()).expect("scale 1 load");
+        let mut scaled =
+            DynamicSession::load_with_scale(SCRIPT, viewport(), 2.0).expect("scale 2 load");
+        assert_eq!(scaled.scale(), 2.0);
+        assert_eq!(scaled.viewport(), logical.viewport());
+        assert_eq!(scaled.display_list().width, 300);
+        assert_eq!(scaled.display_list().height, 200);
+        assert_eq!(logical.frame_rgba().len(), 300 * 200 * 4);
+        assert_eq!(scaled.frame_rgba().len(), 600 * 400 * 4);
+
+        let logical_tap = logical
+            .pointer_tap(20.0, 20.0)
+            .expect("logical focus input");
+        let scaled_tap = scaled
+            .pointer_tap(20.0, 20.0)
+            .expect("scaled focus input");
+        assert_eq!(logical_tap.focused, scaled_tap.focused);
+        let logical_outcome = logical.insert_text("a").expect("logical type");
+        let scaled_outcome = scaled.insert_text("a").expect("scaled type");
+        assert_eq!(logical_outcome.value, scaled_outcome.value);
+        assert!(!logical_outcome.damage_rects.is_empty());
+        assert!(!scaled_outcome.damage_rects.is_empty());
+        assert_eq!(
+            scaled_outcome.damage_rects,
+            scale_damage_rects(2.0, &logical_outcome.damage_rects)
+        );
+        assert_eq!(
+            scaled.damage_rects(),
+            scaled_outcome.damage_rects.as_slice()
+        );
+        assert_ne!(
+            scaled.damage_rects(),
+            logical.damage_rects(),
+            "damage rects are physical at scale 2"
+        );
+    }
+
+    #[test]
+    fn session_scale_two_logical_caret_and_ime_area_unchanged() {
+        let mut logical = DynamicSession::load(SCRIPT, viewport()).expect("scale 1 load");
+        let mut scaled =
+            DynamicSession::load_with_scale(SCRIPT, viewport(), 2.0).expect("scale 2 load");
+        logical.pointer_tap(20.0, 20.0).expect("logical focus");
+        scaled.pointer_tap(20.0, 20.0).expect("scaled focus");
+        let logical_caret = logical.input_caret().expect("logical caret");
+        let scaled_caret = scaled.input_caret().expect("scaled caret");
+        assert!(logical_caret.is_some());
+        assert_eq!(logical_caret, scaled_caret, "caret stays logical");
+        logical
+            .ime_preedit("ni", Some(2))
+            .expect("logical preedit");
+        scaled.ime_preedit("ni", Some(2)).expect("scaled preedit");
+        assert_eq!(
+            logical.editor().preedit().map(|p| p.text.as_str()),
+            scaled.editor().preedit().map(|p| p.text.as_str())
+        );
+        assert_eq!(logical.input_caret().expect("caret"), scaled.input_caret().expect("caret"));
+        logical.ime_commit("你").expect("logical commit");
+        scaled.ime_commit("你").expect("scaled commit");
+        assert_eq!(logical.state_json(), scaled.state_json());
+        assert_eq!(logical.editor().cursor(), scaled.editor().cursor());
     }
 }
 

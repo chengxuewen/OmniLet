@@ -360,10 +360,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: `DisplayList`, `FontRegistry`, `DynamicSession`, `PixelFrame`.
 - Produces: `rasterize_pixels_with_fonts_scaled(list, fonts, scale)` and `rasterize_with_fonts_scaled(list, fonts, scale)` with scale finite >0, physical dimension round(logical*scale), scale=1.0 delegating byte-identically; `DynamicSession::load_with_scale(script, viewport, scale)` keeps logical viewport/hit-test/editor/caret/IME cursor and stores physical pixel frames/damage conversion; existing `load` delegates scale=1.0.
 
-- [ ] **Step 1: Write failing tests** `crates/omnilet-hmi-render/tests/scale.rs`: `scale_one_matches_existing_raster_byte_identical` (compare against `rasterize_with_fonts` sha/files), `scale_two_dimensions_are_logical_times_two`, `scale_two_rejects_zero_negative_nonfinite`; session tests `session_scale_two_damage_rect_maps_to_physical_pixels`, `session_scale_two_logical_caret_and_ime_area_unchanged`. Expected FAIL.
-- [ ] **Step 2: Implement** scaled raster path (Skia canvas scale transform, logical ops unchanged) and session scale threading; keep scale=1 legacy exact.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-render`; `cargo test -p omnilet-hmi-host`; Linux goldens unchanged via `pixi run check-goldens` / `pixi run cargo test -p omnilet-hmi-render`.
-- [ ] **Step 4: Commit** `git commit -m "feat(hmi-render): add scale-aware raster and session pixels"`.
+- [x] **Step 1: Write failing tests** `crates/omnilet-hmi-render/tests/scale.rs`: `scale_one_matches_existing_raster_byte_identical` (compare against `rasterize_with_fonts` sha/files), `scale_two_dimensions_are_logical_times_two`, `scale_two_rejects_zero_negative_nonfinite`; session tests `session_scale_two_damage_rect_maps_to_physical_pixels`, `session_scale_two_logical_caret_and_ime_area_unchanged`. Expected FAIL.
+- [x] **Step 2: Implement** scaled raster path (Skia canvas scale transform, logical ops unchanged) and session scale threading; keep scale=1 legacy exact.
+- [x] **Step 3: Verify** `cargo test -p omnilet-hmi-render`; `cargo test -p omnilet-hmi-host`; Linux goldens unchanged via `pixi run check-goldens` / `pixi run cargo test -p omnilet-hmi-render`.
+- [x] **Step 4: Commit** `git commit -m "feat(hmi-render): add scale-aware raster and session pixels"`.
 
 ### Task 13: HiDPI — GPU surface physical sizing and presenter
 

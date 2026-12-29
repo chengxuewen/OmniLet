@@ -362,6 +362,56 @@ fn encode_png(pixels: &PixelFrame) -> Result<Vec<u8>, RenderError> {
         .ok_or(RenderError::CommandsRejected("png encode failed"))
 }
 
+fn validate_scale(scale: f32) -> Result<(), RenderError> {
+    if !scale.is_finite() || scale <= 0.0 {
+        return Err(RenderError::CommandsRejected("invalid scale factor"));
+    }
+    Ok(())
+}
+
+fn physical_dimension(logical: u32, scale: f32) -> u32 {
+    (logical as f64 * scale as f64).round() as u32
+}
+
+fn rasterize_full_surface_scaled(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+    scale: f32,
+) -> Result<(skia_safe::Surface, Vec<u8>, u32, u32), RenderError> {
+    validate_scale(scale)?;
+    if scale == 1.0 {
+        let (surface, rgba) = rasterize_full_surface(list, fonts)?;
+        return Ok((surface, rgba, list.width, list.height));
+    }
+    let width = physical_dimension(list.width, scale);
+    let height = physical_dimension(list.height, scale);
+    if width == 0
+        || height == 0
+        || width > omnilet_displaylist::MAX_DIMENSION
+        || height > omnilet_displaylist::MAX_DIMENSION
+    {
+        return Err(RenderError::CommandsRejected("invalid scaled dimensions"));
+    }
+    let mut surface = surfaces::raster_n32_premul((width as i32, height as i32))
+        .ok_or(RenderError::CommandsRejected("surface allocation failed"))?;
+    {
+        let canvas = surface.canvas();
+        canvas.scale((scale, scale));
+        draw_full_ops(canvas, fonts, &list.ops)?;
+    }
+    let info = ImageInfo::new(
+        (width as i32, height as i32),
+        ColorType::RGBA8888,
+        AlphaType::Premul,
+        None,
+    );
+    let mut rgba = vec![0u8; (width * height * 4) as usize];
+    if !surface.read_pixels(&info, &mut rgba, (width * 4) as usize, (0, 0)) {
+        return Err(RenderError::CommandsRejected("pixel read failed"));
+    }
+    Ok((surface, rgba, width, height))
+}
+
 /// Deterministically rasterize a DisplayList into raw pixels with the bundled default font.
 pub fn rasterize_pixels_with_fonts(
     list: &DisplayList,
@@ -369,6 +419,36 @@ pub fn rasterize_pixels_with_fonts(
 ) -> Result<PixelFrame, RenderError> {
     let (_surface, rgba) = rasterize_full_surface(list, fonts)?;
     Ok(PixelFrame { width: list.width, height: list.height, rgba })
+}
+
+/// Scale-aware pixel rasterization: physical size is logical * scale (rounded).
+pub fn rasterize_pixels_with_fonts_scaled(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+    scale: f32,
+) -> Result<PixelFrame, RenderError> {
+    let (_surface, rgba, width, height) = rasterize_full_surface_scaled(list, fonts, scale)?;
+    Ok(PixelFrame { width, height, rgba })
+}
+
+/// Scale-aware frame rasterization (PNG + pixel frame).
+pub fn rasterize_with_fonts_scaled(
+    list: &DisplayList,
+    fonts: &FontRegistry,
+    scale: f32,
+) -> Result<Frame, RenderError> {
+    validate_scale(scale)?;
+    if scale == 1.0 {
+        return rasterize_with_fonts(list, fonts);
+    }
+    let pixels = rasterize_pixels_with_fonts_scaled(list, fonts, scale)?;
+    let png = encode_png(&pixels)?;
+    Ok(Frame {
+        width: pixels.width,
+        height: pixels.height,
+        rgba: pixels.rgba,
+        png,
+    })
 }
 
 /// Deterministically rasterize a DisplayList with an explicit font registry.
