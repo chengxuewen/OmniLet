@@ -47,6 +47,7 @@ struct GpuResources {
     bind_group_layout: wgpu::BindGroupLayout,
     source_texture: wgpu::Texture,
     source_bind_group: wgpu::BindGroup,
+    target_format: wgpu::TextureFormat,
     surface: Option<wgpu::Surface<'static>>,
     surface_config: Option<wgpu::SurfaceConfiguration>,
 }
@@ -244,6 +245,21 @@ fn create_source(
     (texture, bind_group)
 }
 
+/// Pick the render-target format/view pair for a surface.
+///
+/// CPU frames are already sRGB-encoded bytes. When the swapchain format is
+/// sRGB, rendering through a non-sRGB view avoids a second linear->sRGB encode.
+fn render_target_format(
+    format: wgpu::TextureFormat,
+) -> (wgpu::TextureFormat, Vec<wgpu::TextureFormat>) {
+    let render = format.remove_srgb_suffix();
+    if render != format {
+        (render, vec![render])
+    } else {
+        (format, Vec::new())
+    }
+}
+
 fn create_resources(
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -328,6 +344,7 @@ fn create_resources(
         bind_group_layout,
         source_texture,
         source_bind_group,
+        target_format: format,
         surface,
         surface_config,
     }
@@ -500,8 +517,10 @@ fn present_window(resources: &GpuResources) -> Result<(), RenderError> {
         wgpu::CurrentSurfaceTexture::Outdated => return Err(RenderError::SurfaceOutdated),
         _ => return Err(RenderError::CommandsRejected("surface acquire failed")),
     };
-    let target_view =
-        surface_texture.texture.create_view(&wgpu::TextureViewDescriptor::default());
+    let target_view = surface_texture.texture.create_view(&wgpu::TextureViewDescriptor {
+        format: Some(resources.target_format),
+        ..Default::default()
+    });
     let mut encoder = resources.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
         label: Some("omnilet-hmi-host window encoder"),
     });
@@ -572,13 +591,14 @@ impl Renderer for GpuRenderer {
                 } else {
                     (width, height)
                 };
-                let config = surface
+                let mut config = surface
                     .get_default_config(&adapter, surface_width, surface_height)
                     .ok_or(RenderError::AttachFailed("surface unsupported by adapter"))?;
+                let (format, view_formats) = render_target_format(config.format);
+                config.view_formats = view_formats;
                 let (_, device, queue) = request_device(&adapter)
                     .map_err(|_| RenderError::AttachFailed("no wgpu adapter"))?;
                 surface.configure(&device, &config);
-                let format = config.format;
                 (device, queue, format, Some(surface), Some(config))
             }
         };
@@ -797,5 +817,25 @@ impl Renderer for GpuRenderer {
         self.damage_rects = rects.to_vec();
         self.full_redraw = false;
         self.pending_damage = Some(rects.to_vec());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::render_target_format;
+
+    #[test]
+    fn srgb_surface_uses_non_srgb_render_view() {
+        assert_eq!(
+            render_target_format(wgpu::TextureFormat::Bgra8UnormSrgb),
+            (
+                wgpu::TextureFormat::Bgra8Unorm,
+                vec![wgpu::TextureFormat::Bgra8Unorm]
+            )
+        );
+        assert_eq!(
+            render_target_format(wgpu::TextureFormat::Bgra8Unorm),
+            (wgpu::TextureFormat::Bgra8Unorm, Vec::new())
+        );
     }
 }
