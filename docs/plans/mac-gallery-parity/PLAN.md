@@ -310,10 +310,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: `ClipboardBackend` contract, `HostClipboard`.
 - Produces: `MacClipboardBackend::new()` (general pasteboard), `MacClipboardBackend::with_pasteboard_name(name: &str)` test constructor; read missing/non-UTF8 -> `ClipboardError::Unavailable("macos pasteboard has no text")`; write clears and sets public UTF-8 type; errors map to `ClipboardError`; Linux x11 backend unchanged.
 
-- [ ] **Step 1: Write failing tests** (`#[cfg(target_os="macos")]`): `macos_clipboard_roundtrip_named_pasteboard` (write/read unique name), `macos_clipboard_missing_text_fails_closed` (empty named pasteboard -> Unavailable error), `macos_clipboard_backend_selected_on_macos` (adapter wiring helper). Run `cargo test -p omnilet-hmi-host --test macos_clipboard`; expected FAIL.
-- [ ] **Step 2: Implement** NSPasteboard backend using objc2 APIs verified against docs; cfg-gate lib exports/mac target deps; keep Linux unchanged.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-hmi-host --test macos_clipboard` PASS on macOS; Linux `pixi run cargo test -p omnilet-hmi-host` and fixed-X11 `EDIT_FOLLOWUP_SMOKE` line unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(hmi-host): add macOS NSPasteboard clipboard backend"`.
+- [x] **Step 1: Write failing tests** (`#[cfg(target_os="macos")]`): `macos_clipboard_roundtrip_named_pasteboard` (write/read unique name), `macos_clipboard_missing_text_fails_closed` (empty named pasteboard -> Unavailable error), `macos_clipboard_backend_selected_on_macos` (adapter wiring helper). Run `cargo test -p omnilet-hmi-host --test macos_clipboard`; expected FAIL.
+- [x] **Step 2: Implement** NSPasteboard backend using objc2 APIs verified against docs; cfg-gate lib exports/mac target deps; keep Linux unchanged.
+- [x] **Step 3: Verify** `cargo test -p omnilet-hmi-host --test macos_clipboard` PASS on macOS; Linux `pixi run cargo test -p omnilet-hmi-host` and fixed-X11 `EDIT_FOLLOWUP_SMOKE` line unchanged.
+- [x] **Step 4: Commit** `git commit -m "feat(hmi-host): add macOS NSPasteboard clipboard backend"`.
 
 ### Task 10: macOS Command keymap aliases
 

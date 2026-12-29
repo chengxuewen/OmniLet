@@ -12,6 +12,8 @@ pub mod host_input;
 pub mod ime;
 pub mod input;
 pub mod keymap;
+#[cfg(target_os = "macos")]
+pub mod macos_clipboard;
 pub mod runtime;
 pub mod session;
 pub mod window;
