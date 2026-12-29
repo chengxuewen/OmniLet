@@ -32,12 +32,12 @@ STATES = [
 ]
 
 
-def run(cmd, cwd=ROOT):
-    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
+def run(cmd, cwd=ROOT, env=None, error_prefix="GALLERY_PARITY_ERROR"):
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, env=env)
     if proc.returncode != 0:
         sys.stderr.write(proc.stdout)
         sys.stderr.write(proc.stderr)
-        raise SystemExit(f"GALLERY_PARITY_ERROR command failed: {' '.join(cmd)}")
+        raise SystemExit(f"{error_prefix} command failed: {' '.join(cmd)}")
     return proc.stdout
 
 
@@ -163,6 +163,174 @@ def pixel_equal_percent(native_ppm, web_png, mask_rects=()):
     return equal * 100.0 / total
 
 
+
+BODY_LOGICAL_WIDTH = 1024
+BODY_LOGICAL_HEIGHT = 712
+PARITY_THRESHOLD = 95.0
+ALLOWED_MASK_STATES = {"input-focused"}
+
+
+def downscale_box(rgb, width, height, factor):
+    """Deterministic box-average downscale of an RGB byte buffer."""
+    if factor == 1:
+        return width, height, rgb
+    if factor < 1:
+        raise ValueError(f"invalid downscale factor {factor}")
+    if width % factor != 0 or height % factor != 0:
+        raise ValueError(
+            f"frame {width}x{height} is not divisible by scale factor {factor}"
+        )
+    new_width = width // factor
+    new_height = height // factor
+    area = factor * factor
+    out = bytearray(new_width * new_height * 3)
+    for channel in range(3):
+        plane = rgb[channel::3]
+        column = bytearray(new_width * new_height)
+        for y in range(new_height):
+            rows = [
+                plane[(y * factor + dy) * width:(y * factor + dy + 1) * width]
+                for dy in range(factor)
+            ]
+            slices = [row[dx::factor] for row in rows for dx in range(factor)]
+            column[y * new_width:(y + 1) * new_width] = bytes(
+                (sum(values) + area // 2) // area for values in zip(*slices)
+            )
+        out[channel::3] = column
+    return new_width, new_height, bytes(out)
+
+
+def equal_percent_rgb(native_rgb, engine_rgb, width, height, mask_rects=()):
+    """Exact RGB equality percent on two same-size normalized buffers."""
+    masked = bytearray(width * height)
+    for rect in mask_rects:
+        if len(rect) != 4:
+            raise SystemExit(f"GALLERY_ERROR parity bad mask rect {rect!r}")
+        x, y, mw, mh = (int(v) for v in rect)
+        x0, x1 = max(0, x), min(width, x + mw)
+        if x1 <= x0:
+            continue
+        for yy in range(max(0, y), min(height, y + mh)):
+            start = yy * width
+            masked[start + x0:start + x1] = b"\x01" * (x1 - x0)
+    total = width * height - sum(masked)
+    if total <= 0:
+        raise SystemExit("GALLERY_ERROR parity mask covers the whole frame")
+    equal = 0
+    for index in range(width * height):
+        if masked[index]:
+            continue
+        offset = index * 3
+        if native_rgb[offset:offset + 3] == engine_rgb[offset:offset + 3]:
+            equal += 1
+    return equal * 100.0 / total
+
+
+def compare_normalized_frames(native_rgb, engine_rgb, width, height, factor, mask_rects=()):
+    """Pixel equality after normalize-to-logical box-average downscale."""
+    nw, nh, nrgb = downscale_box(native_rgb, width, height, factor)
+    ew, eh, ergb = downscale_box(engine_rgb, width, height, factor)
+    if (nw, nh) != (ew, eh):
+        raise SystemExit(
+            f"GALLERY_PARITY_ERROR normalized frame size native={nw}x{nh} engine={ew}x{eh}"
+        )
+    return equal_percent_rgb(nrgb, ergb, nw, nh, mask_rects)
+
+
+def normalized_pixel_equal_percent(native_ppm, engine_ppm, factor, mask_rects=()):
+    nw, nh, nrgb = read_ppm(native_ppm)
+    ew, eh, ergb = read_ppm(engine_ppm)
+    if (nw, nh) != (ew, eh):
+        raise SystemExit(
+            f"GALLERY_ERROR parity frame size native={nw}x{nh} engine={ew}x{eh}"
+        )
+    return compare_normalized_frames(nrgb, ergb, nw, nh, factor, mask_rects)
+
+
+def threshold_and_mask_errors(engine, pixel_min, state_pixel_min, masks):
+    errors = []
+    if pixel_min < PARITY_THRESHOLD:
+        errors.append(
+            f"{engine}: pixel equality below {PARITY_THRESHOLD:.0f}%: {pixel_min:.2f}%"
+        )
+    if state_pixel_min < PARITY_THRESHOLD:
+        errors.append(
+            f"{engine}: state pixel equality below {PARITY_THRESHOLD:.0f}%: {state_pixel_min:.2f}%"
+        )
+    for state, rects in masks.items():
+        if state in ALLOWED_MASK_STATES:
+            if not rects:
+                errors.append(f"{engine}: state:{state}.mask_rects: expected non-empty caret mask")
+        elif rects:
+            errors.append(f"{engine}: state:{state}.mask_rects: expected empty, got {rects!r}")
+    return errors
+
+
+def macos_report_schema_errors(report, scale=None):
+    errors = []
+    required = (
+        "engine",
+        "scale_measured",
+        "native_frame",
+        "engine_frame",
+        "pixel_min",
+        "state_pixel_min",
+        "masks",
+        "passed",
+    )
+    if not isinstance(report, dict):
+        return ["macos parity report must be an object"]
+    if "engines" not in report:
+        errors.append("macos parity report missing engines list")
+        engines = []
+    else:
+        engines = report.get("engines")
+        if not isinstance(engines, list) or not engines:
+            errors.append("macos parity report engines must be a non-empty list")
+            engines = []
+    expected_scale = scale if scale is not None else report.get("scale_measured")
+    if not isinstance(expected_scale, (int, float)) or expected_scale <= 0:
+        errors.append("macos parity report scale_measured missing or invalid")
+    for entry in engines:
+        if not isinstance(entry, dict):
+            errors.append("engine entry must be an object")
+            continue
+        for key in required:
+            if key not in entry:
+                errors.append(f"engine entry missing {key}")
+        entry_scale = entry.get("scale_measured")
+        for frame_key in ("native_frame", "engine_frame"):
+            frame = entry.get(frame_key)
+            if not isinstance(frame, dict):
+                errors.append(f"engine {entry.get('engine')} {frame_key} must be an object")
+                continue
+            width = frame.get("width")
+            height = frame.get("height")
+            if not isinstance(expected_scale, (int, float)):
+                continue
+            want_w = int(round(BODY_LOGICAL_WIDTH * expected_scale))
+            want_h = int(round(BODY_LOGICAL_HEIGHT * expected_scale))
+            if (width, height) != (want_w, want_h):
+                errors.append(
+                    f"engine {entry.get('engine')} {frame_key} {width}x{height} != {want_w}x{want_h}"
+                )
+        if entry_scale != expected_scale:
+            errors.append(
+                f"engine {entry.get('engine')} scale_measured {entry_scale} != {expected_scale}"
+            )
+    if "native_frame" in report and isinstance(report["native_frame"], dict):
+        want_w = int(round(BODY_LOGICAL_WIDTH * expected_scale)) if isinstance(expected_scale, (int, float)) else None
+        want_h = int(round(BODY_LOGICAL_HEIGHT * expected_scale)) if isinstance(expected_scale, (int, float)) else None
+        if want_w is not None and (
+            report["native_frame"].get("width"),
+            report["native_frame"].get("height"),
+        ) != (want_w, want_h):
+            errors.append("top-level native_frame dimension mismatch")
+    for key in ("scale_measured", "native_frame", "masks", "passed"):
+        if key not in report:
+            errors.append(f"macos parity report missing {key}")
+    return errors
+
 def diff_node(path, native, web, errors):
     for key in (
         "role",
@@ -197,7 +365,204 @@ def diff_node(path, native, web, errors):
         diff_node(f"{path}/{role}:{text!r}[{index}]", nc, wc, errors)
 
 
+
+def mac_tool_env():
+    env = os.environ.copy()
+    if not any(
+        os.path.exists(os.path.join(p, "ninja")) for p in env.get("PATH", "").split(os.pathsep)
+    ):
+        home = os.path.expanduser("~")
+        candidates = []
+        mise_root = os.path.join(home, ".local", "share", "mise", "installs", "ninja")
+        if os.path.isdir(mise_root):
+            for name in sorted(os.listdir(mise_root)):
+                bin_dir = os.path.join(mise_root, name, "bin")
+                if os.path.exists(os.path.join(bin_dir, "ninja")):
+                    candidates.append(bin_dir)
+        if candidates:
+            env["PATH"] = candidates[-1] + os.pathsep + env.get("PATH", "")
+    return env
+
+
+def mac_gallery_binary():
+    return os.path.join(
+        ROOT, "build", "gallery", "OmniLet Gallery.app", "Contents", "MacOS", "OmniLet Gallery"
+    )
+
+
+def dump_mac_engine(engine, web_dir, hmi_dir, out_path, env):
+    run(
+        [
+            mac_gallery_binary(),
+            "--web-dir",
+            web_dir,
+            "--hmi-dir",
+            hmi_dir,
+            "--dump-layout",
+            engine,
+            out_path,
+        ],
+        env=env,
+        error_prefix="GALLERY_ERROR parity",
+    )
+
+
+def run_macos_parity():
+    env = mac_tool_env()
+    run(["bash", os.path.join(ROOT, "scripts", "build_gallery_macos_app.sh")], env=env)
+    with tempfile.TemporaryDirectory(prefix="omnilet-gallery-parity-mac-") as tmp:
+        web_dir = os.path.join(tmp, "web")
+        hmi_dir = os.path.join(tmp, "hmi")
+        compile_target("web", web_dir)
+        compile_target("hmi", hmi_dir)
+        dumps = {}
+        for engine in ("native", "wkwebview", "cef"):
+            path = os.path.join(tmp, f"{engine}.json")
+            dump_mac_engine(engine, web_dir, hmi_dir, path, env)
+            dumps[engine] = (path, json.loads(open(path).read()))
+        native_path, native = dumps["native"]
+        if native.get("engine") != "native":
+            raise SystemExit("GALLERY_ERROR parity native dump engine mismatch")
+        scale = native.get("scale_measured")
+        if not isinstance(scale, (int, float)) or scale <= 0:
+            raise SystemExit("GALLERY_ERROR parity native dump scale_measured invalid")
+        factor = int(round(scale))
+        if abs(scale - factor) > 1e-6 or factor < 1:
+            raise SystemExit(f"GALLERY_ERROR parity unsupported scale {scale!r}")
+        if [e.get("section") for e in native["sections"]] != SECTIONS:
+            raise SystemExit("GALLERY_ERROR parity native section catalog mismatch")
+        if [e.get("state") for e in native["states"]] != STATES:
+            raise SystemExit("GALLERY_ERROR parity native state catalog mismatch")
+        native_frame = {"width": int(round(BODY_LOGICAL_WIDTH * scale)), "height": int(round(BODY_LOGICAL_HEIGHT * scale))}
+        masks = {
+            entry["state"]: entry.get("mask_rects", [])
+            for entry in native["states"]
+        }
+        policy_errors = threshold_and_mask_errors("native", 100.0, 100.0, masks)
+        if policy_errors:
+            raise SystemExit("GALLERY_ERROR parity " + "; ".join(policy_errors[:5]))
+        native_frames_dir = os.path.join(os.path.dirname(native_path), native.get("frames_dir", ""))
+        native_norm = {}
+        for entry in native["sections"]:
+            frame_path = os.path.join(native_frames_dir, entry["frame"])
+            w, h, rgb = read_ppm(frame_path)
+            if (w, h) != (native_frame["width"], native_frame["height"]):
+                raise SystemExit(f"GALLERY_ERROR parity native frame {w}x{h} != {native_frame['width']}x{native_frame['height']}")
+            native_norm[entry["section"]] = downscale_box(rgb, w, h, factor)
+        for entry in native["states"]:
+            frame_path = os.path.join(native_frames_dir, entry["frame"])
+            w, h, rgb = read_ppm(frame_path)
+            if (w, h) != (native_frame["width"], native_frame["height"]):
+                raise SystemExit(f"GALLERY_ERROR parity native frame {w}x{h} != {native_frame['width']}x{native_frame['height']}")
+            native_norm[entry["state"]] = downscale_box(rgb, w, h, factor)
+
+        errors = []
+        engine_reports = []
+        for engine in ("wkwebview", "cef"):
+            dump_path, data = dumps[engine]
+            if data.get("engine") != engine:
+                raise SystemExit(f"GALLERY_ERROR parity {engine} dump engine mismatch")
+            if data.get("scale_measured") != scale:
+                raise SystemExit(
+                    f"GALLERY_ERROR parity {engine} scale_measured {data.get('scale_measured')!r} != {scale!r}"
+                )
+            if [e.get("section") for e in data["sections"]] != SECTIONS:
+                errors.append(f"{engine}: section catalog mismatch")
+            if [e.get("state") for e in data["states"]] != STATES:
+                errors.append(f"{engine}: state catalog mismatch")
+            engine_errors = []
+            for n_entry, w_entry in zip(native["sections"], data["sections"]):
+                diff_node(n_entry["section"], n_entry["tree"], w_entry["tree"], engine_errors)
+            for n_entry, w_entry in zip(native["states"], data["states"]):
+                diff_node(f"state:{n_entry['state']}", n_entry["tree"], w_entry["tree"], engine_errors)
+            errors.extend(f"{engine}: {message}" for message in engine_errors)
+            frames_dir = os.path.join(os.path.dirname(dump_path), data.get("frames_dir", ""))
+            section_pixels = {}
+            state_pixels = {}
+            engine_frame = None
+            for entry in data["sections"]:
+                name = entry["section"]
+                frame_path = os.path.join(frames_dir, entry["frame"])
+                w, h, rgb = read_ppm(frame_path)
+                if engine_frame is None:
+                    engine_frame = {"width": w, "height": h}
+                if (w, h) != (native_frame["width"], native_frame["height"]):
+                    errors.append(f"{engine}: section {name} frame {w}x{h} != {native_frame['width']}x{native_frame['height']}")
+                    continue
+                ew, eh, ergb = downscale_box(rgb, w, h, factor)
+                nw, nh, nrgb = native_norm[name]
+                if (nw, nh) != (ew, eh):
+                    errors.append(f"{engine}: section {name} normalized size mismatch")
+                    continue
+                section_pixels[name] = equal_percent_rgb(nrgb, ergb, nw, nh)
+            for entry in data["states"]:
+                name = entry["state"]
+                frame_path = os.path.join(frames_dir, entry["frame"])
+                w, h, rgb = read_ppm(frame_path)
+                if engine_frame is None:
+                    engine_frame = {"width": w, "height": h}
+                if (w, h) != (native_frame["width"], native_frame["height"]):
+                    errors.append(f"{engine}: state {name} frame {w}x{h} != {native_frame['width']}x{native_frame['height']}")
+                    continue
+                ew, eh, ergb = downscale_box(rgb, w, h, factor)
+                nw, nh, nrgb = native_norm[name]
+                if (nw, nh) != (ew, eh):
+                    errors.append(f"{engine}: state {name} normalized size mismatch")
+                    continue
+                state_pixels[name] = equal_percent_rgb(
+                    nrgb, ergb, nw, nh, masks.get(name, [])
+                )
+            pixel_min = min(section_pixels.values()) if section_pixels else 0.0
+            state_pixel_min = min(state_pixels.values()) if state_pixels else 0.0
+            policy = threshold_and_mask_errors(engine, pixel_min, state_pixel_min, masks)
+            errors.extend(policy)
+            passed = not policy and not engine_errors
+            print(
+                f"GALLERY_PARITY engine={engine} pixel_min={pixel_min:.2f}% "
+                f"state_pixel_min={state_pixel_min:.2f}%"
+            )
+            engine_reports.append(
+                {
+                    "engine": engine,
+                    "scale_measured": scale,
+                    "native_frame": native_frame,
+                    "engine_frame": engine_frame,
+                    "pixel_min": round(pixel_min, 2),
+                    "state_pixel_min": round(state_pixel_min, 2),
+                    "masks": masks,
+                    "passed": passed,
+                    "sections": {k: round(v, 2) for k, v in section_pixels.items()},
+                    "states": {k: round(v, 2) for k, v in state_pixels.items()},
+                }
+            )
+
+    report = {
+        "scale_measured": scale,
+        "native_frame": native_frame,
+        "masks": masks,
+        "passed": not errors,
+        "engines": engine_reports,
+    }
+    schema_errors = macos_report_schema_errors(report, scale)
+    errors.extend(schema_errors)
+    report["passed"] = not errors
+    evidence_dir = os.path.join(ROOT, "docs", "plans", "mac-gallery-parity", "evidence")
+    os.makedirs(evidence_dir, exist_ok=True)
+    report_path = os.path.join(evidence_dir, "visual-parity-macos.json")
+    with open(report_path, "w") as handle:
+        json.dump(report, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    if errors:
+        sys.stderr.write("\n".join(errors[:40]) + "\n")
+        raise SystemExit(
+            "GALLERY_ERROR parity " + f"{len(errors)} mismatch(es) across {len(SECTIONS)} sections and {len(STATES)} states"
+        )
+    print("GALLERY_PARITY ok")
+
 def main():
+    if sys.platform == "darwin":
+        run_macos_parity()
+        return
     with tempfile.TemporaryDirectory(prefix="omnilet-gallery-parity-") as tmp:
         web_dir = os.path.join(tmp, "web")
         hmi_dir = os.path.join(tmp, "hmi")

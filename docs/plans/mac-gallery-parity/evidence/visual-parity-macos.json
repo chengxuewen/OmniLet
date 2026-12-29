@@ -1,0 +1,139 @@
+{
+  "engines": [
+    {
+      "engine": "wkwebview",
+      "engine_frame": {
+        "height": 1424,
+        "width": 2048
+      },
+      "masks": {
+        "buttons-echo": [],
+        "buttons-increment": [],
+        "buttons-reset": [],
+        "input-edited": [],
+        "input-focused": [
+          [
+            222,
+            84,
+            1,
+            24
+          ]
+        ],
+        "lists-add-toggle": [],
+        "state-reactive-ref": [],
+        "state-reset": [],
+        "updates-reset": [],
+        "updates-tick": []
+      },
+      "native_frame": {
+        "height": 1424,
+        "width": 2048
+      },
+      "passed": true,
+      "pixel_min": 97.34,
+      "scale_measured": 2.0,
+      "sections": {
+        "buttons": 98.64,
+        "input": 98.54,
+        "layout": 98.34,
+        "lists": 98.68,
+        "state": 98.44,
+        "text": 97.34,
+        "updates": 98.62
+      },
+      "state_pixel_min": 98.49,
+      "states": {
+        "buttons-echo": 98.61,
+        "buttons-increment": 98.6,
+        "buttons-reset": 98.64,
+        "input-edited": 98.58,
+        "input-focused": 98.5,
+        "lists-add-toggle": 98.77,
+        "state-reactive-ref": 98.49,
+        "state-reset": 98.49,
+        "updates-reset": 98.63,
+        "updates-tick": 98.64
+      }
+    },
+    {
+      "engine": "cef",
+      "engine_frame": {
+        "height": 1424,
+        "width": 2048
+      },
+      "masks": {
+        "buttons-echo": [],
+        "buttons-increment": [],
+        "buttons-reset": [],
+        "input-edited": [],
+        "input-focused": [
+          [
+            222,
+            84,
+            1,
+            24
+          ]
+        ],
+        "lists-add-toggle": [],
+        "state-reactive-ref": [],
+        "state-reset": [],
+        "updates-reset": [],
+        "updates-tick": []
+      },
+      "native_frame": {
+        "height": 1424,
+        "width": 2048
+      },
+      "passed": true,
+      "pixel_min": 97.41,
+      "scale_measured": 2.0,
+      "sections": {
+        "buttons": 98.69,
+        "input": 98.58,
+        "layout": 98.39,
+        "lists": 98.73,
+        "state": 98.53,
+        "text": 97.41,
+        "updates": 98.67
+      },
+      "state_pixel_min": 98.54,
+      "states": {
+        "buttons-echo": 98.66,
+        "buttons-increment": 98.65,
+        "buttons-reset": 98.69,
+        "input-edited": 98.62,
+        "input-focused": 98.54,
+        "lists-add-toggle": 98.82,
+        "state-reactive-ref": 98.58,
+        "state-reset": 98.58,
+        "updates-reset": 98.68,
+        "updates-tick": 98.7
+      }
+    }
+  ],
+  "masks": {
+    "buttons-echo": [],
+    "buttons-increment": [],
+    "buttons-reset": [],
+    "input-edited": [],
+    "input-focused": [
+      [
+        222,
+        84,
+        1,
+        24
+      ]
+    ],
+    "lists-add-toggle": [],
+    "state-reactive-ref": [],
+    "state-reset": [],
+    "updates-reset": [],
+    "updates-tick": []
+  },
+  "native_frame": {
+    "height": 1424,
+    "width": 2048
+  },
+  "passed": true,
+  "scale_measured": 2.0
+}

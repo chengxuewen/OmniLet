@@ -23,6 +23,9 @@ use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
+#[cfg(target_os = "macos")]
+mod layout_dump;
+
 struct GalleryApp {
     hmi_dir: PathBuf,
     web_dir: PathBuf,
@@ -712,6 +715,25 @@ fn main() -> ExitCode {
             }
             Err(error) => {
                 eprintln!("GALLERY_ERROR web {error}");
+                return ExitCode::from(1);
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    if let Some((engine, path)) = options.dump_layout.clone() {
+        let Some(web_dir) = options.web_dir.clone() else {
+            eprintln!("GALLERY_ERROR cli --dump-layout requires --web-dir");
+            return ExitCode::from(2);
+        };
+        let Some(hmi_dir) = options.hmi_dir.clone() else {
+            eprintln!("GALLERY_ERROR cli --dump-layout requires --hmi-dir");
+            return ExitCode::from(2);
+        };
+        let scale = native_display_scale();
+        match layout_dump::run_dump(&engine, &web_dir, &hmi_dir, &path, scale) {
+            Ok(()) => return ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("GALLERY_ERROR parity {error}");
                 return ExitCode::from(1);
             }
         }
