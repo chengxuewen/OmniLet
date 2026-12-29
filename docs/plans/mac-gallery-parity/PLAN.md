@@ -410,10 +410,10 @@ Platform-scope declaration: this matrix is real-verified on x86_64 macOS 26.5 / 
 - Consumes: CEF 154 `CefWindowInfo.device_scale_factor` binding, OSR `OsrFrame`.
 - Produces: `BootOptions { device_scale_factor: f32, .. }` (default 1.0) honored when creating the windowless browser; OSR paint buffer/bounds physical at `logical * scale`; existing frame conversion accepts physical dimensions; gallery passes window scale; `--web-probe` and ready lines print actual `scale=<n>`.
 
-- [ ] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/osr_scale.rs`: `osr_device_scale_defaults_to_one`, `osr_frame_physical_dimensions_scale_two`, `osr_invalid_scale_rejected`; expected FAIL.
-- [ ] **Step 2: Implement** device-scale plumbing verified against CEF bindings (no guessed API), gallery wiring.
-- [ ] **Step 3: Verify** `cargo test -p omnilet-cef`; `cargo test -p omnilet-gallery --test osr_scale`; macOS `./omnilet.sh gallery --web-probe cef ...` line contains `scale=2` on Retina; Linux `pixi run cargo test -p omnilet-cef` and fixed-X11 CEF smoke unchanged.
-- [ ] **Step 4: Commit** `git commit -m "feat(cef): support HiDPI device scale in OSR"`.
+- [x] **Step 1: Write failing tests** `crates/omnilet-gallery/tests/osr_scale.rs`: `osr_device_scale_defaults_to_one`, `osr_frame_physical_dimensions_scale_two`, `osr_invalid_scale_rejected`; expected FAIL.
+- [x] **Step 2: Implement** device-scale plumbing verified against CEF bindings (no guessed API), gallery wiring.
+- [x] **Step 3: Verify** `cargo test -p omnilet-cef`; `cargo test -p omnilet-gallery --test osr_scale`; macOS `./omnilet.sh gallery --web-probe cef ...` line contains `scale=2` on Retina; Linux `pixi run cargo test -p omnilet-cef` and fixed-X11 CEF smoke unchanged.
+- [x] **Step 4: Commit** `git commit -m "feat(cef): support HiDPI device scale in OSR"`.
 
 ### Task 16: macOS `--check` stages and pinned output contract
 

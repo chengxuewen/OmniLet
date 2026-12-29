@@ -11,7 +11,7 @@ use omnilet_webview::{
     WebViewBackend,
 };
 use crate::bridge::bridge_registry;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::io::Read;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -63,16 +63,33 @@ pub fn set_app_identity(id: &str) {
 }
 
 /// Process-level engine boot options (Phase 1 Task 1.1 B branch).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BootOptions {
     /// CEF native window mode (windowless_rendering_enabled=false, no headless switches).
     pub windowed: bool,
     /// Loopback remote-debugging port; 0 disables (CEF binds 127.0.0.1 by default).
     pub debug_port: u16,
+    /// OSR device scale factor (`CefScreenInfo.device_scale_factor`).
+    pub device_scale_factor: f32,
+}
+
+impl Default for BootOptions {
+    fn default() -> Self {
+        Self {
+            windowed: false,
+            debug_port: 0,
+            device_scale_factor: 1.0,
+        }
+    }
 }
 
 /// Selected at boot; read by EngineApp and CefBackend::create (one boot per process).
 static WINDOWED_MODE: AtomicBool = AtomicBool::new(false);
+static DEVICE_SCALE_BITS: AtomicU32 = AtomicU32::new(0x3f80_0000);
+
+pub(crate) fn device_scale_factor() -> f32 {
+    f32::from_bits(DEVICE_SCALE_BITS.load(Ordering::SeqCst))
+}
 
 /// Resolve CEF resources/locales paths (CEF-03): env override, packaged install
 /// tree (`<prefix>/share/omnilet`), binary-adjacent resources (`target/debug`),
@@ -330,6 +347,21 @@ wrap_render_handler! {
             }
         }
 
+        fn screen_info(
+            &self,
+            _browser: Option<&mut Browser>,
+            screen_info: Option<&mut ScreenInfo>,
+        ) -> i32 {
+            let Some(info) = screen_info else {
+                return 0;
+            };
+            let (w, h) = *self.sink.bounds.lock().unwrap();
+            info.device_scale_factor = crate::device_scale_factor();
+            info.rect = Rect { x: 0, y: 0, width: w, height: h };
+            info.available_rect = info.rect.clone();
+            1
+        }
+
         fn on_paint(
             &self,
             _browser: Option<&mut Browser>,
@@ -510,6 +542,9 @@ impl CefBackend {
 
     /// Boot with explicit window/debug-port options (Phase 1 B0 windowed host).
     pub fn boot_with(options: BootOptions) -> Result<(), WebviewError> {
+        let scale = osr::validate_device_scale(options.device_scale_factor)
+            .map_err(WebviewError::Lifecycle)?;
+        DEVICE_SCALE_BITS.store(scale.to_bits(), Ordering::SeqCst);
         WINDOWED_MODE.store(options.windowed, Ordering::SeqCst);
         #[cfg(target_os = "macos")]
         {

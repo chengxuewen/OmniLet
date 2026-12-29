@@ -400,12 +400,13 @@ impl ApplicationHandler for GalleryApp {
                 }
             },
         );
-        let router = ModeRouter::with_engine_factory(
+        let mut router = ModeRouter::with_engine_factory(
             shell,
             native,
             factory,
             self.web_dir.clone(),
         );
+        router.set_scale(self.scale);
         self.router = Some(router);
         self.presenter = Some(presenter);
         self.window = Some(window);
@@ -489,6 +490,30 @@ fn print_web_boot_error(error: &omnilet_gallery::GalleryError) {
     }
 }
 
+fn native_display_scale() -> f32 {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_app_kit::NSScreen;
+        if let Some(mtm) = objc2::MainThreadMarker::new()
+            && let Some(screen) = NSScreen::mainScreen(mtm)
+        {
+            let scale = screen.backingScaleFactor() as f32;
+            if scale.is_finite() && scale > 0.0 {
+                return scale;
+            }
+        }
+        1.0
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        1.0
+    }
+}
+
+fn boot_web_early() -> Result<(), omnilet_gallery::GalleryError> {
+    WebView::boot_early_with_scale(native_display_scale())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     // CEF child processes re-exec this binary with --type=...; handle them before
@@ -524,12 +549,13 @@ fn main() -> ExitCode {
             eprintln!("GALLERY_ERROR cli --web-probe requires --web-dir");
             return ExitCode::from(2);
         };
+        let probe_scale = native_display_scale();
         let result = match engine.as_str() {
-            "cef" => WebView::run_probe(&web_dir, 1.0),
+            "cef" => WebView::run_probe(&web_dir, probe_scale),
             "wkwebview" => {
                 #[cfg(target_os = "macos")]
                 {
-                    omnilet_gallery::web_wkwebview::run_probe(&web_dir, 1.0)
+                    omnilet_gallery::web_wkwebview::run_probe(&web_dir, probe_scale)
                 }
                 #[cfg(not(target_os = "macos"))]
                 {
@@ -563,7 +589,7 @@ fn main() -> ExitCode {
             eprintln!("GALLERY_ERROR cli --check requires --web-dir and --hmi-dir");
             return ExitCode::from(2);
         };
-        if let Err(error) = WebView::boot_early() {
+        if let Err(error) = boot_web_early() {
             print_web_boot_error(&error);
             return ExitCode::from(1);
         }
@@ -589,7 +615,7 @@ fn main() -> ExitCode {
         .clone()
         .unwrap_or_else(|| PathBuf::from(""));
     if options.smoke {
-        if let Err(error) = WebView::boot_early() {
+        if let Err(error) = boot_web_early() {
             print_web_boot_error(&error);
             return ExitCode::from(1);
         }
@@ -602,7 +628,7 @@ fn main() -> ExitCode {
     let web_boot_error = if options.smoke {
         None
     } else {
-        match WebView::boot_early() {
+        match boot_web_early() {
             Ok(()) => None,
             Err(error) => Some(error.to_string()),
         }

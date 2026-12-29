@@ -2706,6 +2706,8 @@ dependencies = [
 name = "omnilet-gallery"
 version = "0.1.0"
 dependencies = [
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
  "omnilet-cef",
  "omnilet-displaylist",
  "omnilet-hmi-host",

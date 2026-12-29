@@ -35,6 +35,23 @@ impl OsrFrame {
     }
 }
 
+/// Validate a CEF OSR device scale factor.
+pub fn validate_device_scale(scale: f32) -> Result<f32, String> {
+    if !scale.is_finite() || scale <= 0.0 {
+        return Err("invalid device scale factor".into());
+    }
+    Ok(scale)
+}
+
+/// Physical OSR paint dimensions for logical view bounds at a device scale.
+pub fn physical_osr_size(width: u32, height: u32, scale: f32) -> Result<(u32, u32), String> {
+    let scale = validate_device_scale(scale)?;
+    Ok((
+        (width as f64 * scale as f64).round() as u32,
+        (height as f64 * scale as f64).round() as u32,
+    ))
+}
+
 /// Convert CEF's BGRA paint buffer to RGBA with strict dimension/length checks.
 pub fn bgra_to_rgba(width: i32, height: i32, bytes: &[u8]) -> Option<Vec<u8>> {
     if width <= 0 || height <= 0 {

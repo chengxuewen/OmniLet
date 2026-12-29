@@ -78,6 +78,7 @@ pub struct ModeRouter {
     engines: BTreeMap<String, EngineSlot>,
     factory: Option<WebEngineFactory>,
     web_dir: PathBuf,
+    scale: f32,
 }
 
 impl ModeRouter {
@@ -108,6 +109,7 @@ impl ModeRouter {
             engines,
             factory: None,
             web_dir,
+            scale: 1.0,
         }
     }
 
@@ -127,7 +129,20 @@ impl ModeRouter {
             engines: BTreeMap::new(),
             factory: Some(factory),
             web_dir,
+            scale: 1.0,
         }
+    }
+
+    pub fn set_scale(&mut self, scale: f32) {
+        self.scale = if scale.is_finite() && scale > 0.0 {
+            scale
+        } else {
+            1.0
+        };
+    }
+
+    pub fn scale(&self) -> f32 {
+        self.scale
     }
 
     pub fn shell(&self) -> &Shell {
@@ -366,16 +381,18 @@ impl ModeRouter {
                 SizeMismatch,
                 Missing,
             }
+            let (expected_width, expected_height) = (
+                (f64::from(BODY_WIDTH) * f64::from(self.scale)).round() as usize,
+                (f64::from(BODY_HEIGHT) * f64::from(self.scale)).round() as usize,
+            );
+            let expected_len = expected_width * expected_height * 4;
             let outcome = match self.engines.get(&id) {
                 Some(slot) if slot.loaded => {
                     if slot.backend.presentation() == WebPresentation::NativeView {
                         FrameOutcome::NativeView
                     } else {
                         match slot.backend.frame_rgba() {
-                            Some(frame)
-                                if frame.len()
-                                    == (BODY_WIDTH * BODY_HEIGHT * 4) as usize =>
-                            {
+                            Some(frame) if frame.len() == expected_len => {
                                 FrameOutcome::Frame(frame.to_vec())
                             }
                             Some(_) => FrameOutcome::SizeMismatch,

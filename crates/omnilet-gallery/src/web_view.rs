@@ -54,7 +54,14 @@ pub struct WebView {
 
 impl WebView {
     pub fn boot_early() -> Result<(), GalleryError> {
-        match CefBackend::boot_with(BootOptions::default()) {
+        Self::boot_early_with_scale(1.0)
+    }
+
+    pub fn boot_early_with_scale(scale: f32) -> Result<(), GalleryError> {
+        match CefBackend::boot_with(BootOptions {
+            device_scale_factor: scale,
+            ..Default::default()
+        }) {
             Ok(()) => Ok(()),
             Err(error) => {
                 #[cfg(target_os = "macos")]
@@ -103,7 +110,7 @@ impl WebView {
 
     /// Headless `--web-probe cef` run: load, storage roundtrip, exact line.
     pub fn run_probe(web_dir: &Path, scale: f32) -> Result<String, GalleryError> {
-        Self::boot_early()?;
+        Self::boot_early_with_scale(scale)?;
         let mut web = WebView::new(None);
         WebBackendPort::load(&mut web, web_dir)?;
         WebBackendPort::set_active(&mut web, true)?;
@@ -129,6 +136,22 @@ impl WebView {
         if payload != "ok" {
             return Err(GalleryError::WebEngine(format!(
                 "CEF_PROBE_FAILED: {payload}"
+            )));
+        }
+        let frame = web
+            .backend
+            .osr_frame_rgba()
+            .ok_or_else(|| GalleryError::Web("probe frame missing".into()))?;
+        let (expected_width, expected_height) = omnilet_cef::osr::physical_osr_size(
+            shell::BODY_WIDTH,
+            shell::BODY_HEIGHT,
+            scale,
+        )
+        .map_err(GalleryError::WebEngine)?;
+        if (frame.width, frame.height) != (expected_width, expected_height) {
+            return Err(GalleryError::WebEngine(format!(
+                "CEF_PROBE_FAILED: frame {}x{} != {expected_width}x{expected_height}",
+                frame.width, frame.height
             )));
         }
         let served = web.served_hits();

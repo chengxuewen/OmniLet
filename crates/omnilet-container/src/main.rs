@@ -211,6 +211,7 @@ fn run(args: Vec<String>) -> i32 {
         omnilet_cef::CefBackend::boot_with(omnilet_cef::BootOptions {
             windowed: pre.windowed,
             debug_port: pre.debug_port,
+            ..Default::default()
         })
     };
     if let Err(e) = boot_result {
