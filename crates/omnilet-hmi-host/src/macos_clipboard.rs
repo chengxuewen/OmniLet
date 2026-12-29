@@ -1,9 +1,16 @@
 //! macOS NSPasteboard clipboard backend.
 
+use std::sync::{Mutex, OnceLock};
+
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_foundation::NSString;
 
 use crate::clipboard::{ClipboardBackend, ClipboardError};
+
+fn pasteboard_lock() -> &'static Mutex<()> {
+    static LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| Mutex::new(()))
+}
 
 pub const NO_TEXT_MESSAGE: &str = "macos pasteboard has no text";
 
@@ -46,6 +53,7 @@ impl Default for MacClipboardBackend {
 
 impl ClipboardBackend for MacClipboardBackend {
     fn read_text(&mut self) -> Result<Option<String>, ClipboardError> {
+        let _guard = pasteboard_lock().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let pasteboard = self.pasteboard();
         let string_type = unsafe { NSPasteboardTypeString };
         match pasteboard.stringForType(string_type) {
@@ -55,6 +63,7 @@ impl ClipboardBackend for MacClipboardBackend {
     }
 
     fn write_text(&mut self, text: &str) -> Result<(), ClipboardError> {
+        let _guard = pasteboard_lock().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let pasteboard = self.pasteboard();
         pasteboard.clearContents();
         let ns_text = NSString::from_str(text);
