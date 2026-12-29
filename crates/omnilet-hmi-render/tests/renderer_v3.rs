@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use omnilet_displaylist::{Color, DisplayList, NodeRole, Op, Rect, encode};
 use omnilet_hmi_render::font::{FontRegistry, bundled_font_bytes};
 use omnilet_hmi_render::renderer::{
@@ -72,10 +74,15 @@ fn v3_text_renders_real_font_golden_png() {
     assert_eq!(frame.width, 320);
     assert_eq!(frame.height, 96);
     assert_eq!(frame.png, rasterize(&list).expect("repeat").png);
-    assert_eq!(
-        frame.png.as_slice(),
-        include_bytes!("golden/d4-multilingual.png").as_slice()
-    );
+    #[cfg(target_os = "macos")]
+    let golden_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d4-multilingual-macos.png");
+    #[cfg(not(target_os = "macos"))]
+    let golden_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d4-multilingual.png");
+    if std::env::var("OMNILET_RECORD_D4_MULTILINGUAL_GOLDEN").ok().as_deref() == Some("1") {
+        std::fs::write(&golden_path, &frame.png).expect("record d4 multilingual golden");
+    }
+    let golden = std::fs::read(&golden_path).expect("d4 multilingual golden present");
+    assert_eq!(frame.png.as_slice(), golden.as_slice());
 }
 
 #[test]

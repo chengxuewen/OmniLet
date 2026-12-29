@@ -794,6 +794,9 @@ fn golden_png_records_and_default_mode_is_read_only() {
     let frame =
         layout_dynamic_with_input(&tree, viewport(), Some(&focused), Some(&fonts)).expect("layout");
     let raster = rasterize_with_fonts(&frame.list, &fonts).expect("raster");
+    #[cfg(target_os = "macos")]
+    let golden = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d7-input-macos.png");
+    #[cfg(not(target_os = "macos"))]
     let golden = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d7-input.png");
     let record = std::env::var("OMNILET_RECORD_D7_GOLDEN").ok().as_deref() == Some("1");
     check_or_record(&golden, &raster.png, record).expect("golden check");

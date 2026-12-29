@@ -267,6 +267,9 @@ fn selection_default_golden_unchanged_and_partial_matches_full() {
     let frame =
         layout_dynamic_with_input(&tree, viewport(), Some(&baseline), Some(&fonts)).expect("layout");
     let raster = rasterize_with_fonts(&frame.list, &fonts).expect("raster");
+    #[cfg(target_os = "macos")]
+    let golden = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d7-input-macos.png");
+    #[cfg(not(target_os = "macos"))]
     let golden = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d7-input.png");
     let stored = std::fs::read(&golden).expect("golden read");
     assert_eq!(raster.png, stored, "default d7-input golden changed");

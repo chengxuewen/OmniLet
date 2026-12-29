@@ -353,7 +353,13 @@ fn dynamic_frame_golden_png_matches_rasterize_and_repeats() {
     assert_eq!(raster.width, 100);
     assert_eq!(raster.height, 60);
     assert_eq!(raster.png, rasterize(&frame.list).expect("repeat raster").png);
+    #[cfg(target_os = "macos")]
+    let golden_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d5-dynamic-frame-macos.png");
+    #[cfg(not(target_os = "macos"))]
     let golden_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden/d5-dynamic-frame.png");
+    if std::env::var("OMNILET_RECORD_D5_GOLDEN").ok().as_deref() == Some("1") {
+        std::fs::write(&golden_path, &raster.png).expect("record d5 golden");
+    }
     let golden = std::fs::read(&golden_path).expect("d5 golden present");
     assert_eq!(raster.png, golden);
 }
