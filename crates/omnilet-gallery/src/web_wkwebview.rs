@@ -282,6 +282,8 @@ pub struct WkWebViewBackend {
     active: bool,
     bridge: Arc<Mutex<BridgeState>>,
     pending_js: Arc<Mutex<Vec<String>>>,
+    eval_results: Arc<Mutex<Vec<String>>>,
+    snapshot_slot: Arc<Mutex<Option<Result<(u32, u32, Vec<u8>), String>>>>,
     served: Arc<AtomicUsize>,
     loaded_flag: Arc<AtomicBool>,
 }
@@ -296,9 +298,33 @@ impl WkWebViewBackend {
             active: false,
             bridge: Arc::new(Mutex::new(BridgeState::default())),
             pending_js: Arc::new(Mutex::new(Vec::new())),
+            eval_results: Arc::new(Mutex::new(Vec::new())),
+            snapshot_slot: Arc::new(Mutex::new(None)),
             served: Arc::new(AtomicUsize::new(0)),
             loaded_flag: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    pub fn eval_with_callback(&self, js: &str) -> Result<(), GalleryError> {
+        let webview = self
+            .webview
+            .as_ref()
+            .ok_or_else(|| GalleryError::Web("wkwebview not created".into()))?;
+        let results = Arc::clone(&self.eval_results);
+        webview
+            .evaluate_script_with_callback(js, move |result| {
+                if let Ok(mut queue) = results.lock() {
+                    queue.push(result);
+                }
+            })
+            .map_err(|error| GalleryError::Web(format!("evaluate failed: {error}")))
+    }
+
+    pub fn take_eval_result(&self) -> Option<String> {
+        self.eval_results
+            .lock()
+            .ok()
+            .and_then(|mut queue| queue.pop())
     }
 
     pub fn body_bounds_rect(&self) -> UiRect {
@@ -485,10 +511,137 @@ impl WebBackendPort for WkWebViewBackend {
     }
 
     fn snapshot_rgba(&mut self) -> Result<CapturedFrame, GalleryError> {
-        Err(GalleryError::WebEngine(
-            "WKWEBVIEW_SNAPSHOT_UNAVAILABLE".into(),
-        ))
+        self.start_snapshot()?;
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(result) = self.take_snapshot_result() {
+                return result;
+            }
+            if Instant::now() >= deadline {
+                return Err(GalleryError::WebEngine(
+                    "WKWEBVIEW_SNAPSHOT_FAILED: timeout".into(),
+                ));
+            }
+            let run_loop = objc2_foundation::NSRunLoop::mainRunLoop();
+            let limit = objc2_foundation::NSDate::dateWithTimeIntervalSinceNow(0.01);
+            run_loop.runUntilDate(&limit);
+        }
     }
+}
+
+impl WkWebViewBackend {
+    /// Begin an asynchronous WKWebView snapshot; poll with `take_snapshot_result`.
+    pub fn start_snapshot(&self) -> Result<(), GalleryError> {
+        let webview = self
+            .webview
+            .as_ref()
+            .ok_or_else(|| GalleryError::Web("wkwebview not created".into()))?;
+        use wry::WebViewExtMacOS;
+        let wv = webview.webview();
+        let slot = Arc::clone(&self.snapshot_slot);
+        let handler = block2::RcBlock::new(
+            move |image: *mut objc2_app_kit::NSImage, error: *mut objc2_foundation::NSError| {
+                let result = unsafe {
+                    if !error.is_null() {
+                        Err((*error).localizedDescription().to_string())
+                    } else if image.is_null() {
+                        Err("snapshot image null".to_string())
+                    } else {
+                        match objc2::rc::Retained::retain(image) {
+                            Some(image) => nsimage_to_rgba(&image),
+                            None => Err("snapshot retain failed".to_string()),
+                        }
+                    }
+                };
+                if let Ok(mut guard) = slot.lock() {
+                    *guard = Some(result);
+                }
+            },
+        );
+        unsafe {
+            wv.takeSnapshotWithConfiguration_completionHandler(None, &handler);
+        }
+        Ok(())
+    }
+
+    pub fn take_snapshot_result(&self) -> Option<Result<CapturedFrame, GalleryError>> {
+        let result = self.snapshot_slot.lock().ok().and_then(|mut guard| guard.take())?;
+        Some(match result {
+            Ok((width, height, rgba)) => Ok(CapturedFrame {
+                width,
+                height,
+                rgba,
+            }),
+            Err(error) => Err(GalleryError::WebEngine(format!(
+                "WKWEBVIEW_SNAPSHOT_FAILED: {error}"
+            ))),
+        })
+    }
+
+    pub fn has_pending_snapshot(&self) -> bool {
+        self.snapshot_slot
+            .lock()
+            .ok()
+            .is_some_and(|guard| guard.is_some())
+    }
+}
+
+fn nsimage_to_rgba(
+    image: &objc2_app_kit::NSImage,
+) -> Result<(u32, u32, Vec<u8>), String> {
+    let tiff = image
+        .TIFFRepresentation()
+        .ok_or_else(|| "snapshot tiff missing".to_string())?;
+    use objc2::AnyThread;
+    let rep = objc2_app_kit::NSBitmapImageRep::initWithData(
+        objc2_app_kit::NSBitmapImageRep::alloc(),
+        &tiff,
+    )
+    .ok_or_else(|| "snapshot bitmap missing".to_string())?;
+    let width = rep.pixelsWide() as u32;
+    let height = rep.pixelsHigh() as u32;
+    let bytes_per_row = rep.bytesPerRow() as usize;
+    let samples = rep.samplesPerPixel() as usize;
+    let bits = rep.bitsPerSample() as usize;
+    let ptr = rep.bitmapData();
+    if ptr.is_null() || width == 0 || height == 0 {
+        return Err("snapshot bitmap empty".to_string());
+    }
+    let data = unsafe {
+        std::slice::from_raw_parts(ptr, bytes_per_row.saturating_mul(height as usize))
+    };
+    let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
+    match (samples, bits) {
+        (4, 8) => {
+            let alpha_first = rep.bitmapFormat().contains(objc2_app_kit::NSBitmapFormat::AlphaFirst);
+            for row in 0..height as usize {
+                let start = row * bytes_per_row;
+                for x in 0..width as usize {
+                    let p = &data[start + x * 4..start + x * 4 + 4];
+                    if alpha_first {
+                        rgba.extend_from_slice(&[p[1], p[2], p[3], p[0]]);
+                    } else {
+                        rgba.extend_from_slice(&[p[0], p[1], p[2], p[3]]);
+                    }
+                }
+            }
+        }
+        (3, 8) => {
+            for row in 0..height as usize {
+                let start = row * bytes_per_row;
+                for x in 0..width as usize {
+                    let p = &data[start + x * 3..start + x * 3 + 3];
+                    rgba.extend_from_slice(&[p[0], p[1], p[2], 255]);
+                }
+            }
+        }
+        _ => {
+            return Err(format!(
+                "unsupported snapshot format samples={samples} bits={bits}"
+            ));
+        }
+    }
+    Ok((width, height, rgba))
 }
 
 struct ProbeApp {

@@ -516,6 +516,10 @@ fn boot_web_early() -> Result<(), omnilet_gallery::GalleryError> {
 
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    #[cfg(target_os = "macos")]
+    if args.first().map(String::as_str) == Some("--macos-cef-check") {
+        return omnilet_gallery::smoke_macos::run_cef_check_cli(&args[1..]);
+    }
     // CEF child processes re-exec this binary with --type=...; handle them before
     // strict CLI parsing so Chromium helpers are accepted.
     if args.iter().any(|arg| arg.starts_with("--type=")) {
@@ -589,13 +593,23 @@ fn main() -> ExitCode {
             eprintln!("GALLERY_ERROR cli --check requires --web-dir and --hmi-dir");
             return ExitCode::from(2);
         };
+        #[cfg(not(target_os = "macos"))]
         if let Err(error) = boot_web_early() {
             print_web_boot_error(&error);
             return ExitCode::from(1);
         }
-        match smoke::run_check(&web_dir, &hmi_dir) {
-            Ok(report) => {
-                for line in report.lines() {
+        #[cfg(target_os = "macos")]
+        let check_result = omnilet_gallery::smoke_macos::run_check_macos(
+            &web_dir,
+            &hmi_dir,
+            self::native_display_scale(),
+        )
+        .and_then(|report| report.lines());
+        #[cfg(not(target_os = "macos"))]
+        let check_result = smoke::run_check(&web_dir, &hmi_dir).map(|report| report.lines());
+        match check_result {
+            Ok(lines) => {
+                for line in lines {
                     println!("{line}");
                 }
                 return ExitCode::SUCCESS;

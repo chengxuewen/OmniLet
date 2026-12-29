@@ -8,6 +8,8 @@ pub mod native_view;
 pub mod presenter;
 pub mod shell;
 pub mod smoke;
+#[cfg(target_os = "macos")]
+pub mod smoke_macos;
 pub mod web_view;
 #[cfg(target_os = "macos")]
 pub mod web_wkwebview;

@@ -162,8 +162,17 @@ fn chord(ch: char, modifiers: HostModifiers) -> Result<HostInputEvent, StageErro
 }
 
 pub fn run_native_stage(hmi_dir: &Path) -> Result<(), StageError> {
-    let mut view = NativeView::load(hmi_dir)
+    run_native_stage_scaled(hmi_dir, 1.0)
+}
+
+pub fn run_native_stage_scaled(hmi_dir: &Path, scale: f32) -> Result<(), StageError> {
+    let mut view = NativeView::load_with_scale(hmi_dir, scale)
         .map_err(|error| StageError::new("native", error.to_string()))?;
+    let expected_width = (f64::from(shell::BODY_WIDTH) * f64::from(scale)).round() as usize;
+    let expected_height = (f64::from(shell::BODY_HEIGHT) * f64::from(scale)).round() as usize;
+    if view.frame_rgba().len() != expected_width * expected_height * 4 {
+        return Err(StageError::new("render", "SCALE_DIMENSION_MISMATCH"));
+    }
     let sections = [
         ("selectLayout", "layout"),
         ("selectText", "text"),
@@ -326,6 +335,12 @@ pub struct WebCheck {
 }
 
 pub fn run_web_stage(web_dir: &Path) -> Result<WebCheck, StageError> {
+    run_web_stage_with_dimensions(web_dir).map(|(check, _, _)| check)
+}
+
+pub fn run_web_stage_with_dimensions(
+    web_dir: &Path,
+) -> Result<(WebCheck, u32, u32), StageError> {
     let mut web = WebView::new(None);
     WebBackendPort::load(&mut web, web_dir)
         .map_err(|error| StageError::new("web", error.to_string()))?;
@@ -390,12 +405,18 @@ pub fn run_web_stage(web_dir: &Path) -> Result<WebCheck, StageError> {
     if served == 0 {
         return Err(StageError::new("web", "offline serving count is zero"));
     }
-    Ok(WebCheck {
-        painted: true,
-        served,
-        click_ok: true,
-        key_ok: true,
-    })
+    let snapshot = WebBackendPort::snapshot_rgba(&mut web)
+        .map_err(|error| StageError::new("web", error.to_string()))?;
+    Ok((
+        WebCheck {
+            painted: true,
+            served,
+            click_ok: true,
+            key_ok: true,
+        },
+        snapshot.width,
+        snapshot.height,
+    ))
 }
 
 pub fn run_backend_stage() -> Result<usize, StageError> {
