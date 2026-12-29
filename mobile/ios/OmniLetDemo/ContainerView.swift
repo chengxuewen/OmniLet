@@ -25,8 +25,12 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         webView = WKWebView(frame: view.bounds, configuration: configuration)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.bounces = false
         view.addSubview(webView)
         injectScripts(into: configuration.userContentController)
+        injectMobileViewport(into: configuration.userContentController)
+        injectMobileStyles(into: configuration.userContentController)
         if let dirs = dirs {
             startContainer(dataDir: dirs.data, packageDir: dirs.package)
         }
@@ -41,6 +45,282 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
             }
             controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         }
+    }
+
+    private func injectMobileViewport(into controller: WKUserContentController) {
+        let source = """
+        (function () {
+          function ensureMeta() {
+            if (document.querySelector('meta[name="viewport"]')) return;
+            var meta = document.createElement('meta');
+            meta.setAttribute('name', 'viewport');
+            meta.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
+            (document.head || document.documentElement).appendChild(meta);
+          }
+          ensureMeta();
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', ensureMeta);
+          }
+        })();
+        """
+        controller.addUserScript(
+            WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
+    }
+
+    private func injectMobileStyles(into controller: WKUserContentController) {
+        let css = #"""
+        html, body {
+          margin: 0;
+          padding: 0;
+          width: 100%;
+          height: 100%;
+          overflow: hidden;
+          background: #f5f7fa;
+          -webkit-text-size-adjust: 100%;
+        }
+        body {
+          font-family: -apple-system, "Noto Sans CJK SC", "Noto Sans", sans-serif;
+        }
+        .omnilet-root {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          height: 100%;
+          max-width: 100%;
+          padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+          gap: 0;
+          box-sizing: border-box;
+          background-color: #f5f7fa;
+        }
+        .omnilet-menu {
+          flex: 0 0 auto;
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+          width: 100%;
+          height: auto;
+          min-height: 52px;
+          padding: calc(8px + env(safe-area-inset-top)) 12px 8px 12px;
+          gap: 8px;
+          box-sizing: border-box;
+          overflow-x: auto;
+          overflow-y: hidden;
+          -webkit-overflow-scrolling: touch;
+          background-color: #1f2937;
+        }
+        .omnilet-menu::-webkit-scrollbar { display: none; }
+        .omnilet-menu-title {
+          flex: 0 0 auto;
+          width: auto;
+          height: auto;
+          font-size: 15px;
+          white-space: nowrap;
+        }
+        .omnilet-menu-btn {
+          flex: 0 0 auto;
+          width: auto;
+          min-width: 64px;
+          height: 36px;
+          padding: 8px 12px;
+          align-items: center;
+          justify-content: center;
+          white-space: nowrap;
+          font-size: 14px;
+          border-radius: 6px;
+          box-sizing: border-box;
+        }
+        .omnilet-content {
+          flex: 1 1 auto;
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          height: auto;
+          min-height: 0;
+          padding: 12px;
+          gap: 10px;
+          box-sizing: border-box;
+          overflow-y: auto;
+          -webkit-overflow-scrolling: touch;
+          background-color: #f5f7fa;
+        }
+        .omnilet-heading {
+          flex: 0 0 auto;
+          width: 100%;
+          height: auto;
+          font-size: 20px;
+          line-height: 1.25;
+        }
+        .omnilet-section {
+          flex: 1 0 auto;
+          width: 100%;
+          height: auto;
+          min-height: 0;
+          padding: 12px;
+          gap: 10px;
+          box-sizing: border-box;
+          border-radius: 10px;
+        }
+        .omnilet-caption,
+        .omnilet-line,
+        .omnilet-state-line,
+        .omnilet-text-lg,
+        .omnilet-text-md,
+        .omnilet-text-sm,
+        .omnilet-label-light,
+        .omnilet-label-dark,
+        .omnilet-panel-text,
+        .omnilet-list-name,
+        .omnilet-update-text {
+          flex: 0 0 auto;
+          width: 100%;
+          height: auto;
+        }
+        .omnilet-text-lg { font-size: 26px; line-height: 1.2; }
+        .omnilet-text-md { font-size: 19px; line-height: 1.3; }
+        .omnilet-box-row {
+          flex: 0 0 auto;
+          width: 100%;
+          height: auto;
+          min-height: 0;
+          flex-direction: row;
+          align-items: stretch;
+          padding: 10px;
+          gap: 10px;
+          box-sizing: border-box;
+          border-radius: 8px;
+        }
+        .omnilet-box-a,
+        .omnilet-box-b {
+          flex: 1 1 0;
+          min-width: 0;
+          width: auto;
+          height: 88px;
+          padding: 12px;
+          box-sizing: border-box;
+          border-radius: 6px;
+        }
+        .omnilet-box-col {
+          flex: 0 0 auto;
+          width: 100%;
+          height: auto;
+          padding: 10px;
+          gap: 10px;
+          box-sizing: border-box;
+          border-radius: 8px;
+        }
+        .omnilet-box-c,
+        .omnilet-box-d {
+          width: 100%;
+          height: auto;
+          box-sizing: border-box;
+          padding: 12px;
+          border-radius: 6px;
+        }
+        .omnilet-box-c { min-height: 60px; }
+        .omnilet-box-d { min-height: 80px; }
+        .omnilet-action-row {
+          flex: 0 0 auto;
+          width: 100%;
+          height: auto;
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .omnilet-action-btn,
+        .omnilet-action-btn2,
+        .omnilet-action-btn3 {
+          flex: 1 1 28%;
+          width: auto;
+          min-width: 96px;
+          height: 46px;
+          padding: 10px 12px;
+          align-items: center;
+          justify-content: center;
+          border-radius: 6px;
+          box-sizing: border-box;
+          white-space: nowrap;
+        }
+        .omnilet-panel,
+        .omnilet-list-row,
+        .omnilet-update-card,
+        .omnilet-field {
+          width: 100%;
+          height: auto;
+          box-sizing: border-box;
+          border-radius: 6px;
+        }
+        .omnilet-panel { min-height: 40px; padding: 10px; }
+        .omnilet-list-row {
+          min-height: 44px;
+          padding: 6px 8px;
+          align-items: center;
+        }
+        .omnilet-list-name {
+          flex: 1 1 auto;
+          width: auto;
+          min-width: 0;
+        }
+        .omnilet-list-del {
+          flex: 0 0 auto;
+          width: auto;
+          min-width: 72px;
+          height: 34px;
+          padding: 8px 10px;
+          align-items: center;
+          justify-content: center;
+          border-radius: 5px;
+        }
+        .omnilet-field {
+          min-height: 44px;
+          padding: 10px 12px;
+          font-size: 16px;
+        }
+        .omnilet-update-card {
+          min-height: 60px;
+          padding: 12px;
+        }
+        .omnilet-update-text { font-size: 22px; }
+        @media (orientation: landscape) and (max-height: 500px) {
+          .omnilet-menu {
+            min-height: 42px;
+            padding: calc(4px + env(safe-area-inset-top)) 10px 4px 10px;
+            gap: 6px;
+          }
+          .omnilet-menu-btn {
+            height: 32px;
+            padding: 6px 10px;
+            font-size: 13px;
+          }
+          .omnilet-content { padding: 8px; gap: 8px; }
+          .omnilet-heading { font-size: 17px; }
+          .omnilet-section { padding: 10px; gap: 8px; }
+          .omnilet-box-row { padding: 8px; gap: 8px; }
+          .omnilet-box-a, .omnilet-box-b { height: 64px; padding: 8px; }
+          .omnilet-box-col { padding: 8px; gap: 8px; }
+          .omnilet-box-c, .omnilet-box-d { min-height: 44px; padding: 8px; }
+          .omnilet-action-row { gap: 8px; }
+          .omnilet-action-btn, .omnilet-action-btn2, .omnilet-action-btn3 {
+            height: 40px;
+            padding: 8px 10px;
+          }
+        }
+        """#
+        let encoded = (try? JSONEncoder().encode([css]))
+            .flatMap { String(data: $0, encoding: .utf8) }
+            .map { String($0.dropFirst().dropLast()) } ?? "\"\""
+        let source = """
+        (function () {
+          if (document.getElementById('omnilet-mobile-style')) return;
+          var style = document.createElement('style');
+          style.id = 'omnilet-mobile-style';
+          style.textContent = \(encoded);
+          (document.head || document.documentElement).appendChild(style);
+        })();
+        """
+        controller.addUserScript(
+            WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
     }
 
     private func prepareDirectories() -> (data: URL, package: URL)? {
