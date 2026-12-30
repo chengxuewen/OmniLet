@@ -42,7 +42,7 @@ describe('loadTables happy path (real web table)', () => {
     const set = loadTables(webTables)
     expect(set.tagMap.map((r) => r.s)).toEqual(['view', 'text', 'button', 'input', 'canvas'])
     expect(set.directiveMap.map((r) => r.s)).toEqual(['v-if', 'v-for', ':key', ':class', ':style'])
-    expect(set.eventMap.map((r) => r.s)).toEqual(['@tap', '@input', '@confirm', '@focus', '@blur', '@ready'])
+    expect(set.eventMap.map((r) => r.s)).toEqual(['@tap', '@input', '@confirm', '@focus', '@blur', '@ready', '@pointerenter', '@pointerleave', '@pointerdown', '@pointermove', '@pointerup'])
     expect(set.lifecycleMap.map((r) => r.s)).toEqual(['onLoad', 'onShow', 'onHide', 'onUnload', 'onLaunch'])
     expect(set.exprWhitelist.map((r) => r.s)).toEqual([
       'Identifier',

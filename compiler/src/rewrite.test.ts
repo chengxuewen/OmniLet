@@ -47,8 +47,8 @@ describe('per-row positive goldens (rewrite + serializeAst byte contract)', () =
     }
   }
 
-  it('all 26 row goldens g001-g019, g031-g037 are covered by the loop', () => {
-    expect(seen.size).toBe(26)
+  it('all 31 row goldens g001-g019, g031-g042 are covered by the loop', () => {
+    expect(seen.size).toBe(31)
   })
 })
 

@@ -2307,7 +2307,7 @@ var OmniletRuntime = (() => {
     };
     const canvases = /* @__PURE__ */ new Map();
     const syncCanvases = () => {
-      var _a3, _b3, _c2, _d2, _e2, _f, _g;
+      var _a3, _b3, _c2, _d2, _e2, _f, _g, _h;
       if (!d.querySelectorAll) return;
       const nodes = Array.from(d.querySelectorAll("canvas[data-omnilet-canvas-ready]"));
       for (const el of nodes) {
@@ -2328,6 +2328,33 @@ var OmniletRuntime = (() => {
         const ctx = wrapCanvasContext(raw, { width, height, devicePixelRatio: dpr });
         canvases.set(key, { ctx, width, height });
         invoke(handler, [{ ctx, width, height }]);
+        if (typeof el.addEventListener === "function") {
+          const names = ["enter", "leave", "down", "move", "up"];
+          let lastX = 0, lastY = 0, down = false;
+          for (const name of names) {
+            const attr = `data-omnilet-pointer-${name}`;
+            const method = (_h = el.getAttribute) == null ? void 0 : _h.call(el, attr);
+            if (!method) continue;
+            const domType = name === "enter" ? "pointerenter" : name === "leave" ? "pointerleave" : name === "down" ? "pointerdown" : name === "move" ? "pointermove" : "pointerup";
+            el.addEventListener(domType, (ev) => {
+              var _a4, _b4, _c3, _d3;
+              const rect2 = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : {};
+              const x = Number((_a4 = ev.clientX) != null ? _a4 : 0) - Number((_b4 = rect2.left) != null ? _b4 : 0);
+              const y = Number((_c3 = ev.clientY) != null ? _c3 : 0) - Number((_d3 = rect2.top) != null ? _d3 : 0);
+              const dx = x - lastX, dy = y - lastY;
+              lastX = x;
+              lastY = y;
+              if (name === "down") {
+                down = true;
+                const capture = el.setPointerCapture;
+                if (capture && typeof ev.pointerId === "number") capture.call(el, ev.pointerId);
+              }
+              if (name === "up") down = false;
+              void down;
+              invoke(method, [{ x, y, dx, dy }]);
+            });
+          }
+        }
       }
     };
     const renderRegion = () => {
@@ -2473,6 +2500,11 @@ var OmniletRuntime = (() => {
   }
   var EVENT_ATTRS = {
     bindready: "data-omnilet-canvas-ready",
+    bindpointerenter: "data-omnilet-pointer-enter",
+    bindpointerleave: "data-omnilet-pointer-leave",
+    bindpointerdown: "data-omnilet-pointer-down",
+    bindpointermove: "data-omnilet-pointer-move",
+    bindpointerup: "data-omnilet-pointer-up",
     click: "data-omnilet-event",
     bindtap: "data-omnilet-event",
     input: "data-omnilet-input",
@@ -2488,6 +2520,11 @@ var OmniletRuntime = (() => {
     "data-omnilet-event",
     "data-omnilet-input",
     "data-omnilet-canvas-ready",
+    "data-omnilet-pointer-enter",
+    "data-omnilet-pointer-leave",
+    "data-omnilet-pointer-down",
+    "data-omnilet-pointer-move",
+    "data-omnilet-pointer-up",
     "data-omnilet-confirm",
     "data-omnilet-focus",
     "data-omnilet-blur"

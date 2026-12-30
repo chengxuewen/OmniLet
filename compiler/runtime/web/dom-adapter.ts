@@ -346,6 +346,31 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
       const ctx = wrapCanvasContext(raw as AnyRecord, { width, height, devicePixelRatio: dpr }) as AnyRecord
       canvases.set(key, { ctx, width, height })
       invoke(handler, [{ ctx, width, height }])
+      if (typeof el.addEventListener === 'function') {
+        const names = ['enter', 'leave', 'down', 'move', 'up'] as const
+        let lastX = 0, lastY = 0, down = false
+        for (const name of names) {
+          const attr = `data-omnilet-pointer-${name}`
+          const method = el.getAttribute?.(attr) as string | null
+          if (!method) continue
+          const domType = name === 'enter' ? 'pointerenter' : name === 'leave' ? 'pointerleave' : name === 'down' ? 'pointerdown' : name === 'move' ? 'pointermove' : 'pointerup'
+          el.addEventListener(domType, (ev: AnyRecord) => {
+            const rect = typeof el.getBoundingClientRect === 'function' ? (el.getBoundingClientRect() as { left?: number; top?: number }) : {}
+            const x = Number(ev.clientX ?? 0) - Number(rect.left ?? 0)
+            const y = Number(ev.clientY ?? 0) - Number(rect.top ?? 0)
+            const dx = x - lastX, dy = y - lastY
+            lastX = x; lastY = y
+            if (name === 'down') {
+              down = true
+              const capture = el.setPointerCapture as ((id: number) => void) | undefined
+              if (capture && typeof ev.pointerId === 'number') capture.call(el, ev.pointerId)
+            }
+            if (name === 'up') down = false
+            void down
+            invoke(method, [{ x, y, dx, dy }])
+          })
+        }
+      }
     }
   }
   const renderRegion = (): void => {
@@ -504,6 +529,11 @@ function renderNodes(src: string, scope: AnyRecord, methods: AnyRecord): string 
 
 const EVENT_ATTRS: Record<string, string> = {
   bindready: 'data-omnilet-canvas-ready',
+  bindpointerenter: 'data-omnilet-pointer-enter',
+  bindpointerleave: 'data-omnilet-pointer-leave',
+  bindpointerdown: 'data-omnilet-pointer-down',
+  bindpointermove: 'data-omnilet-pointer-move',
+  bindpointerup: 'data-omnilet-pointer-up',
   click: 'data-omnilet-event',
   bindtap: 'data-omnilet-event',
   input: 'data-omnilet-input',
@@ -519,6 +549,11 @@ const HOOK_ATTRS = new Set([
   'data-omnilet-event',
   'data-omnilet-input',
   'data-omnilet-canvas-ready',
+  'data-omnilet-pointer-enter',
+  'data-omnilet-pointer-leave',
+  'data-omnilet-pointer-down',
+  'data-omnilet-pointer-move',
+  'data-omnilet-pointer-up',
   'data-omnilet-confirm',
   'data-omnilet-focus',
   'data-omnilet-blur',

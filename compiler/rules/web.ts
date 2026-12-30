@@ -52,6 +52,11 @@ export const webTables: RawTableSet = {
     { kind: 'eventMap', s: '@focus', t: 'focus', primitive: 'valueMap', golden: 'g-web-g034' },
     { kind: 'eventMap', s: '@blur', t: 'blur', primitive: 'valueMap', golden: 'g-web-g035' },
     { kind: 'eventMap', s: '@ready', t: 'data-omnilet-canvas-ready', primitive: 'valueMap', golden: 'g-web-g037' },
+    { kind: 'eventMap', s: '@pointerenter', t: 'data-omnilet-pointer-enter', primitive: 'valueMap', golden: 'g-web-g38' },
+    { kind: 'eventMap', s: '@pointerleave', t: 'data-omnilet-pointer-leave', primitive: 'valueMap', golden: 'g-web-g39' },
+    { kind: 'eventMap', s: '@pointerdown', t: 'data-omnilet-pointer-down', primitive: 'valueMap', golden: 'g-web-g40' },
+    { kind: 'eventMap', s: '@pointermove', t: 'data-omnilet-pointer-move', primitive: 'valueMap', golden: 'g-web-g41' },
+    { kind: 'eventMap', s: '@pointerup', t: 'data-omnilet-pointer-up', primitive: 'valueMap', golden: 'g-web-g42' },
   ],
   // Web timing (spec §3.1 / F9): onLoad at page init; onLaunch ONCE at FIRST
   // page mount — app-level word on a static single-entry package, NOT per
