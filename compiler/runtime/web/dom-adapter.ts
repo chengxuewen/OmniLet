@@ -17,6 +17,7 @@
 import { effect } from './facade'
 import { evalExpr } from './expr-evaluator'
 import { wrapCanvasContext } from './canvas-compat'
+import { installPerfTracker } from './perf'
 
 type AnyRecord = Record<string, unknown>
 
@@ -271,6 +272,7 @@ export type PageDef = {
 let launched = false
 
 export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): void {
+  installPerfTracker()
   const d = doc ?? defaultDoc()
   const g = globalThis as { omnilet?: AnyRecord }
   g.omnilet = g.omnilet ?? {}

@@ -7,3 +7,5 @@
 export { reactive, ref, computed, watch } from '@vue/reactivity'
 // internals consumed by the web adapter (NOT author vocabulary — dsl-spec §1):
 export { effect, toRaw } from '@vue/reactivity'
+
+export { getPerfMetrics, resetPerfMetrics } from './perf'

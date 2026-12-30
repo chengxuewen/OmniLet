@@ -71,7 +71,7 @@ const FORBIDDEN_TS = ['TSEnumDeclaration', 'TSModuleDeclaration', 'TSParameterPr
 // An author top-level declaration of any of these = duplicate-const SyntaxError
 // (name also imported) or facade-shadow (name not imported) shipping with ZERO
 // diagnostics — validateShape rejects the file before codegen (T10 fix R1-1).
-const FACADE_WORDS = ['reactive', 'ref', 'computed', 'watch'] as const
+const FACADE_WORDS = ['reactive', 'ref', 'computed', 'watch', 'getPerfMetrics', 'resetPerfMetrics'] as const
 
 export function emitPageJs(ts: string, pageName: string): JsResult {
   const dir = pageName.slice(0, pageName.lastIndexOf('/') + 1) // 'pages/index/'

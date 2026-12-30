@@ -1692,6 +1692,30 @@ var OmniletRuntime = (() => {
     return value;
   }
 
+  // runtime/web/perf.ts
+  var samples = [];
+  var lastTs = null;
+  var installed = false;
+  var WINDOW = 120;
+  function installPerfTracker() {
+    if (installed) return;
+    installed = true;
+    const g = globalThis;
+    const rawRaf = g.requestAnimationFrame;
+    if (typeof rawRaf !== "function") return;
+    g.requestAnimationFrame = (cb) => {
+      return rawRaf((ts) => {
+        const start = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+        cb(ts);
+        const end = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+        const frameMs = lastTs === null ? 0 : ts - lastTs;
+        lastTs = ts;
+        samples.push({ frameMs, workMs: end - start });
+        if (samples.length > WINDOW) samples.shift();
+      });
+    };
+  }
+
   // runtime/web/expr-evaluator.ts
   var PUNCS = [
     "===",
@@ -2254,6 +2278,7 @@ var OmniletRuntime = (() => {
   var launched = false;
   function createPage(def2, doc, repaint) {
     var _a2, _b2, _c, _d, _e;
+    installPerfTracker();
     const d = doc != null ? doc : defaultDoc();
     const g = globalThis;
     g.omnilet = (_a2 = g.omnilet) != null ? _a2 : {};

@@ -16,13 +16,13 @@
     },
     {
       "path": "omnilet-runtime.js",
-      "hash": "sha256:e99ee68b38ef4e30001c6747b482b416cc7c889ebd97ab09934369f4d67fd8b5",
-      "size": 88711
+      "hash": "sha256:41b24f30b0c706c0564993fc516ba0fb566eb24f120b09b5c5ea5a637e9a6d83",
+      "size": 89607
     },
     {
       "path": "omnilet.d.ts",
-      "hash": "sha256:ab610925a0167d6ce897f6eca986e7b7ca2c87dc3210748f850208c6f530998c",
-      "size": 555
+      "hash": "sha256:f7d7a9df0cf52ab53d22908b6ce5d097296856b4d154dd3e28a92e8a1e303ba1",
+      "size": 1036
     },
     {
       "path": "omnilet.manifest.json",

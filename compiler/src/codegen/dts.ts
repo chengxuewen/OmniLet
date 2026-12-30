@@ -19,6 +19,9 @@ export function emitDts(): string {
     '  export function ref<T>(value: T): { value: T }',
     '  export function computed<T>(getter: () => T): { readonly value: T }',
     '  export function watch(source: () => unknown, cb: (newValue: unknown, oldValue: unknown) => void): () => void',
+    '  export interface PerfMetrics { mode: "native" | "web"; backend: string; width: number; height: number; dpr: number; active: boolean; frames: number; fps: number | null; frameMsP50: number | null; frameMsP95: number | null; workMsP50: number | null; workMsP95: number | null; renderMsP50: number | null; renderMsP95: number | null; rasterMsP50: number | null; rasterMsP95: number | null }',
+    '  export function getPerfMetrics(): PerfMetrics',
+    '  export function resetPerfMetrics(): void',
     '}',
     '',
   ].join('\n')
