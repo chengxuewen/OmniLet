@@ -12,7 +12,7 @@ import type { Diag } from '../types'
 
 const HANDLER_RE = /^[A-Za-z_$][\w$]*$/
 const FOR_HEADER_RE = /^\(?\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)?\s+in\s+([\s\S]+)$/
-const SUPPORTED_TAGS = new Set(['view', 'text', 'button'])
+const SUPPORTED_TAGS = new Set(['view', 'text', 'button', 'canvas'])
 const INPUT_EVENTS = new Set(['input', 'confirm', 'focus', 'blur'])
 
 type VueExp = { content?: string } | undefined
@@ -49,13 +49,14 @@ export type DynamicInputTemplate = {
 
 export type DynamicTemplateNode = {
   id: number
-  role: HmiRole | 'input'
+  role: HmiRole | 'input' | 'canvas'
   style: DynamicStyle
   tap?: string
   ifExpr?: ExprNode
   loop?: { list: ExprNode; item: string; index: string; key: ExprNode }
   text?: DynamicTextPart[]
   input?: DynamicInputTemplate
+  ready?: string
   media?: DynamicMediaStyle[]
   children: DynamicTemplateNode[]
 }
@@ -310,7 +311,8 @@ export function validateHmiTemplate(
       validateInputProps(props, fail)
     } else {
       const tapProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content === 'tap')
-      const otherOnProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content !== 'tap')
+      const readyProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content === 'ready')
+      const otherOnProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content !== 'tap' && p.arg?.content !== 'ready')
       let bindtapCount = 0
       for (const p of props) {
         if (p.type === 7) {
@@ -333,6 +335,12 @@ export function validateHmiTemplate(
             }
             continue
           }
+          if (name === 'bindready') {
+            if (tag !== 'canvas') fail('bindready is only allowed on <canvas>')
+            dynamic.value = true
+            if (!HANDLER_RE.test(value.trim())) fail(`bindready handler '${value.trim()}' must be a bare page method name`)
+            continue
+          }
           if (name === 'click' || name.startsWith('catch') || name.startsWith('bind') || name.startsWith('@') || name.startsWith('v-')) {
             fail(`event/dynamic attribute '${name}' is outside the dynamic tap subset`)
             continue
@@ -351,6 +359,15 @@ export function validateHmiTemplate(
       if (tapProps.length > 0) {
         for (const p of tapProps) validateEventProp(p, dynamic, fail)
       }
+      if (readyProps.length > 0) {
+        if (tag !== 'canvas') fail('@ready is only allowed on <canvas>')
+        if (readyProps.length > 1) fail(`duplicate ready binding on <${tag}>`)
+        for (const p of readyProps) {
+          const raw = (p.exp?.content ?? '').trim()
+          if (!HANDLER_RE.test(raw)) fail(`@ready handler '${raw}' must be a bare page method name`)
+          dynamic.value = true
+        }
+      }
     }
     for (const child of node.children ?? []) walk(child)
   }
@@ -359,11 +376,12 @@ export function validateHmiTemplate(
   return { diagnostics, dynamic: dynamic.value }
 }
 
-function tagRole(tag: string): HmiRole | 'input' | null {
+function tagRole(tag: string): HmiRole | 'input' | 'canvas' | null {
   if (tag === 'view') return 'box'
   if (tag === 'text') return 'text'
   if (tag === 'button') return 'button'
   if (tag === 'input') return 'input'
+  if (tag === 'canvas') return 'canvas'
   return null
 }
 
@@ -371,6 +389,7 @@ function mappedTag(tag: string): string {
   if (tag === 'view') return 'div'
   if (tag === 'text') return 'span'
   if (tag === 'input') return 'input'
+  if (tag === 'canvas') return 'canvas'
   return 'button'
 }
 
@@ -407,8 +426,10 @@ export function buildDynamicTemplate(
     }
     const props = node.props ?? []
     const isInput = tag === 'input'
+    const isCanvas = tag === 'canvas'
     let classes: string[] = []
     let tap: string | undefined
+    let ready: string | undefined
     let ifRaw: string | undefined
     let forRaw: string | undefined
     let keyRaw: string | undefined
@@ -448,6 +469,13 @@ export function buildDynamicTemplate(
         } else if (name === 'bindtap') {
           tap = value.trim()
           continue
+        } else if (name === 'bindready' && isCanvas) {
+          if (ready !== undefined || !HANDLER_RE.test(value.trim())) {
+            diagnostics.push(hmiDiag(215, `bindready handler '${value.trim()}' must be a bare page method name`, { file, line: 0, col: 0 }))
+            return null
+          }
+          ready = value.trim()
+          continue
         }
         diagnostics.push(hmiDiag(216, `attribute '${name}' is outside the static HMI subset`, { file, line: 0, col: 0 }))
         return null
@@ -468,6 +496,13 @@ export function buildDynamicTemplate(
             return null
           }
           tap = (p.exp?.content ?? '').trim()
+        } else if (p.name === 'on' && p.arg?.content === 'ready' && isCanvas) {
+          const raw = (p.exp?.content ?? '').trim()
+          if (ready !== undefined || !HANDLER_RE.test(raw)) {
+            diagnostics.push(hmiDiag(215, `@ready handler '${raw}' must be a bare page method name`, { file, line: 0, col: 0 }))
+            return null
+          }
+          ready = raw
         }
       }
     }
@@ -484,6 +519,12 @@ export function buildDynamicTemplate(
         hmiDiag(217, `element <${tag} class="${classes.join(' ')}"> needs explicit width/height`, { file, line: 0, col: 0 }),
       )
       return null
+    }
+    if (isCanvas) {
+      if (typeof width !== 'number' || typeof height !== 'number' || !Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+        diagnostics.push(hmiDiag(216, 'canvas width/height must resolve to integer px', { file, line: 0, col: 0 }))
+        return null
+      }
     }
     if (css.stroke !== undefined && css.strokeWidth !== undefined) {
       if (css.strokeWidth <= 0) {
@@ -572,6 +613,10 @@ export function buildDynamicTemplate(
       diagnostics.push(hmiDiag(215, 'input must not contain children or text', { file, line: 0, col: 0 }))
       return null
     }
+    if (isCanvas && (node.children ?? []).length > 0) {
+      diagnostics.push(hmiDiag(215, 'canvas must not contain children or text', { file, line: 0, col: 0 }))
+      return null
+    }
     for (const child of node.children ?? []) {
       if (child.type === 2) {
         textParts.push({ lit: String(child.content ?? '') })
@@ -640,6 +685,7 @@ export function buildDynamicTemplate(
       role,
       style,
       ...(tap !== undefined ? { tap } : {}),
+      ...(ready !== undefined ? { ready } : {}),
       ...(ifExpr !== undefined ? { ifExpr } : {}),
       ...(loop !== undefined ? { loop } : {}),
       ...(text !== undefined ? { text } : {}),
@@ -821,6 +867,9 @@ export function emitDynamicRenderJs(root: DynamicTemplateNode): string {
       `${pad}var ${styleVar} = __resolveStyle(${JSON.stringify(node.style)}, ${JSON.stringify(node.media ?? [])});`,
     )
     lines.push(`${pad}var ${nodeVar} = { uid: ${uidExpr}, role: ${JSON.stringify(node.role)}, style: ${styleVar} };`)
+    if (node.ready !== undefined) {
+      lines.push(`${pad}if (typeof globalThis.__omniletCanvasFor === 'function') { ${nodeVar}.canvas = globalThis.__omniletCanvasFor(${uidExpr}, ${JSON.stringify(node.ready)}, ${styleVar}.width, ${styleVar}.height); }`)
+    }
     if (node.tap !== undefined) {
       lines.push(`${pad}${nodeVar}.tap = ${JSON.stringify(node.tap)};`)
     }

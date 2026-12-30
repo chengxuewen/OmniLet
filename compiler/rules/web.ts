@@ -25,6 +25,7 @@ export const webTables: RawTableSet = {
     { kind: 'tagMap', s: 'text', t: 'span', primitive: 'passthrough', golden: 'g-web-g002' },
     { kind: 'tagMap', s: 'button', t: 'button', primitive: 'passthrough', golden: 'g-web-g003' },
     { kind: 'tagMap', s: 'input', t: 'input', primitive: 'passthrough', golden: 'g-web-g031' },
+    { kind: 'tagMap', s: 'canvas', t: 'canvas', primitive: 'passthrough', golden: 'g-web-g036' },
   ],
   directiveMap: [
     { kind: 'directiveMap', s: 'v-if', t: 'data-if', primitive: 'rename', wrap: true, golden: 'g-web-g004' },
@@ -50,6 +51,7 @@ export const webTables: RawTableSet = {
     { kind: 'eventMap', s: '@confirm', t: 'confirm', primitive: 'valueMap', golden: 'g-web-g033' },
     { kind: 'eventMap', s: '@focus', t: 'focus', primitive: 'valueMap', golden: 'g-web-g034' },
     { kind: 'eventMap', s: '@blur', t: 'blur', primitive: 'valueMap', golden: 'g-web-g035' },
+    { kind: 'eventMap', s: '@ready', t: 'data-omnilet-canvas-ready', primitive: 'valueMap', golden: 'g-web-g037' },
   ],
   // Web timing (spec §3.1 / F9): onLoad at page init; onLaunch ONCE at FIRST
   // page mount — app-level word on a static single-entry package, NOT per
