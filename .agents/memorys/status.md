@@ -31,7 +31,7 @@
 3. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
 4. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
 5. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
-6. **HMI renderer backend architecture (D66) adopted 2026-12-30**: CPU reference (Qt Graphics View-inspired scene/index/dirty), optional GPU accelerator (QML Scene Graph-inspired), separate embedded/MCU profile (Slint-inspired); design `docs/modules/hmi-backend-architecture.md`; planned roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (execution gate NOT opened); Phase 1 executable plan `docs/plans/hmi-cpu-scene-index/PLAN.md` (planned, awaiting review); runtime unchanged.
+6. **HMI renderer backend architecture (D66) adopted 2026-12-30**: CPU reference (Qt Graphics View-inspired scene/index/dirty), optional GPU accelerator (QML Scene Graph-inspired), separate embedded/MCU profile (Slint-inspired); design `docs/modules/hmi-backend-architecture.md`; planned roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (execution gate NOT opened); Phase 1 executable plan `docs/plans/hmi-cpu-scene-index/PLAN.md` (planned; rev 2 panel round 1 fixes applied, re-review passed); runtime unchanged.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

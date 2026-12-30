@@ -35,7 +35,7 @@
 
 Executable detailed plan for this phase: `docs/plans/hmi-cpu-scene-index/PLAN.md` (status planned, execution gate NOT opened); the task summaries below are roadmap intent and are refined by that plan's exact interfaces, tests and evidence commands.
 
-### Task 1: Indexed hit testing and culling over scene hit regions
+### Task 1: Indexed hit testing over scene hit regions (culling deferred to future phase)
 
 **Files:**
 - Modify: `crates/omnilet-hmi-render/src/input.rs` (add thresholded spatial index over `HitRegion`s; keep linear path for small scenes)
@@ -64,7 +64,7 @@ Executable detailed plan for this phase: `docs/plans/hmi-cpu-scene-index/PLAN.md
 **Deliverables:**
 - Tests proving damage rectangles cover every changed item bounding box and full-raster vs damage-raster parity for nested/overlapping items, transitions, scrolling-like state changes and input updates.
 - Record-only benchmark output (JSON + markdown evidence under `docs/plans/hmi-backend-architecture/evidence/`) measuring layout, shaping, DisplayList build, CPU raster, upload and present stages with adapter/resolution/item/text metadata.
-- Explicit threshold decision point: no pass/fail perf gate until user rules; report CPU scaling and whether spatial index/culling is effective.
+- Explicit threshold decision point: no pass/fail perf gate until user rules; report CPU scaling and whether spatial index hit-testing is effective; viewport/render culling is deferred to a future phase.
 
 **Verification:**
 - `pixi run cargo test -p omnilet-hmi-host -p omnilet-hmi-render` passes.
