@@ -196,18 +196,12 @@ file. Read the source file before acting on a rule you are unsure about.
 - C6: intentional void — id never used; gap kept so history is append-only and never renumbered
 - C7: intentional void — id never used; gap kept so history is append-only and never renumbered
 - C8: intentional void — id never used; gap kept so history is append-only and never renumbered
+- C12: User-reported runtime bug fixes need observed red -> green proof (2026-12-30, user correction)
 
 ### decisions
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
-- ... 1 older entry omitted (read the full file)
-- D34: Agent-governance hardening — reference-repo parity across config, models, MCP, gates, memory, language, roles, skills, and cleanup (2026-12-16, user-adjudicated one by one; 10 cards + 8 re-review corrections, all A)
-- D35: Code-review findings on agent-governance-hardening — four fixes adjudicated A (2026-12-16, user-adjudicated one by one; 4 cards)
-- D36: MVP roadmap plan — four adjudications and provider-based two-tier test lab (2026-12-17, user-adjudicated one by one; 4 cards + accepted optimal design)
-- D37: Phase 2 pre-phase adjudications — seven cards, all A (2026-12-17, user-adjudicated one by one)
-- D38: Phase 3 pre-phase adjudications — seven cards, all A (2026-12-17, user-adjudicated one by one)
-- D39: Phase 4 pre-phase adjudications — four cards, all A (2026-12-17, user-adjudicated one by one)
-- D40: Phase 4 C ABI v1 host-to-core event dispatch — supplement to D39 card 3 (2026-12-17, user ruling A)
+- ... 5 older entries omitted (read the full file)
 - D41: Track T kickoff — Windows license/provider policy and macOS resource choice (2026-12-17, user-adjudicated one by one)
 - D42: Phase 5 pre-phase adjudications — three cards, all A (2026-12-17, user-adjudicated one by one)
 - D43: Phase 4 plan detail adjudications — three cards, all A (2026-12-17, user-adjudicated one by one)
@@ -226,26 +220,33 @@ file. Read the source file before acting on a rule you are unsure about.
 - D56: macOS gallery parity adjudications — nine cards, all A except card 9 B (2026-12-28, user-adjudicated one by one)
 - D57: macOS gallery parity post-review repairs — six cards, all A (2026-12-28, user-adjudicated one by one)
 - D58: macOS gallery parity second re-review corrections — two cards, both A (2026-12-28, user-adjudicated one by one)
+- D59: Web/Native font, style and size exact parity — Option A (2026-12-30, user ruling A)
+- D60: H5 font packaging and explicit typography properties — two cards, both A/B (2026-12-30, user-adjudicated one by one)
+- D61: iOS Web double-tap zoom fix — shared CSS touch-action manipulation (2026-12-30, user rule A)
+- D62: Bundled font weight set — Regular 400 + Bold 700 only (2026-12-30, user-adjudicated one by one, ruling A)
+- D63: iOS Web zoom lock superseding touch-action-only fix (2026-12-30, user-directed bug fix)
+- D64: Web input focus switch — Web aligns to Native via stable DOM morph (2026-12-30, user ruling A)
+- D65: Responsive layout unification — app-owned adaptive navigation + shared layout tokens (2026-12-30, user ruling A+D)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
 - archive (rotated out): `.agents/memorys/pitfalls-archived.md`
-- ... 13 older entries omitted (read the full file)
-- PIT-28: Python os.wait4 child ru_maxrss inherits the parent RSS high-water mark (2026-12-18, Phase 5 G1 follow-up)
-- PIT-29: V8 158.1.0 Android source build fails on excluded crate inputs and Cargo job override (2026-12-18, Android standard V8 unblock)
-- PIT-30: skia-safe prebuilt archive pins glibc 2.32 symbol and crate tarball lacks Skia submodules (2026-12-24, Track H D1 Task 0)
-- PIT-31: GNOME composite overlay returned by XQueryPointer is absent from XQueryTree (2026-12-27, Track H D8 Task 4)
-- PIT-32: Exiting the XTEST smoke on final key press leaves the synthetic key held (2026-12-27, Track H D8 Task 4)
-- PIT-33: Keyboard-only D8 smoke is intercepted when real ibus engine is active (2026-12-27, Track H D9 Task 4)
-- PIT-34: XTEST motion to the pointer's current coordinates emits no CursorMoved (2026-12-27, Track H D9 Task 4)
-- PIT-35: ibus engine switch rc is not a success signal and pixi python shadows Pillow (2026-12-27, Track H D9 Task 0/1)
-- PIT-36: rustfmt invoked on lib.rs recursively formats sibling module files (2026-12-27, Track H D11 Task 0)
-- PIT-37: CEF session D-Bus probes trigger a GNOME shell pointer grab that blocks XTEST clicks (2026-12-28, HMI gallery Task 6)
-- PIT-38: First CEF OSR paint can be a uniform black frame before page content renders (2026-12-28, HMI gallery Web mode)
-- PIT-39: Web/Native visual mismatch from browser defaults and border layout (2026-12-28, gallery parity)
-- PIT-40: Structural box parity missed padded text placement (2026-12-28)
-- PIT-41: macOS winit+CEF OSR reentrancy/input lag (2026-12-29)
-- PIT-42: macOS Metal double-sRGB colors (2026-12-29)
+- ... 16 older entries omitted (read the full file)
+- PIT-47: iOS Simulator suppresses the software keyboard while Connect Hardware Keyboard is on (2026-12-29)
+- PIT-48: WKWebView package HTML must carry viewport meta before layout (2026-12-29)
+- PIT-49: iOS WKWebView auto-zooms on focusing an input smaller than 16px (2026-12-29)
+- PIT-50: Served package HTML without UTF-8 charset renders CJK mojibake on WKWebView (2026-12-29)
+- PIT-51: macOS CEF layout dump misreads stale eval results as action failure (2026-12-29)
+- PIT-52: Android aapt silently omits asset directories starting with underscore (2026-12-30)
+- PIT-53: WebKit touch-action: manipulation does not reliably stop WKWebView double-tap zoom (2026-12-30)
+- PIT-54: Whole-region innerHTML replace breaks input focus switch across blur-driven microtask (2026-12-30)
+- PIT-55: iOS WebKit default tap highlight flashes gray on tapped inputs (2026-12-30)
+- PIT-56: Host shell and page CSS owning independent responsive breakpoints produced duplicate navigation on tablet landscape (2026-12-30)
+- PIT-57: Some Android 11/MTK devices suppress the WebView sandboxed renderer process on cold start (2026-12-30)
+- PIT-58: iOS real-device build/launch requires the full trust + signing + keychain + device-trust chain (2026-12-30)
+- PIT-59: iOS 26 real WebView exposes DOM buttons to XCUITest and makes label queries ambiguous (2026-12-30)
+- PIT-60: Android arm64 JNI build needs spaced bindgen flags and pipefail-safe version lookup (2026-12-30)
+- PIT-61: linux-64 pixi workspace makes `./omnilet.sh mcp ...` fail on macOS (2026-12-30)
 
 ### scans/2026-10-16-quick
 - full text: `.agents/memorys/scans/2026-10-16-quick.md`
