@@ -1,6 +1,6 @@
 //! Track H D5: dynamic tree layout to DisplayList v3, hit regions, and damage rects.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 
 use omnilet_displaylist::{
@@ -90,6 +90,7 @@ pub struct DynamicNode {
     pub tap: Option<String>,
     pub input: Option<DynamicInput>,
     pub canvas: Option<Vec<Op>>,
+    pub pointer: Option<BTreeMap<String, String>>,
     pub children: Vec<DynamicNode>,
 }
 
@@ -924,7 +925,7 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
         .ok_or_else(|| DynamicLayoutError::InvalidTree("node must be an object".into()))?;
     reject_unknown_fields(
         obj,
-        &["uid", "role", "style", "text", "tap", "input", "canvas", "children"],
+        &["uid", "role", "style", "text", "tap", "input", "canvas", "pointer", "children"],
         "node",
     )?;
     let uid = require_field(obj, "uid")?
@@ -969,6 +970,21 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
         }
         None
     };
+    let pointer = match obj.get("pointer") {
+        Some(value) => {
+            let map = value.as_object().ok_or_else(|| DynamicLayoutError::InvalidTree("pointer must be object".into()))?;
+            if role != NodeRole::Canvas {
+                return Err(DynamicLayoutError::InvalidTree("pointer metadata only allowed on canvas nodes".into()));
+            }
+            let mut out = BTreeMap::new();
+            for (k, v) in map {
+                let method = v.as_str().ok_or_else(|| DynamicLayoutError::InvalidTree("pointer handler must be string".into()))?;
+                out.insert(k.clone(), method.to_owned());
+            }
+            Some(out)
+        }
+        None => None,
+    };
     let children_value = require_field(obj, "children")?;
     let children_arr = children_value
         .as_array()
@@ -993,6 +1009,7 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
         tap,
         input,
         canvas,
+        pointer,
         children,
     })
 }

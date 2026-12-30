@@ -33,6 +33,9 @@ pub enum HostInputEvent {
         x: f32,
         y: f32,
     },
+    PointerDown { x: f32, y: f32 },
+    PointerMove { x: f32, y: f32 },
+    PointerUp { x: f32, y: f32 },
     PointerDrag {
         start_x: f32,
         start_y: f32,
@@ -164,6 +167,9 @@ impl HostInputAdapter {
                 let input = session.pointer_tap(x, y)?;
                 self.resync(session, Some(input))
             }
+            HostInputEvent::PointerDown { x, y } => { let input = session.pointer_down(x, y)?; self.resync(session, Some(input)) }
+            HostInputEvent::PointerMove { x, y } => { let input = session.pointer_move(x, y)?; self.resync(session, Some(input)) }
+            HostInputEvent::PointerUp { x, y } => { let input = session.pointer_up(x, y)?; self.resync(session, Some(input)) }
             HostInputEvent::PointerDrag {
                 start_x,
                 start_y,

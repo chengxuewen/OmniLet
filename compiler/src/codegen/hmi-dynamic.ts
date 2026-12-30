@@ -14,6 +14,7 @@ const HANDLER_RE = /^[A-Za-z_$][\w$]*$/
 const FOR_HEADER_RE = /^\(?\s*([A-Za-z_$][\w$]*)\s*(?:,\s*([A-Za-z_$][\w$]*)\s*)?\)?\s+in\s+([\s\S]+)$/
 const SUPPORTED_TAGS = new Set(['view', 'text', 'button', 'canvas'])
 const INPUT_EVENTS = new Set(['input', 'confirm', 'focus', 'blur'])
+const POINTER_EVENTS = ['pointerenter', 'pointerleave', 'pointerdown', 'pointermove', 'pointerup'] as const
 
 type VueExp = { content?: string } | undefined
 type VueProp = {
@@ -57,6 +58,7 @@ export type DynamicTemplateNode = {
   text?: DynamicTextPart[]
   input?: DynamicInputTemplate
   ready?: string
+  pointer?: Record<string, string>
   media?: DynamicMediaStyle[]
   children: DynamicTemplateNode[]
 }
@@ -312,7 +314,8 @@ export function validateHmiTemplate(
     } else {
       const tapProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content === 'tap')
       const readyProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content === 'ready')
-      const otherOnProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content !== 'tap' && p.arg?.content !== 'ready')
+      const pointerProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content && (POINTER_EVENTS as readonly string[]).includes(p.arg.content))
+      const otherOnProps = props.filter((p) => p.type === 7 && p.name === 'on' && p.arg?.content !== 'tap' && p.arg?.content !== 'ready' && !(p.arg?.content && (POINTER_EVENTS as readonly string[]).includes(p.arg.content)))
       let bindtapCount = 0
       for (const p of props) {
         if (p.type === 7) {
@@ -333,6 +336,12 @@ export function validateHmiTemplate(
             if (!HANDLER_RE.test(value.trim())) {
               fail(`bindtap handler '${value.trim()}' must be a bare page method name`)
             }
+            continue
+          }
+          if (name.startsWith('bindpointer')) {
+            if (tag !== 'canvas') fail('pointer events are only allowed on <canvas>')
+            dynamic.value = true
+            if (!HANDLER_RE.test(value.trim())) fail(`${name} handler '${value.trim()}' must be a bare page method name`)
             continue
           }
           if (name === 'bindready') {
@@ -358,6 +367,14 @@ export function validateHmiTemplate(
       }
       if (tapProps.length > 0) {
         for (const p of tapProps) validateEventProp(p, dynamic, fail)
+      }
+      if (pointerProps.length > 0) {
+        if (tag !== 'canvas') fail('pointer events are only allowed on <canvas>')
+        for (const p of pointerProps) {
+          const raw = (p.exp?.content ?? '').trim()
+          if (!HANDLER_RE.test(raw)) fail(`pointer handler '${raw}' must be a bare page method name`)
+          dynamic.value = true
+        }
       }
       if (readyProps.length > 0) {
         if (tag !== 'canvas') fail('@ready is only allowed on <canvas>')
@@ -430,6 +447,7 @@ export function buildDynamicTemplate(
     let classes: string[] = []
     let tap: string | undefined
     let ready: string | undefined
+    const pointer: Record<string, string> = {}
     let ifRaw: string | undefined
     let forRaw: string | undefined
     let keyRaw: string | undefined
@@ -469,6 +487,14 @@ export function buildDynamicTemplate(
         } else if (name === 'bindtap') {
           tap = value.trim()
           continue
+        } else if (name.startsWith('bindpointer') && isCanvas) {
+          const ev = name.slice(4)
+          if ((POINTER_EVENTS as readonly string[]).indexOf(ev) < 0 || !HANDLER_RE.test(value.trim())) {
+            diagnostics.push(hmiDiag(215, `invalid pointer binding '${name}'`, { file, line: 0, col: 0 }))
+            return null
+          }
+          pointer[ev] = value.trim()
+          continue
         } else if (name === 'bindready' && isCanvas) {
           if (ready !== undefined || !HANDLER_RE.test(value.trim())) {
             diagnostics.push(hmiDiag(215, `bindready handler '${value.trim()}' must be a bare page method name`, { file, line: 0, col: 0 }))
@@ -496,6 +522,10 @@ export function buildDynamicTemplate(
             return null
           }
           tap = (p.exp?.content ?? '').trim()
+        } else if (p.name === 'on' && p.arg?.content && isCanvas && (POINTER_EVENTS as readonly string[]).indexOf(p.arg.content) >= 0) {
+          const raw = (p.exp?.content ?? '').trim()
+          if (!HANDLER_RE.test(raw)) { diagnostics.push(hmiDiag(215, `pointer handler '${raw}' must be a bare page method name`, { file, line: 0, col: 0 })); return null }
+          pointer[p.arg.content] = raw
         } else if (p.name === 'on' && p.arg?.content === 'ready' && isCanvas) {
           const raw = (p.exp?.content ?? '').trim()
           if (ready !== undefined || !HANDLER_RE.test(raw)) {
@@ -686,6 +716,7 @@ export function buildDynamicTemplate(
       style,
       ...(tap !== undefined ? { tap } : {}),
       ...(ready !== undefined ? { ready } : {}),
+      ...(Object.keys(pointer).length > 0 ? { pointer } : {}),
       ...(ifExpr !== undefined ? { ifExpr } : {}),
       ...(loop !== undefined ? { loop } : {}),
       ...(text !== undefined ? { text } : {}),
@@ -869,6 +900,9 @@ export function emitDynamicRenderJs(root: DynamicTemplateNode): string {
     lines.push(`${pad}var ${nodeVar} = { uid: ${uidExpr}, role: ${JSON.stringify(node.role)}, style: ${styleVar} };`)
     if (node.ready !== undefined) {
       lines.push(`${pad}if (typeof globalThis.__omniletCanvasFor === 'function') { ${nodeVar}.canvas = globalThis.__omniletCanvasFor(${uidExpr}, ${JSON.stringify(node.ready)}, ${styleVar}.width, ${styleVar}.height); }`)
+    }
+    if (node.pointer !== undefined) {
+      lines.push(`${pad}${nodeVar}.pointer = ${JSON.stringify(node.pointer)};`)
     }
     if (node.tap !== undefined) {
       lines.push(`${pad}${nodeVar}.tap = ${JSON.stringify(node.tap)};`)

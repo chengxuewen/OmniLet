@@ -53,6 +53,7 @@ fn sample_tree() -> DynamicNode {
     button_style.font_size = Some(12);
     DynamicNode {
         canvas: None,
+        pointer: None,
         uid: "1".into(),
         role: NodeRole::Box,
         style: root_style,
@@ -62,6 +63,7 @@ fn sample_tree() -> DynamicNode {
         children: vec![
             DynamicNode {
                 canvas: None,
+                pointer: None,
                 uid: "2".into(),
                 role: NodeRole::Text,
                 style: text_style,
@@ -72,6 +74,7 @@ fn sample_tree() -> DynamicNode {
             },
             DynamicNode {
                 canvas: None,
+                pointer: None,
                 uid: "3".into(),
                 role: NodeRole::Box,
                 style: row_style,
@@ -81,6 +84,7 @@ fn sample_tree() -> DynamicNode {
                 children: vec![
                     DynamicNode {
                         canvas: None,
+                        pointer: None,
                         uid: "4".into(),
                         role: NodeRole::Box,
                         style: red_style,
@@ -91,6 +95,7 @@ fn sample_tree() -> DynamicNode {
                     },
                     DynamicNode {
                         canvas: None,
+                        pointer: None,
                         uid: "5".into(),
                         role: NodeRole::Button,
                         style: button_style,
@@ -383,6 +388,7 @@ fn dynamic_padded_button_text_rect_insets_by_padding() {
     button_style.font_size = Some(14);
     let root = DynamicNode {
         canvas: None,
+        pointer: None,
         uid: "1".into(),
         role: NodeRole::Box,
         style: style(200, 80, FlexDirection::Column, 0, 0),
@@ -391,6 +397,7 @@ fn dynamic_padded_button_text_rect_insets_by_padding() {
         input: None,
         children: vec![DynamicNode {
             canvas: None,
+            pointer: None,
             uid: "2".into(),
             role: NodeRole::Button,
             style: button_style,
@@ -492,6 +499,7 @@ fn explicit_text_metrics_emit_draw_text_v4_while_default_stays_v3() {
     let root_style = style(80, 60, FlexDirection::Column, 0, 0);
     let mut root = DynamicNode {
         canvas: None,
+        pointer: None,
         uid: "1".into(),
         role: NodeRole::Box,
         style: root_style,
@@ -508,6 +516,7 @@ fn explicit_text_metrics_emit_draw_text_v4_while_default_stays_v3() {
     text_style.font_weight = Some(700);
     root.children.push(DynamicNode {
         canvas: None,
+        pointer: None,
         uid: "2".into(),
         role: NodeRole::Text,
         style: text_style,

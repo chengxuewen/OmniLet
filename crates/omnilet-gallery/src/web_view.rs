@@ -221,11 +221,12 @@ impl WebView {
                     .osr_mouse_click(omnilet_cef::osr::OsrMouseButton::Left, xi, yi, self.modifiers, false)
                     .map_err(map)?;
             }
-            HostInputEvent::PointerDrag { x, y, .. } => {
+            HostInputEvent::PointerDrag { x, y, .. } | HostInputEvent::PointerMove { x, y } => {
                 self.backend
                     .osr_mouse_move(x.round() as i32, y.round() as i32, self.modifiers)
                     .map_err(map)?;
             }
+            HostInputEvent::PointerDown { .. } | HostInputEvent::PointerUp { .. } => {}
             HostInputEvent::Modifiers(modifiers) => {
                 self.modifiers = Self::copy_modifiers(modifiers);
             }

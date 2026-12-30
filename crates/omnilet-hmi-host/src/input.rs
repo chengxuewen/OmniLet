@@ -34,6 +34,10 @@ impl InputRouter {
             .and_then(|index| index.hit_test(x, y))
     }
 
+    pub fn hit(&mut self, x: f32, y: f32) -> Option<u32> {
+        self.query(x, y)
+    }
+
     pub fn down(&mut self, x: f32, y: f32) -> Option<u32> {
         let hit = self.query(x, y);
         self.pressed = hit;

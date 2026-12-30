@@ -84,6 +84,8 @@ pub struct DynamicSession {
     editor: InputEditor,
     last_applied_seq: u64,
     patches_applied: u64,
+    hovered_canvas: Option<String>,
+    pressed_canvas: Option<(String, f32, f32)>,
 }
 
 fn validate_session_scale(scale: f32) -> Result<(), DynamicError> {
@@ -214,6 +216,8 @@ impl DynamicSession {
             editor: InputEditor::new(),
             last_applied_seq: 0,
             patches_applied: 0,
+            hovered_canvas: None,
+            pressed_canvas: None,
         })
     }
 
@@ -802,6 +806,56 @@ impl DynamicSession {
         self.damage = physical.clone();
         self.router.replace_hits(self.frame.hits.clone());
         Ok(Some(AnimationFrame { damage_rects: physical, full_redraw: false, work_ms: work_ms.max(0.0), raster_ms: raster_ms.max(0.0) }))
+    }
+
+    fn dispatch_pointer_event(&mut self, target: &str, method: &str, x: f32, y: f32, dx: f32, dy: f32) -> Result<InputOutcome, DynamicError> {
+        let payload = serde_json::json!({ "x": x, "y": y, "dx": dx, "dy": dy });
+        let event_json = serde_json::to_string(&payload).map_err(|e| DynamicError::Input(e.to_string()))?;
+        self.runtime.invoke_with_event(target, method, self.last_applied_seq, &event_json)?;
+        let outcome = self.finish_dispatch(target)?;
+        let damage = outcome.damage_rects.clone();
+        Ok(self.outcome_from_editor(Some(target.to_string()), Some(outcome), damage))
+    }
+
+    pub fn pointer_down(&mut self, x: f32, y: f32) -> Result<InputOutcome, DynamicError> {
+        let Some(id) = self.router.hit(x, y) else { return Ok(self.outcome_from_editor(None, None, Vec::new())); };
+        let target = self.frame.nodes[(id as usize).saturating_sub(1)].uid.clone();
+        let method = find_node(&self.tree, &target).and_then(|n| n.pointer.as_ref()).and_then(|p| p.get("pointerdown")).cloned();
+        if let Some(method) = method {
+            self.pressed_canvas = Some((target.clone(), x, y));
+            self.dispatch_pointer_event(&target, &method, x, y, 0.0, 0.0)
+        } else { Ok(self.outcome_from_editor(None, None, Vec::new())) }
+    }
+
+    pub fn pointer_move(&mut self, x: f32, y: f32) -> Result<InputOutcome, DynamicError> {
+        let hit_uid = self.router.hit(x, y).map(|id| self.frame.nodes[(id as usize).saturating_sub(1)].uid.clone());
+        let mut outcome = self.outcome_from_editor(None, None, Vec::new());
+        if let Some((target, sx, sy)) = self.pressed_canvas.clone() {
+            let method = find_node(&self.tree, &target).and_then(|n| n.pointer.as_ref()).and_then(|p| p.get("pointermove")).cloned();
+            if let Some(method) = method { outcome = self.dispatch_pointer_event(&target, &method, x, y, x - sx, y - sy)?; }
+            return Ok(outcome);
+        }
+        if hit_uid != self.hovered_canvas {
+            if let Some(prev) = self.hovered_canvas.clone() {
+                let method = find_node(&self.tree, &prev).and_then(|n| n.pointer.as_ref()).and_then(|p| p.get("pointerleave")).cloned();
+                if let Some(method) = method { outcome = self.dispatch_pointer_event(&prev, &method, x, y, 0.0, 0.0)?; }
+            }
+            self.hovered_canvas = hit_uid.clone();
+            if let Some(target) = hit_uid {
+                let method = find_node(&self.tree, &target).and_then(|n| n.pointer.as_ref()).and_then(|p| p.get("pointerenter")).cloned();
+                if let Some(method) = method { outcome = self.dispatch_pointer_event(&target, &method, x, y, 0.0, 0.0)?; }
+            }
+        } else if let Some(target) = hit_uid {
+            let method = find_node(&self.tree, &target).and_then(|n| n.pointer.as_ref()).and_then(|p| p.get("pointermove")).cloned();
+            if let Some(method) = method { outcome = self.dispatch_pointer_event(&target, &method, x, y, 0.0, 0.0)?; }
+        }
+        Ok(outcome)
+    }
+
+    pub fn pointer_up(&mut self, x: f32, y: f32) -> Result<InputOutcome, DynamicError> {
+        let Some((target, sx, sy)) = self.pressed_canvas.take() else { return Ok(self.outcome_from_editor(None, None, Vec::new())); };
+        let method = find_node(&self.tree, &target).and_then(|n| n.pointer.as_ref()).and_then(|p| p.get("pointerup")).cloned();
+        if let Some(method) = method { self.dispatch_pointer_event(&target, &method, x, y, x - sx, y - sy) } else { Ok(self.outcome_from_editor(None, None, Vec::new())) }
     }
 
     fn dispatch_target(&mut self, target: &str) -> Result<FrameOutcome, DynamicError> {

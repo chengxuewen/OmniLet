@@ -636,6 +636,7 @@ fn layout_fails_closed_on_invalid_render_state_and_padding() {
     ));
     let mut sample = DynamicNode {
         canvas: None,
+        pointer: None,
         uid: "1".into(),
         role: NodeRole::Box,
         style: DynamicStyle {
