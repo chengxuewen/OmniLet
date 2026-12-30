@@ -22,6 +22,7 @@ Design notes:
 import argparse
 import json
 import os
+import platform
 import re
 import shutil
 import tempfile
@@ -135,6 +136,43 @@ def _is_pixi(spec):
     return spec.get("kind") == "pixi"
 
 
+def _workspace_platforms():
+    """Platforms declared by pixi.toml, or None when unavailable.
+
+    D52 keeps the workspace linux-64 only; on macOS the native lane runs these
+    scripts directly, so a pixi-only seat is unavailable rather than broken.
+    """
+    path = os.path.join(ac.ROOT, "pixi.toml")
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        return None
+    workspace = re.search(r"(?ms)^\[workspace\]\s*(.*?)(?=^\[|\Z)", text)
+    if not workspace:
+        return None
+    found = re.search(r"(?m)^\s*platforms\s*=\s*\[([^\]]*)\]", workspace.group(1))
+    if not found:
+        return None
+    return re.findall(r'"([^"]+)"', found.group(1))
+
+
+def _current_platform():
+    machine = platform.machine().lower()
+    if sys.platform == "darwin":
+        return "osx-arm64" if machine in ("arm64", "aarch64") else "osx-64"
+    if sys.platform.startswith("linux"):
+        return "linux-aarch64" if machine in ("aarch64", "arm64") else "linux-64"
+    if sys.platform.startswith("win"):
+        return "win-64"
+    return sys.platform
+
+
+def _pixi_env_supported(platforms=None, host=None):
+    platforms = _workspace_platforms() if platforms is None else platforms
+    host = _current_platform() if host is None else host
+    return platforms is None or host in platforms
+
+
 def _env_bin(spec):
     """Absolute path of a pixi-kind probe binary inside its (isolated) environment."""
     name = spec["probe"][0]
@@ -184,11 +222,25 @@ def cmd_setup(args):
         print("%s %s" % (PREFIX, NPM_HINT))
         return 127
     failures = 0
+    skipped = []
     for name, spec in specs.items():
         version = spec["version"]
         if _is_pixi(spec):
             reported = _pixi_version(spec)
             if reported is None:
+                if not _pixi_env_supported():
+                    print(
+                        "%s %-16s - skipped (pixi env '%s' is not available on %s; workspace platforms: %s)"
+                        % (
+                            PREFIX,
+                            name,
+                            spec["pixi_env"],
+                            _current_platform(),
+                            ", ".join(_workspace_platforms() or []),
+                        )
+                    )
+                    skipped.append(name)
+                    continue
                 print(
                     "%s %-16s ✗ env '%s' not installed -- run: pixi install -e %s"
                     % (PREFIX, name, spec["pixi_env"], spec["pixi_env"])
@@ -223,7 +275,10 @@ def cmd_setup(args):
     if failures:
         print("%s ✗ %d server(s) not ready" % (PREFIX, failures))
         return ac.EXIT_FINDINGS
-    print("%s ✓ all servers ready" % PREFIX)
+    if skipped:
+        print("%s ✓ all available servers ready (%d skipped: %s)" % (PREFIX, len(skipped), ", ".join(skipped)))
+    else:
+        print("%s ✓ all servers ready" % PREFIX)
     return ac.EXIT_OK
 
 
@@ -251,6 +306,12 @@ def _serena_index_all(specs):
             continue
         binary = _env_bin(spec)
         if not os.path.exists(binary):
+            if not _pixi_env_supported():
+                print(
+                    "%s %-16s - skipped (pixi env '%s' is not available on %s)"
+                    % (PREFIX, name, spec["pixi_env"], _current_platform())
+                )
+                continue
             print(
                 "%s %-16s ✗ env '%s' not installed -- serena index skipped (run: pixi run mcp setup)"
                 % (PREFIX, name, spec["pixi_env"])
@@ -341,7 +402,7 @@ def cmd_status(args):
         if _is_pixi(spec):
             reported = _pixi_version(spec)
             if reported is None:
-                state = "missing"
+                state = "missing" if _pixi_env_supported() else "unsupported"
             elif reported.startswith(version):
                 state = "ok"
             else:

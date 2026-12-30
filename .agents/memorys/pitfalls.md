@@ -403,3 +403,10 @@
 - **Solution**: add the space in `scripts/build_android_jni.sh` for both `-I` and `-isystem` branches; make `awk` consume the whole channel TOML and print in `END`; install/provide the `aarch64-linux-android` Rust std target and use the NDK `aarch64-linux-android26-clang` linker.
 - **Verification**: `bash scripts/build_android_jni.sh --flavor lite --with-hmi --abi arm64-v8a` succeeds and emits `jniLibs/arm64-v8a/libomnilet_android.so`; Gradle `-PomniletAbi=arm64-v8a` builds the APK and real-device regression 20/20.
 - **Forbidden**: substituting sed for the script fixes; removing `pipefail` to hide the curl error.
+
+## PIT-61: linux-64 pixi workspace makes `./omnilet.sh mcp ...` fail on macOS (2026-12-30)
+- **Symptom**: `./omnilet.sh mcp setup` on macOS died in pixi with `unsupported-platform` (`osx-64` not in `platforms = ["linux-64"]`); after adding `osx-64` it failed lock/solver (`Lock-file version 7` newer than local pixi 0.67.2, postgresql `__osx >=13.3`).
+- **Root cause**: D52 keeps the pixi workspace linux-64 only and uses native host tooling on macOS, but only the `gallery` tasks had a Darwin bypass in `omnilet.sh`; `mcp`/`agents` still passed through `pixi run`. `mcp-cli.py` also counted pixi-only seats (local-serena) as mandatory failures even when the workspace does not support the host platform.
+- **Solution**: `omnilet.sh` routes `mcp`/`mcp-setup`/`mcp-status` and `agents`/`agent-sync` directly to `python3` on Darwin; `mcp-cli.py` reads `[workspace].platforms` and marks a missing pixi env as skipped/unsupported when the host platform is not in the workspace list (Linux behavior unchanged: still a failure). Do not add `osx-64` to `pixi.toml` (D52).
+- **Verification**: `./omnilet.sh mcp setup` exits 0 and reports `local-serena - skipped (...)`, npm seats `ok`; `scripts/test_entry_contract.py` (Darwin fake-uname routing) and `scripts/test_mcp_gate.py` (platform support mapping) pass; `bash -n omnilet.sh`.
+- **Forbidden**: adding `osx-64` to `pixi.toml` to make macOS commands work; treating a platform-unsupported pixi-only seat as an install failure on that host.

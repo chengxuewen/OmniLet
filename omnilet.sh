@@ -69,6 +69,26 @@ if [ "$(uname -s)" = "Darwin" ]; then
             shift
             exec bash scripts/run_gallery.sh --list-backends "$@"
             ;;
+        mcp)
+            shift
+            exec python3 scripts/mcp-cli.py "$@"
+            ;;
+        mcp-setup)
+            shift
+            exec python3 scripts/mcp-cli.py setup "$@"
+            ;;
+        mcp-status)
+            shift
+            exec python3 scripts/mcp-cli.py status "$@"
+            ;;
+        agents)
+            shift
+            exec python3 scripts/agents-cli.py "$@"
+            ;;
+        agent-sync)
+            shift
+            exec python3 scripts/agents-cli.py sync "$@"
+            ;;
     esac
 fi
 

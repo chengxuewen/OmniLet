@@ -111,6 +111,13 @@ class LauncherParityTest(unittest.TestCase):
         pkg = __import__("json").load(open(os.path.join(ac.ROOT, "package.json"), encoding="utf-8"))
         self.assertNotIn("@colbymchenry/codegraph", pkg.get("devDependencies", {}))
 
+    def test_pixi_env_supported_matches_workspace_platforms(self):
+        cli = self.load_cli()
+        self.assertIn("linux-64", cli._workspace_platforms())
+        self.assertTrue(cli._pixi_env_supported(["linux-64"], "linux-64"))
+        self.assertFalse(cli._pixi_env_supported(["linux-64"], "osx-64"))
+        self.assertTrue(cli._pixi_env_supported(["linux-64", "osx-64"], "osx-64"))
+
     def test_cli_setup_uses_shared_installer_and_isolated_prefix(self):
         source = open(os.path.join(ac.ROOT, "scripts", "mcp-cli.py"), encoding="utf-8").read()
         self.assertIn("mcp-install.mjs", source)

@@ -87,6 +87,23 @@ class EntryContractTest(unittest.TestCase):
         with open(log, encoding="utf-8") as handle:
             self.assertEqual(handle.read().splitlines(), ["run"] + args)
 
+    def test_darwin_mcp_setup_runs_script_without_pixi(self):
+        log = os.path.join(self.tmp, "python-argv.log")
+        write_exec(os.path.join(self.bin, "uname"),
+                   '#!/bin/sh\nif [ "$1" = "-s" ]; then echo Darwin; exit 0; fi\n'
+                   'exec /usr/bin/uname "$@"\n')
+        write_exec(os.path.join(self.bin, "python3"),
+                   '#!/bin/bash\nprintf \'%s\\n\' "$@" > "$FAKE_PYTHON_LOG"\n')
+        proc = subprocess.run(
+            [OMNILET, "mcp", "setup"],
+            cwd=self.cwd,
+            env=self.env({"FAKE_PYTHON_LOG": log}),
+            capture_output=True, text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        with open(log, encoding="utf-8") as handle:
+            self.assertEqual(handle.read().splitlines(), ["scripts/mcp-cli.py", "setup"])
+
     def test_tmpdir_fallback_when_tmp_unwritable(self):
         if os.access("/tmp", os.W_OK):
             self.skipTest("documented skip: /tmp is writable on this host; "
