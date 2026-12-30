@@ -5,7 +5,7 @@
 > Attachments: none — PLAN.md only
 > Rulings: Adjudications 1-4 (2026-12-30, user-adjudicated one by one; all A; recorded below); D11 (pixi single-source environment), D24 (machine anchors bind to ids), D28 (plan shape), D33/C4 (English-only), C2 (no circled-number glyphs), always-on constraints 1-5.
 > Execution gate: **OPENED** by user 2026-12-30 (explicit user go: "修订计划，开工"); execute Tasks 1-9 sequentially.
-> Revision: rev 2 (2026-12-30) — plan review applied: Task 5 includes `form_urlencoded 1.2.3` companion update; Task 8 commit trailer meets 20-char lint minimum.
+> Revision: rev 3 (2026-12-30) — rev 2 applied plan review fixes (Task 5 `form_urlencoded 1.2.3` companion; Task 8 commit trailer 20-char minimum); rev 3 removed nonexistent `pixi run gate-instructions` from Task 4 (it is a sub-check inside `gate-agents`).
 
 ## Adjudication results (2026-12-30, user-adjudicated one by one; all A)
 
@@ -193,10 +193,9 @@ pixi run gate-agents
 pixi run gate-generated
 pixi run gate-mcp
 pixi run gate-skills
-pixi run gate-instructions
 pixi run gate-rules-lint
 ```
-Expected: all exit 0; `git diff --stat` lists only generated paths produced by sync.
+Expected: all exit 0 (`GATE-INSTRUCTIONS ✓` is printed inside `gate-agents`, not a standalone pixi task); `git diff --stat` lists only generated paths produced by sync.
 
 - [ ] **Step 4: Commit**
 
