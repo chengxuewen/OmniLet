@@ -1,6 +1,7 @@
 //! Explicit font registry and deterministic cosmic-text shaping.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 
 use cosmic_text::{Attrs, Buffer, Family, FontSystem, Metrics, Shaping, Weight};
 use skia_safe::{FontMgr, Typeface};
@@ -48,8 +49,21 @@ struct FontFace {
     typeface: Typeface,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct ShapeCacheKey {
+    font: String,
+    text: String,
+    font_size_bits: u32,
+    max_width_bits: u32,
+    line_height_bits: u32,
+    letter_spacing_bits: u32,
+}
+
+const SHAPE_CACHE_CAPACITY: usize = 4096;
+
 pub struct FontRegistry {
     faces: Vec<FontFace>,
+    shape_cache: Mutex<HashMap<ShapeCacheKey, ShapedText>>,
 }
 
 impl Default for FontRegistry {
@@ -88,8 +102,12 @@ fn parse_face(id: &str, data: FontData) -> Option<FontFace> {
 }
 
 impl FontRegistry {
+    fn empty_cache() -> Mutex<HashMap<ShapeCacheKey, ShapedText>> {
+        Mutex::new(HashMap::new())
+    }
+
     pub fn new() -> Self {
-        let mut registry = Self { faces: Vec::new() };
+        let mut registry = Self { faces: Vec::new(), shape_cache: Self::empty_cache() };
         let data: FontData = Arc::new(DEFAULT_FONT_BYTES.to_vec());
         if let Some(face) = parse_face(DEFAULT_FONT_ID, data) {
             registry.faces.push(face);
@@ -103,7 +121,7 @@ impl FontRegistry {
 
     /// Registry with no faces (fail-closed tests and explicit-only hosts).
     pub fn empty() -> Self {
-        Self { faces: Vec::new() }
+        Self { faces: Vec::new(), shape_cache: Self::empty_cache() }
     }
 
     pub fn register(&mut self, id: &str, data: Vec<u8>) -> Result<(), FontError> {
@@ -116,7 +134,15 @@ impl FontRegistry {
         let data: FontData = Arc::new(data);
         let face = parse_face(id, data).ok_or(FontError::InvalidFontData)?;
         self.faces.push(face);
+        if let Ok(mut cache) = self.shape_cache.lock() {
+            cache.clear();
+        }
         Ok(())
+    }
+
+    #[cfg(test)]
+    fn cache_len(&self) -> usize {
+        self.shape_cache.lock().map(|cache| cache.len()).unwrap_or(0)
     }
 
     pub fn contains(&self, id: &str) -> bool {
@@ -173,6 +199,19 @@ pub fn shape_text_with_metrics(
         font_size * 1.2
     };
     let letter_spacing = if letter_spacing.is_finite() { letter_spacing } else { 0.0 };
+    let key = ShapeCacheKey {
+        font: font.to_owned(),
+        text: text.to_owned(),
+        font_size_bits: font_size.to_bits(),
+        max_width_bits: max_width.to_bits(),
+        line_height_bits: line_height.to_bits(),
+        letter_spacing_bits: letter_spacing.to_bits(),
+    };
+    if let Ok(cache) = registry.shape_cache.lock() {
+        if let Some(cached) = cache.get(&key) {
+            return Ok(cached.clone());
+        }
+    }
 
     let mut db = Database::new();
     let mut id_map: Vec<(ID, String)> = Vec::new();
@@ -219,5 +258,42 @@ pub fn shape_text_with_metrics(
             });
         }
     }
-    Ok(ShapedText { glyphs, width, height })
+    let shaped = ShapedText { glyphs, width, height };
+    if let Ok(mut cache) = registry.shape_cache.lock() {
+        if cache.len() >= SHAPE_CACHE_CAPACITY {
+            cache.clear();
+        }
+        cache.insert(key, shaped.clone());
+    }
+    Ok(shaped)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shape_cache_reuses_entries_and_clears_on_register() {
+        let registry = FontRegistry::new();
+        assert_eq!(registry.cache_len(), 0);
+        let first = shape_text(&registry, "default", "Cache test", 16.0, 200.0).unwrap();
+        assert_eq!(registry.cache_len(), 1);
+        let second = shape_text(&registry, "default", "Cache test", 16.0, 200.0).unwrap();
+        assert_eq!(first, second);
+        assert_eq!(registry.cache_len(), 1);
+        let _ = shape_text(&registry, "default", "Cache test", 18.0, 200.0).unwrap();
+        assert_eq!(registry.cache_len(), 2);
+        assert_eq!(
+            shape_text(&registry, "missing", "x", 12.0, 10.0),
+            Err(FontError::UnknownFont)
+        );
+        assert_eq!(registry.cache_len(), 2);
+
+        let mut custom = FontRegistry::empty();
+        custom.register("alt", bundled_font_bytes().to_vec()).unwrap();
+        let _ = shape_text(&custom, "alt", "Cache", 12.0, 100.0).unwrap();
+        assert_eq!(custom.cache_len(), 1);
+        custom.register("alt2", bundled_font_bytes().to_vec()).unwrap();
+        assert_eq!(custom.cache_len(), 0);
+    }
 }
