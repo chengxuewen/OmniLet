@@ -14,6 +14,7 @@ use omnilet_patch::{Op, Patch, apply_patch};
 use serde_json::Value;
 
 const FACADE_JS: &str = include_str!("runtime_facade.js");
+const RUNTIME_CANVAS_JS: &str = include_str!("runtime_canvas.js");
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DynamicError {
@@ -106,6 +107,11 @@ impl DynamicRuntime {
         })
     }
 
+    pub fn set_text_metrics_provider(&mut self, provider: Arc<dyn omnilet_jsengine::TextMetricsProvider>) -> Result<(), DynamicError> {
+        let mut engine = self.engine.borrow_mut();
+        engine.set_text_metrics_provider(provider).map_err(|e| DynamicError::Engine(e.to_string()))
+    }
+
     pub fn load(&mut self) -> Result<(), DynamicError> {
         if self.loaded {
             return Ok(());
@@ -115,6 +121,9 @@ impl DynamicRuntime {
             engine
                 .eval(FACADE_JS)
                 .map_err(|e| DynamicError::Script(format!("facade eval failed: {e}")))?;
+            engine
+                .eval(RUNTIME_CANVAS_JS)
+                .map_err(|e| DynamicError::Script(format!("canvas facade eval failed: {e}")))?;
             engine
                 .eval(&self.script)
                 .map_err(|e| DynamicError::Script(format!("page script eval failed: {e}")))?;

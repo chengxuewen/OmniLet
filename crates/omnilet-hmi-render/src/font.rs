@@ -32,6 +32,13 @@ pub struct ShapedGlyph {
     pub font_size: f32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CanvasTextMetrics {
+    pub width: f32,
+    pub ascent: f32,
+    pub descent: f32,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShapedText {
     pub glyphs: Vec<ShapedGlyph>,
@@ -160,6 +167,29 @@ impl FontRegistry {
 
 fn empty_shape() -> ShapedText {
     ShapedText { glyphs: Vec::new(), width: 0.0, height: 0.0 }
+}
+
+pub fn measure_canvas_text(
+    registry: &FontRegistry,
+    font: &str,
+    text: &str,
+    font_size: f32,
+    letter_spacing: f32,
+) -> Result<CanvasTextMetrics, FontError> {
+    let shaped = shape_text_with_metrics(
+        registry,
+        font,
+        text,
+        font_size,
+        f32::INFINITY,
+        font_size * 1.2,
+        letter_spacing,
+    )?;
+    Ok(CanvasTextMetrics {
+        width: shaped.width,
+        ascent: font_size * 0.8,
+        descent: font_size * 0.2,
+    })
 }
 
 pub fn shape_text(

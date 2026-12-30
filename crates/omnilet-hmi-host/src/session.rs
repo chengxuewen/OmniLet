@@ -11,7 +11,7 @@ use omnilet_hmi_render::dynamic::{
     input_caret_pixels, input_caret_rect, input_damage_rects, layout_dynamic,
     layout_dynamic_with_input, merge_damage_rects, parse_dynamic_tree,
 };
-use omnilet_hmi_render::font::FontRegistry;
+use omnilet_hmi_render::font::{FontRegistry, measure_canvas_text};
 use omnilet_hmi_render::renderer::{
     PixelFrame, rasterize_damage_pixels_with_fonts, rasterize_pixels_with_fonts,
     rasterize_pixels_with_fonts_scaled,
@@ -70,7 +70,7 @@ pub struct DynamicSession {
     state: Value,
     state_json: String,
     damage: Vec<DamageRect>,
-    fonts: FontRegistry,
+    fonts: Arc<FontRegistry>,
     scale: f32,
     router: InputRouter,
     editor: InputEditor,
@@ -164,7 +164,17 @@ impl DynamicSession {
         factory: Arc<dyn ScriptEngineFactory>,
     ) -> Result<Self, DynamicError> {
         validate_session_scale(scale)?;
+        let fonts = Arc::new(fonts);
         let mut runtime = DynamicRuntime::with_factory(script, factory)?;
+        struct HostMetrics(Arc<FontRegistry>);
+        impl omnilet_jsengine::TextMetricsProvider for HostMetrics {
+            fn measure_text(&self, font: &str, text: &str, font_size: f32, letter_spacing: f32) -> Result<omnilet_jsengine::TextMetrics, String> {
+                measure_canvas_text(&self.0, font, text, font_size, letter_spacing)
+                    .map(|m| omnilet_jsengine::TextMetrics { width: m.width, ascent: m.ascent, descent: m.descent })
+                    .map_err(|e| format!("{e:?}"))
+            }
+        }
+        runtime.set_text_metrics_provider(Arc::new(HostMetrics(Arc::clone(&fonts))))?;
         runtime.load()?;
         let state_json = runtime.state_json()?;
         let state: Value = serde_json::from_str(&state_json)
@@ -278,7 +288,7 @@ impl DynamicSession {
         let Ok(rendered) = rendered else {
             return;
         };
-        self.fonts = fonts;
+        self.fonts = Arc::new(fonts);
         self.frame = frame;
         self.pixel_frame = rendered;
         self.router.replace_hits(self.frame.hits.clone());
@@ -866,6 +876,7 @@ fn node_self_changed(a: &DynamicNode, b: &DynamicNode) -> bool {
         || a.text != b.text
         || a.tap != b.tap
         || a.input != b.input
+        || a.canvas != b.canvas
 }
 
 fn content_damage(

@@ -6,7 +6,7 @@ pub mod engine;
 #[cfg(feature = "rquickjs")]
 pub mod rquickjs_backend;
 
-pub use engine::{JsEngineError, ScriptEngine, ScriptEngineFactory, StorageRequest};
+pub use engine::{JsEngineError, ScriptEngine, ScriptEngineFactory, StorageRequest, TextMetrics, TextMetricsProvider};
 #[cfg(feature = "rquickjs")]
 pub use rquickjs_backend::{RQuickJsFactory, RquickJsEngine};
 

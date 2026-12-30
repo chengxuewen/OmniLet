@@ -1,8 +1,9 @@
 //! rquickjs lite backend (also the host/test default). Wraps the minimal boot +
 //! eval + sync storage bridge that existed before the engine abstraction.
 
-use crate::engine::{JsEngineError, ScriptEngine, ScriptEngineFactory, StorageRequest};
+use crate::engine::{JsEngineError, ScriptEngine, ScriptEngineFactory, StorageRequest, TextMetricsProvider};
 use rquickjs::{Context, Runtime};
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 pub struct RquickJsEngine {
@@ -94,6 +95,24 @@ impl ScriptEngine for RquickJsEngine {
             .with(|ctx| ctx.eval::<rquickjs::Coerced<String>, _>(script))
             .map(|coerced| coerced.0)
             .map_err(|e| JsEngineError::Eval(e.to_string()))
+    }
+
+    fn set_text_metrics_provider(&mut self, provider: Arc<dyn TextMetricsProvider>) -> Result<(), JsEngineError> {
+        self.ctx.with(|ctx| {
+            let func = rquickjs::Function::new(
+                ctx.clone(),
+                move |font: String, text: String, font_size: f64, letter_spacing: f64| -> String {
+                    match provider.measure_text(&font, &text, font_size as f32, letter_spacing as f32) {
+                        Ok(m) => format!("{{\"width\":{},\"ascent\":{},\"descent\":{}}}", m.width, m.ascent, m.descent),
+                        Err(_) => "null".to_owned(),
+                    }
+                },
+            )
+            .map_err(|e| JsEngineError::Runtime(e.to_string()))?;
+            ctx.globals()
+                .set("__omniletMeasureText", func)
+                .map_err(|e| JsEngineError::Runtime(e.to_string()))
+        })
     }
 }
 

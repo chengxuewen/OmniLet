@@ -1,5 +1,6 @@
 //! Track H D1 headless HMI renderer: layout, DisplayList submission, and input hit testing.
 
+pub mod canvas;
 pub mod dynamic;
 mod dynamic_input;
 pub mod font;

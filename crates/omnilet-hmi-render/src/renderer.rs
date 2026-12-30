@@ -3,13 +3,16 @@
 //! `HeadlessRenderer` retains only plain data between frames; Skia surfaces
 //! and paint objects are created and dropped inside each `submit` call.
 
-use omnilet_displaylist::{Color, DisplayList, Op, Rect, decode};
+use omnilet_displaylist::{CanvasPaint, Color, DisplayList, FillRule, LineCap, LineJoin, Op, PathVerb, Rect, TextAlign, TextBaseline, decode};
 use omnilet_render::{
     DamageRect, DamageReport, RenderCommands, RenderError, Renderer, SurfaceHandle, SurfaceSize,
 };
 use skia_safe::{
-    AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, Font, GlyphId, ImageInfo, Paint,
-    PaintStyle, Pixmap, Point, RRect, Rect as SkRect, surfaces,
+    AlphaType, BlendMode, ClipOp, Color4f, ColorType, EncodedImageFormat, Font, GlyphId, ImageInfo, M44, Paint,
+    PaintStyle, Path, PathBuilder, PathFillType, Pixmap, Point, RRect, Rect as SkRect,
+    gradient::{Colors as GradientColors, Gradient, Interpolation},
+    gradient::shaders as gradient_shaders,
+    surfaces,
 };
 
 use crate::font::{FontError, FontRegistry, shape_text_with_metrics};
@@ -263,6 +266,152 @@ fn draw_legacy_text(canvas: &skia_safe::Canvas, rect: Rect, color: Color, font_s
     canvas.restore();
 }
 
+
+fn fill_type(rule: FillRule) -> PathFillType {
+    match rule { FillRule::NonZero => PathFillType::Winding, FillRule::EvenOdd => PathFillType::EvenOdd }
+}
+
+fn build_path(verbs: &[PathVerb], rule: FillRule) -> Path {
+    let mut b = PathBuilder::default();
+    b.set_fill_type(fill_type(rule));
+    for v in verbs {
+        match *v {
+            PathVerb::MoveTo { x, y } => { b.move_to(Point::new(x, y)); }
+            PathVerb::LineTo { x, y } => { b.line_to(Point::new(x, y)); }
+            PathVerb::QuadTo { cx, cy, x, y } => { b.quad_to(Point::new(cx, cy), Point::new(x, y)); }
+            PathVerb::CubicTo { c1x, c1y, c2x, c2y, x, y } => { b.cubic_to(Point::new(c1x, c1y), Point::new(c2x, c2y), Point::new(x, y)); }
+            PathVerb::Close => { b.close(); }
+        }
+    }
+    b.detach()
+}
+
+fn paint_from(canvas_paint: &CanvasPaint) -> Paint {
+    match canvas_paint {
+        CanvasPaint::Solid(color) => {
+            let mut p = Paint::new(color4f(*color), None);
+            p.set_anti_alias(true);
+            p
+        }
+        CanvasPaint::Linear { x0, y0, x1, y1, stops } => {
+            let mut p = Paint::default();
+            p.set_anti_alias(true);
+            let colors: Vec<Color4f> = stops.iter().map(|s| color4f(s.color)).collect();
+            let pos: Vec<f32> = stops.iter().map(|s| s.offset).collect();
+            let gcolors = GradientColors::new(&colors, Some(&pos), skia_safe::TileMode::Clamp, None);
+            let g = Gradient::new(gcolors, Interpolation::default());
+            if let Some(shader) = gradient_shaders::linear_gradient((Point::new(*x0, *y0), Point::new(*x1, *y1)), &g, None) {
+                p.set_shader(shader);
+            }
+            p
+        }
+        CanvasPaint::Radial { x0, y0, x1, y1, r1, stops, .. } => {
+            let mut p = Paint::default();
+            p.set_anti_alias(true);
+            let colors: Vec<Color4f> = stops.iter().map(|s| color4f(s.color)).collect();
+            let pos: Vec<f32> = stops.iter().map(|s| s.offset).collect();
+            let gcolors = GradientColors::new(&colors, Some(&pos), skia_safe::TileMode::Clamp, None);
+            let g = Gradient::new(gcolors, Interpolation::default());
+            let cx = (*x0 + *x1) / 2.0;
+            let cy = (*y0 + *y1) / 2.0;
+            if let Some(shader) = gradient_shaders::radial_gradient((Point::new(cx, cy), r1.max(0.01)), &g, None) {
+                p.set_shader(shader);
+            }
+            p
+        }
+    }
+}
+
+fn canvas_text_paint(p: &CanvasPaint, stroke: Option<f32>) -> Paint {
+    let mut paint = paint_from(p);
+    if let Some(width) = stroke {
+        paint.set_style(PaintStyle::Stroke);
+        paint.set_stroke_width(width);
+    }
+    paint
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_canvas_text(
+    canvas: &skia_safe::Canvas,
+    fonts: &FontRegistry,
+    x: f32,
+    y: f32,
+    paint: &CanvasPaint,
+    font_size: f32,
+    font: &str,
+    align: TextAlign,
+    baseline: TextBaseline,
+    letter_spacing: f32,
+    stroke: Option<f32>,
+    text: &str,
+) -> Result<(), RenderError> {
+    let shaped = shape_text_with_metrics(fonts, font, text, font_size, f32::INFINITY, font_size * 1.2, letter_spacing)
+        .map_err(|_| RenderError::CommandsRejected("canvas text shaping failed"))?;
+    let align_offset = match align { TextAlign::Center => -shaped.width / 2.0, TextAlign::Right | TextAlign::End => -shaped.width, _ => 0.0 };
+    let baseline_offset = match baseline {
+        TextBaseline::Top | TextBaseline::Hanging => -font_size * 0.8,
+        TextBaseline::Middle => -font_size * 0.4,
+        TextBaseline::Bottom | TextBaseline::Ideographic => font_size * 0.2,
+        TextBaseline::Alphabetic => 0.0,
+    };
+    let paint = canvas_text_paint(paint, stroke);
+    for glyph in &shaped.glyphs {
+        let typeface = fonts.typeface(&glyph.font).ok_or(RenderError::CommandsRejected("font data unavailable"))?;
+        let sk_font = Font::from_typeface(typeface, glyph.font_size);
+        let pos = [Point::new(glyph.x + align_offset, glyph.y + baseline_offset)];
+        canvas.draw_glyphs_at(&[glyph.glyph_id as GlyphId], pos.as_slice(), Point::new(x, y), &sk_font, &paint);
+    }
+    Ok(())
+}
+
+fn draw_canvas_op(canvas: &skia_safe::Canvas, fonts: &FontRegistry, op: &Op) -> Result<(), RenderError> {
+    match op {
+        Op::CanvasPushState => { canvas.save(); }
+        Op::CanvasPopState => { canvas.restore(); }
+        Op::CanvasSetTransform { a, b, c, d, e, f } => {
+            let matrix = skia_safe::Matrix::new_all(*a, *c, *e, *b, *d, *f, 0.0, 0.0, 1.0);
+            canvas.set_matrix(&M44::from(matrix));
+        }
+        Op::CanvasClearRect { rect } => {
+            let mut p = Paint::default();
+            p.set_blend_mode(BlendMode::Clear);
+            canvas.draw_rect(sk_rect(*rect), &p);
+        }
+        Op::CanvasClipPath { rule, path } => {
+            let p = build_path(path, *rule);
+            canvas.clip_path(&p, ClipOp::Intersect, true);
+        }
+        Op::CanvasFillPath { rule, paint, path } => {
+            let p = build_path(path, *rule);
+            canvas.draw_path(&p, &paint_from(paint));
+        }
+        Op::CanvasStrokePath { paint, width, cap, join, miter_limit, dash, dash_offset, path } => {
+            let p = build_path(path, FillRule::NonZero);
+            let mut sk_paint = paint_from(paint);
+            sk_paint.set_style(PaintStyle::Stroke);
+            sk_paint.set_stroke_width(*width);
+            sk_paint.set_stroke_cap(match cap { LineCap::Butt => skia_safe::PaintCap::Butt, LineCap::Round => skia_safe::PaintCap::Round, LineCap::Square => skia_safe::PaintCap::Square });
+            sk_paint.set_stroke_join(match join { LineJoin::Miter => skia_safe::PaintJoin::Miter, LineJoin::Round => skia_safe::PaintJoin::Round, LineJoin::Bevel => skia_safe::PaintJoin::Bevel });
+            sk_paint.set_stroke_miter(*miter_limit);
+            if !dash.is_empty() {
+                if let Some(effect) = skia_safe::dash_path_effect::new(dash, *dash_offset) {
+                    sk_paint.set_path_effect(effect);
+                }
+            }
+            canvas.draw_path(&p, &sk_paint);
+        }
+        Op::CanvasFillText { x, y, paint, font_size, font, align, baseline, letter_spacing, text } => {
+            draw_canvas_text(canvas, fonts, *x, *y, paint, *font_size, font, *align, *baseline, *letter_spacing, None, text)?;
+        }
+        Op::CanvasStrokeText { x, y, paint, font_size, font, align, baseline, letter_spacing, stroke_width, text } => {
+            draw_canvas_text(canvas, fonts, *x, *y, paint, *font_size, font, *align, *baseline, *letter_spacing, Some(*stroke_width), text)?;
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn draw_full_ops(
     canvas: &skia_safe::Canvas,
     fonts: &FontRegistry,
@@ -324,9 +473,7 @@ fn draw_full_ops(
             | Op::CanvasFillPath { .. }
             | Op::CanvasStrokePath { .. }
             | Op::CanvasFillText { .. }
-            | Op::CanvasStrokeText { .. } => {
-                return Err(RenderError::CommandsRejected("canvas ops not yet rendered"));
-            }
+            | Op::CanvasStrokeText { .. } => draw_canvas_op(canvas, fonts, op)?,
         }
     }
     Ok(())

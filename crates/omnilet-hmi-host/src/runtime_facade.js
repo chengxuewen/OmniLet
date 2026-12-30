@@ -463,5 +463,6 @@
   globalThis.__omniletRestoreState = restoreStateJson;
   globalThis.__omniletHasMethod = hasMethod;
   globalThis.__omniletInvoke = invoke;
+  globalThis.__omniletGetPage = function () { return page; };
   globalThis.__omniletLoad = load;
 })();

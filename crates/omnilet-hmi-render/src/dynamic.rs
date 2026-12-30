@@ -81,7 +81,7 @@ pub struct DynamicStyle {
     pub font_weight: Option<u32>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DynamicNode {
     pub uid: String,
     pub role: NodeRole,
@@ -89,6 +89,7 @@ pub struct DynamicNode {
     pub text: Option<String>,
     pub tap: Option<String>,
     pub input: Option<DynamicInput>,
+    pub canvas: Option<Vec<Op>>,
     pub children: Vec<DynamicNode>,
 }
 
@@ -536,6 +537,9 @@ fn emit_node(
         };
         push_op(&mut emitter.ops, op)?;
     }
+    if let Some(canvas_ops) = &node.canvas {
+        crate::canvas::emit_canvas(canvas_ops, rect.x, rect.y, rect, &mut emitter.ops)?;
+    }
     let pad = i64::from(style.padding);
     let gap = i64::from(style.gap);
     let dir_row = matches!(style.flex_direction, FlexDirection::Row);
@@ -920,7 +924,7 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
         .ok_or_else(|| DynamicLayoutError::InvalidTree("node must be an object".into()))?;
     reject_unknown_fields(
         obj,
-        &["uid", "role", "style", "text", "tap", "input", "children"],
+        &["uid", "role", "style", "text", "tap", "input", "canvas", "children"],
         "node",
     )?;
     let uid = require_field(obj, "uid")?
@@ -935,11 +939,23 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
         "text" => (NodeRole::Text, false),
         "button" => (NodeRole::Button, false),
         "input" => (NodeRole::Box, true),
+        "canvas" => (NodeRole::Canvas, false),
         other => return Err(DynamicLayoutError::UnknownRole(other.to_string())),
     };
     let style = parse_style(require_field(obj, "style")?)?;
     let text = parse_opt_string(obj, "text")?;
     let tap = parse_opt_string(obj, "tap")?;
+    let canvas = if role == NodeRole::Canvas {
+        match obj.get("canvas") {
+            Some(value) => Some(crate::canvas::parse_canvas(value)?),
+            None => Some(Vec::new()),
+        }
+    } else {
+        if obj.contains_key("canvas") {
+            return Err(DynamicLayoutError::InvalidTree("canvas ops only allowed on canvas nodes".into()));
+        }
+        None
+    };
     let input = if is_input {
         let value = obj.get("input").ok_or_else(|| {
             DynamicLayoutError::InvalidInput("input role requires input metadata".into())
@@ -961,6 +977,9 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
     for child in children_arr {
         children.push(parse_node(child)?);
     }
+    if role == NodeRole::Canvas && (text.is_some() || input.is_some() || !children.is_empty()) {
+        return Err(DynamicLayoutError::InvalidTree("canvas nodes must be childless and textless".into()));
+    }
     if is_input && (text.is_some() || tap.is_some() || !children.is_empty()) {
         return Err(DynamicLayoutError::InvalidInput(
             "input nodes must be childless without text or tap".into(),
@@ -973,6 +992,7 @@ fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {
         text,
         tap,
         input,
+        canvas,
         children,
     })
 }
