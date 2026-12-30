@@ -384,6 +384,7 @@ fn native_role(node: &DynamicNode) -> &'static str {
         NodeRole::Box => "box",
         NodeRole::Text => "text",
         NodeRole::Button => "button",
+            NodeRole::Canvas => "canvas",
     }
 }
 

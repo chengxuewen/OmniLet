@@ -76,6 +76,15 @@ pub fn snapshot(list: &DisplayList) -> Result<Vec<AccessibilityNode>, DisplayLis
                 }
             }
             Op::Clear { .. } | Op::PushClip { .. } | Op::PopClip => {}
+            Op::CanvasPushState
+            | Op::CanvasPopState
+            | Op::CanvasSetTransform { .. }
+            | Op::CanvasClearRect { .. }
+            | Op::CanvasClipPath { .. }
+            | Op::CanvasFillPath { .. }
+            | Op::CanvasStrokePath { .. }
+            | Op::CanvasFillText { .. }
+            | Op::CanvasStrokeText { .. } => {}
         }
     }
     if open.is_empty() {

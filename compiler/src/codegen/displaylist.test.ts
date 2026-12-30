@@ -5,6 +5,7 @@ import {
   HMI_VERSION_V2,
   HMI_VERSION_V3,
   HMI_VERSION_V5,
+  HMI_VERSION_V6,
   NodeRole,
   encodeDisplayList,
   type DisplayList,
@@ -165,5 +166,119 @@ describe('DisplayList v3 styled text', () => {
     }
     expect(() => encodeDisplayList(op('default', 'a'.repeat(1024)))).not.toThrow()
     expect(() => encodeDisplayList(op('default', 'a'.repeat(1024) + 'b'))).toThrow(/text/i)
+  })
+})
+
+
+describe('DisplayList v6 canvas ops', () => {
+  test('canvas push/transform/clear fixture matches rust wire fixture and selects v6', () => {
+    const list: DisplayList = {
+      width: 8,
+      height: 8,
+      ops: [
+        { op: 'pushNode', id: 1, role: NodeRole.Canvas },
+        { op: 'canvasSetTransform', a: 1, b: 0, c: 0, d: 1, e: 2, f: 3 },
+        { op: 'canvasClearRect', rect: { x: 0, y: 0, width: 4, height: 4 } },
+        { op: 'popNode' },
+      ],
+    }
+    const bytes = encodeDisplayList(list)
+    expect(headerVersion(bytes)).toBe(HMI_VERSION_V6)
+    expect(bytes.toString('hex')).toBe(
+      '4f4d444c06000800000008000000040000000601000000030f0000803f00000000000000000000803f0000004000004040100000000000000000000080400000804007',
+    )
+  })
+
+  test('blank canvas node selects v6 and full canvas ops validate', () => {
+    const blank: DisplayList = {
+      width: 16,
+      height: 16,
+      ops: [
+        { op: 'pushNode', id: 1, role: NodeRole.Canvas },
+        { op: 'popNode' },
+      ],
+    }
+    expect(headerVersion(encodeDisplayList(blank))).toBe(HMI_VERSION_V6)
+    const full: DisplayList = {
+      width: 100,
+      height: 80,
+      ops: [
+        { op: 'canvasPushState' },
+        { op: 'canvasSetTransform', a: 1, b: 0, c: 0, d: 1, e: 4, f: 5 },
+        { op: 'canvasClearRect', rect: { x: 1, y: 2, width: 30, height: 20 } },
+        {
+          op: 'canvasClipPath',
+          rule: 1,
+          path: [
+            { k: 'move', x: 1, y: 2 },
+            { k: 'line', x: 3, y: 4 },
+            { k: 'quad', cx: 5, cy: 6, x: 7, y: 8 },
+            { k: 'cubic', c1x: 1, c1y: 2, c2x: 3, c2y: 4, x: 5, y: 6 },
+            { k: 'close' },
+          ],
+        },
+        {
+          op: 'canvasFillPath',
+          rule: 0,
+          paint: {
+            kind: 'linear',
+            x0: 0,
+            y0: 0,
+            x1: 10,
+            y1: 20,
+            stops: [
+              { offset: 0, color: { r: 255, g: 0, b: 0, a: 255 } },
+              { offset: 1, color: { r: 0, g: 0, b: 255, a: 255 } },
+            ],
+          },
+          path: [{ k: 'move', x: 0, y: 0 }, { k: 'line', x: 1, y: 1 }, { k: 'close' }],
+        },
+        {
+          op: 'canvasStrokePath',
+          paint: { kind: 'solid', color: black },
+          width: 2,
+          cap: 1,
+          join: 2,
+          miterLimit: 4,
+          dash: [3, 1.5],
+          dashOffset: 0.5,
+          path: [{ k: 'move', x: 0, y: 0 }, { k: 'line', x: 2, y: 2 }],
+        },
+        {
+          op: 'canvasFillText',
+          x: 10,
+          y: 20,
+          paint: { kind: 'solid', color: black },
+          fontSize: 16,
+          font: 'default',
+          align: 2,
+          baseline: 2,
+          letterSpacing: 1.5,
+          text: 'HMI 万应',
+        },
+        {
+          op: 'canvasStrokeText',
+          x: 10,
+          y: 20,
+          paint: { kind: 'solid', color: black },
+          fontSize: 16,
+          font: 'default-bold',
+          align: 1,
+          baseline: 1,
+          letterSpacing: 0,
+          strokeWidth: 1,
+          text: 'Hello',
+        },
+        { op: 'canvasPopState' },
+      ],
+    }
+    expect(headerVersion(encodeDisplayList(full))).toBe(HMI_VERSION_V6)
+  })
+
+  test('rejects invalid canvas payloads', () => {
+    const base = (ops: DisplayList['ops']): DisplayList => ({ width: 16, height: 16, ops })
+    expect(() => encodeDisplayList(base([{ op: 'canvasFillPath', rule: 0, paint: { kind: 'solid', color: black }, path: [] }]))).toThrow(/path/)
+    expect(() => encodeDisplayList(base([{ op: 'canvasStrokePath', paint: { kind: 'solid', color: black }, width: 1, cap: 0, join: 0, miterLimit: 4, dash: [1, 0], dashOffset: 0, path: [{ k: 'close' }] }]))).toThrow(/dash/)
+    expect(() => encodeDisplayList(base([{ op: 'canvasSetTransform', a: Number.NaN, b: 0, c: 0, d: 1, e: 0, f: 0 }]))).toThrow(/non-finite/)
   })
 })

@@ -316,6 +316,17 @@ fn draw_full_ops(
                     *letter_spacing_milli as f32 / 1000.0,
                 )?;
             }
+            Op::CanvasPushState
+            | Op::CanvasPopState
+            | Op::CanvasSetTransform { .. }
+            | Op::CanvasClearRect { .. }
+            | Op::CanvasClipPath { .. }
+            | Op::CanvasFillPath { .. }
+            | Op::CanvasStrokePath { .. }
+            | Op::CanvasFillText { .. }
+            | Op::CanvasStrokeText { .. } => {
+                return Err(RenderError::CommandsRejected("canvas ops not yet rendered"));
+            }
         }
     }
     Ok(())
@@ -677,6 +688,17 @@ pub fn rasterize_damage_pixels_with_fonts(
                             )?;
                         }
                     }
+                    Op::CanvasPushState
+            | Op::CanvasPopState
+            | Op::CanvasSetTransform { .. }
+            | Op::CanvasClearRect { .. }
+            | Op::CanvasClipPath { .. }
+            | Op::CanvasFillPath { .. }
+            | Op::CanvasStrokePath { .. }
+            | Op::CanvasFillText { .. }
+            | Op::CanvasStrokeText { .. } => {
+                        return Err(RenderError::CommandsRejected("canvas ops not yet rendered"));
+            }
                 }
             }
             canvas.restore();
