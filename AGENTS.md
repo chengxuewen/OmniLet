@@ -257,6 +257,7 @@ file. Read the source file before acting on a rule you are unsure about.
 
 ### status
 - full text: `.agents/memorys/status.md`
+- archive (rotated out): `.agents/memorys/status-archived.md`
 - Overview
 - Phase status
 - Next steps
