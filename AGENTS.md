@@ -202,8 +202,6 @@ file. Read the source file before acting on a rule you are unsure about.
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
 - ... 6 older entries omitted (read the full file)
-- D43: Phase 4 plan detail adjudications — three cards, all A (2026-12-17, user-adjudicated one by one)
-- D44: Phase 4 closeout with explicit blocked/unverified iOS items (2026-12-17, user ruling A)
 - D45: Unified testlab environment/cache CLI - extend testlab instead of a new VM platform (2026-12-18, user ruling A)
 - D46: Phase 5 plan detail adjudications — B0 expert panel, eight cards all A (2026-12-18, user-adjudicated one by one)
 - D47: G2 standard performance measurements — V8 C-ABI probe (2026-12-18, user ruling A)
@@ -227,6 +225,8 @@ file. Read the source file before acting on a rule you are unsure about.
 - D65: Responsive layout unification — app-owned adaptive navigation + shared layout tokens (2026-12-30, user ruling A+D)
 - D66: HMI renderer backend architecture — CPU reference, GPU accelerator, embedded profile (2026-12-30, user ruling A)
 - D67: HMI target scenario and Phase 2 GPU deferral (2026-12-30, user ruling)
+- D68: Cross-platform Canvas 2D subset and gallery direction (2026-12-30, user-adjudicated one by one)
+- D69: QNanoPainter benchmark walkthrough — Canvas subset scope and gallery (2026-12-30, user-adjudicated one by one)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`

@@ -1,0 +1,252 @@
+# HMI Canvas 2D Subset and Gallery Implementation Plan
+
+> Status: ⏳ planned | opened 2026-12-30
+> Goal: add a cross-platform Canvas 2D subset to OmniLet HMI (Web uses browser Canvas API; Native implements the same API over CPU Skia/DisplayList) with shared gallery pages, minimal animation and pointer events, and a record-only Canvas stress baseline.
+> Attachments: none — PLAN.md only (evidence lands under `docs/plans/hmi-canvas/evidence/` during execution)
+> Rulings: D66/D67 (CPU default, GPU trigger-gated), D68 (cross-platform Canvas 2D direction, template `canvas` tag, first subset, gallery Canvas group, full WHATWG Canvas 2D spec deferred), D69 (2026-12-30, user-adjudicated one by one: QNanoPainter benchmark walkthrough results), D28/D33/C4/C2, always-on constraints 1-5.
+> Execution gate: **NOT opened** — nothing below runs until the user says go.
+
+## Global Constraints
+
+- CPU `skia-safe` stays the default, reference, and fallback renderer; D67 GPU deferral and trigger are unchanged; no GPU primitive work.
+- DisplayList stays append-only: add v6 canvas ops only; v1-v5 payloads remain valid and byte-compatible; old payload versions reject v6 tags.
+- No new runtime dependency without a prior ruling; do not import Qt, NanoVG, or Slint code/runtime; borrow patterns only.
+- Web uses browser `CanvasRenderingContext2D` for drawing; Native implements the same supported API through the HMI JS facade plus CPU Skia; no DOM/BOM shim and no fake browser globals.
+- First Canvas subset exactly: paths (`moveTo/lineTo/rect/roundRect/arc/arcTo/ellipse/bezierCurveTo/quadraticCurveTo/closePath`), `fill/fillRect/stroke/strokeRect/clip/clearRect`, solid colors with alpha plus linear/radial gradients, `lineWidth/lineCap/lineJoin/miterLimit/setLineDash/getLineDash/lineDashOffset`, `save/restore/translate/rotate/scale/transform/setTransform/resetTransform`, `fillText/strokeText/measureText` with `font/textAlign/textBaseline/letterSpacing`, canvas width/height with device scale, minimal `requestAnimationFrame/cancelAnimationFrame`.
+- Explicitly excluded from this plan: Box gradient, image pattern, `drawImage`, `createPattern`, mipmap, text shadow/glow, custom TTF loading, extra font weights/italics, automatic wrapping/rect text overload, AA strength/pixel-align/high-quality switches, FBO/offscreen canvas, ImageData, filters, compositing modes beyond default source-over, Path2D/OffscreenCanvas, QPainter comparison.
+- Full WHATWG Canvas 2D specification remains an explicit deferred backlog item (not this plan).
+- Animation is opt-in: host drives ticks only while `requestAnimationFrame` callbacks are pending; no animation callbacks means no continuous refresh and the event-driven D67 default stays intact.
+- Pointer events are limited to `canvas` nodes: `@pointerenter/@pointerleave/@pointerdown/@pointermove/@pointerup` and `bind*` aliases; no hover on touch devices; existing `@tap`/input event behavior stays unchanged.
+- Records: `docs/` is English-only (D33/C4); no circled-number glyphs (C2); memory budget stays <= 18000 tok hard / <= 17000 warn; active ledgers stay under `scripts/memory-rotate.py` limits.
+- Code: files stay under 800 lines, no `unwrap()` outside tests, clippy `-D warnings`, no broad `cargo fmt`; use targeted `rustfmt --edition 2024 <file>` only.
+- Existing gallery parity threshold `97.30%` and existing 7 functional sections/states stay at that threshold; new Canvas pages use semantic checks plus tolerant pixel comparison at `canvas_pixel_min = 95.0%` because browser and Skia AA/font rasterization differ. Pin hashes may change only for intentional page/menu changes and must be recorded.
+- Performance evidence is record-only; no FPS gate or threshold is introduced here. FPS/performance monitoring overlay display is explicitly deferred to a follow-up discussion and is not implemented by this plan.
+
+## Review Focus
+
+1. **Web and Native Canvas semantics diverge** — transform order, state/clip restore, fill rule, arcs/ellipses, gradient interpolation, and text alignment must follow the same subset rules; pinned by DisplayList v6 wire tests (Task 1), Skia golden tests (Task 5), and canvas gallery parity comparison at `canvas_pixel_min = 95.0%` (Task 8).
+2. **DisplayList validation holes corrupt frames or break old payloads** — malformed paths, paints, dash arrays, unbalanced canvas state, or v6 tags in old payloads must fail with typed errors without panics; pinned by `v6_canvas_contract` tests and existing v1-v5 contract tests (Task 1).
+3. **Canvas changes miss damage or stale frames** — updating canvas commands, resizing a canvas, or an animation tick must produce correct damage/full-raster parity and re-run the ready handler on size change; pinned by session damage tests and `canvas_animation` tests (Tasks 4, 6).
+4. **Animation or pointer events disturb existing event-driven behavior** — no pending rAF must mean zero animation work; pointer events must not steal existing tap/input routing or break mobile/touch fallback; pinned by animation tick tests and pointer event tests (Tasks 6, 7).
+5. **Unsupported Canvas APIs silently diverge or gallery gates drift** — unsupported properties/methods must fail loudly in Native; mixed 16-char group/section navigation must keep existing 7 sections and thresholds intact; pinned by facade fail-closed tests (Task 3), updated gallery tests and parity script tests (Task 8).
+
+---
+
+## Adjudications (2026-12-30, user-adjudicated one by one)
+
+1. **Colors and Brushes (C)**: implement solid colors/alpha plus standard linear/radial gradients in the first subset; Box gradient and image patterns are not included (Box gradient is non-standard; pattern lands with Images later).
+2. **Paths, Caps & Joins (C)**: implement the standard Canvas 2D core path and stroke options (rect/roundRect/arc/arcTo/ellipse/bezier/quadratic, fill rules, caps/joins/miterLimit/dash) in the first subset and a Paths, Caps & Joins gallery page.
+3. **States, Transitions and Clipping (A, revised)**: implement state stack, transforms, clipping, and a minimal `requestAnimationFrame`/`cancelAnimationFrame` host-driven frame loop so the gallery page can animate; no CSS/timeline animation framework.
+4. **Antialiasing and Line Width (B)**: rely on default Skia antialiasing; do not add AA-strength/pixel-align/high-quality switches or an independent AA page; line width/caps/joins/dash show in the Paths page.
+5. **Text: Fonts and Styles (B)**: use bundled `default` (Regular) and `default-bold` (Bold) fonts via the standard `font` property, fill/stroke text and letter spacing; defer custom TTF, extra weights/italic, and glow/shadow.
+6. **Text: Alignment and Wrapping (B)**: standard `textAlign`/`textBaseline` plus `measureText`; no automatic wrapping API; the gallery page demonstrates manual line splitting with `measureText`.
+7. **Images (B)**: defer `drawImage`/`createPattern`/mipmap and the Images page; keep hooks in API design without defining a resource format yet.
+8. **Frame Buffers (B)**: defer offscreen canvas/FBO; record with the deferred full WHATWG backlog.
+9. **Performance stress and interaction examples (A, narrowed in 10)**: include the shape stress page, pointer interaction page, and a minimal Hello Canvas gallery entry, plus a record-only Canvas stress baseline; no QPainter comparison.
+10. **A scope confirmation (A)**: implement the narrowed A without reopening adjudications 4/8: add page-level pointer move/enter/leave/down/up events for the interaction example; no AA/pixel-align/FBO settings panel; FPS/performance overlay display is deferred to a separate discussion (not in this plan).
+
+## Deferred / Open Items
+
+- Full WHATWG Canvas 2D specification (backlog; start only on a later ruling).
+- Images/patterns/mipmap and associated asset packaging pipeline (Adjudication 7 B).
+- OffscreenCanvas/FBO (Adjudication 8 B; also part of full-spec backlog).
+- Box gradient, AA/pixel-align/high-quality switches (Adjudications 1 C / 4 B).
+- Custom TTF loading, extra font weights/italics, text glow/shadow (Adjudication 5 B).
+- Automatic wrapping/rect text overload (Adjudication 6 B).
+- FPS/performance monitoring overlay display (user requested separate discussion after this plan revision; stress page in this plan has no HUD).
+- Mobile native host animation/pointer real-device validation remains unverified on this host (T4 real-device sampling pending).
+
+---
+
+### Task 1: DisplayList v6 Canvas contract and TypeScript wire writer
+
+**Files:**
+- Modify: `crates/omnilet-displaylist/src/lib.rs`
+- Create: `crates/omnilet-displaylist/tests/v6_canvas_contract.rs`
+- Modify: `compiler/src/codegen/displaylist.ts`, `compiler/src/codegen/displaylist.test.ts`
+
+**Interfaces:**
+- Consumes: existing `Color`, `Rect`, `DisplayList`, `encode/decode/validate` and DisplayList v1-v5 tags 1-12.
+- Produces:
+  - Rust public types: `FillRule { NonZero, EvenOdd }`, `LineCap { Butt, Round, Square }`, `LineJoin { Miter, Round, Bevel }`, `TextAlign { Left, Right, Center, Start, End }`, `TextBaseline { Alphabetic, Top, Middle, Bottom, Ideographic, Hanging }`, `GradientStop { offset: f32, color: Color }`, `CanvasPaint { Solid(Color), Linear { x0, y0, x1, y1, stops: Vec<GradientStop> }, Radial { x0, y0, r0, x1, y1, r1, stops: Vec<GradientStop> } }`, `PathVerb { MoveTo { x, y }, LineTo { x, y }, QuadTo { cx, cy, x, y }, CubicTo { c1x, c1y, c2x, c2y, x, y }, Close }`.
+  - `NodeRole::Canvas = 3`; `VERSION_V6 = 6`; constants `MAX_PATH_VERBS: usize = 4096`, `MAX_GRADIENT_STOPS: usize = 32`, `MAX_DASH_SEGMENTS: usize = 64`, `MAX_STROKE_WIDTH: f32 = 4096.0`.
+  - `Op` variants (tags 13-21): `CanvasPushState` (13), `CanvasPopState` (14), `CanvasSetTransform { a, b, c, d, e, f }` (15), `CanvasClearRect { rect }` (16), `CanvasClipPath { rule, path: Vec<PathVerb> }` (17), `CanvasFillPath { rule, paint, path: Vec<PathVerb> }` (18), `CanvasStrokePath { paint, width, cap, join, miter_limit, dash: Vec<f32>, dash_offset, path }` (19), `CanvasFillText { x, y, paint, font_size, font, align, baseline, letter_spacing, text }` (20), `CanvasStrokeText { x, y, paint, font_size, font, align, baseline, letter_spacing, stroke_width, text }` (21).
+  - New `DisplayListError` variants: `InvalidPath`, `InvalidPaint`, `InvalidCanvasState`.
+  - TS mirror: `NodeRole.Canvas = 3`, `HMI_VERSION_V6 = 6`, `HmiOp` members `canvasPushState`/`canvasPopState`/`canvasSetTransform`/`canvasClearRect`/`canvasClipPath`/`canvasFillPath`/`canvasStrokePath`/`canvasFillText`/`canvasStrokeText` using the same field names in lowerCamelCase; `encodeDisplayList` selects v6 when any canvas op exists.
+
+- [ ] **Step 1: Write failing wire tests** in `v6_canvas_contract.rs` covering: one round-trip list containing every canvas op and a gradient stop array; `NodeRole::Canvas` round-trip; `encode` emits version 6; v5 decoder rejects tags 13-21 with `UnsupportedVersion` (decode old version bytes with appended tag) and rejects unbalanced `CanvasPopState`, empty path, > `MAX_PATH_VERBS`, gradient stops outside 0..=1 or <2 stops, bad dash values, non-finite transform, invalid text/font ids.
+- [ ] **Step 2: Run it and see compile failure** — `pixi run cargo test -p omnilet-displaylist --test v6_canvas_contract`; Expected: FAIL (new variants/constants missing).
+- [ ] **Step 3: Implement enums, validation rules, encode/decode and TS writer** in the two source files. Validation: path 1..=4096 verbs; paint stops 2..=32 sorted offsets in 0..=1 with finite radii >= 0; stroke width in `(0, 4096]`, miter_limit in `[1, 100]`, dash 0..=64 positive finite values, finite dash_offset; text non-empty <=1024 UTF-8 bytes without NUL, valid font id, font_size in `(0, 128]`, letter_spacing finite in `[-128, 128]`, stroke_width in `(0, 128]`; canvas state depth starts 0, pop at 0 fails, final depth must be 0.
+- [ ] **Step 4: Run Rust and TS tests** — `pixi run cargo test -p omnilet-displaylist` and `pixi run pnpm --dir compiler test -- src/codegen/displaylist.test.ts`; Expected: PASS. Add TS test asserting the fixed byte fixture decodes in Rust test (hard-coded hex) so both writers agree.
+- [ ] **Step 5: Commit** — `git add crates/omnilet-displaylist compiler/src/codegen/displaylist.ts compiler/src/codegen/displaylist.test.ts` then `git commit -m "feat(displaylist): add v6 canvas ops contract"`.
+
+### Task 2: Compiler `canvas` tag, ready binding, and Web `<canvas>` handoff
+
+**Files:**
+- Modify: `compiler/src/codegen/hmi-dynamic.ts`, `compiler/src/codegen/hmi.ts`, `compiler/rules/web.ts`
+- Modify: `compiler/runtime/web/dom-adapter.ts`, `compiler/runtime/web/facade.ts`
+- Create: `compiler/src/canvas-tag.test.ts`, `compiler/runtime/web/canvas-compat.ts`
+- Modify: `compiler/src/hmi-dynamic.test.ts`, `compiler/src/tables.test.ts`, golden fixtures touched by table row changes
+
+**Interfaces:**
+- Consumes: template/tag subset (`view/text/button/input`), `TableSet` web tag table, `bindtap`/`@tap` parsing, Web DOM adapter page lifecycle.
+- Produces:
+  - Template `<canvas class="...">` accepted only without children/text; `width` and `height` must resolve to integer px at base and every media override (percent/fill rejected with diagnostic 216); optional `bindready`/`@ready` bare method name (at most one; non-canvas tags reject it); role string `canvas` in HMI tree output and `<canvas>` in Web output (tagMap row `canvas -> canvas`; update table count tests and golden fixtures required by the compiler golden policy).
+  - Emitted HMI render JS calls `globalThis.__omniletCanvasFor(uidExpr, "handler", resolvedWidth, resolvedHeight)` when `ready` is bound, and attaches its returned value as node property `canvas`.
+  - Web `dom-adapter.ts` finds `<canvas data-omnilet-canvas-ready="handler">`, sets backing `canvas.width/height = logical * window.devicePixelRatio`, wraps `canvas.getContext('2d')` via `wrapCanvasContext(ctx, { width, height, devicePixelRatio })` from `canvas-compat.ts`, and calls `page.methods[handler]({ ctx, width, height })`; `wrapCanvasContext` delegates drawing methods to native context and overrides `measureText` with the shared deterministic metric formula (Task 3 defines identical vectors).
+
+- [ ] **Step 1: Write failing compiler/adapter tests** in `canvas-tag.test.ts` (and DOM fake in existing dom-adapter test style): accepts `<canvas class="chart" bindready="onChartReady"></canvas>` with px width/height; rejects children/text, percent/fill sizes, missing ready binding duplicate, ready on non-canvas; HMI emitted JS contains `__omniletCanvasFor`; Web output contains `<canvas` and ready attribute; fake Document adapter calls handler once with `{ctx,width,height}` and sets backing size for devicePixelRatio 2.
+- [ ] **Step 2: Run and watch fail** — `pixi run pnpm --dir compiler test -- src/canvas-tag.test.ts`; Expected: FAIL (tag outside subset / missing adapter behavior).
+- [ ] **Step 3: Implement tag mapping, validation, emitted HMI/Web hooks and Web adapter wrapper.** Measurement formula (identical in `canvas-compat.ts` and Task 3 facade): code points count; each code point adds `fontSize * (widthFactor)` where whitespace `0.30`, CJK blocks U+2E80..U+9FFF / U+AC00..U+D7AF / U+F900..U+FAFF / U+FF00..U+FFEF add `1.00`, other chars add `0.55`; add `letterSpacing * max(0, codePoints - 1)`.
+- [ ] **Step 4: Run and watch pass** — same command plus `pixi run pnpm --dir compiler test -- src/hmi-dynamic.test.ts src/tables.test.ts`; Expected: PASS (update table-count expectations and golden fixtures intentionally).
+- [ ] **Step 5: Commit** — `git commit -m "feat(compiler): support canvas tag and web ready handoff"`.
+
+### Task 3: HMI JS facade Canvas 2D subset and command capture
+
+**Files:**
+- Modify: `crates/omnilet-hmi-host/src/runtime.rs` (load `runtime_canvas.js` after `runtime_facade.js`)
+- Create: `crates/omnilet-hmi-host/src/runtime_canvas.js`
+- Create: `crates/omnilet-hmi-host/tests/canvas_facade.rs`
+
+**Interfaces:**
+- Consumes: page facade globals (`createPage`, `page.methods`, state/render lifecycle), Task 2 emitted `__omniletCanvasFor` call and ready handler contract; Task 1 TS/JSON names for canvas ops.
+- Produces:
+  - `globalThis.__omniletCanvasFor(uid, handler, width, height)` returning `{ commands: CanvasOpJson[] }`; keeps one context per canvas uid; on first use or `width`/`height` change resets context state/path/commands and invokes `page.methods[handler]({ ctx, width, height })`; returns current command array snapshot on every call.
+  - Supported context properties/methods with standard names: `fillStyle`/`strokeStyle` (solid CSS hex `#rgb/#rgba/#rrggbb/#rrggbbaa` or `rgb()/rgba()`, or gradient from `createLinearGradient/createRadialGradient` with `addColorStop`), `lineWidth`, `lineCap`, `lineJoin`, `miterLimit`, `lineDashOffset`, `font` (`400|700 <size>px OmniLet Sans` mapping to `default`/`default-bold`), `letterSpacing` (`"Npx"`), `textAlign`, `textBaseline`; methods `save/restore/beginPath/closePath/moveTo/lineTo/rect/roundRect/arc/arcTo/ellipse/bezierCurveTo/quadraticCurveTo/fill/fillRect/stroke/strokeRect/clip/clearRect/setLineDash/getLineDash/translate/rotate/scale/transform/setTransform/resetTransform/createLinearGradient/createRadialGradient/fillText/strokeText/measureText`. Canvas context is a Proxy that throws `CanvasSubsetError` on unknown property get/set and any unsupported API; `arc/arcTo/ellipse/roundRect/rect` expand to `MoveTo/LineTo/QuadTo/CubicTo/Close` with max 90-degree cubic segments for arcs; `fill/stroke/clip` keep current path (Canvas semantics; `beginPath` clears it); `measureText` returns `{ width }` per Task 2 formula.
+  - `CanvasOpJson` exact op names: `pushState`, `popState`, `setTransform`, `clearRect`, `clipPath`, `fillPath`, `strokePath`, `fillText`, `strokeText` with fields matching Task 1 Op names in lowerCamelCase (`paint`, `path`, `rule`, `width`, `cap`, `join`, `miterLimit`, `dash`, `dashOffset`, `x`, `y`, `fontSize`, `font`, `align`, `baseline`, `letterSpacing`, `strokeWidth`, `text`).
+
+- [ ] **Step 1: Write failing facade tests** in `canvas_facade.rs` using `DynamicRuntime`/inline page scripts that draw a filled/stroked path, gradient, transformed clip, text and measureText; assert JSON commands and values; assert unknown property `ctx.shadowBlur = 5` and missing method call fail with `CanvasSubsetError`; assert ready handler runs once, runs again after size change, and persistent ctx redraws after a later script action.
+- [ ] **Step 2: Run and watch fail** — `pixi run cargo test -p omnilet-hmi-host --test canvas_facade`; Expected: FAIL (`__omniletCanvasFor` undefined).
+- [ ] **Step 3: Implement `runtime_canvas.js` and load it in `runtime.rs`.** Keep state stack, current path, matrix and style defaults; emit `CanvasSetTransform` on transform changes; validate colors/gradients and throw on unsupported values; keep `runtime_canvas.js` under 800 lines (split helper files if needed).
+- [ ] **Step 4: Run and watch pass** — same command; Expected: PASS.
+- [ ] **Step 5: Commit** — `git commit -m "feat(hmi): add canvas 2d js facade and command capture"`.
+
+### Task 4: Dynamic tree canvas parsing, DisplayList emission, damage tracking
+
+**Files:**
+- Create: `crates/omnilet-hmi-render/src/canvas.rs`
+- Modify: `crates/omnilet-hmi-render/src/lib.rs`, `crates/omnilet-hmi-render/src/dynamic.rs`
+- Modify: `crates/omnilet-hmi-host/src/session.rs` (`node_self_changed` includes canvas)
+- Modify: `crates/omnilet-gallery/src/layout_dump.rs` and `crates/omnilet-gallery/examples/layout_dump.rs` (NodeRole::Canvas arm)
+- Create: `crates/omnilet-hmi-render/tests/canvas_layout.rs`, `crates/omnilet-hmi-host/tests/canvas_damage.rs`
+
+**Interfaces:**
+- Consumes: Task 1 Op variants; Task 3 `canvas` JSON command array on canvas nodes.
+- Produces:
+  - `DynamicNode` gains `pub canvas: Option<Vec<Op>>`; `parse_dynamic_tree` accepts node field `canvas` only on role `canvas` (role maps to `NodeRole::Canvas`); canvas nodes must be childless, textless, inputless; `canvas` omitted/empty yields blank canvas; non-canvas with `canvas` fails `InvalidTree`.
+  - `canvas::parse_canvas(value: &serde_json::Value) -> Result<Vec<Op>, DynamicLayoutError>` parses exact Task 3 JSON into local-coordinate DisplayList canvas ops (finite numbers, enum strings validated).
+  - `canvas::emit_canvas(ops: &[Op], origin_x: f32, origin_y: f32, clip: Rect, out: &mut Vec<Op>) -> Result<(), DynamicLayoutError>` wraps ops in `PushClip { rect: clip }` ... `PopClip` and offsets every coordinate/matrix by origin (transform matrix `a,b,c,d` unchanged, `e += origin_x`, `f += origin_y`; paths, rects, gradient/text coordinates offset).
+  - `emit_node` in `dynamic.rs` emits canvas background fill/stroke (like box), then `emit_canvas` for `node.canvas`; hit region includes canvas node; `session.rs::node_self_changed` compares canvas ops so command changes produce canvas damage rects.
+
+- [ ] **Step 1: Write failing tests** in `canvas_layout.rs`: parse a canvas node tree with all ops and verify local parse; layout at viewport (e.g., 1024x712) emits `PushNode{Canvas}`, optional background, `PushClip`, offset canvas ops, `PopClip`, `PopNode`; transform rotation e/f offset correct; invalid fields reject; canvas node with child/text rejects; non-canvas canvas field rejects.
+- [ ] **Step 2: Write failing session damage test** in `canvas_damage.rs`: inline script with canvas node whose tap handler mutates canvas commands; initial frame renders; tap produces damage rect equal to canvas rect and updated raster pixels, not full-frame redraw.
+- [ ] **Step 3: Run and watch fail** — `pixi run cargo test -p omnilet-hmi-render --test canvas_layout` and `pixi run cargo test -p omnilet-hmi-host --test canvas_damage`; Expected: FAIL (unknown role/field).
+- [ ] **Step 4: Implement parser, emitter, role mapping, layout dump arms, session damage comparison.** Ensure DisplayList validation catches unbalanced canvas state emitted by layout.
+- [ ] **Step 5: Run and watch pass** — the two commands above; Expected: PASS.
+- [ ] **Step 6: Commit** — `git commit -m "feat(hmi-render): parse and emit canvas displaylist ops"`.
+
+### Task 5: CPU Skia renderer for Canvas 2D ops and goldens
+
+**Files:**
+- Modify: `crates/omnilet-hmi-render/src/renderer.rs`, `crates/omnilet-hmi-render/src/font.rs`
+- Create: `crates/omnilet-hmi-render/tests/canvas_render.rs`
+- Create: `crates/omnilet-hmi-render/tests/golden/canvas-*.png` (as pinned by test)
+
+**Interfaces:**
+- Consumes: Task 1 canvas ops, Task 4 layout emission, existing `FontRegistry`/`shape_text_with_metrics`, Skia CPU surface pipeline and partial damage raster.
+- Produces:
+  - Renderer handles all canvas ops: state save/restore, set-transform matrix, path fill/stroke with `FillRule`, caps/joins/miter/dash via Skia path and dash effect, `CanvasClipPath` intersect, `CanvasClearRect` clearing to transparent within clip/transform, linear/radial gradients as clamp-tiled shaders with stop colors/alpha, text fill/stroke with `textAlign`/`textBaseline`/letter-spacing.
+  - `font.rs` adds `pub struct CanvasTextMetrics { pub width: f32, pub ascent: f32, pub descent: f32 }` and `pub fn measure_canvas_text(registry: &FontRegistry, font: &str, text: &str, font_size: f32, letter_spacing: f32) -> Result<CanvasTextMetrics, FontError>` using cosmic-text shaping; baseline mapping: alphabetic uses baseline 0, top uses +ascent, middle uses +(ascent+descent)/2 - descent, bottom uses -descent; ideographic maps to bottom, hanging maps to top (documented subset mapping); `start` aligns left and `end` aligns right (LTR subset).
+  - Skia renderer uses `canvas.save/restore`, matrix set, `Path::from` verbs, `Paint` shader/stroke/dash; verify exact skia-safe 0.159.0 method signatures from vendored sources before coding (no memory guessing).
+
+- [ ] **Step 1: Write failing render tests** in `canvas_render.rs`: (a) path fill differences: nonzero vs evenodd donut yields center pixel inside/outside; (b) rounded/bezier/arc fill and cap/join/dash stroke produce expected non-background pixels at sampled coordinates; (c) linear/radial gradient endpoint and midpoint colors within pinned tolerance; (d) transform rotate/scale and clip enforces expected pixels; (e) `clearRect` leaves alpha=0 pixel; (f) text align left/center/right and baselines place pixels asymmetrically as expected; (g) deterministic double raster equals; (h) partial damage raster equals full frame on a canvas fixture.
+- [ ] **Step 2: Run and watch fail** — `pixi run cargo test -p omnilet-hmi-render --test canvas_render`; Expected: FAIL (canvas ops unimplemented/renderer rejects).
+- [ ] **Step 3: Implement renderer + font metrics helpers**; generated deterministic golden PNGs via the test's own raster output (write only when `RECORD_GOLDEN` policy applies, otherwise pin hashes in test like existing goldens).
+- [ ] **Step 4: Run and watch pass** — same command; Expected: PASS. Run `pixi run cargo test -p omnilet-hmi-render` to confirm legacy goldens unchanged.
+- [ ] **Step 5: Commit** — `git commit -m "feat(hmi-render): rasterize canvas 2d ops on cpu skia"`.
+
+### Task 6: Minimal `requestAnimationFrame` host loop and session ticks
+
+**Files:**
+- Modify: `crates/omnilet-hmi-host/src/runtime_canvas.js`, `crates/omnilet-hmi-host/src/runtime.rs`, `crates/omnilet-hmi-host/src/session.rs`
+- Modify: `crates/omnilet-gallery/src/main.rs` and `crates/omnilet-hmi-host/src/window.rs` (winit event-loop timer)
+- Create: `crates/omnilet-hmi-host/tests/canvas_animation.rs`
+
+**Interfaces:**
+- Consumes: Task 3 facade globals and ready context; Task 4/5 frame/raster/damage pipeline.
+- Produces:
+  - Facade globals `globalThis.requestAnimationFrame(cb) -> id` (integer monotonically increasing), `globalThis.cancelAnimationFrame(id)`, `globalThis.__omniletAnimationTick(timestamp_ms: f64) -> boolean` (runs scheduled callbacks with timestamp, returns true if any callback ran, reschedules callbacks that call rAF during execution), `globalThis.__omniletHasAnimation() -> boolean`.
+  - `DynamicRuntime` methods `has_pending_animation(&self) -> Result<bool, DynamicError>` and `animation_tick(&mut self, timestamp_ms: u64) -> Result<bool, DynamicError>`.
+  - `DynamicSession` methods `wants_animation_frame(&self) -> Result<bool, DynamicError>` and `animation_tick(&mut self, timestamp_ms: u64) -> Result<Option<AnimationFrame>, DynamicError>`, with `pub struct AnimationFrame { pub damage_rects: Vec<DamageRect>, pub full_redraw: bool }`; when no callbacks are pending it returns `Ok(None)` without invoking JS/layout/raster; when callbacks run it rebuilds state/tree/frame (even if only ctx commands changed), rasterizes via full/damage path, updates `frame`/`tree`/`pixel_frame`/`damage`, and returns damage; no channel patch is pushed for canvas-only animation frames (state-changing callbacks still go through the normal patch/channel path and may also re-render canvas).
+  - Gallery/window event loop schedules `ControlFlow::WaitUntil(now + 16ms)` only while `wants_animation_frame()` is true; ticks call `animation_tick(timestamp_ms)` and redraw when damage is returned; stops timer when false.
+
+- [ ] **Step 1: Write failing tests** in `canvas_animation.rs`: inline page registers rAF callback that modifies canvas transform/command each tick; `wants_animation_frame` true; fixed timestamps produce deterministic changed frames with canvas damage; tick with no callbacks returns None and does not alter pixels/damage; `cancelAnimationFrame` stops scheduling; callback that only mutates state still emits patch/pixels correctly; tick without state changes still picks up ctx redraw.
+- [ ] **Step 2: Run and watch fail** — `pixi run cargo test -p omnilet-hmi-host --test canvas_animation`; Expected: FAIL (rAF undefined / missing methods).
+- [ ] **Step 3: Implement facade rAF, runtime/session methods, and host timer wiring.** Ensure existing `session.rs` commit paths can be reused without breaking sequence tests.
+- [ ] **Step 4: Run and watch pass** — same command plus `pixi run cargo test -p omnilet-gallery --test window_smoke_contract`; Expected: PASS.
+- [ ] **Step 5: Commit** — `git commit -m "feat(hmi-host): drive canvas animation frames on demand"`.
+
+### Task 7: Canvas pointer events (enter/leave/down/move/up) and interaction page support
+
+**Files:**
+- Modify: `compiler/src/codegen/hmi-dynamic.ts`, `compiler/src/codegen/hmi.ts`
+- Modify: `compiler/runtime/web/dom-adapter.ts`
+- Modify: `crates/omnilet-hmi-host/src/host_input.rs`, `session.rs`, `runtime_facade.js`, `winit_input.rs`
+- Create: `compiler/src/canvas-pointer.test.ts`, `crates/omnilet-hmi-host/tests/canvas_pointer.rs`
+
+**Interfaces:**
+- Consumes: Task 2 canvas template/handoff, Task 3 canvas context, existing `PendingCall`/grouped dispatch and `invoke_with_event` JSON event path.
+- Produces:
+  - Template directives on `canvas` nodes only: `@pointerenter/@pointerleave/@pointerdown/@pointermove/@pointerup` and `bindpointerenter/...` bare page method names (other nodes keep rejecting them).
+  - Event JSON payload `{ "x": f64, "y": f64, "dx": f64, "dy": f64 }` in canvas-local logical pixels; `dx/dy` delta from previous pointer event routed to that canvas (start 0 on enter/down).
+  - `HostInputEvent` gains `PointerDown { x, y }`, `PointerMove { x, y }`, `PointerUp { x, y }`; `HostInputAdapter` routes them; existing `PointerTap`/`PointerDrag`/input editing behavior unchanged.
+  - `DynamicSession` methods `pointer_down(x,y)`, `pointer_move(x,y)`, `pointer_up(x,y) -> Result<InputOutcome, DynamicError>`: hit-test canvases; enter fires on entering a bound canvas, leave on leaving (when not pressed); implicit capture routes move/up to pressed canvas until release; handlers dispatch through `invoke_with_event`; state/canvas changes produce normal damage; no-op when no bound canvas under pointer.
+  - Web `dom-adapter.ts` registers `pointerenter/pointerleave/pointerdown/pointermove/pointerup` on `<canvas>`; computes canvas-local x/y/dx/dy; calls `setPointerCapture` on pointerdown for drag; dispatches bound page methods with the same payload.
+
+- [ ] **Step 1: Write failing compiler/host tests** in `canvas-pointer.test.ts` and `canvas_pointer.rs`: compiler accepts all five directives on canvas, rejects on `view`, rejects duplicate/non-bare handlers; HMI session pointer move enters/leaves canvas once, down/move/up payload coordinates and deltas, implicit capture outside canvas, existing `@tap` button still fires after pointer changes; Web fake DOM listener test dispatches same payload; host adapter event conversion test.
+- [ ] **Step 2: Run and watch fail** — `pixi run pnpm --dir compiler test -- src/canvas-pointer.test.ts` and `pixi run cargo test -p omnilet-hmi-host --test canvas_pointer`; Expected: FAIL.
+- [ ] **Step 3: Implement compiler validation/Web listeners and host/session pointer routing.** Wire winit cursor/mouse events to PointerDown/Move/Up without breaking existing tap/drag synthesis; map touch move/up to the same events.
+- [ ] **Step 4: Run and watch pass** — commands above plus `pixi run cargo test -p omnilet-hmi-host --test dynamic_events --test host_input --test input_session`; Expected: PASS (legacy routing unchanged).
+- [ ] **Step 5: Commit** — `git commit -m "feat(hmi): add canvas pointer events on web and native"`.
+
+### Task 8: Gallery Canvas group pages, stress/pointer demos, pins and parity updates
+
+**Files:**
+- Modify: `examples/hmi-gallery/pages/index/index.html`, `index.ts`, `index.css`
+- Create: `crates/omnilet-gallery/tests/canvas_gallery.rs`
+- Modify: `crates/omnilet-gallery/tests/gallery_page.rs`, `shell_layout.rs`, `interactive_states.rs`, `section_render.rs`
+- Modify: `scripts/gallery_parity.py`, `scripts/testlab/mobile_gallery_web_regression.py` (navigation steps if applicable)
+
+**Interfaces:**
+- Consumes: Tasks 2-7 (template canvas, facade/renderer, gradients, paths, transforms/clip, text align/measure, rAF, pointer events).
+- Produces:
+  - Two nav groups in `examples/hmi-gallery`: Functional (existing 7 pages unchanged in markers/behavior) and Canvas (8 pages: `hello`, `colors`, `paths`, `transform`, `font`, `align`, `stress`, `pointer`); default group Functional/default section `layout`; responsive CSS keeps both groups usable at 1024x712 and existing mobile breakpoints; shell/nav tests updated for group switching.
+  - Page content: `hello` (gradient circle + HELLO CANVAS text), `colors` (solid/alpha, linear/radial gradient fills and strokes), `paths` (arcs/ellipses/roundRect/bezier, caps/joins/line widths/dash), `transform` (static transforms/clips + Animate toggle using rAF; paused initial frame for deterministic pins), `font` (regular/bold sizes, fill/stroke text, letter spacing), `align` (left/center/right, baseline variants, manual wrap via measureText), `stress` (ruler/circles/lines/bars/icons/flower with shape toggles, count control, animate toggle; no FPS/perf HUD), `pointer` (hover/press/drag boxes driven by pointer events).
+  - `scripts/gallery_parity.py`: add group-aware canvas section selection, keep existing 7 sections/10 states at threshold `97.30%`, compare Canvas section markers semantically and pixels with `canvas_pixel_min = 95.0%`; `canvas_gallery.rs` asserts each page marker, deterministic initial frame hashes, explicit animation tick changes transform page frame, pointer page reacts to pointer events; `section_render.rs` pins refreshed for Linux (and macOS pins refreshed only when verified on macOS host; record unverified if unavailable).
+
+- [ ] **Step 1: Write failing gallery page tests** in `gallery_page.rs`/`canvas_gallery.rs` for 15 total sections, two groups, unique markers, canvas page deterministic hashes, animation paused default, pointer hover state change; update shell layout expectations.
+- [ ] **Step 2: Run and watch fail** — `pixi run cargo test -p omnilet-gallery --test gallery_page --test canvas_gallery`; Expected: FAIL (sections missing).
+- [ ] **Step 3: Implement gallery pages/nav/CSS and parity script updates.** Refresh `section_render` pins intentionally; keep existing section markers and thresholds unchanged; record new hashes in test code.
+- [ ] **Step 4: Run and watch pass** — `pixi run cargo test -p omnilet-gallery`, `pixi run pnpm --dir compiler test -- tests/gallery-project.test.ts`, and `pixi run gate-gallery-parity` on a browser-capable host; Expected: PASS. Mobile script update is verified only if an emulator is available; otherwise record unverified.
+- [ ] **Step 5: Commit** — `git commit -m "feat(gallery): add canvas pages and stress pointer demos"`.
+
+### Task 9: Record-only Canvas stress baseline, docs, final gates and closeout
+
+**Files:**
+- Create: `crates/omnilet-hmi-host/examples/canvas_bench.rs`
+- Create: `docs/plans/hmi-canvas/evidence/canvas-stress-baseline.json`, `canvas-stress-baseline.md`, `final.log`
+- Create: `docs/modules/hmi-canvas.md`; modify `docs/modules/README.md`, `docs/modules/hmi-renderer.md`, `docs/modules/hmi-compiler-target.md`, `.agents/memorys/status.md`
+- Modify: `docs/plans/README.md` (state/row; archive move at closeout)
+
+**Interfaces:**
+- Consumes: Task 5 renderer, Task 1 DisplayList v6, Task 8 gallery pages; existing `scene_bench` evidence style.
+- Produces:
+  - `canvas_bench` release example generating DisplayList v6 fixtures for ruler/circles/lines/bars/icons/flower shapes at fixed sizes/counts (e.g., 100 and 1000 shapes), timing layout/encode/rasterFull/rasterDamage p50/p95 on CPU, writing JSON with schema/profile/scope `canvas-cpu-backend` and no pass/fail thresholds; markdown summary records host/commit and explicitly states record-only, warm-cache, no GPU claim, no FPS gate.
+  - Module doc `hmi-canvas.md`: supported Canvas subset API list, Web/Native mapping, measurement formula/limits, rAF/pointer semantics, v6 DisplayList ops summary, deferred items including full WHATWG spec and FPS monitor; update renderer/compiler docs and module index.
+  - Closeout evidence `final.log` with command outputs: `pixi run test-unit`, `pixi run cargo test -p omnilet-displaylist -p omnilet-hmi-render -p omnilet-hmi-host -p omnilet-gallery`, `pixi run pnpm --dir compiler test`, `pixi run cargo clippy --workspace --all-targets -- -D warnings`, `pixi run ci-all`, `pixi run gate-gallery-parity`, `pixi run language-gate`, `pixi run gate-memory-budget`. Then update plan header Status/state, move directory to `docs/plans/_archive/hmi-canvas/` with `git mv`, update README row and status; commit with memory trailer.
+
+- [ ] **Step 1: Write failing benchmark smoke test/example expectation** — add `--smoke` check or test in `crates/omnilet-hmi-host/tests/canvas_bench_contract.rs` that `canvas_bench` fixture names/fields exist and JSON has required keys; run `pixi run cargo run --release -p omnilet-hmi-host --example canvas_bench -- --out /tmp/opencode/canvas-bench.json`; Expected: FAIL before example exists.
+- [ ] **Step 2: Implement `canvas_bench` and evidence.** Run release benchmark, validate JSON shape via test, save evidence JSON + markdown summary under `docs/plans/hmi-canvas/evidence/`.
+- [ ] **Step 3: Write docs and memory updates.** Add `docs/modules/hmi-canvas.md`, update related module docs/index and status.md; run `pixi run agent-sync`; verify `pixi run gate-memory-budget` stays within limits.
+- [ ] **Step 4: Run full gates and save `final.log`.** Run the verification list in Produces; expected all green (existing known unverified items such as T4 real-device, `.github/workflows/ci.yml` runner, macOS/Windows runners recorded explicitly if not run). Self-review checklist: every adjudication maps to a task or deferred item; every task has a RED-first test; Produces names consumed; all `pixi run` commands exist in `pixi.toml`; tests verify review focus.
+- [ ] **Step 5: Closeout commit and archive.** `git mv docs/plans/hmi-canvas docs/plans/_archive/hmi-canvas`, update README row to delivered with evidence pointers, sync status/agent-sync, commit `docs(hmi): deliver canvas 2d subset and gallery`.

@@ -31,7 +31,7 @@
 3. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
 4. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
 5. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
-6. **HMI renderer backend (D66/D67, 2026-12-30)**: CPU (Qt Graphics View-inspired), GPU deferred (QML Scene Graph-inspired), embedded/MCU (Slint-inspired); design `docs/modules/hmi-backend-architecture.md`; roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (gate not opened); Phase 1 `hmi-cpu-scene-index` delivered/archived; FontRegistry shaping cache (10000/1000 warm rasterFull p50 70.3 -> 5.5 ms; evidence `docs/plans/hmi-backend-architecture/evidence/shaping-cache-baseline.json`); D67 GPU trigger 1080p/2K high-refresh or p95 over budget.
+6. **HMI renderer/canvas (D66-D69, 2026-12-30)**: CPU default, GPU deferred (trigger 1080p/2K high-refresh or p95 over budget), embedded/MCU separate; roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (gate not opened); Phase 1 `hmi-cpu-scene-index` archived; shaping cache evidence `docs/plans/hmi-backend-architecture/evidence/shaping-cache-baseline.json`; Canvas 2D subset plan `docs/plans/hmi-canvas/PLAN.md` (gate unopened): gradients/paths/transforms/clip/text, rAF, pointer events, gallery group; WHATWG spec/images/FBO/AA/FPS overlay deferred.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 
