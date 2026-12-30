@@ -4,7 +4,7 @@
 
 > **D51 product-scope note (2026-12-23)**: external mini-program compilation targets are retired; OmniLet focuses on its own high-performance embeddable runtime and industrial HMI/configuration. The engine/container architecture below (Rust dual-mode, JSC/V8/rquickjs matrix, self-draw HMI) remains the technical baseline; references to mini-program platforms and "multi-end" wording are background/competitor context, not product promises.
 
-**Document version**: V4.0.1 (errata: §3.2/§9/§10 engine matrix and metric split aligned, 2026-10-16 doc-audit; D51 scope note 2026-12-23)
+**Document version**: V4.0.2 (errata: §3.2/§9/§10 engine matrix and metric split aligned, 2026-10-16 doc-audit; D51 scope note 2026-12-23; D66 renderer backend architecture note 2026-12-30)
 **Audience**: system architects, client-side engineers, HMI/IVI developers, technical decision makers
 **Core tech stack**: Rust, WRY, Skia/WGPU, QuickJS/V8, WebView2/WebKitGTK/WPE
 
@@ -152,12 +152,14 @@ No browser means we handle text shaping, vector drawing, and GPU submission ours
 | **Text shaping** | `rustybuzz` + `cosmic-text` | replaces the browser's HarfBuzz; glyph shaping and multilingual line breaking |
 | **Image decoding** | `image` or hardware decode APIs | decode images into GPU textures |
 
+**Renderer backend architecture (D66, 2026-12-30)**: the CPU reference backend is `skia-safe` CPU raster with Qt Graphics View-inspired scene/item/spatial-index/dirty-viewport semantics, retained as default, determinism oracle and no-GPU fallback. An optional GPU accelerator follows Qt Quick Scene Graph-inspired geometry/material batching, texture/glyph atlases and render-thread snapshots on `wgpu`; it is probed and feature-gated, with explicit observable fallback to CPU (software adapters such as llvmpipe are not treated as hardware GPU evidence). Embedded Linux (no GPU) reuses the CPU pipeline with framebuffer/DRM/KMS presentation; an MCU profile (Slint-inspired `no_std` tiny software renderer, line/full framebuffer, compiled static UI) is a separate future profile, not a compile flag on this engine. See `docs/modules/hmi-backend-architecture.md` and `docs/plans/hmi-backend-architecture/PLAN.md`.
+
 ### 5.3 Mapping Mini-Program DSL to Native Rendering
 
 Developers keep writing Vue-like syntax, but at packaging time the compiler emits no HTML — it emits a **custom binary render instruction stream (Display List)**.
 *   The **logic layer (QuickJS)** runs business code and produces state changes.
 *   Patch data is pushed to the **render layer (Rust)** through shared memory.
-*   The render layer updates the scene graph and triggers GPU redraws of dirty rectangles only — load drops dramatically.
+*   The render layer updates scene/index state and triggers damage-clipped CPU rasterization (and, when the optional GPU accelerator is enabled and probed, GPU redraws) of dirty rectangles only — load drops dramatically.
 
 ### 5.4 Local WebView Component (On-Demand Picture-in-Picture)
 

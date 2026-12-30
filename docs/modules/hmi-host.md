@@ -8,6 +8,15 @@ and wgpu presentation with offscreen byte parity, a minimal winit/X11 windowed
 smoke, and logical input, IME, and accessibility models. Real text shaping and
 local WebView OSR remain separate later rounds.
 
+**Renderer backend architecture (D66, 2026-12-30)**: `GpuRenderer` here is a
+presenter only (CPU RGBA upload + fullscreen triangle). The adopted target
+architecture is CPU reference backend (Skia CPU raster, Qt Graphics
+View-inspired scene/item/dirty-viewport semantics) + optional GPU accelerator
+(QML Scene Graph-inspired batching/atlas/render-thread snapshot) + a separate
+embedded profile; see [hmi-backend-architecture.md](hmi-backend-architecture.md)
+and `docs/plans/hmi-backend-architecture/PLAN.md` (execution gate NOT opened).
+Current runtime behavior is unchanged.
+
 ## Crate and pinned dependencies
 
 | Crate | Role | Dependencies |
@@ -260,8 +269,11 @@ software Vulkan; D3 evidence log is `docs/plans/_archive/track-h-d3-hmi-host-sur
   placement assertions, direct IBus D-Bus/custom candidate windows, AT-SPI/
   screen-reader bridges, or accessibility semantics beyond the logical
   snapshot/state models (fixed-X11 real ibus/libpinyin XIM IME landed in D9).
-- Native wgpu primitive rendering or performance claims; CPU raster upload
-  remains the D3 proof.
+- Native wgpu primitive rendering remains deferred as an optional GPU
+  accelerator under D66 (see [hmi-backend-architecture.md](hmi-backend-architecture.md)
+  and `docs/plans/hmi-backend-architecture/PLAN.md`); CPU raster upload remains
+  the D3 proof and the default reference/fallback path, and GPU performance
+  claims require measured evidence and a separate ruling.
 - Dynamic HMI semantics landed in D5 ([hmi-dynamic.md](hmi-dynamic.md)); partial
   CPU/GPU redraw and the record-only baseline landed in D6
   ([hmi-partial.md](hmi-partial.md)); the logical input/focus/IME editor landed

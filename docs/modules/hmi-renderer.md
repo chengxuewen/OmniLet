@@ -10,6 +10,13 @@ and pointer hit testing. D2 adds DisplayList v2 node/text ops; D3 exposes
 frame through wgpu in [hmi-host.md](hmi-host.md). D4 replaces the v3 text path
 with real fonts and cosmic-text shaping in [hmi-text.md](hmi-text.md).
 
+**Backend architecture (D66, 2026-12-30)**: the CPU Skia backend remains the
+reference/default/fallback; the adopted architecture adds a scene/item index
+and dirty-viewport direction inspired by Qt Graphics View, an optional GPU
+accelerator inspired by Qt Quick Scene Graph, and a separate embedded/MCU
+profile inspired by Slint. See [hmi-backend-architecture.md](hmi-backend-architecture.md)
+and `docs/plans/hmi-backend-architecture/PLAN.md` (execution gate NOT opened).
+
 ## Crates
 
 | Crate | Role | Dependencies |

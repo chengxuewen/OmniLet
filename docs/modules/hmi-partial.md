@@ -166,3 +166,9 @@ host input wiring, D9 the fixed-X11 ibus/libpinyin IME candidate/caret proof,
 and D10 the selection/undo/redo editing closure; presentation changes remain
 out of scope. MVP checklist entries and A1
 evidence are unchanged.
+
+D66 (2026-12-30) adopts the three-layer renderer backend architecture; a
+Qt Graphics View-inspired scene/item spatial index and dirty-viewport foundation
+is staged in `docs/plans/hmi-backend-architecture/PLAN.md` (execution gate NOT
+opened) and does not change D6 behavior yet. See
+[hmi-backend-architecture.md](hmi-backend-architecture.md).

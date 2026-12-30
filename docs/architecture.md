@@ -2,7 +2,7 @@
 
 > English-only since 2026-12-15 (D33); the former Chinese original lives in git history.
 
-**v0.3 | 2026-12-23** | Revision: D51 scope update — external mini-program compilation targets retired; own runtime/Web target active; B (performance foundation) / C (industrial HMI/configuration wedge) / D (one runtime across OS and hosts) positioning. Prior revision v0.2 (2026-12-14): §⑥-a/§⑥-b added (D8 trust chain + threat model, audit item A15); §⑦ Fallback / Linux-distribution / Render-base rows errata-swept (D12-add2/D16/D18). Supersedes **v0.1 | 2026-10-16**, the original baseline — Inputs: `docs/whitepaper.md` v1.1 (D51) + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
+**v0.4 | 2026-12-30** | Revision: D66 adds §⑧ HMI renderer backend architecture (CPU reference / optional GPU accelerator / embedded profile; see `docs/modules/hmi-backend-architecture.md`). Prior revision v0.3 (2026-12-23): D51 scope update — external mini-program compilation targets retired; own runtime/Web target active; B (performance foundation) / C (industrial HMI/configuration wedge) / D (one runtime across OS and hosts) positioning. v0.2 (2026-12-14): §⑥-a/§⑥-b added (D8 trust chain + threat model, audit item A15); §⑦ Fallback / Linux-distribution / Render-base rows errata-swept (D12-add2/D16/D18). Supersedes **v0.1 | 2026-10-16**, the original baseline — Inputs: `docs/whitepaper.md` v1.1 (D51) + the predecessor project's architecture-doc methodology (`.refinfo/VisiaEngine/docs/architecture.md`)
 Status: **design-goal baseline** (zero code). Every component in the diagrams is design intent, not implemented; the actual current state lives in `.agents/memorys/status.md`; decision evolution goes through `.agents/memorys/decisions.md` (D1 registered).
 
 ## Design Invariants (outrank all diagrams)
@@ -209,3 +209,36 @@ Enforcement point of invariant ⑤: signature verification is the only code entr
 | **Linux** | **endgame = CEF (settled by D16, bypassing WebKitGTK's systemic problems); transition = MVP on 22.04+ only via Wry, switching as soon as the CefBackend slice lands, wry-Linux support retired** | WPE OSR ✅ (§5.4; the lite flavor's main embedded battleground) |
 
 Flatpak's position (tech-whitepaper §8, v4.0.2 errata): an optional packaging form, not a support tier — in the SDK-embedding scenario the premise "require the host to change distribution form" does not hold (D16).
+
+## ⑧ HMI rendering backend architecture (D66, 2026-12-30)
+
+Status: design baseline adopted by D66; current runtime remains CPU raster + wgpu presentation. Living design: `docs/modules/hmi-backend-architecture.md`; staged plan: `docs/plans/hmi-backend-architecture/PLAN.md` (execution gate NOT opened).
+
+```text
+App DSL / JS -> layout (taffy) + shaping (cosmic-text) + DisplayList snapshot
+                         |
+        +----------------+-----------------+
+        v                                  v
+  CPU reference backend             optional GPU accelerator
+  (default / oracle / fallback)     (feature-gated, future)
+  Qt Graphics View-inspired:        QML Scene Graph-inspired:
+  scene/item/boundingRect,          geometry/material batching,
+  spatial index, dirty viewport     glyph/texture atlases,
+  + skia-safe CPU raster            sync snapshot + render thread
+        |                                  |
+        +--> wgpu texture upload /         +--> wgpu surface (Vulkan/
+             fullscreen present                 Metal/GL); fallback CPU
+        +--> bitmap / framebuffer / ImageView / UIImageView / headless
+
+  embedded/MCU profile (separate gate): Slint-inspired no_std tiny software
+  renderer, line/full framebuffer, compiled static UI; STM32-class only after
+  a concrete board/RAM/display ruling.
+```
+
+Backend rules:
+
+- CPU reference stays compiled and selectable on every platform; no GPU/llvmpipe dependency for correctness.
+- GPU is an optional accelerator behind the same DisplayList contract; probe and fallback reasons are explicit, never silent.
+- Software adapters (llvmpipe/lavapipe/SwiftShader) are reported as software presentation, not hardware GPU evidence.
+- Embedded Linux (no GPU) reuses the CPU pipeline with framebuffer/DRM/KMS presentation; MCU is a separate future profile, not a compile flag on the desktop engine.
+- Borrow architecture patterns only; no Qt/Slint code or runtime dependency.

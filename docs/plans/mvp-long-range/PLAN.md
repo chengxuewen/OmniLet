@@ -277,6 +277,11 @@ Deferred by ruling (adjudication 1 A); the MVP checklist is unchanged. Opening T
 
 - **Status (2026-12-28)**: delivered and archived as `docs/plans/_archive/hmi-gallery-demo/PLAN.md` (adjudications 1-6 C/A/A/A/A/A; Tasks 0-7; evidence `docs/plans/_archive/hmi-gallery-demo/evidence/gallery.log`). Delivered: `crates/omnilet-gallery` single-window demo via `./omnilet.sh gallery` (native top bar, whole-body Native/Web switch, 7-section same-source gallery, CEF OSR early boot, probed Vulkan/OpenGL backends with disabled reasons, independent per-mode state), fixed-X11 `--check` + 3x `--smoke` exact lines + per-backend smokes green; workspace 370 passed + 15 ignored, compiler 269, ci-all 23/23, accept-mvp pass. Next fallback: binary-envelope performance, then winmac-wry until runners/resources confirmed; WebGL/WebGPU/Metal/Direct3D and cross-mode state sync remain deferred by ruling.
 
+### Task D13: HMI renderer backend architecture (D66, staged)
+
+- **Status (2026-12-30)**: architecture adopted by user ruling D66; staged roadmap in `docs/plans/hmi-backend-architecture/PLAN.md` (execution gate NOT opened). Three layers: CPU reference backend (Qt Graphics View-inspired scene/item/spatial-index/dirty-viewport semantics, retaining skia-safe CPU raster as default/reference/fallback), optional GPU accelerator (QML Scene Graph-inspired batching/atlas/render-thread snapshot on wgpu after a measured probe), and a separate embedded/MCU profile (Slint-inspired no_std tiny software renderer; STM32-class only after a concrete board/RAM/display ruling). Embedded Linux no-GPU presentation and MCU are deferred gates with explicit triggers; current runtime behavior is unchanged.
+- **Exit**: Phase 1 CPU scene/index/dirty foundation and Phase 2 GPU probe/decision delivered under their own gates; embedded/MCU remain blocked until their triggers; tracked design `docs/modules/hmi-backend-architecture.md`.
+
 ---
 
 ## Dependency graph
