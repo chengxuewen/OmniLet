@@ -98,8 +98,8 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
   `FillRoundRect`/`StrokeRoundRect` (Skia RRect, anti-aliased) and the dynamic
   HMI style carries `radius`; rounded-corner rules now live in the shared base
   CSS so desktop and mobile Web/Native use the same component shapes (desktop
-  geometry unchanged; macOS `section_render` pinned hashes refreshed, Linux
-  pinned hashes still need a Linux-host refresh). iOS serves the viewport meta
+  geometry unchanged; `section_render` pinned hashes refreshed on macOS and
+  Linux). iOS serves the viewport meta
   inside the package HTML response (`PackageSchemeHandler.injectViewportMeta`)
   so the shared `@media` rules apply before first layout on WKWebView (the
   document-start JS meta injection alone left Web overflow/clipped on iOS).
