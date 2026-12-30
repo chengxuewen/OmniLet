@@ -118,6 +118,19 @@ impl NativeView {
         &self.session
     }
 
+    pub fn wants_animation_frame(&self) -> Result<bool, GalleryError> {
+        self.session
+            .wants_animation_frame()
+            .map_err(|error| GalleryError::NativeInput(error.to_string()))
+    }
+
+    pub fn animation_tick(&mut self, timestamp_ms: u64) -> Result<bool, GalleryError> {
+        self.session
+            .animation_tick(timestamp_ms)
+            .map(|frame| frame.is_some())
+            .map_err(|error| GalleryError::NativeInput(error.to_string()))
+    }
+
     /// Test hook: find a node by tap method and dispatch it.
     pub fn tap_method(&mut self, method: &str) -> Result<(), GalleryError> {
         let uid = find_tap_uid(self.session.tree(), method).ok_or_else(|| {

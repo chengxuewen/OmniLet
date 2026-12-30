@@ -537,7 +537,29 @@ impl ApplicationHandler for GalleryApp {
                     Instant::now() + Duration::from_millis(16),
                 ));
             } else {
-                event_loop.set_control_flow(ControlFlow::Wait);
+                let mut pending = false;
+                let mut anim_changed = false;
+                if let Some(router) = self.router.as_mut() {
+                    pending = router.native().wants_animation_frame().unwrap_or(false);
+                    if pending {
+                        let now_ms = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map(|d| d.as_millis() as u64)
+                            .unwrap_or(0);
+                        anim_changed = router.native_mut().animation_tick(now_ms).unwrap_or(false);
+                        pending = router.native().wants_animation_frame().unwrap_or(false);
+                    }
+                }
+                if anim_changed {
+                    self.request_redraw();
+                }
+                if pending {
+                    event_loop.set_control_flow(ControlFlow::WaitUntil(
+                        Instant::now() + Duration::from_millis(16),
+                    ));
+                } else {
+                    event_loop.set_control_flow(ControlFlow::Wait);
+                }
             }
             return;
         }
