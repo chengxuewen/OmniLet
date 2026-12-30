@@ -114,3 +114,8 @@ clean, `ci-all` 23/23.
 - No compiler HMI target emission or shared semantic fixtures (D2); dynamic template semantics and dynamic layout/damage are delivered in D5 ([hmi-dynamic.md](hmi-dynamic.md)), partial raster/baseline in D6 ([hmi-partial.md](hmi-partial.md)), and input layout/caret/preedit in D7 ([hmi-input.md](hmi-input.md)).
 - No resize/detach/device-lost/rect-damage Renderer extension slots (landed in D3; see [hmi-host.md](hmi-host.md)).
 - No performance claim or threshold; A1 remains record-only evidence.
+
+
+## Canvas 2D ops (DisplayList v6, D68-D72)
+
+DisplayList v6 adds tags 13-21 for Canvas state/transform/clip/clear/fill/stroke paths, linear/radial gradients, and fill/stroke text with align/baseline/letter-spacing. `omnilet-hmi-render` parses the JS-facade JSON ops and renders them on CPU Skia (cap/join/dash, fill rules, even-odd clip, two-point conical radial gradients, canvas text). Canvas ops fall back to full-frame raster on partial damage; see [hmi-canvas.md](hmi-canvas.md).

@@ -1,6 +1,6 @@
 # HMI Canvas 2D Subset and Gallery Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-30
+> Status: ✅ delivered | opened 2026-12-30 | delivered 2026-12-30
 > Goal: add a cross-platform Canvas 2D subset to OmniLet HMI (Web uses browser Canvas API; Native implements the same API over CPU Skia/DisplayList) with shared gallery pages, minimal animation and pointer events, a performance HUD comparing settings/modes/backends (Native/Web), and a record-only Canvas stress baseline.
 > Attachments: none — PLAN.md only (evidence lands under `docs/plans/hmi-canvas/evidence/` during execution)
 > Rulings: D66/D67 (CPU default, GPU trigger-gated), D68 (cross-platform Canvas 2D direction, template `canvas` tag, first subset, gallery Canvas group, full WHATWG Canvas 2D spec deferred), D69 (2026-12-30, user-adjudicated one by one: QNanoPainter benchmark walkthrough results), D70 (2026-12-30, user directive: gallery stress page includes a performance HUD showing metrics across settings/modes/Native-Web backends), D71 (2026-12-30, panel conflict adjudication A: host text-metrics bridge for Canvas measureText), D72 (2026-12-30, user-adjudicated A: explicit waiver for macOS gallery pin gate pending macOS runner; panel R1/R3/R4 recommendations adopted), D28/D33/C4/C2, always-on constraints 1-5.

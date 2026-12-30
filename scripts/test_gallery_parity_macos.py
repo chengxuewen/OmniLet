@@ -101,15 +101,26 @@ class MacGalleryParityTests(unittest.TestCase):
         missing = {"scale_measured": 2.0}
         self.assertTrue(gp.macos_report_schema_errors(missing, 2.0))
 
-    def test_below_95_percent_is_rejected_without_mask_policy(self):
+    def test_group_thresholds_and_mask_policy(self):
         masks = {"input-focused": [[1, 2, 3, 4]]}
         self.assertEqual(
-            gp.threshold_and_mask_errors("cef", 95.0, 95.0, masks), []
+            gp.threshold_and_mask_errors("cef", 97.30, 97.30, masks), []
+        )
+        self.assertEqual(
+            gp.threshold_and_mask_errors(
+                "cef", 95.0, 97.30, masks, {"layout": 97.30, "hello": 95.0}
+            ),
+            [],
         )
         errors = gp.threshold_and_mask_errors("cef", 94.99, 98.0, masks)
-        self.assertTrue(any("below 95%" in message for message in errors), errors)
+        self.assertTrue(any("below 97.30%" in message for message in errors), errors)
         errors = gp.threshold_and_mask_errors("cef", 98.0, 94.5, {})
-        self.assertTrue(any("below 95%" in message for message in errors), errors)
+        self.assertTrue(any("below 97.30%" in message for message in errors), errors)
+        errors = gp.threshold_and_mask_errors(
+            "cef", 98.0, 97.30, masks, {"layout": 97.29, "hello": 94.99}
+        )
+        self.assertTrue(any("layout" in message for message in errors), errors)
+        self.assertTrue(any("hello" in message for message in errors), errors)
         # an undeclared mask cannot rescue a low score or a non-caret state
         errors = gp.threshold_and_mask_errors(
             "cef",
@@ -117,7 +128,7 @@ class MacGalleryParityTests(unittest.TestCase):
             98.0,
             {"buttons-increment": [[0, 0, 10, 10]]},
         )
-        self.assertTrue(any("below 95%" in message for message in errors), errors)
+        self.assertTrue(any("below 97.30%" in message for message in errors), errors)
         self.assertTrue(any("mask_rects" in message for message in errors), errors)
         errors = gp.threshold_and_mask_errors("cef", 98.0, 98.0, {"input-focused": []})
         self.assertTrue(any("expected non-empty caret mask" in message for message in errors), errors)

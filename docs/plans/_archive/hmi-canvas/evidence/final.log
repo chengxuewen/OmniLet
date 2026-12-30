@@ -1,0 +1,220 @@
+# HMI Canvas 2D subset — closeout final.log
+
+- Date: 2026-12-30
+- Host: Ubuntu Linux x86_64 (5.15.0-139-generic)
+- Head at start of closeout: 505cdda (Task 9 HUD commit); closeout changes committed separately
+- Result: required gates green; environment-blocked checks listed under UNVERIFIED
+
+## $ pixi run test-unit
+EXIT: 0
+cargo totals: 457 passed, 0 failed, 15 ignored
+   Doc-tests omnilet_jsengine_v8
+   Doc-tests omnilet_patch
+   Doc-tests omnilet_protocol
+   Doc-tests omnilet_render
+   Doc-tests omnilet_webview
+   Doc-tests omnilet_worker
+runtime test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/runtime
+packages/rule-schema test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/packages/rule-schema
+console test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/console
+compiler test:  RUN  v3.2.7 /home/ubuntu/Documents/OmniLet/compiler
+runtime test:  ✓ src/channel.test.ts (4 tests) 7ms
+runtime test:  ✓ src/smoke.test.ts (1 test) 6ms
+runtime test:  Test Files  2 passed (2)
+runtime test:       Tests  5 passed (5)
+runtime test:    Start at  19:39:46
+runtime test:    Duration  1.08s (transform 270ms, setup 0ms, collect 276ms, tests 13ms, environment 0ms, prepare 424ms)
+packages/rule-schema test:  ✓ src/schema.test.ts (22 tests) 13ms
+packages/rule-schema test:  Test Files  1 passed (1)
+packages/rule-schema test:       Tests  22 passed (22)
+packages/rule-schema test:    Start at  19:39:46
+packages/rule-schema test:    Duration  1.14s (transform 171ms, setup 0ms, collect 331ms, tests 13ms, environment 0ms, prepare 212ms)
+runtime test: Done
+packages/rule-schema test: Done
+compiler test:  ✓ src/dom-adapter.test.ts (3 tests) 798ms
+compiler test:    ✓ web vendor bare-vm load (no window/document/process) > web omnilet-runtime.js loads bare; exports createPage/createApp/reactive  605ms
+compiler test:  ✓ src/hmi-dynamic.test.ts (8 tests) 1083ms
+compiler test:    ✓ compiler HMI dynamic subset > rejects unsupported dynamic syntax with 215 and writes nothing  383ms
+compiler test:  ✓ src/input-hmi.test.ts (5 tests) 1114ms
+compiler test:    ✓ compiler HMI/Web input subset > rejects unsupported input forms with 215 and writes zero files  633ms
+compiler test:  ✓ src/hmi-target.test.ts (15 tests) 1207ms
+compiler test:  ✓ tests/gallery-project.test.ts (2 tests) 1332ms
+compiler test:    ✓ HMI gallery source dual-target build > gallery_project_dual_target_artifacts: web and HMI emit expected artifacts with zero diagnostics  730ms
+compiler test:    ✓ HMI gallery source dual-target build > gallery_project_build_is_deterministic: repeated builds are byte-identical  598ms
+console test:  ✓ tests/backend/ops.test.ts (2 tests) 2534ms
+compiler test:  ✓ src/storage.test.ts (4 tests) 561ms
+compiler test:    ✓ web vendor bare-vm: storage export + fail-loud probe > exports.storage exists; get with no faces rejects with a readable error  542ms
+compiler test:  ✓ src/input-hmi-parity.test.ts (1 test) 699ms
+compiler test:    ✓ web/hmi input semantic parity > fixture web snapshots match the shared D7 golden  697ms
+compiler test:  ✓ src/hmi-dynamic-parity.test.ts (3 tests) 684ms
+compiler test:    ✓ web/hmi dynamic semantic parity > fixture compiles to dynamic HMI JS and web jsdom snapshots match the shared golden  600ms
+compiler test:  ✓ src/hmi-parity.test.ts (5 tests) 624ms
+compiler test:    ✓ web-hmi static scene parity > semantic-card compiles to identical semantic trees and non-vacuous styles  309ms
+compiler test:  ✓ src/codegen.test.ts (20 tests) 546ms
+compiler test:  ✓ src/input-dom-adapter.test.ts (7 tests) 503ms
+compiler test:    ✓ web dom-adapter input delegation and focus retention > calls input handler with {type,value} and preserves focus/selection across repaint  310ms
+compiler test:  ✓ src/tables.test.ts (15 tests) 387ms
+compiler test:  ✓ src/d51-cleanup.test.ts (3 tests) 318ms
+compiler test:  ✓ src/golden-whitelist.test.ts (2 tests) 349ms
+compiler test:    ✓ R3 output baseline and whitelist > fixed counter web/dev compile is byte-deterministic and equals the baseline  345ms
+compiler test:  ✓ tests/gates.test.ts (6 tests) 315ms
+compiler test:  ✓ src/same-source.test.ts (2 tests) 332ms
+compiler test:    ✓ D51 same-source: Web package compiles deterministically from one source > fixture hash unchanged between compiles; both ok and artifacts Web-only  329ms
+compiler test:  ✓ src/typography-parity.test.ts (1 test) 273ms
+compiler test:  ✓ src/device-detach-web.test.ts (1 test) 274ms
+compiler test:  ✓ src/rewrite.test.ts (56 tests) 222ms
+compiler test:  ✓ src/hmi-layout.test.ts (7 tests) 75ms
+compiler test:  ✓ src/rewrite.negative.test.ts (20 tests) 116ms
+compiler test:  ✓ src/primitives.test.ts (28 tests) 91ms
+console test:  ✓ tests/backend/canary.test.ts (2 tests) 1689ms
+compiler test:  ✓ src/ingest.test.ts (18 tests) 28ms
+compiler test:  ✓ src/codegen/displaylist.test.ts (9 tests) 17ms
+compiler test:  ✓ runtime/web/perf.test.ts (2 tests) 11ms
+compiler test:  ✓ src/codegen/css.test.ts (11 tests) 19ms
+compiler test:  ✓ src/diag.test.ts (7 tests) 15ms
+compiler test:  ✓ src/ir.test.ts (5 tests) 16ms
+compiler test:  ✓ src/web-expr.test.ts (4 tests) 11ms
+compiler test:  ✓ src/codegen/html.test.ts (2 tests) 4ms
+compiler test:  ✓ src/serialize.test.ts (5 tests) 5ms
+compiler test:  ✓ src/types.test.ts (4 tests) 4ms
+compiler test:  ✓ src/smoke.test.ts (1 test) 3ms
+console test:  ✓ tests/backend/workflow.test.ts (4 tests) 1345ms
+compiler test:  ✓ src/structure.test.ts (11 tests) 7744ms
+compiler test:    ✓ structural tier over the counter build > TYPE tier: emitted omnilet.d.ts passes tsc --noEmit for a facade consumer  3486ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > --dir/--out/--app-id happy path exits 0 and lists artifacts  1422ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > unregistered capability exits 1 with the 401 line + hint  853ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > arg misuse exits 1 with usage, compiles nothing  568ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > nonexistent project root exits 1 with named error and writes nothing  592ms
+compiler test:    ✓ CLI thin shell (exit codes + diagnostic text) > missing --app-id exits 1 with named error and writes nothing  542ms
+compiler test:  Test Files  34 passed (34)
+compiler test:       Tests  293 passed (293)
+compiler test:    Start at  19:39:46
+compiler test:    Duration  9.47s (transform 1.08s, setup 0ms, collect 11.70s, tests 19.78s, environment 7ms, prepare 3.99s)
+console test:  ✓ tests/backend/auth.test.ts (6 tests) 1101ms
+compiler test: Done
+console test:  ✓ tests/backend/audit.test.ts (3 tests) 807ms
+console test:  ✓ tests/backend/storage.test.ts (2 tests) 144ms
+console test:  ✓ tests/backend/signer.test.ts (2 tests) 37ms
+console test:  ✓ src/smoke.test.ts (1 test) 2ms
+console test:  Test Files  8 passed (8)
+console test:       Tests  22 passed (22)
+console test:    Start at  19:39:46
+console test:    Duration  11.49s (transform 451ms, setup 0ms, collect 850ms, tests 7.66s, environment 1ms, prepare 634ms)
+console test: Done
+
+## $ pixi run cargo test -p omnilet-displaylist -p omnilet-hmi-render -p omnilet-hmi-host -p omnilet-gallery
+EXIT: 0
+cargo totals: 331 passed, 0 failed, 15 ignored
+     Running tests/round_rect.rs (target/debug/deps/round_rect-70f4945ff1f222b7)
+     Running tests/scale.rs (target/debug/deps/scale-95395ccec9d1b639)
+   Doc-tests omnilet_displaylist
+   Doc-tests omnilet_gallery
+   Doc-tests omnilet_hmi_host
+   Doc-tests omnilet_hmi_render
+
+## $ pixi run cargo test -p omnilet-jsengine-v8
+EXIT: 0
+cargo totals: 2 passed, 0 failed, 0 ignored
+     Running unittests src/lib.rs (target/debug/deps/omnilet_jsengine_v8-7ffd84fbd2f6781e)
+     Running tests/v8_basic.rs (target/debug/deps/v8_basic-93f7bf342bb54cfb)
+   Doc-tests omnilet_jsengine_v8
+
+## $ pixi run cargo test -p omnilet-jsengine-jsc
+EXIT: 0
+cargo totals: 2 passed, 0 failed, 0 ignored
+     Running unittests src/lib.rs (target/debug/deps/omnilet_jsengine_jsc-9f811ea08556ea90)
+     Running tests/engine.rs (target/debug/deps/engine-2d7a9a9b946f467e)
+   Doc-tests omnilet_jsengine_jsc
+
+## $ pixi run pnpm --dir compiler test
+EXIT: 0
+   ✓ CLI thin shell (exit codes + diagnostic text) > nonexistent project root exits 1 with named error and writes nothing  543ms
+   ✓ CLI thin shell (exit codes + diagnostic text) > missing --app-id exits 1 with named error and writes nothing  493ms
+
+ Test Files  34 passed (34)
+      Tests  293 passed (293)
+   Start at  19:41:38
+   Duration  7.78s (transform 837ms, setup 0ms, collect 9.54s, tests 17.91s, environment 7ms, prepare 3.22s)
+
+## $ pixi run test-ui-web
+EXIT: 0
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 tests/browser/web-behavior.test.ts:43:5 › initial 0 / a / b rendered from the compiled package (537ms)
+  ✓  3 tests/browser/web-behavior.test.ts:50:5 › tap +1 x3 -> 3; same-tick double-tap merges into one repaint (256ms)
+  ✓  1 tests/browser/gallery.spec.ts:43:5 › gallery web sections and input (1.2s)
+  ✓  5 tests/browser/gallery.spec.ts:97:5 › gallery web reset and box geometry match the native layout contract (82ms)
+  ✓  4 tests/browser/web-behavior.test.ts:60:5 › detach freezes rendering (1.1s)
+  ✓  7 tests/browser/web-behavior.test.ts:72:5 › localStorage mode (no cefQuery surface) persists a storage value (65ms)
+  ✓  6 tests/browser/gallery.spec.ts:140:5 › gallery web canvas group draws pages and handles pointer and animation (1.3s)
+  ✓  8 tests/browser/web-behavior.test.ts:82:5 › container closed loop: headless run on the compiled web package proves LOADED probe=OK (1.4s)
+  ✓  9 tests/browser/web-behavior.test.ts:99:5 › no store directory leaked into the package (invariant-6) (2ms)
+
+  9 passed (6.0s)
+
+## $ pixi run cargo clippy --workspace --all-targets -- -D warnings
+EXIT: 0
+Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
+
+## $ pixi run gate-gallery-parity
+EXIT: 0
+✨ Pixi task (gate-gallery-parity in default): python3 scripts/gallery_parity.py
+GALLERY_PARITY ok sections=15 nodes=342 states=10 state_nodes=242 pixel_min=96.03% state_pixel_min=98.78% layout=98.66% text=98.28% buttons=98.86% lists=98.86% state=98.75% input=98.81% updates=98.88% hello=97.57% colors=98.85% paths=99.11% transform=98.86% font=96.03% align=96.83% stress=98.85% pointer=99.03% state_buttons-increment=98.83% state_buttons-echo=98.84% state_buttons-reset=98.86% state_lists-add-toggle=98.92% state_state-reactive-ref=98.78% state_state-reset=98.78% state_input-focused=98.78% state_input-edited=98.85% state_updates-tick=98.89% state_updates-reset=98.88%
+
+## $ pixi run python3 scripts/test_gallery_parity_canvas.py
+EXIT: 0
+test_gallery_parity_canvas ok
+
+## $ pixi run language-gate
+EXIT: 0
+✨ Pixi task (language-gate in default): python3 scripts/language-gate.py
+LANGUAGE-GATE ✓ 915 file(s) scanned: 10 functional, 0 historical, 0 record, 0 grace
+
+## $ pixi run gate-memory-budget
+EXIT: 0
+      102 tok  .agents/rules/rust/hooks.md
+GATE-MEMORY-BUDGET total 16996 tok over 16 file(s) (+ root AGENTS.md 5203 tok, info only -- HUB_LIMIT governs it)
+GATE-MEMORY-BUDGET ✓ 16996 <= 18000
+
+## $ pixi run accept-mvp
+EXIT: 0
+F2	PASS	evidence=docs/plans/mvp-roadmap/evidence/phase5/redlines/f2-mapping.json,docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json,docs/plans/mvp-roadmap/evidence/phase4/f2/permissions-unit.log,docs/plans/mvp-roadmap/evidence/phase4/f2/permissions/report.json,docs/plans/mvp-roadmap/evidence/phase4/f2/worker.log	note=Permission unit 6/6, scenario 4/4, Worker 7/7 and R1 three-engine consistency green via host Linux JavaScriptCore C API (D49); Linux JSC is engine-semantics evidence only; iOS Simulator JSC glue evidence delivered via apple-local (D52-D54), T4 real-device pending
+F3	PASS	evidence=docs/plans/mvp-roadmap/evidence/phase5/redlines/r1.json,docs/plans/mvp-roadmap/evidence/phase5/redlines/r2.json,docs/plans/mvp-roadmap/evidence/phase5/redlines/r3.json,docs/plans/mvp-roadmap/evidence/phase5/redlines/planted-bad.json,docs/plans/mvp-roadmap/evidence/phase5/redlines/f2-mapping.json,docs/plans/mvp-roadmap/evidence/phase5/redlines/task-5.2.log	note=R1/R2/R3 red-lines green with bidirectional red/green evidence: R1 three-engine diff empty and planted-bad fail exit 1 on host Linux JSC (D49); R2/R3 checks and tests green; release gate still blocked by iOS provider and remaining open checklist entries
+G1	PASS	evidence=docs/plans/mvp-roadmap/evidence/phase5/perf/g1-lite.json,docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log	note=Corrected child peak RSS measurement (GNU time wait4, not Python parent RSS): cold start 1.629ms < 50ms, memory 4.488MB < 15MB, size delta 1797128B < 5MiB; thresholds unchanged; first-frame remains logic frame not rendered paint
+G2	PASS	evidence=docs/plans/mvp-roadmap/evidence/phase5/perf/g2-standard.json,docs/plans/mvp-roadmap/evidence/phase5/perf/task-5.1.log	note=V8 C-ABI probe standard baseline on fixed Linux x86_64 host (D47): cold start 6.319ms, memory 17.223MB, size delta 50312032B (48.0MiB); gaps: no renderer/CEF, no snapshot/code-cache tuning, JSC/iOS blocked D44; no G2 threshold invented
+pass
+
+## $ pixi run gate-agent-tests
+EXIT: 0
+renderer_benchmark: blocked (RESOURCE_UNAVAILABLE): container binary missing or not executable: /nonexistent/container
+TOOLS-CHECK ✓ ruff clean, unit suite green
+
+## $ pixi run gate-prose
+EXIT: 0
+✨ Pixi task (gate-prose in default): python3 scripts/gate-prose.py
+GATE-PROSE ✓ 212 file(s): links resolve, cited paths exist, counts agree, circled glyphs checked in the agent layer
+
+## $ pixi run ci-all
+EXIT: 0
+gate-testlab   0    
+language-gate  0    
+rule-ref       0    
+----           --  
+ci-all: 0 red / 24 check tasks (no early exit)
+
+## Android emulator validation (passed)
+- AVD: omnilet_api35 (x86_64, Android 35); images: lite+hmi JNI x86_64 build via scripts/build_android_jni.sh --flavor lite --with-hmi --abi x86_64.
+- Packages: compiled examples/hmi-gallery to web and hmi targets; built mobile/android assembleLiteDebug with both package dirs; installed app-lite-debug.apk on emulator-5554.
+- Command: ANDROID_SERIAL=emulator-5554 python3 scripts/testlab/mobile_gallery_web_regression.py --adb .tools/android-sdk/platform-tools/adb --serial emulator-5554 --package dev.omnilet.demo
+- Result: status=pass, 20/20 steps ok (initial heading, web input/keyboard/echo, rotation, native mode/touch/input/keyboard dismiss/section tap/rotation, web return state preservation).
+- Evidence: docs/plans/_archive/hmi-canvas/evidence/android-regression/report.json
+- Limit: device regression exercised the updated functional gallery + HMI session (canvas-enabled script loaded); Android Canvas/HUD page taps were not separately asserted on the emulator (Canvas/HUD covered by Linux Native/gallery parity + Chromium browser assertions).
+
+## UNVERIFIED (environment-blocked checks)
+- macOS `section_render` pins: compile-safe test is `#[ignore = "macOS gallery pins pending macOS host verification (D72 waiver)"]`; macOS WKWebView/CEF parity host runs are unverified on this Linux host (D72 waiver).
+- V8/JSC Canvas text-metrics bridge: V8 and JSC engine suites run green (2 tests each), but `__omniletMeasureText`/`measure_canvas_text` engine-matrix vectors are implemented/verified on rquickjs only; V8/JSC Canvas text-metrics tests remain unverified.
+- CEF OSR / WKWebView HUD backend host runs: host info injection is implemented (`cef-osr`/`wkwebview`), but real CEF/WKWebView gallery HUD label runs are unverified on this host; browser backend verified in Chromium (`gallery.spec.ts`).
+- T4 real-device sampling: pending/unverified per platform checklist.
+- `.github/workflows/ci.yml`: never run on a real runner; local `pixi run ci-all` is the evidence.
+- Windows/macOS runners and Windows front door: unavailable/syntax-only on this host.
+- Android Canvas/HUD-specific device interactions: not separately asserted beyond the 20-step regression above.
+

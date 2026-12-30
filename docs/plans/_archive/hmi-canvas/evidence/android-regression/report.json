@@ -1,0 +1,151 @@
+{
+  "package": "dev.omnilet.demo",
+  "platform": "android",
+  "schema_version": 1,
+  "status": "pass",
+  "steps": [
+    {
+      "detail": {
+        "bounds": [
+          0,
+          126,
+          1080,
+          1920
+        ]
+      },
+      "name": "launch_webview",
+      "ok": true
+    },
+    {
+      "detail": "Gallery section: layout",
+      "name": "initial_heading",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "section_input",
+      "ok": true
+    },
+    {
+      "detail": {
+        "tap": [
+          540,
+          498
+        ]
+      },
+      "name": "keyboard_shown",
+      "ok": true
+    },
+    {
+      "detail": "Echo: input=abc | Counts: 3/0/1/0",
+      "name": "input_text",
+      "ok": true
+    },
+    {
+      "detail": {
+        "tap": [
+          540,
+          619
+        ]
+      },
+      "name": "second_input_focus",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "second_keyboard_shown",
+      "ok": true
+    },
+    {
+      "detail": {
+        "first": "abc",
+        "second": "xyz"
+      },
+      "name": "second_input_text",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "keyboard_dismissed",
+      "ok": true
+    },
+    {
+      "detail": {
+        "home_landscape": false,
+        "missing_sections": [],
+        "webview": [
+          0,
+          137,
+          1920,
+          1080
+        ]
+      },
+      "name": "rotation_swapped",
+      "ok": true
+    },
+    {
+      "detail": "abc",
+      "name": "rotation_state_preserved",
+      "ok": true
+    },
+    {
+      "detail": {
+        "missing_sections": [],
+        "value": "abc"
+      },
+      "name": "rotation_home",
+      "ok": true
+    },
+    {
+      "detail": {
+        "image": true,
+        "web_hidden": true
+      },
+      "name": "native_mode",
+      "ok": true
+    },
+    {
+      "detail": {
+        "tap": [
+          540,
+          499
+        ]
+      },
+      "name": "native_keyboard_shown",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "native_input_text",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "native_keyboard_dismissed",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "native_section_tap",
+      "ok": true
+    },
+    {
+      "detail": {
+        "image": true,
+        "landscape": true
+      },
+      "name": "native_rotation_swapped",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "web_return",
+      "ok": true
+    },
+    {
+      "detail": "abc",
+      "name": "native_web_state_preserved",
+      "ok": true
+    }
+  ]
+}

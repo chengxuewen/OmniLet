@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-30 | Phase 5 delivered/archived (accept-mvp pass; T4 real-device pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); mobile-native-phase2 archived 2026-12-30; Linux full gate delivered 2026-12-30 (ci-all 24/24; budget <= 17000) | Branch: master
+**Generated**: 2026-12-30 | Phase 5 delivered/archived (T4 pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); mobile-native-phase2 archived 2026-12-30; HMI Canvas 2D subset (D68-D72) delivered/archived 2026-12-30 | Branch: master
 
 ## Overview
 
@@ -31,7 +31,7 @@
 3. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
 4. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
 5. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
-6. **HMI renderer/canvas (D66-D72, 2026-12-30)**: CPU default, GPU deferred (1080p/2K high-refresh or p95 trigger), embedded/MCU separate; roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (gate not opened); Phase 1 `hmi-cpu-scene-index` archived; shaping cache `docs/plans/hmi-backend-architecture/evidence/shaping-cache-baseline.json`; Canvas 2D plan `docs/plans/hmi-canvas/PLAN.md` (gate unopened): host measureText bridge, gradients/paths/transforms/clip/text, rAF, pointer events, gallery+HUD; macOS pin waiver D72; WHATWG/images/FBO/AA deferred.
+6. **HMI renderer/canvas (D66-D72, 2026-12-30)**: CPU default; GPU/embedded deferred (D67); `docs/plans/hmi-backend-architecture/PLAN.md` gate closed; Phase 1 archived; shaping cache `evidence/shaping-cache-baseline.json`; **Canvas 2D subset delivered/archived 2026-12-30** (`docs/plans/_archive/hmi-canvas/PLAN.md`): DisplayList v6, Web/Native Canvas API + host measureText (rquickjs verified; V8/JSC text bridge unverified), rAF, pointer events, 15-section gallery parity, stress HUD, record-only baseline; D72 macOS pins ignored/unverified; WHATWG/images/FBO/AA deferred.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 
