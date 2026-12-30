@@ -1,9 +1,9 @@
 # HMI Canvas 2D Subset and Gallery Implementation Plan
 
 > Status: ⏳ planned | opened 2026-12-30
-> Goal: add a cross-platform Canvas 2D subset to OmniLet HMI (Web uses browser Canvas API; Native implements the same API over CPU Skia/DisplayList) with shared gallery pages, minimal animation and pointer events, and a record-only Canvas stress baseline.
+> Goal: add a cross-platform Canvas 2D subset to OmniLet HMI (Web uses browser Canvas API; Native implements the same API over CPU Skia/DisplayList) with shared gallery pages, minimal animation and pointer events, a performance HUD comparing settings/modes/backends (Native/Web), and a record-only Canvas stress baseline.
 > Attachments: none — PLAN.md only (evidence lands under `docs/plans/hmi-canvas/evidence/` during execution)
-> Rulings: D66/D67 (CPU default, GPU trigger-gated), D68 (cross-platform Canvas 2D direction, template `canvas` tag, first subset, gallery Canvas group, full WHATWG Canvas 2D spec deferred), D69 (2026-12-30, user-adjudicated one by one: QNanoPainter benchmark walkthrough results), D28/D33/C4/C2, always-on constraints 1-5.
+> Rulings: D66/D67 (CPU default, GPU trigger-gated), D68 (cross-platform Canvas 2D direction, template `canvas` tag, first subset, gallery Canvas group, full WHATWG Canvas 2D spec deferred), D69 (2026-12-30, user-adjudicated one by one: QNanoPainter benchmark walkthrough results), D70 (2026-12-30, user directive: gallery stress page includes a performance HUD showing metrics across settings/modes/Native-Web backends), D28/D33/C4/C2, always-on constraints 1-5.
 > Execution gate: **NOT opened** — nothing below runs until the user says go.
 
 ## Global Constraints
@@ -20,7 +20,10 @@
 - Records: `docs/` is English-only (D33/C4); no circled-number glyphs (C2); memory budget stays <= 18000 tok hard / <= 17000 warn; active ledgers stay under `scripts/memory-rotate.py` limits.
 - Code: files stay under 800 lines, no `unwrap()` outside tests, clippy `-D warnings`, no broad `cargo fmt`; use targeted `rustfmt --edition 2024 <file>` only.
 - Existing gallery parity threshold `97.30%` and existing 7 functional sections/states stay at that threshold; new Canvas pages use semantic checks plus tolerant pixel comparison at `canvas_pixel_min = 95.0%` because browser and Skia AA/font rasterization differ. Pin hashes may change only for intentional page/menu changes and must be recorded.
-- Performance evidence is record-only; no FPS gate or threshold is introduced here. FPS/performance monitoring overlay display is explicitly deferred to a follow-up discussion and is not implemented by this plan.
+- Performance evidence is record-only; no FPS gate or threshold is introduced here.
+- Performance HUD (D70) is a read-only monitoring display in the gallery stress page, modeled on QNanoPainter's debug/settings overlay: it shows FPS, frame-time p50/p95, work-time p50/p95, render/raster times where measurable, mode/backend label (`native/hmi-cpu-skia`, `web/cef-osr`, `web/wkwebview`, `web/browser`), resolution/DPR and active stress settings (shape toggles, test count, animation toggle); it includes a HUD on/off toggle and never gates correctness.
+- HUD metrics are honest per platform: FPS/frame-time measure presented-frame/rAF cadence over a rolling window; `work_ms` measures host/page frame work; render/raster timings come from Native CPU Skia timing and show `n/a` on Web where browser paint timing is unobservable. HUD updates are throttled (<=4 Hz) and only run while stress animation is active; no HUD polling when idle. No GPU metric or GPU backend switch is added (D67).
+- Deterministic gallery pins cover the idle HUD placeholder only; live HUD values are validated by injected/synthetic metrics tests plus runtime smoke checks, never by pixel pins.
 
 ## Review Focus
 
@@ -28,7 +31,7 @@
 2. **DisplayList validation holes corrupt frames or break old payloads** — malformed paths, paints, dash arrays, unbalanced canvas state, or v6 tags in old payloads must fail with typed errors without panics; pinned by `v6_canvas_contract` tests and existing v1-v5 contract tests (Task 1).
 3. **Canvas changes miss damage or stale frames** — updating canvas commands, resizing a canvas, or an animation tick must produce correct damage/full-raster parity and re-run the ready handler on size change; pinned by session damage tests and `canvas_animation` tests (Tasks 4, 6).
 4. **Animation or pointer events disturb existing event-driven behavior** — no pending rAF must mean zero animation work; pointer events must not steal existing tap/input routing or break mobile/touch fallback; pinned by animation tick tests and pointer event tests (Tasks 6, 7).
-5. **Unsupported Canvas APIs silently diverge or gallery gates drift** — unsupported properties/methods must fail loudly in Native; mixed 16-char group/section navigation must keep existing 7 sections and thresholds intact; pinned by facade fail-closed tests (Task 3), updated gallery tests and parity script tests (Task 8).
+5. **Unsupported Canvas APIs, HUD metrics, or gallery gates drift** — unsupported properties/methods must fail loudly in Native; HUD must report honest mode/backend metrics without perturbing idle frames or distorting stress work; mixed 16-char group/section navigation must keep existing 7 sections and thresholds intact; pinned by facade fail-closed tests (Task 3), HUD synthetic-metric and idle-placeholder tests (Task 9), updated gallery tests and parity script tests (Tasks 8-9).
 
 ---
 
@@ -43,7 +46,8 @@
 7. **Images (B)**: defer `drawImage`/`createPattern`/mipmap and the Images page; keep hooks in API design without defining a resource format yet.
 8. **Frame Buffers (B)**: defer offscreen canvas/FBO; record with the deferred full WHATWG backlog.
 9. **Performance stress and interaction examples (A, narrowed in 10)**: include the shape stress page, pointer interaction page, and a minimal Hello Canvas gallery entry, plus a record-only Canvas stress baseline; no QPainter comparison.
-10. **A scope confirmation (A)**: implement the narrowed A without reopening adjudications 4/8: add page-level pointer move/enter/leave/down/up events for the interaction example; no AA/pixel-align/FBO settings panel; FPS/performance overlay display is deferred to a separate discussion (not in this plan).
+10. **A scope confirmation (A)**: implement the narrowed A without reopening adjudications 4/8: add page-level pointer move/enter/leave/down/up events for the interaction example; no AA/pixel-align/FBO settings panel; QPainter comparison stays out.
+11. **HUD/performance monitoring (D70, user directive)**: the stress page includes a QNanoPainter-style performance HUD/settings view showing performance across settings, modes, and backends (Native vs Web, CEF/WKWebView/browser); it is display-only (no FPS correctness gate, no GPU backend selector), throttled, idle-silent, and its live values are excluded from deterministic pixel pins.
 
 ## Deferred / Open Items
 
@@ -53,8 +57,8 @@
 - Box gradient, AA/pixel-align/high-quality switches (Adjudications 1 C / 4 B).
 - Custom TTF loading, extra font weights/italics, text glow/shadow (Adjudication 5 B).
 - Automatic wrapping/rect text overload (Adjudication 6 B).
-- FPS/performance monitoring overlay display (user requested separate discussion after this plan revision; stress page in this plan has no HUD).
-- Mobile native host animation/pointer real-device validation remains unverified on this host (T4 real-device sampling pending).
+- Mobile native host animation/pointer/HUD real-device validation remains unverified on this host (T4 real-device sampling pending); HUD on mobile Native falls back to default/unavailable metrics unless a host wires metrics.
+- HUD settings excluded because their features are excluded: AA/pixel-align/high-quality toggles and FBO/offscreen switches are not part of the HUD or stress page.
 
 ---
 
@@ -177,7 +181,7 @@
 - Produces:
   - Facade globals `globalThis.requestAnimationFrame(cb) -> id` (integer monotonically increasing), `globalThis.cancelAnimationFrame(id)`, `globalThis.__omniletAnimationTick(timestamp_ms: f64) -> boolean` (runs scheduled callbacks with timestamp, returns true if any callback ran, reschedules callbacks that call rAF during execution), `globalThis.__omniletHasAnimation() -> boolean`.
   - `DynamicRuntime` methods `has_pending_animation(&self) -> Result<bool, DynamicError>` and `animation_tick(&mut self, timestamp_ms: u64) -> Result<bool, DynamicError>`.
-  - `DynamicSession` methods `wants_animation_frame(&self) -> Result<bool, DynamicError>` and `animation_tick(&mut self, timestamp_ms: u64) -> Result<Option<AnimationFrame>, DynamicError>`, with `pub struct AnimationFrame { pub damage_rects: Vec<DamageRect>, pub full_redraw: bool }`; when no callbacks are pending it returns `Ok(None)` without invoking JS/layout/raster; when callbacks run it rebuilds state/tree/frame (even if only ctx commands changed), rasterizes via full/damage path, updates `frame`/`tree`/`pixel_frame`/`damage`, and returns damage; no channel patch is pushed for canvas-only animation frames (state-changing callbacks still go through the normal patch/channel path and may also re-render canvas).
+  - `DynamicSession` methods `wants_animation_frame(&self) -> Result<bool, DynamicError>` and `animation_tick(&mut self, timestamp_ms: u64) -> Result<Option<AnimationFrame>, DynamicError>`, with `pub struct AnimationFrame { pub damage_rects: Vec<DamageRect>, pub full_redraw: bool, pub work_ms: f32, pub raster_ms: f32 }`; when no callbacks are pending it returns `Ok(None)` without invoking JS/layout/raster; when callbacks run it rebuilds state/tree/frame (even if only ctx commands changed), rasterizes via full/damage path, updates `frame`/`tree`/`pixel_frame`/`damage`, and returns damage with measured total work and raster time for HUD metrics; no channel patch is pushed for canvas-only animation frames (state-changing callbacks still go through the normal patch/channel path and may also re-render canvas).
   - Gallery/window event loop schedules `ControlFlow::WaitUntil(now + 16ms)` only while `wants_animation_frame()` is true; ticks call `animation_tick(timestamp_ms)` and redraw when damage is returned; stops timer when false.
 
 - [ ] **Step 1: Write failing tests** in `canvas_animation.rs`: inline page registers rAF callback that modifies canvas transform/command each tick; `wants_animation_frame` true; fixed timestamps produce deterministic changed frames with canvas damage; tick with no callbacks returns None and does not alter pixels/damage; `cancelAnimationFrame` stops scheduling; callback that only mutates state still emits patch/pixels correctly; tick without state changes still picks up ctx redraw.
@@ -221,8 +225,8 @@
 - Consumes: Tasks 2-7 (template canvas, facade/renderer, gradients, paths, transforms/clip, text align/measure, rAF, pointer events).
 - Produces:
   - Two nav groups in `examples/hmi-gallery`: Functional (existing 7 pages unchanged in markers/behavior) and Canvas (8 pages: `hello`, `colors`, `paths`, `transform`, `font`, `align`, `stress`, `pointer`); default group Functional/default section `layout`; responsive CSS keeps both groups usable at 1024x712 and existing mobile breakpoints; shell/nav tests updated for group switching.
-  - Page content: `hello` (gradient circle + HELLO CANVAS text), `colors` (solid/alpha, linear/radial gradient fills and strokes), `paths` (arcs/ellipses/roundRect/bezier, caps/joins/line widths/dash), `transform` (static transforms/clips + Animate toggle using rAF; paused initial frame for deterministic pins), `font` (regular/bold sizes, fill/stroke text, letter spacing), `align` (left/center/right, baseline variants, manual wrap via measureText), `stress` (ruler/circles/lines/bars/icons/flower with shape toggles, count control, animate toggle; no FPS/perf HUD), `pointer` (hover/press/drag boxes driven by pointer events).
-  - `scripts/gallery_parity.py`: add group-aware canvas section selection, keep existing 7 sections/10 states at threshold `97.30%`, compare Canvas section markers semantically and pixels with `canvas_pixel_min = 95.0%`; `canvas_gallery.rs` asserts each page marker, deterministic initial frame hashes, explicit animation tick changes transform page frame, pointer page reacts to pointer events; `section_render.rs` pins refreshed for Linux (and macOS pins refreshed only when verified on macOS host; record unverified if unavailable).
+  - Page content: `hello` (gradient circle + HELLO CANVAS text), `colors` (solid/alpha, linear/radial gradient fills and strokes), `paths` (arcs/ellipses/roundRect/bezier, caps/joins/line widths/dash), `transform` (static transforms/clips + Animate toggle using rAF; paused initial frame for deterministic pins), `font` (regular/bold sizes, fill/stroke text, letter spacing), `align` (left/center/right, baseline variants, manual wrap via measureText), `stress` (ruler/circles/lines/bars/icons/flower with shape toggles, count control, animate toggle, HUD/settings strip with deterministic idle placeholder `HUD idle` while animation is off; live metrics wiring lands in Task 9), `pointer` (hover/press/drag boxes driven by pointer events).
+  - `scripts/gallery_parity.py`: add group-aware canvas section selection, keep existing 7 sections/10 states at threshold `97.30%`, compare Canvas section markers semantically and pixels with `canvas_pixel_min = 95.0%`; `canvas_gallery.rs` asserts each page marker, deterministic initial frame hashes, explicit animation tick changes transform page frame, stress page idle HUD placeholder, pointer page reacts to pointer events; `section_render.rs` pins refreshed for Linux (and macOS pins refreshed only when verified on macOS host; record unverified if unavailable).
 
 - [ ] **Step 1: Write failing gallery page tests** in `gallery_page.rs`/`canvas_gallery.rs` for 15 total sections, two groups, unique markers, canvas page deterministic hashes, animation paused default, pointer hover state change; update shell layout expectations.
 - [ ] **Step 2: Run and watch fail** — `pixi run cargo test -p omnilet-gallery --test gallery_page --test canvas_gallery`; Expected: FAIL (sections missing).
@@ -230,7 +234,34 @@
 - [ ] **Step 4: Run and watch pass** — `pixi run cargo test -p omnilet-gallery`, `pixi run pnpm --dir compiler test -- tests/gallery-project.test.ts`, and `pixi run gate-gallery-parity` on a browser-capable host; Expected: PASS. Mobile script update is verified only if an emulator is available; otherwise record unverified.
 - [ ] **Step 5: Commit** — `git commit -m "feat(gallery): add canvas pages and stress pointer demos"`.
 
-### Task 9: Record-only Canvas stress baseline, docs, final gates and closeout
+### Task 9: Performance metrics bridge and HUD display across settings/modes/backends
+
+**Files:**
+- Create: `crates/omnilet-hmi-host/src/perf.rs`
+- Modify: `crates/omnilet-hmi-host/src/lib.rs`, `runtime.rs`, `session.rs`, `runtime_facade.js`, `runtime_canvas.js`
+- Modify: `compiler/runtime/web/facade.ts`, `compiler/runtime/web/dom-adapter.ts`, `compiler/runtime/web/canvas-compat.ts`
+- Modify: `examples/hmi-gallery/pages/index/index.html`, `index.ts`, `index.css`
+- Modify: `crates/omnilet-gallery/src/main.rs`, `shell.rs`, `mode_router.rs`, `web_view.rs`, `web_wkwebview.rs`
+- Create: `crates/omnilet-hmi-host/tests/perf_metrics.rs`, `compiler/runtime/web/perf.test.ts`
+- Modify: `crates/omnilet-gallery/tests/canvas_gallery.rs`, `scripts/gallery_parity.py` (HUD idle marker/shape)
+
+**Interfaces:**
+- Consumes: Task 2 Web canvas/facade handoff, Task 3/6 HMI facade/rAF, Task 6 `AnimationFrame { work_ms, raster_ms }`, Task 8 stress page settings and idle HUD placeholder, existing gallery mode/backend identity (`native` HMI, CEF OSR, WKWebView, browser).
+- Produces:
+  - Page-facing `getPerfMetrics(): PerfMetrics` exported from both HMI facade (`require('omnilet-hmi-runtime.js')`) and Web runtime facade (`omnilet` import / runtime bundle). `PerfMetrics` JSON shape exactly: `{ mode: "native"|"web", backend: "hmi-cpu-skia"|"cef-osr"|"wkwebview"|"browser", width: number, height: number, dpr: number, active: boolean, frames: number, fps: number|null, frameMsP50: number|null, frameMsP95: number|null, workMsP50: number|null, workMsP95: number|null, renderMsP50: number|null, renderMsP95: number|null, rasterMsP50: number|null, rasterMsP95: number|null }`.
+  - Rust `omnilet_hmi_host::perf` rolling monitor: window of 120 samples, FPS from samples in trailing 1000 ms, nearest-rank p50/p95 (deterministic rounding to 2 decimals), `record(sample: PerfSample) -> ()`, `snapshot() -> PerfMetrics`; native gallery host records `frame_ms` from consecutive animation tick timestamps, `work_ms` from `AnimationFrame.work_ms`, `render_ms` = total session tick time excluding raster where available or `work_ms`, `raster_ms` from `AnimationFrame.raster_ms`; excludes HUD update work from stress metrics; resets window on mode/page/settings change or when animation stops (`active=false`, metrics null).
+  - HMI runtime injection: `DynamicRuntime::set_perf_metrics(&self, json: &str) -> Result<(), DynamicError>` and `DynamicSession::set_perf_metrics(&mut self, json: &str) -> Result<(), DynamicError>` store JSON on `globalThis.__omniletPerfMetrics`; facade `getPerfMetrics()` returns parsed object or default `{ mode:"native", backend:"hmi-cpu-skia", ..., active:false, null metrics }` when unset. Native gallery host sets backend `hmi-cpu-skia` (mode `native`) and injects snapshot before each animation frame render.
+  - Web runtime: `compiler/runtime/web/dom-adapter.ts` wraps page `requestAnimationFrame` timing to record `frame_ms` intervals and callback `work_ms` via `performance.now()`, reads `window.__omniletHostInfo` injected by gallery hosts (`cef-osr`/`wkwebview`) defaulting to `{ mode:"web", backend:"browser" }`, updates width/height/dpr from canvas each frame, exposes `getPerfMetrics()`; `renderMs`/`rasterMs` are `null` on Web (HUD prints `n/a`) because browser paint timing is unobservable. Metrics collection starts only while animation callbacks run and resets on mode/page/settings change or when animation stops.
+  - Stress page HUD: settings strip with shape family toggles (ruler/circles/lines/bars/icons/flower), test count control, Animate toggle, HUD on/off toggle; during animation, HUD refreshes at most every 250 ms (only while HUD is enabled) and displays `FPS`, `frame p50/p95 ms`, `work p50/p95 ms`, `render p50/p95 ms` or `n/a`, `raster p50/p95 ms` or `n/a`, `mode/backend`, `width x height @ dpr`; when animation is off or HUD disabled, displays deterministic `HUD idle`/`HUD off` and schedules no rAF callbacks. HUD text/layout must not cause full-page redraw on every frame (fixed-row HUD line; only the HUD text region damages).
+  - Gallery host labels: native gallery passes `mode:"native", backend:"hmi-cpu-skia"`; Web CEF OSR view injects `window.__omniletHostInfo = {mode:"web", backend:"cef-osr"}` in `web_view.rs`; WKWebView injects `{mode:"web", backend:"wkwebview"}` in `web_wkwebview.rs`; plain browser defaults to `browser`. Existing gallery Native/Web switching resets metrics and updates label.
+
+- [ ] **Step 1: Write failing metrics tests** in `perf_metrics.rs` (Rust) and `compiler/runtime/web/perf.test.ts`: same synthetic frame samples (e.g., intervals `[16.0, 16.0, 20.0, 40.0]`) produce pinned fps/p50/p95 values on both implementations; nearest-rank p50/p95 on larger sample set; empty/idle snapshot has null metrics and `active:false`; reset clears samples; native session injection round-trips `PerfMetrics` through facade `getPerfMetrics`; Web adapter fake rAF/timestamps produces same values and exposes backend from `__omniletHostInfo`.
+- [ ] **Step 2: Run and watch fail** — `pixi run cargo test -p omnilet-hmi-host --test perf_metrics` and `pixi run pnpm --dir compiler test -- runtime/web/perf.test.ts`; Expected: FAIL (missing module/exports).
+- [ ] **Step 3: Implement `perf.rs`, facade injections, Web tracker, gallery mode/backend labeling and stress HUD UI.** Keep HUD formatting in shared page code (`index.ts`) so Native/Web use the same text template; throttle HUD state updates to 250 ms; ensure `HUD idle` deterministic initial frame and `HUD off` when toggled without starting rAF.
+- [ ] **Step 4: Write/update HUD gallery tests** in `canvas_gallery.rs`: stress page initial HUD text is exactly `HUD idle`; injecting fixed `PerfMetrics` JSON through session updates HUD text predictably for native backend; toggling HUD/animation stops/starts rAF pending state; Web browser smoke/parity checks detect HUD label for current Web engine and `n/a` render/raster fields. Run `pixi run cargo test -p omnilet-hmi-host --test perf_metrics --test canvas_animation`, `pixi run pnpm --dir compiler test`, `pixi run cargo test -p omnilet-gallery --test canvas_gallery`, and `pixi run gate-gallery-parity` on a browser-capable host. Expected: PASS; record unverified if browser/mobile host unavailable.
+- [ ] **Step 5: Commit** — `git commit -m "feat(gallery): add perf hud for canvas stress modes and backends"`.
+
+### Task 10: Record-only Canvas stress baseline, docs, final gates and closeout
 
 **Files:**
 - Create: `crates/omnilet-hmi-host/examples/canvas_bench.rs`
@@ -239,10 +270,11 @@
 - Modify: `docs/plans/README.md` (state/row; archive move at closeout)
 
 **Interfaces:**
-- Consumes: Task 5 renderer, Task 1 DisplayList v6, Task 8 gallery pages; existing `scene_bench` evidence style.
+- Consumes: Task 5 renderer, Task 1 DisplayList v6, Task 8 gallery pages, Task 9 HUD/perf metrics snapshot; existing `scene_bench` evidence style.
 - Produces:
   - `canvas_bench` release example generating DisplayList v6 fixtures for ruler/circles/lines/bars/icons/flower shapes at fixed sizes/counts (e.g., 100 and 1000 shapes), timing layout/encode/rasterFull/rasterDamage p50/p95 on CPU, writing JSON with schema/profile/scope `canvas-cpu-backend` and no pass/fail thresholds; markdown summary records host/commit and explicitly states record-only, warm-cache, no GPU claim, no FPS gate.
-  - Module doc `hmi-canvas.md`: supported Canvas subset API list, Web/Native mapping, measurement formula/limits, rAF/pointer semantics, v6 DisplayList ops summary, deferred items including full WHATWG spec and FPS monitor; update renderer/compiler docs and module index.
+  - Module doc `hmi-canvas.md`: supported Canvas subset API list, Web/Native mapping, measurement formula/limits, rAF/pointer semantics, HUD metrics/backends and honest limits, v6 DisplayList ops summary, deferred items including full WHATWG spec; update renderer/compiler docs and module index.
+  - Closeout evidence `final.log` with command outputs: `pixi run test-unit`, `pixi run cargo test -p omnilet-displaylist -p omnilet-hmi-render -p omnilet-hmi-host -p omnilet-gallery`, `pixi run pnpm --dir compiler test`, `pixi run cargo clippy --workspace --all-targets -- -D warnings`, `pixi run ci-all`, `pixi run gate-gallery-parity`, `pixi run language-gate`, `pixi run gate-memory-budget`. Then update plan header Status/state, move directory to `docs/plans/_archive/hmi-canvas/` with `git mv`, update README row and status; commit with memory trailer.
   - Closeout evidence `final.log` with command outputs: `pixi run test-unit`, `pixi run cargo test -p omnilet-displaylist -p omnilet-hmi-render -p omnilet-hmi-host -p omnilet-gallery`, `pixi run pnpm --dir compiler test`, `pixi run cargo clippy --workspace --all-targets -- -D warnings`, `pixi run ci-all`, `pixi run gate-gallery-parity`, `pixi run language-gate`, `pixi run gate-memory-budget`. Then update plan header Status/state, move directory to `docs/plans/_archive/hmi-canvas/` with `git mv`, update README row and status; commit with memory trailer.
 
 - [ ] **Step 1: Write failing benchmark smoke test/example expectation** — add `--smoke` check or test in `crates/omnilet-hmi-host/tests/canvas_bench_contract.rs` that `canvas_bench` fixture names/fields exist and JSON has required keys; run `pixi run cargo run --release -p omnilet-hmi-host --example canvas_bench -- --out /tmp/opencode/canvas-bench.json`; Expected: FAIL before example exists.
