@@ -2,8 +2,8 @@
 
 > Status: ⏳ planned | opened 2026-12-30
 > Goal: implement the D66 three-layer renderer backend architecture in gated phases: CPU reference scene/index/dirty-viewport foundation first, optional GPU accelerator only after a measured probe, and embedded/MCU profiles only under their own concrete triggers.
-> Attachments: none — PLAN.md only
-> Rulings: D66 (2026-12-30, user ruling A: CPU reference modeled on Qt Graphics View concepts, optional GPU accelerator modeled on QML Scene Graph concepts, embedded/MCU profile modeled on Slint concepts); D3/D18/D51/D55 (engine/renderer baseline); D28/D33/C4/C2 (plan shape, English-only, no circled glyphs); always-on constraints 1-5.
+> Attachments: evidence/shaping-cache-baseline.json + evidence/shaping-cache-baseline.md (CPU shaping-cache prerequisite evidence; Phase 1 evidence lives in `_archive/hmi-cpu-scene-index/evidence/`)
+> Rulings: D66 (2026-12-30, user ruling A: CPU reference modeled on Qt Graphics View concepts, optional GPU accelerator modeled on QML Scene Graph concepts, embedded/MCU profile modeled on Slint concepts); D67 (2026-12-30, user ruling: CPU target scenario accepted; Phase 2 GPU primitive work deferred/trigger-gated); D3/D18/D51/D55 (engine/renderer baseline); D28/D33/C4/C2 (plan shape, English-only, no circled glyphs); always-on constraints 1-5.
 > Execution gate: **NOT opened** — nothing below runs until the user says go. Phase 2 and later phases have their own gates below.
 
 ## Global Constraints
@@ -76,6 +76,8 @@ Executable detailed plan for this phase: `docs/plans/_archive/hmi-cpu-scene-inde
 ---
 
 ## Phase 2: Optional GPU accelerator probe (separate gate NOT opened)
+
+**Status (2026-12-30, D66/D67): deferred / trigger-gated.** Phase 1 (`hmi-cpu-scene-index`) is delivered/archived. The CPU shaping cache landed (evidence `evidence/shaping-cache-baseline.*`; warm 10000/1000 raw rasterFull p50 70.3 ms -> 5.5 ms, shape lookup 62.8 ms -> 0.3 ms). Phase 2 GPU primitive work (Tasks 3-5) does not start now; re-open only when a real target requires 1080p/2K large-area high-frequency redraw or measured p95 exceeds the frame budget on target hardware. The minimal backend selection/capability/fallback contract (Task 3) remains a separately gated task when needed; embedded Linux and MCU remain separate deferred gates.
 
 ### Task 3: Backend selection, capability probe and observable CPU fallback
 

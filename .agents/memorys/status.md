@@ -31,7 +31,7 @@
 3. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
 4. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
 5. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
-6. **HMI renderer backend architecture (D66, 2026-12-30)**: CPU (Qt Graphics View-inspired), GPU (QML Scene Graph-inspired), embedded/MCU profile (Slint-inspired); design `docs/modules/hmi-backend-architecture.md`; roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (gate not opened); Phase 1 `hmi-cpu-scene-index` delivered/archived 2026-12-30 (evidence `_archive/hmi-cpu-scene-index/evidence/cpu-scene-baseline.json`); FontRegistry shaping cache 2026-12-30 (10000/1000 warm rasterFull p50 70.3 -> 5.5 ms); Phase 2 GPU probe pending.
+6. **HMI renderer backend (D66/D67, 2026-12-30)**: CPU (Qt Graphics View-inspired), GPU deferred (QML Scene Graph-inspired), embedded/MCU (Slint-inspired); design `docs/modules/hmi-backend-architecture.md`; roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (gate not opened); Phase 1 `hmi-cpu-scene-index` delivered/archived; FontRegistry shaping cache (10000/1000 warm rasterFull p50 70.3 -> 5.5 ms; evidence `docs/plans/hmi-backend-architecture/evidence/shaping-cache-baseline.json`); D67 GPU trigger 1080p/2K high-refresh or p95 over budget.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

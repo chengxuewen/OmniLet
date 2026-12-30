@@ -296,4 +296,16 @@ mod tests {
         custom.register("alt2", bundled_font_bytes().to_vec()).unwrap();
         assert_eq!(custom.cache_len(), 0);
     }
+
+    #[test]
+    fn shape_cache_overflow_clears_wholesale_then_inserts_new_entry() {
+        let registry = FontRegistry::new();
+        for index in 0..SHAPE_CACHE_CAPACITY {
+            let text = format!("overflow-{index}");
+            let _ = shape_text(&registry, "default", &text, 8.0, 100.0).unwrap();
+        }
+        assert_eq!(registry.cache_len(), SHAPE_CACHE_CAPACITY);
+        let _ = shape_text(&registry, "default", "overflow-next", 8.0, 100.0).unwrap();
+        assert_eq!(registry.cache_len(), 1);
+    }
 }

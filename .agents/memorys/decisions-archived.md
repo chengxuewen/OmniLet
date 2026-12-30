@@ -28,6 +28,8 @@
 
 > Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
 
+> Rotation archive (card F5-B). Append-only; ids are never reused. Read here when the active ledger's pointer sends you.
+
 ## D1: Ported-config neutralization (VisiaEngine to OmniLet, fresh start) (2026-10-16)
 
 - **Background**: the repo's .agents/.opencode/.omo were ported wholesale from the completed project VisiaEngine (Rust/wgpu rendering engine); ~2000 lines of old-project memory (785-line status.md, D1-D25 decisions, wgpu/render pitfalls, conventions C15-C24) would load into every session and mislead the new project. This repeats the exact situation the predecessor itself faced: VisiaEngine's own D1 (2026-09-03) was the identical surgery MediaServo to VisiaEngine.
@@ -731,3 +733,10 @@
 
 - MCP repair mode + binary check, quota member parsing, YAML comment stripping, CI comment; evidence: `scripts/test_mcp_gate.py`, `scripts/test_check_quotas.py`, `scripts/test_skills_surface.py`, `pixi run ci-all`.
 - Re-review card 1/1 (duplicate setup hint): A — error message states problem; callers print hint once; landed.
+
+## D36: MVP roadmap plan — four adjudications and provider-based two-tier test lab (2026-12-17, user-adjudicated one by one; 4 cards + accepted optimal design)
+
+- **Context**: after the rendering reference-library addition, the user asked for current-state analysis and a comprehensive phased plan with automated development/acceptance including UI and E2E tests. Four option cards were walked one by one; a follow-up analysis compared multi-platform simulation approaches and the user accepted the provider-based two-tier design ("optimal solution").
+- **Cards (all ruled 2026-12-17)**: card 1 (HMI scope) A — full HMI self-draw stays post-MVP as Track H; 21-entry MVP checklist unchanged. Card 2 (Linux first window host + UI surface) C — <=1-day spike with pre-registered rule comparing OSR+winit vs CEF native window, implement winner. Card 3 (mobile order) A — Android first (4a), then iOS (4b); confirm macOS build/test resource before 4b. Card 4 (cross-platform/CI) C — local containerized Linux gates are immediate hard gate; platform machines/runners required per phase; no verified claim without a real run.
+- **Follow-up design**: provider-based two-tier test lab — one scenario layer with native per-target providers; Tier 1 general non-Apple providers (linux-container, qemu-linux, android-emulator, qemu-windows/windows-runner); Tier 2 Apple-hardware lane (apple-local/apple-remote); no Linux-QEMU macOS path; T3-sim results never tick T4 real-device boxes.
+- **Evidence**: `docs/plans/mvp-roadmap/PLAN.md` (baseline, adjudications table, Track T analysis/diagram); `docs/plans/README.md` index row; measured host facts 2026-12-17 (`/dev/kvm` present; qemu/adb/emulator absent; 12 CPUs, ~11 GiB RAM, ~373 GiB free).

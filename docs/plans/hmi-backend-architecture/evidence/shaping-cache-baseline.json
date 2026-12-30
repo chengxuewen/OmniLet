@@ -1,0 +1,373 @@
+{
+  "profile": "release",
+  "runs": [
+    {
+      "height": 712,
+      "items": 100,
+      "opCount": 112,
+      "scenarios": [
+        {
+          "damageArea": 2688,
+          "damageAreaRatio": 0.0036867977528089887,
+          "name": "small_text",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 10752
+        },
+        {
+          "damageArea": 61440,
+          "damageAreaRatio": 0.08426966292134831,
+          "name": "medium_block",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 245760
+        },
+        {
+          "damageArea": 729088,
+          "damageAreaRatio": 1.0,
+          "name": "large_full",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 2916352
+        },
+        {
+          "damageArea": 0,
+          "damageAreaRatio": 0.0,
+          "name": "empty",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 0
+        }
+      ],
+      "stages": {
+        "encode": {
+          "max": 0.001375,
+          "p50": 0.001321,
+          "p95": 0.0013549999999999999
+        },
+        "hitIndexBuild": {
+          "max": 0.030996,
+          "p50": 0.0234735,
+          "p95": 0.025173
+        },
+        "hitIndexQuery": {
+          "max": 0.008502,
+          "p50": 0.008390499999999999,
+          "p95": 0.008488
+        },
+        "layout": {
+          "max": 0.077669,
+          "p50": 0.0711865,
+          "p95": 0.077447
+        },
+        "linearHitQuery": {
+          "max": 0.057117999999999995,
+          "p50": 0.0361135,
+          "p95": 0.041196
+        },
+        "rasterDamage": {
+          "large_full": {
+            "max": 6.620188,
+            "p50": 3.2657615,
+            "p95": 6.484014
+          },
+          "medium_block": {
+            "max": 5.473234000000001,
+            "p50": 2.9475525,
+            "p95": 5.140764
+          },
+          "small_text": {
+            "max": 7.4713840000000005,
+            "p50": 4.6403365,
+            "p95": 6.509402
+          }
+        },
+        "rasterFull": {
+          "max": 4.804921,
+          "p50": 2.282407,
+          "p95": 4.6193859999999995
+        },
+        "shaping": {
+          "max": 0.007351,
+          "p50": 0.0024475,
+          "p95": 0.00265
+        }
+      },
+      "texts": 10,
+      "width": 1024
+    },
+    {
+      "height": 712,
+      "items": 1000,
+      "opCount": 1102,
+      "scenarios": [
+        {
+          "damageArea": 625,
+          "damageAreaRatio": 0.0008572353405898876,
+          "name": "small_text",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 2500
+        },
+        {
+          "damageArea": 61440,
+          "damageAreaRatio": 0.08426966292134831,
+          "name": "medium_block",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 245760
+        },
+        {
+          "damageArea": 729088,
+          "damageAreaRatio": 1.0,
+          "name": "large_full",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 2916352
+        },
+        {
+          "damageArea": 0,
+          "damageAreaRatio": 0.0,
+          "name": "empty",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 0
+        }
+      ],
+      "stages": {
+        "encode": {
+          "max": 0.094222,
+          "p50": 0.023030000000000002,
+          "p95": 0.030608000000000003
+        },
+        "hitIndexBuild": {
+          "max": 0.09994,
+          "p50": 0.081583,
+          "p95": 0.090784
+        },
+        "hitIndexQuery": {
+          "max": 0.018127,
+          "p50": 0.014416,
+          "p95": 0.014657
+        },
+        "layout": {
+          "max": 0.693491,
+          "p50": 0.5798734999999999,
+          "p95": 0.6154109999999999
+        },
+        "linearHitQuery": {
+          "max": 0.407269,
+          "p50": 0.31266249999999995,
+          "p95": 0.40327100000000005
+        },
+        "rasterDamage": {
+          "large_full": {
+            "max": 6.129878,
+            "p50": 3.9739315,
+            "p95": 5.234393000000001
+          },
+          "medium_block": {
+            "max": 5.526222,
+            "p50": 3.280366,
+            "p95": 5.49828
+          },
+          "small_text": {
+            "max": 6.24086,
+            "p50": 2.870922,
+            "p95": 5.122378
+          }
+        },
+        "rasterFull": {
+          "max": 6.287504,
+          "p50": 2.804171,
+          "p95": 6.058864
+        },
+        "shaping": {
+          "max": 0.214952,
+          "p50": 0.0262885,
+          "p95": 0.046474999999999995
+        }
+      },
+      "texts": 100,
+      "width": 1024
+    },
+    {
+      "height": 712,
+      "items": 10000,
+      "opCount": 10002,
+      "scenarios": [
+        {
+          "damageArea": 49,
+          "damageAreaRatio": 0.00006720725070224719,
+          "name": "small_text",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 196
+        },
+        {
+          "damageArea": 61440,
+          "damageAreaRatio": 0.08426966292134831,
+          "name": "medium_block",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 245760
+        },
+        {
+          "damageArea": 729088,
+          "damageAreaRatio": 1.0,
+          "name": "large_full",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 2916352
+        },
+        {
+          "damageArea": 0,
+          "damageAreaRatio": 0.0,
+          "name": "empty",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 0
+        }
+      ],
+      "stages": {
+        "encode": {
+          "max": 0.162457,
+          "p50": 0.14529799999999998,
+          "p95": 0.153767
+        },
+        "hitIndexBuild": {
+          "max": 0.65974,
+          "p50": 0.4728965,
+          "p95": 0.608086
+        },
+        "hitIndexQuery": {
+          "max": 0.039713,
+          "p50": 0.03364,
+          "p95": 0.03587
+        },
+        "layout": {
+          "max": 14.353348,
+          "p50": 8.279791,
+          "p95": 13.920636
+        },
+        "linearHitQuery": {
+          "max": 4.909226,
+          "p50": 3.5326525,
+          "p95": 4.054552
+        },
+        "rasterDamage": {
+          "large_full": {
+            "max": 8.837893,
+            "p50": 4.1118005,
+            "p95": 6.6232169999999995
+          },
+          "medium_block": {
+            "max": 4.115799,
+            "p50": 1.389462,
+            "p95": 1.645809
+          },
+          "small_text": {
+            "max": 1.29135,
+            "p50": 1.1582880000000002,
+            "p95": 1.25139
+          }
+        },
+        "rasterFull": {
+          "max": 7.564272000000001,
+          "p50": 3.4308319999999997,
+          "p95": 5.956716
+        },
+        "shaping": {
+          "max": 0.000036,
+          "p50": 0.000034,
+          "p95": 0.000036
+        }
+      },
+      "texts": 0,
+      "width": 1024
+    },
+    {
+      "height": 712,
+      "items": 10000,
+      "opCount": 11002,
+      "scenarios": [
+        {
+          "damageArea": 49,
+          "damageAreaRatio": 0.00006720725070224719,
+          "name": "small_text",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 196
+        },
+        {
+          "damageArea": 61440,
+          "damageAreaRatio": 0.08426966292134831,
+          "name": "medium_block",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 245760
+        },
+        {
+          "damageArea": 729088,
+          "damageAreaRatio": 1.0,
+          "name": "large_full",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 2916352
+        },
+        {
+          "damageArea": 0,
+          "damageAreaRatio": 0.0,
+          "name": "empty",
+          "uploadBytesFull": 2916352,
+          "uploadBytesPartial": 0
+        }
+      ],
+      "stages": {
+        "encode": {
+          "max": 0.18593700000000002,
+          "p50": 0.15945199999999998,
+          "p95": 0.17704799999999998
+        },
+        "hitIndexBuild": {
+          "max": 0.500361,
+          "p50": 0.4629545,
+          "p95": 0.48372600000000004
+        },
+        "hitIndexQuery": {
+          "max": 0.040244,
+          "p50": 0.033415,
+          "p95": 0.036047
+        },
+        "layout": {
+          "max": 13.965783,
+          "p50": 7.6396239999999995,
+          "p95": 13.151604
+        },
+        "linearHitQuery": {
+          "max": 4.110899000000001,
+          "p50": 3.581989,
+          "p95": 3.828646
+        },
+        "rasterDamage": {
+          "large_full": {
+            "max": 12.06989,
+            "p50": 6.386113,
+            "p95": 10.729557
+          },
+          "medium_block": {
+            "max": 5.725637,
+            "p50": 2.4184469999999996,
+            "p95": 4.989071
+          },
+          "small_text": {
+            "max": 2.703693,
+            "p50": 1.231243,
+            "p95": 1.4950890000000001
+          }
+        },
+        "rasterFull": {
+          "max": 8.388397000000001,
+          "p50": 5.467067999999999,
+          "p95": 6.250811000000001
+        },
+        "shaping": {
+          "max": 0.326427,
+          "p50": 0.295434,
+          "p95": 0.318028
+        }
+      },
+      "texts": 1000,
+      "width": 1024
+    }
+  ],
+  "samples": 30,
+  "schemaVersion": 1,
+  "scope": "raw-cpu-backend",
+  "warmup": 5
+}
