@@ -1,11 +1,11 @@
 # HMI CPU Scene Index Foundation Implementation Plan
 
-> Status: ⏳ planned | opened 2026-12-30
+> Status: ▶ active | opened 2026-12-30
 > Goal: implement D66 Phase 1: thresholded spatial indexing for hit testing, scene-scale damage/full-raster parity proofs, and a record-only CPU benchmark baseline for 100/1k/10k items.
 > Attachments: evidence/cpu-scene-baseline.json and evidence/cpu-scene-baseline.md (created by Task 3)
 > Rulings: D66 (2026-12-30, user ruling A: CPU reference backend borrows Qt Graphics View scene/item/index/dirty-viewport semantics; GPU optional accelerator; embedded/MCU separate profile); D55 (Track H baseline); D28/D33/C4/C2 (plan shape, English-only, no circled glyphs); always-on constraints 1-5.
-> Execution gate: **NOT opened** — nothing below runs until the user says go.
-> Revision: rev 2 (2026-12-30) — panel review round 1 fixes: lazy HitIndex build + hit-index benchmark stages (F1), culling removed from Phase 1 scope (F2), huge-finite/fractional/negative index contracts (F3), raw-backend benchmark scope labeled (F4), HitIndex derives and signature cleanups (F5), validator coverage expanded (F6), attachments/derives consistency (F7).
+> Execution gate: **OPENED** by user 2026-12-30 (explicit user go: start hmi-cpu-scene-index; decide Phase 2 after Task 3 evidence); execute Tasks 1-3 sequentially.
+> Revision: rev 3 (2026-12-30) — execution gate opened; rev 2 panel round 1 fixes: lazy HitIndex build + hit-index benchmark stages (F1), culling removed from Phase 1 scope (F2), huge-finite/fractional/negative index contracts (F3), raw-backend benchmark scope labeled (F4), HitIndex derives and signature cleanups (F5), validator coverage expanded (F6), attachments/derives consistency (F7).
 
 ## Global Constraints
 
