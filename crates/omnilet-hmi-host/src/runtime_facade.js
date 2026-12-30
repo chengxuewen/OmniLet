@@ -445,12 +445,21 @@
     flushWatches();
   }
 
+  function getPerfMetrics() {
+    if (globalThis.__omniletPerfMetrics) return JSON.parse(globalThis.__omniletPerfMetrics);
+    return { mode: 'native', backend: 'hmi-cpu-skia', width: 0, height: 0, dpr: 1, active: false, frames: 0, fps: null, frameMsP50: null, frameMsP95: null, workMsP50: null, workMsP95: null, renderMsP50: null, renderMsP95: null, rasterMsP50: null, rasterMsP95: null };
+  }
+  function resetPerfMetrics() {
+    globalThis.__omniletPerfResetPending = true;
+  }
   var facade = {
     reactive: reactive,
     ref: ref,
     computed: computed,
     watch: watch,
     createPage: createPage,
+    getPerfMetrics: getPerfMetrics,
+    resetPerfMetrics: resetPerfMetrics,
   };
 
   globalThis.__omniletHmiFacade = facade;
@@ -464,5 +473,10 @@
   globalThis.__omniletHasMethod = hasMethod;
   globalThis.__omniletInvoke = invoke;
   globalThis.__omniletGetPage = function () { return page; };
+  globalThis.__omniletTakePerfReset = function () {
+    var pending = globalThis.__omniletPerfResetPending === true;
+    globalThis.__omniletPerfResetPending = false;
+    return pending;
+  };
   globalThis.__omniletLoad = load;
 })();

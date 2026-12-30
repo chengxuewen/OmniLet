@@ -761,6 +761,14 @@ impl DynamicSession {
         })
     }
 
+    pub fn set_perf_metrics(&mut self, json: &str) -> Result<(), DynamicError> {
+        self.runtime.set_perf_metrics(json)
+    }
+
+    pub fn take_perf_reset(&mut self) -> Result<bool, DynamicError> {
+        self.runtime.take_perf_reset()
+    }
+
     pub fn wants_animation_frame(&self) -> Result<bool, DynamicError> {
         self.runtime.has_pending_animation()
     }

@@ -202,6 +202,17 @@ impl DynamicRuntime {
         Ok(raw)
     }
 
+    pub fn set_perf_metrics(&mut self, json: &str) -> Result<(), DynamicError> {
+        let escaped = serde_json::to_string(json).map_err(|e| DynamicError::State(e.to_string()))?;
+        let mut engine = self.engine.borrow_mut();
+        engine.eval(&format!("globalThis.__omniletPerfMetrics = {escaped}")).map_err(|e| DynamicError::Script(e.to_string()))
+    }
+
+    pub fn take_perf_reset(&mut self) -> Result<bool, DynamicError> {
+        let raw = self.eval_string("globalThis.__omniletTakePerfReset()", DynamicError::Script)?;
+        Ok(raw == "true")
+    }
+
     pub fn has_pending_animation(&self) -> Result<bool, DynamicError> {
         let raw = self.eval_string("globalThis.__omniletHasAnimation()", DynamicError::Script)?;
         Ok(raw == "true")

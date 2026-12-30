@@ -22,6 +22,7 @@ mod gpu_probe;
 pub mod host_input;
 pub mod ime;
 pub mod input;
+pub mod perf;
 pub mod keymap;
 #[cfg(all(feature = "desktop", target_os = "macos"))]
 pub mod macos_clipboard;
