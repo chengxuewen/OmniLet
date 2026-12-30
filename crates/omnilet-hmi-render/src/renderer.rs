@@ -305,16 +305,19 @@ fn paint_from(canvas_paint: &CanvasPaint) -> Paint {
             }
             p
         }
-        CanvasPaint::Radial { x0, y0, x1, y1, r1, stops, .. } => {
+        CanvasPaint::Radial { x0, y0, r0, x1, y1, r1, stops } => {
             let mut p = Paint::default();
             p.set_anti_alias(true);
             let colors: Vec<Color4f> = stops.iter().map(|s| color4f(s.color)).collect();
             let pos: Vec<f32> = stops.iter().map(|s| s.offset).collect();
             let gcolors = GradientColors::new(&colors, Some(&pos), skia_safe::TileMode::Clamp, None);
             let g = Gradient::new(gcolors, Interpolation::default());
-            let cx = (*x0 + *x1) / 2.0;
-            let cy = (*y0 + *y1) / 2.0;
-            if let Some(shader) = gradient_shaders::radial_gradient((Point::new(cx, cy), r1.max(0.01)), &g, None) {
+            if let Some(shader) = gradient_shaders::two_point_conical_gradient(
+                (Point::new(*x0, *y0), r0.max(0.01)),
+                (Point::new(*x1, *y1), r1.max(0.01)),
+                &g,
+                None,
+            ) {
                 p.set_shader(shader);
             }
             p

@@ -321,8 +321,10 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
       match.setSelectionRange(start, Math.max(start, end))
     }
   }
-  type CanvasEntry = { ctx: AnyRecord; width: number; height: number }
+  type CanvasEntry = { ctx: AnyRecord; width: number; height: number; el: AnyRecord; handler: string }
   const canvases = new Map<string, CanvasEntry>()
+  const canvasElKey = new WeakMap<object, string>()
+  const boundCanvases = new WeakSet<object>()
   const syncCanvases = (): void => {
     if (!d.querySelectorAll) return
     const nodes = Array.from(d.querySelectorAll('canvas[data-omnilet-canvas-ready]')) as Array<AnyRecord>
@@ -337,7 +339,15 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
       const height = Math.round(rect.height ?? 0)
       if (width <= 0 || height <= 0) continue
       const prev = canvases.get(key)
-      if (prev && prev.width === width && prev.height === height) continue
+      const activeKey = canvasElKey.get(el)
+      if (
+        prev &&
+        prev.el === el &&
+        prev.width === width &&
+        prev.height === height &&
+        prev.handler === handler &&
+        activeKey === key
+      ) continue
       const dpr = typeof (globalThis as AnyRecord).devicePixelRatio === 'number'
         ? ((globalThis as AnyRecord).devicePixelRatio as number)
         : 1
@@ -346,17 +356,18 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
       const raw = typeof el.getContext === 'function' ? el.getContext('2d') : null
       if (!raw) continue
       const ctx = wrapCanvasContext(raw as AnyRecord, { width, height, devicePixelRatio: dpr }) as AnyRecord
-      canvases.set(key, { ctx, width, height })
+      canvases.set(key, { ctx, width, height, el, handler })
+      canvasElKey.set(el, key)
       invoke(handler, [{ ctx, width, height }])
-      if (typeof el.addEventListener === 'function') {
+      if (!boundCanvases.has(el) && typeof el.addEventListener === 'function') {
+        boundCanvases.add(el)
         const names = ['enter', 'leave', 'down', 'move', 'up'] as const
         let lastX = 0, lastY = 0, down = false
         for (const name of names) {
-          const attr = `data-omnilet-pointer-${name}`
-          const method = el.getAttribute?.(attr) as string | null
-          if (!method) continue
           const domType = name === 'enter' ? 'pointerenter' : name === 'leave' ? 'pointerleave' : name === 'down' ? 'pointerdown' : name === 'move' ? 'pointermove' : 'pointerup'
           el.addEventListener(domType, (ev: AnyRecord) => {
+            const method = el.getAttribute?.(`data-omnilet-pointer-${name}`) as string | null
+            if (!method) return
             const rect = typeof el.getBoundingClientRect === 'function' ? (el.getBoundingClientRect() as { left?: number; top?: number }) : {}
             const x = Number(ev.clientX ?? 0) - Number(rect.left ?? 0)
             const y = Number(ev.clientY ?? 0) - Number(rect.top ?? 0)

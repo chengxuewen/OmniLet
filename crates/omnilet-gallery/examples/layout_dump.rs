@@ -1,4 +1,4 @@
-//! Dump the native gallery layout tree for all 7 sections or 10 interactive states as JSON.
+//! Dump the native gallery layout tree for all 15 sections (two groups) or 10 interactive states as JSON.
 //! Used by scripts/gallery_parity.py to compare native and web geometry/styles.
 
 use std::collections::HashMap;
@@ -132,6 +132,7 @@ fn main() {
     let mut hmi_dir = PathBuf::from("build/gallery/hmi");
     let mut frames_dir: Option<PathBuf> = None;
     let mut mode = String::from("sections");
+    let mut group = String::from("all");
     while let Some(arg) = args.next() {
         if arg == "--hmi-dir" {
             hmi_dir = PathBuf::from(args.next().expect("missing --hmi-dir value"));
@@ -141,6 +142,8 @@ fn main() {
             ));
         } else if arg == "--mode" {
             mode = args.next().expect("missing --mode value");
+        } else if arg == "--group" {
+            group = args.next().expect("missing --group value");
         }
     }
     if let Some(dir) = &frames_dir {
@@ -170,16 +173,37 @@ fn main() {
     }
     let mut view = NativeView::load(&hmi_dir).expect("load native gallery");
     let sections = [
-        ("selectLayout", "layout"),
-        ("selectText", "text"),
-        ("selectButtons", "buttons"),
-        ("selectLists", "lists"),
-        ("selectState", "state"),
-        ("selectInput", "input"),
-        ("selectUpdates", "updates"),
+        ("functional", "selectLayout", "layout"),
+        ("functional", "selectText", "text"),
+        ("functional", "selectButtons", "buttons"),
+        ("functional", "selectLists", "lists"),
+        ("functional", "selectState", "state"),
+        ("functional", "selectInput", "input"),
+        ("functional", "selectUpdates", "updates"),
+        ("canvas", "selectHello", "hello"),
+        ("canvas", "selectColors", "colors"),
+        ("canvas", "selectPaths", "paths"),
+        ("canvas", "selectTransform", "transform"),
+        ("canvas", "selectFont", "font"),
+        ("canvas", "selectAlign", "align"),
+        ("canvas", "selectStress", "stress"),
+        ("canvas", "selectPointer", "pointer"),
     ];
     let mut out = Vec::new();
-    for (method, name) in sections {
+    let mut active_group = "";
+    for (section_group, method, name) in sections {
+        if group != "all" && group != section_group {
+            continue;
+        }
+        if active_group != section_group {
+            let group_method = if section_group == "canvas" {
+                "selectGroupCanvas"
+            } else {
+                "selectGroupFunctional"
+            };
+            view.tap_method(group_method).expect("switch native group");
+            active_group = section_group;
+        }
         view.tap_method(method).expect("switch native section");
         let tree = dump_current(&view, frames_dir.as_ref(), name);
         out.push(json!({"section": name, "tree": tree}));

@@ -320,7 +320,7 @@ export function validateHmiTemplate(
       for (const p of props) {
         if (p.type === 7) {
           if (isIfProp(p) || isForProp(p) || isKeyProp(p)) continue
-          if (p.name === 'on' && p.arg?.content === 'tap') continue
+          if (p.name === 'on' && (p.arg?.content === 'tap' || p.arg?.content === 'ready' || (p.arg?.content && (POINTER_EVENTS as readonly string[]).includes(p.arg.content)))) continue
           if (p.name === 'on') {
             fail(`event directive '${propRawName(p)}' is outside the dynamic tap subset`)
             continue

@@ -2331,8 +2331,10 @@ var OmniletRuntime = (() => {
       }
     };
     const canvases = /* @__PURE__ */ new Map();
+    const canvasElKey = /* @__PURE__ */ new WeakMap();
+    const boundCanvases = /* @__PURE__ */ new WeakSet();
     const syncCanvases = () => {
-      var _a3, _b3, _c2, _d2, _e2, _f, _g, _h;
+      var _a3, _b3, _c2, _d2, _e2, _f, _g;
       if (!d.querySelectorAll) return;
       const nodes = Array.from(d.querySelectorAll("canvas[data-omnilet-canvas-ready]"));
       for (const el of nodes) {
@@ -2344,28 +2346,30 @@ var OmniletRuntime = (() => {
         const height = Math.round((_g = rect.height) != null ? _g : 0);
         if (width <= 0 || height <= 0) continue;
         const prev = canvases.get(key);
-        if (prev && prev.width === width && prev.height === height) continue;
+        const activeKey = canvasElKey.get(el);
+        if (prev && prev.el === el && prev.width === width && prev.height === height && prev.handler === handler && activeKey === key) continue;
         const dpr = typeof globalThis.devicePixelRatio === "number" ? globalThis.devicePixelRatio : 1;
         el.width = Math.round(width * dpr);
         el.height = Math.round(height * dpr);
         const raw = typeof el.getContext === "function" ? el.getContext("2d") : null;
         if (!raw) continue;
         const ctx = wrapCanvasContext(raw, { width, height, devicePixelRatio: dpr });
-        canvases.set(key, { ctx, width, height });
+        canvases.set(key, { ctx, width, height, el, handler });
+        canvasElKey.set(el, key);
         invoke(handler, [{ ctx, width, height }]);
-        if (typeof el.addEventListener === "function") {
+        if (!boundCanvases.has(el) && typeof el.addEventListener === "function") {
+          boundCanvases.add(el);
           const names = ["enter", "leave", "down", "move", "up"];
           let lastX = 0, lastY = 0, down = false;
           for (const name of names) {
-            const attr = `data-omnilet-pointer-${name}`;
-            const method = (_h = el.getAttribute) == null ? void 0 : _h.call(el, attr);
-            if (!method) continue;
             const domType = name === "enter" ? "pointerenter" : name === "leave" ? "pointerleave" : name === "down" ? "pointerdown" : name === "move" ? "pointermove" : "pointerup";
             el.addEventListener(domType, (ev) => {
-              var _a4, _b4, _c3, _d3;
+              var _a4, _b4, _c3, _d3, _e3;
+              const method = (_a4 = el.getAttribute) == null ? void 0 : _a4.call(el, `data-omnilet-pointer-${name}`);
+              if (!method) return;
               const rect2 = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : {};
-              const x = Number((_a4 = ev.clientX) != null ? _a4 : 0) - Number((_b4 = rect2.left) != null ? _b4 : 0);
-              const y = Number((_c3 = ev.clientY) != null ? _c3 : 0) - Number((_d3 = rect2.top) != null ? _d3 : 0);
+              const x = Number((_b4 = ev.clientX) != null ? _b4 : 0) - Number((_c3 = rect2.left) != null ? _c3 : 0);
+              const y = Number((_d3 = ev.clientY) != null ? _d3 : 0) - Number((_e3 = rect2.top) != null ? _e3 : 0);
               const dx = x - lastX, dy = y - lastY;
               lastX = x;
               lastY = y;

@@ -55,6 +55,13 @@ describe('HMI gallery source dual-target build', () => {
     expect(webArtifacts).toContain('pages/index/index.js')
     expect(existsSync(join(webOut, 'index.html'))).toBe(true)
     expect(existsSync(join(webOut, 'pages', 'index', 'index.js'))).toBe(true)
+    const webHtml = readFileSync(join(webOut, 'index.html'), 'utf8')
+    expect(webHtml).toContain('data-omnilet-canvas-ready="drawHello"')
+    expect(webHtml).toContain('data-omnilet-canvas-ready="drawStress"')
+    expect(webHtml).toContain('data-canvas-key=')
+    const webJs = readFileSync(join(webOut, 'pages', 'index', 'index.js'), 'utf8')
+    expect(webJs).toContain('drawPointer')
+    expect(webJs).toContain('selectGroupCanvas')
 
     const hmi = await compileProject({
       root: GALLERY,
@@ -68,6 +75,10 @@ describe('HMI gallery source dual-target build', () => {
     expect(hmi.artifacts).not.toContain('pages/index/index.hmi.bin')
     expect(existsSync(join(hmiOut, 'pages', 'index', 'index.hmi.js'))).toBe(true)
     expect(existsSync(join(hmiOut, 'pages', 'index', 'index.hmi.bin'))).toBe(false)
+    const hmiJs = readFileSync(join(hmiOut, 'pages', 'index', 'index.hmi.js'), 'utf8')
+    expect(hmiJs).toContain('__omniletCanvasFor')
+    expect(hmiJs).toContain('drawStress')
+    expect(hmiJs).toContain('selectGroupCanvas')
   })
 
   it('gallery_project_build_is_deterministic: repeated builds are byte-identical', async () => {

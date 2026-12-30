@@ -130,8 +130,83 @@ test('gallery web reset and box geometry match the native layout contract', asyn
   expect(data.fontFamily).toContain('Noto Sans CJK SC')
   expect(data.root).toEqual([0, 0, 1024, 712])
   expect(data.menu).toEqual([0, 0, 180, 712])
-  expect(data.section).toEqual([200, 62, 804, 620])
-  expect(data.boxA).toEqual([222, 84, 240, 88])
-  expect(data.boxB).toEqual([474, 84, 240, 88])
+  expect(data.section).toEqual([200, 62, 804, 630])
+  expect(data.boxA).toEqual([222, 84, 374, 90])
+  expect(data.boxB).toEqual([608, 84, 374, 90])
   expect(data.scroll).toEqual([1024, 712])
+})
+
+
+test('gallery web canvas group draws pages and handles pointer and animation', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 712 })
+  await page.goto('file://' + join(out, 'index.html'))
+  await expect(page.getByText('Gallery section: layout')).toBeVisible()
+  await page.getByRole('button', { name: 'Canvas', exact: true }).click()
+  await expect(page.getByText('Gallery section: hello')).toBeVisible()
+  const digest = () =>
+    page.evaluate(() => {
+      const canvas = document.querySelector('canvas')
+      if (!canvas) return null
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return null
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+      let hash = 2166136261
+      let nonUniform = 0
+      const first = [data[0], data[1], data[2], data[3]]
+      for (let i = 0; i < data.length; i += 4) {
+        hash = Math.imul(hash ^ data[i], 16777619) >>> 0
+        if (nonUniform < 4 && (data[i] !== first[0] || data[i + 1] !== first[1] || data[i + 2] !== first[2])) nonUniform++
+      }
+      return { hash, nonUniform }
+    })
+  const canvasPages = [
+    ['Hello', 'hello', 'Canvas hello: gradient circle and HELLO CANVAS text'],
+    ['Colors', 'colors', 'Canvas colors: solid alpha and linear radial gradients'],
+    ['Paths', 'paths', 'Canvas paths: arcs ellipses roundRect bezier and dashes'],
+    ['Transform', 'transform', 'Canvas transform: static transforms clips and animation'],
+    ['Font', 'font', 'Canvas font: regular bold fill stroke and letter spacing'],
+    ['Align', 'align', 'Canvas align: left center right baselines and manual wrap'],
+    ['Stress', 'stress', 'Canvas stress: ruler circles lines bars flower'],
+    ['Pointer', 'pointer', 'Canvas pointer: hover press drag boxes'],
+  ]
+  let previous = 0
+  for (const [label, name, marker] of canvasPages) {
+    await page.getByRole('button', { name: label, exact: true }).click()
+    await expect(page.getByText(`Gallery section: ${name}`)).toBeVisible()
+    await expect(page.getByText(marker)).toBeVisible()
+    const frame = await digest()
+    expect(frame).not.toBeNull()
+    expect(frame!.nonUniform).toBeGreaterThan(0)
+    expect(frame!.hash).not.toBe(previous)
+    previous = frame!.hash
+  }
+  await page.getByRole('button', { name: 'Hello', exact: true }).click()
+  await expect(page.getByText('Gallery section: hello')).toBeVisible()
+  const first = await digest()
+  await page.getByRole('button', { name: 'Font', exact: true }).click()
+  await page.getByRole('button', { name: 'Align', exact: true }).click()
+  const second = await digest()
+  expect(second).not.toEqual(first)
+  await page.getByRole('button', { name: 'Stress', exact: true }).click()
+  await expect(page.getByText('HUD idle')).toBeVisible()
+  const stressBefore = await digest()
+  await page.getByRole('button', { name: 'Shapes', exact: true }).click()
+  await expect.poll(async () => (await digest())!.hash).not.toBe(stressBefore!.hash)
+  await page.getByRole('button', { name: 'Transform', exact: true }).click()
+  const transformBefore = await digest()
+  await page.getByRole('button', { name: 'Animate', exact: true }).click()
+  await expect.poll(async () => (await digest())!.hash, { timeout: 3000 }).not.toBe(transformBefore!.hash)
+  await page.getByRole('button', { name: 'Animate', exact: true }).click()
+  await page.getByRole('button', { name: 'Pointer', exact: true }).click()
+  await expect(page.getByText('Pointer: idle')).toBeVisible()
+  const box = await page.locator('canvas').boundingBox()
+  expect(box).not.toBeNull()
+  await page.mouse.move(box!.x + box!.width * 0.2, box!.y + box!.height * 0.4)
+  await expect(page.getByText('Pointer: move')).toBeVisible()
+  await page.mouse.down()
+  await expect(page.getByText('Pointer: down')).toBeVisible()
+  await page.mouse.move(box!.x + box!.width * 0.3, box!.y + box!.height * 0.5)
+  await expect(page.getByText('Pointer: drag')).toBeVisible()
+  await page.mouse.up()
+  await expect(page.getByText('Pointer: up')).toBeVisible()
 })

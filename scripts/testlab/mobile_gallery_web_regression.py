@@ -208,14 +208,15 @@ def tap_native_section(android, image_node, density, label):
     idx = SECTION_TITLES.index(label)
     klass = native_class(image_node, density)
     if klass == "compact":
-        x = image_node["x1"] + (idx + 0.5) / 7.0 * (image_node["x2"] - image_node["x1"])
-        y = image_node["y1"] + 22.0 * density
+        width = image_node["x2"] - image_node["x1"]
+        x = image_node["x1"] + (4.0 + (idx + 0.5) * width * 0.12 + idx * 2.0) * density
+        y = image_node["y1"] + 52.0 * density
     elif klass == "medium":
         x = image_node["x1"] + 40.0 * density
-        y = image_node["y1"] + (8.0 + idx * 44.0 + 20.0) * density
+        y = image_node["y1"] + (8.0 + 56.0 + 4.0 + idx * 40.0 + 18.0) * density
     else:
         x = image_node["x1"] + 90.0 * density
-        y = image_node["y1"] + (16.0 + idx * 52.0 + 22.0) * density
+        y = image_node["y1"] + (16.0 + 28.0 + 8.0 + 30.0 + 8.0 + idx * 40.0 + 18.0) * density
     android.tap(x, y)
 
 
@@ -224,7 +225,7 @@ def native_blur_point(image_node, density):
     w = (image_node["x2"] - image_node["x1"]) / density
     if klass == "compact":
         x = image_node["x1"] + 0.5 * (image_node["x2"] - image_node["x1"])
-        y = image_node["y1"] + (44.0 + 8.0 + 10.0) * density
+        y = image_node["y1"] + (76.0 + 8.0 + 10.0) * density
     elif klass == "medium":
         x = image_node["x1"] + (80.0 + (w - 80.0) / 2.0) * density
         y = image_node["y1"] + (8.0 + 10.0) * density
@@ -239,7 +240,7 @@ def native_field_point(image_node, density):
     w = (image_node["x2"] - image_node["x1"]) / density
     if klass == "compact":
         x = image_node["x1"] + 0.5 * (image_node["x2"] - image_node["x1"])
-        y = image_node["y1"] + 110.0 * density
+        y = image_node["y1"] + 142.0 * density
     elif klass == "medium":
         x = image_node["x1"] + (80.0 + (w - 80.0) / 2.0) * density
         y = image_node["y1"] + 66.0 * density

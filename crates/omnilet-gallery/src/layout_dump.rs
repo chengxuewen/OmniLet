@@ -1,5 +1,5 @@
 //! Headless layout/frame dump for the macOS parity gate (`--dump-layout`).
-//! Runs native, WKWebView, or CEF over all 7 sections and 10 interactive states.
+//! Runs native, WKWebView, or CEF over all 15 sections (two groups) and 10 interactive states.
 
 use std::collections::HashMap;
 use std::fs;
@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use omnilet_displaylist::{NodeRole, Op};
+use omnilet_displaylist::Op;
 use omnilet_gallery::interactive_states::{STATE_SCENARIOS, apply_native, check_markers};
 use omnilet_gallery::mode_router::{CapturedFrame, WebBackendPort};
 use omnilet_gallery::native_view::NativeView;
@@ -21,243 +21,12 @@ use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
-const RELOAD_JS: &str = "(function(){window.__omniletDumpRun=1;location.reload();return true;})()";
-const READY_JS: &str = "(function(){return {tag:'ready',run:!!window.__omniletDumpRun,ok:document.readyState==='complete'&&!!document.querySelector('.omnilet-root')};})()";
-const DUMP_TREE_JS: &str = r#"(function(){
-  var root=document.querySelector('.omnilet-root');
-  if(!root) throw new Error('missing omnilet-root');
-  function hexColor(value){
-    var m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/.exec(value);
-    if(!m) return null;
-    if(m[4]!==undefined && Number(m[4])===0) return null;
-    function hex(n){ return Number(n).toString(16).padStart(2,'0'); }
-    return '#'+hex(m[1])+hex(m[2])+hex(m[3]);
-  }
-  function dump(el){
-    var rect=el.getBoundingClientRect();
-    var style=getComputedStyle(el);
-    var children=Array.from(el.children);
-    var tag=el.tagName.toLowerCase();
-    var role=tag==='button'?'button':tag==='input'?'input':tag==='span'?'text':'box';
-    var leafText=children.length===0&&role!=='input'?(el.textContent||'').trim():null;
-    var hasText=leafText!==null||role==='input';
-    var textRect=leafText!==null&&leafText!==''?(function(){
-      var pl=parseFloat(style.paddingLeft),pr=parseFloat(style.paddingRight),pt=parseFloat(style.paddingTop),pb=parseFloat(style.paddingBottom);
-      return [Math.round(rect.x+pl),Math.round(rect.y+pt),Math.round(rect.width-pl-pr),Math.round(rect.height-pt-pb)];
-    })():null;
-    var border=(function(){
-      var shadow=style.boxShadow;
-      if(!shadow||shadow==='none') return {color:null,width:null};
-      var cm=/rgba?\([^)]*\)/.exec(shadow);
-      var wm=/0px 0px 0px (\d+)px/.exec(shadow);
-      if(!cm||!wm) return {color:null,width:null};
-      var color=hexColor(cm[0]);
-      var width=Number(wm[1]);
-      if(!color||width<=0) return {color:null,width:null};
-      return {color:color,width:width};
-    })();
-    var outline=(function(){
-      if(style.outlineStyle==='none') return {width:0,color:null};
-      var width=Math.round(parseFloat(style.outlineWidth));
-      if(!isFinite(width)||width<=0) return {width:0,color:null};
-      return {width:width,color:hexColor(style.outlineColor)};
-    })();
-    return {
-      role:role,
-      text:leafText===''?null:leafText,
-      rect:[Math.round(rect.x),Math.round(rect.y),Math.round(rect.width),Math.round(rect.height)],
-      text_rect:textRect,
-      background:hexColor(style.backgroundColor),
-      border_color:border.color,
-      border_width:border.width,
-      outline_width:outline.width,
-      outline_color:outline.color,
-      text_color:hasText?hexColor(style.color):null,
-      font_size:hasText?Math.round(parseFloat(style.fontSize)):null,
-      children:children.map(dump)
-    };
-  }
-  return dump(root);
-})()"#;
 
-const HELPERS_JS: &str = r#"
-  function byText(sel,label){
-    var list=Array.from(document.querySelectorAll(sel));
-    return list.find(function(e){return (e.textContent||'').trim()===label;});
-  }
-  function click(label){
-    var b=byText('button',label);
-    if(!b) throw new Error('missing button '+label);
-    b.click();
-  }
-  function field(){
-    var el=document.querySelector('input[placeholder="First field"]');
-    if(!el) throw new Error('missing first field');
-    return el;
-  }
-"#;
+mod sections;
+mod scripts;
 
-struct Scenario {
-    kind: &'static str,
-    name: &'static str,
-    reload: bool,
-    setup_js: Option<String>,
-    setup_wait_js: Option<String>,
-    action_js: String,
-    wait_js: String,
-}
-
-fn json_string(value: &str) -> String {
-    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string())
-}
-
-fn section_scenarios() -> Vec<Scenario> {
-    [
-        ("layout", "Layout"),
-        ("text", "Text"),
-        ("buttons", "Buttons"),
-        ("lists", "Lists"),
-        ("state", "State"),
-        ("input", "Input"),
-        ("updates", "Updates"),
-    ]
-    .into_iter()
-    .map(|(name, label)| {
-        let label = json_string(label);
-        let heading = json_string(&format!("Gallery section: {name}"));
-        Scenario {
-            kind: "section",
-            name,
-            reload: false,
-            setup_js: None,
-            setup_wait_js: None,
-            action_js: format!(
-                "(function(){{{HELPERS_JS} click({label}); return {{tag:'action',ok:true}};}})()"
-            ),
-            wait_js: format!(
-                "(function(){{var h=document.querySelector('.omnilet-heading'); return {{tag:'wait',ok:!!(h&&(h.textContent||'').trim()==={heading})}};}})()"
-            ),
-        }
-    })
-    .collect()
-}
-
-fn state_scenarios() -> Vec<Scenario> {
-    let actions: [(&str, &'static str, &str, &[&str], &[&str]); 10] = [
-        (
-            "buttons-increment",
-            "Buttons",
-            "click('Increment');",
-            &["Count: 1", "Echo: increment"],
-            &[],
-        ),
-        (
-            "buttons-echo",
-            "Buttons",
-            "click('Echo tap');",
-            &["Echo: tapped"],
-            &[],
-        ),
-        (
-            "buttons-reset",
-            "Buttons",
-            "click('Increment'); click('Reset');",
-            &["Count: 0", "Echo: reset"],
-            &[],
-        ),
-        (
-            "lists-add-toggle",
-            "Lists",
-            "click('Add item'); click('Toggle panel');",
-            &["Item 3", "Items: 3"],
-            &["Conditional panel visible"],
-        ),
-        (
-            "state-reactive-ref",
-            "State",
-            "click('Reactive +1'); click('Ref +1');",
-            &[
-                "Reactive count: 1",
-                "Ref counter: 8",
-                "Computed doubled: 2",
-                "Watch log: 0 -> 1",
-            ],
-            &[],
-        ),
-        (
-            "state-reset",
-            "State",
-            "click('Reactive +1'); click('Ref +1'); click('Reset');",
-            &[
-                "Reactive count: 0",
-                "Ref counter: 0",
-                "Computed doubled: 0",
-                "Watch log: 1 -> 0",
-            ],
-            &[],
-        ),
-        (
-            "input-focused",
-            "Input",
-            "var el=field(); el.dispatchEvent(new FocusEvent('focusin',{bubbles:true}));",
-            &["Counts: 0/0/1/0"],
-            &[],
-        ),
-        (
-            "input-edited",
-            "Input",
-            "var el=field(); el.dispatchEvent(new FocusEvent('focusin',{bubbles:true})); el.value='Hi'; el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})); el.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));",
-            &["Echo: blur=Hi", "Counts: 1/1/1/1"],
-            &[],
-        ),
-        (
-            "updates-tick",
-            "Updates",
-            "click('Tick update');",
-            &["Updates: 1", "Partial update note: tick 1"],
-            &[],
-        ),
-        (
-            "updates-reset",
-            "Updates",
-            "click('Tick update'); click('Reset updates');",
-            &["Updates: 0", "Partial update note: reset"],
-            &[],
-        ),
-    ];
-    actions
-        .into_iter()
-        .map(|(name, section, action, markers, absent)| {
-            let markers = serde_json::to_string(markers).unwrap_or_else(|_| "[]".into());
-            let absent = serde_json::to_string(absent).unwrap_or_else(|_| "[]".into());
-            let label = json_string(section);
-            let heading = json_string(&format!("Gallery section: {}", section.to_lowercase()));
-            Scenario {
-                kind: "state",
-                name,
-                reload: true,
-                setup_js: Some(format!(
-                    "(function(){{{HELPERS_JS} click({label}); return {{tag:'action',ok:true}};}})()"
-                )),
-                setup_wait_js: Some(format!(
-                    "(function(){{var h=document.querySelector('.omnilet-heading'); return {{tag:'wait',ok:!!(h&&(h.textContent||'').trim()==={heading})}};}})()"
-                )),
-                action_js: format!(
-                    "(function(){{{HELPERS_JS} {action} return {{tag:'action',ok:true}};}})()"
-                ),
-                wait_js: format!(
-                    "(function(){{var markers={markers},absent={absent};var leaves=Array.from(document.querySelectorAll('.omnilet-root *')).filter(function(e){{return e.children.length===0;}}).map(function(e){{return (e.textContent||'').trim();}});var ok=markers.every(function(m){{return leaves.indexOf(m)>=0;}})&&absent.every(function(t){{return leaves.indexOf(t)<0;}});return {{tag:'wait',ok:ok}};}})()"
-                ),
-            }
-        })
-        .collect()
-}
-
-fn all_scenarios() -> Vec<Scenario> {
-    let mut out = section_scenarios();
-    out.extend(state_scenarios());
-    out
-}
+use scripts::{DUMP_TREE_JS, READY_JS, RELOAD_JS, native_role};
+use sections::{NATIVE_SECTIONS, Scenario, all_scenarios};
 
 fn expected_frame_size(scale: f32) -> (u32, u32) {
     (
@@ -376,17 +145,6 @@ impl DumpWriter {
 
 // ---------- native dump ----------
 
-fn native_role(node: &DynamicNode) -> &'static str {
-    if node.input.is_some() {
-        return "input";
-    }
-    match node.role {
-        NodeRole::Box => "box",
-        NodeRole::Text => "text",
-        NodeRole::Button => "button",
-            NodeRole::Canvas => "canvas",
-    }
-}
 
 fn native_node(
     node: &DynamicNode,
@@ -480,16 +238,8 @@ fn native_frame(view: &NativeView, scale: f32) -> CapturedFrame {
 fn run_native_dump(hmi_dir: &Path, out_path: &Path, scale: f32) -> Result<(), String> {
     let mut writer = DumpWriter::new("native", scale, out_path)?;
     let mut view = NativeView::load_with_scale(hmi_dir, scale).map_err(|e| e.to_string())?;
-    let sections = [
-        ("selectLayout", "layout"),
-        ("selectText", "text"),
-        ("selectButtons", "buttons"),
-        ("selectLists", "lists"),
-        ("selectState", "state"),
-        ("selectInput", "input"),
-        ("selectUpdates", "updates"),
-    ];
-    for (method, name) in sections {
+    for (group_method, method, name) in NATIVE_SECTIONS {
+        view.tap_method(group_method).map_err(|e| e.to_string())?;
         view.tap_method(method).map_err(|e| e.to_string())?;
         let tree = native_dump_view(&view);
         let scenario = Scenario {

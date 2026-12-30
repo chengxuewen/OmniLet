@@ -1,4 +1,4 @@
-// Dump the compiled gallery web layout tree for all 7 sections and 10 interactive states
+// Dump the compiled gallery web layout tree for all 15 sections (two groups) and 10 interactive states
 // using real Chromium. Used by scripts/gallery_parity.py.
 import { mkdirSync } from 'node:fs'
 import { chromium } from '@playwright/test'
@@ -27,7 +27,7 @@ for (let index = 3; index < process.argv.length; index += 2) {
 if (shotsDir) mkdirSync(shotsDir, { recursive: true })
 if (statesDir) mkdirSync(statesDir, { recursive: true })
 
-const sections = [
+const functionalSections = [
   ['Layout', 'layout'],
   ['Text', 'text'],
   ['Buttons', 'buttons'],
@@ -36,8 +36,23 @@ const sections = [
   ['Input', 'input'],
   ['Updates', 'updates'],
 ]
+const canvasSections = [
+  ['Hello', 'hello'],
+  ['Colors', 'colors'],
+  ['Paths', 'paths'],
+  ['Transform', 'transform'],
+  ['Font', 'font'],
+  ['Align', 'align'],
+  ['Stress', 'stress'],
+  ['Pointer', 'pointer'],
+]
+const sections = [
+  ...functionalSections.map(([label, name]) => ['Func', label, name]),
+  ...canvasSections.map(([label, name]) => ['Canvas', label, name]),
+]
 
-async function selectSection(page, label, name) {
+async function selectSection(page, group, label, name) {
+  await page.getByRole('button', { name: group, exact: true }).click()
   await page.getByRole('button', { name: label, exact: true }).click()
   await page.waitForFunction(
     (expected) =>
@@ -70,9 +85,9 @@ async function dumpTree(page) {
       const style = getComputedStyle(el)
       const children = Array.from(el.children)
       const tag = el.tagName.toLowerCase()
-      const role = tag === 'button' ? 'button' : tag === 'input' ? 'input' : tag === 'span' ? 'text' : 'box'
+      const role = tag === 'button' ? 'button' : tag === 'input' ? 'input' : tag === 'span' ? 'text' : tag === 'canvas' ? 'canvas' : 'box'
       const leafText =
-        children.length === 0 && role !== 'input' ? (el.textContent ?? '').trim() : null
+        children.length === 0 && role !== 'input' && role !== 'canvas' ? (el.textContent ?? '').trim() : null
       const hasText = leafText !== null || role === 'input'
       const textRect =
         leafText !== null && leafText !== ''
@@ -143,7 +158,7 @@ const states = [
     markers: ['Count: 1', 'Echo: increment'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'Buttons', 'buttons')
+      await selectSection(page, 'Func', 'Buttons', 'buttons')
       await page.getByRole('button', { name: 'Increment', exact: true }).click()
     },
   },
@@ -152,7 +167,7 @@ const states = [
     markers: ['Echo: tapped'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'Buttons', 'buttons')
+      await selectSection(page, 'Func', 'Buttons', 'buttons')
       await page.getByRole('button', { name: 'Echo tap', exact: true }).click()
     },
   },
@@ -161,7 +176,7 @@ const states = [
     markers: ['Count: 0', 'Echo: reset'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'Buttons', 'buttons')
+      await selectSection(page, 'Func', 'Buttons', 'buttons')
       await page.getByRole('button', { name: 'Increment', exact: true }).click()
       await page.getByRole('button', { name: 'Reset', exact: true }).click()
     },
@@ -171,7 +186,7 @@ const states = [
     markers: ['Item 3', 'Items: 3'],
     absent: ['Conditional panel visible'],
     run: async (page) => {
-      await selectSection(page, 'Lists', 'lists')
+      await selectSection(page, 'Func', 'Lists', 'lists')
       await page.getByRole('button', { name: 'Add item', exact: true }).click()
       await page.getByRole('button', { name: 'Toggle panel', exact: true }).click()
     },
@@ -181,7 +196,7 @@ const states = [
     markers: ['Reactive count: 1', 'Ref counter: 8', 'Computed doubled: 2', 'Watch log: 0 -> 1'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'State', 'state')
+      await selectSection(page, 'Func', 'State', 'state')
       await page.getByRole('button', { name: 'Reactive +1', exact: true }).click()
       await page.getByRole('button', { name: 'Ref +1', exact: true }).click()
     },
@@ -191,7 +206,7 @@ const states = [
     markers: ['Reactive count: 0', 'Ref counter: 0', 'Computed doubled: 0', 'Watch log: 1 -> 0'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'State', 'state')
+      await selectSection(page, 'Func', 'State', 'state')
       await page.getByRole('button', { name: 'Reactive +1', exact: true }).click()
       await page.getByRole('button', { name: 'Ref +1', exact: true }).click()
       await page.getByRole('button', { name: 'Reset', exact: true }).click()
@@ -202,7 +217,7 @@ const states = [
     markers: ['Counts: 0/0/1/0'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'Input', 'input')
+      await selectSection(page, 'Func', 'Input', 'input')
       await page.getByPlaceholder('First field').click()
     },
   },
@@ -211,7 +226,7 @@ const states = [
     markers: ['Echo: blur=Hi', 'Counts: 1/1/1/1'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'Input', 'input')
+      await selectSection(page, 'Func', 'Input', 'input')
       const first = page.getByPlaceholder('First field')
       await first.click()
       await first.fill('Hi')
@@ -224,7 +239,7 @@ const states = [
     markers: ['Updates: 1', 'Partial update note: tick 1'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'Updates', 'updates')
+      await selectSection(page, 'Func', 'Updates', 'updates')
       await page.getByRole('button', { name: 'Tick update', exact: true }).click()
     },
   },
@@ -233,7 +248,7 @@ const states = [
     markers: ['Updates: 0', 'Partial update note: reset'],
     absent: [],
     run: async (page) => {
-      await selectSection(page, 'Updates', 'updates')
+      await selectSection(page, 'Func', 'Updates', 'updates')
       await page.getByRole('button', { name: 'Tick update', exact: true }).click()
       await page.getByRole('button', { name: 'Reset updates', exact: true }).click()
     },
@@ -246,8 +261,8 @@ try {
   await page.goto(`file://${webDir}/index.html`)
   await page.waitForSelector('#app .omnilet-root')
   const sectionResult = []
-  for (const [label, name] of sections) {
-    await selectSection(page, label, name)
+  for (const [group, label, name] of sections) {
+    await selectSection(page, group, label, name)
     if (shotsDir) {
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       await page.screenshot({ path: `${shotsDir}/${name}.png` })

@@ -1,7 +1,10 @@
 .root { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0px; gap: 0px; background-color: #f5f7fa; }
-.menu { display: flex; flex-direction: row; width: 100%; height: 44px; padding: 4px; gap: 2px; background-color: #1f2937; }
+.menu { display: flex; flex-direction: column; width: 100%; height: 76px; padding: 4px; gap: 2px; background-color: #1f2937; }
 .menu-title { display: none; width: 148px; height: 28px; padding: 0px; gap: 0px; color: #ffffff; font-size: 16px; }
-.menu-btn { display: flex; flex-direction: row; width: 13%; height: 36px; padding: 4px; gap: 0px; background-color: #374151; color: #ffffff; font-size: 10px; border-radius: 6px; }
+.group-switch { display: flex; flex-direction: row; width: 100%; height: 28px; padding: 0px; gap: 4px; }
+.group-btn { display: flex; flex-direction: row; width: 50%; height: 28px; padding: 4px; gap: 0px; background-color: #4b5563; color: #ffffff; font-size: 10px; border-radius: 4px; }
+.group-buttons { display: flex; flex-direction: row; width: 100%; height: 36px; padding: 0px; gap: 2px; }
+.menu-btn { display: flex; flex-direction: row; width: 12%; height: 36px; padding: 4px; gap: 0px; background-color: #374151; color: #ffffff; font-size: 10px; border-radius: 6px; }
 .content { display: flex; flex-direction: column; flex: 1; width: 100%; height: 100%; padding: 8px; gap: 6px; background-color: #f5f7fa; }
 .heading { display: flex; flex-direction: column; width: 100%; height: 24px; padding: 0px; gap: 0px; color: #112233; font-size: 16px; }
 .section { display: flex; flex-direction: column; flex: 1; width: 100%; height: 100%; padding: 8px; gap: 6px; background-color: #ffffff; border: 1px solid #d1d5db; border-radius: 10px; }
@@ -31,19 +34,32 @@
 .field { display: flex; flex-direction: row; width: 100%; height: 40px; padding: 8px; gap: 0px; background-color: #ffffff; border: 1px solid #9ca3af; color: #112233; font-size: 16px; border-radius: 6px; }
 .update-card { display: flex; flex-direction: row; width: 100%; height: 54px; padding: 10px; gap: 0px; background-color: #ede9fe; border: 1px solid #c4b5fd; border-radius: 6px; }
 .update-text { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 0px; gap: 0px; color: #5b21b6; font-size: 20px; }
+.cv { display: flex; flex-direction: column; width: 300px; height: 400px; padding: 0px; gap: 0px; background-color: #ffffff; border-radius: 6px; }
+.cv-stress { display: flex; flex-direction: column; width: 300px; height: 320px; padding: 0px; gap: 0px; background-color: #ffffff; border-radius: 6px; }
+.hud-line { display: flex; flex-direction: column; width: 100%; height: 24px; padding: 0px; gap: 0px; color: #0f766e; font-size: 13px; }
+.canvas-controls { display: flex; flex-direction: row; width: 100%; height: 40px; padding: 0px; gap: 8px; }
+.canvas-btn { display: flex; flex-direction: row; flex: 1; width: 100%; height: 100%; padding: 6px; gap: 0px; background-color: #2563eb; color: #ffffff; font-size: 12px; border-radius: 6px; }
 
 @media (min-width: 600px) and (max-width: 899px) and (min-height: 480px) {
   .root { flex-direction: row; width: 100%; height: 100%; }
   .menu { flex-direction: column; width: 80px; height: 100%; padding: 8px; gap: 4px; }
   .menu-title { display: none; }
-  .menu-btn { width: 64px; height: 40px; padding: 4px; gap: 0px; font-size: 10px; }
+  .group-switch { flex-direction: column; width: 64px; height: 56px; gap: 2px; }
+  .group-btn { width: 64px; height: 26px; padding: 2px; font-size: 9px; }
+  .group-buttons { flex-direction: column; width: 64px; height: 100%; gap: 4px; }
+  .menu-btn { width: 64px; height: 36px; padding: 4px; gap: 0px; font-size: 10px; }
+  .cv { width: 440px; height: 400px; }
+  .cv-stress { width: 440px; height: 300px; }
 }
 
 @media (min-width: 900px) and (min-height: 480px) {
   .root { flex-direction: row; width: 100%; height: 100%; }
   .menu { flex-direction: column; width: 180px; height: 100%; padding: 16px; gap: 8px; }
   .menu-title { display: flex; flex-direction: column; width: 148px; height: 28px; padding: 0px; gap: 0px; color: #ffffff; font-size: 16px; }
-  .menu-btn { display: flex; flex-direction: row; width: 148px; height: 44px; padding: 10px; gap: 0px; background-color: #374151; color: #ffffff; font-size: 14px; border-radius: 6px; }
+  .group-switch { flex-direction: row; width: 148px; height: 30px; gap: 4px; }
+  .group-btn { width: 72px; height: 30px; padding: 4px; gap: 0px; font-size: 11px; }
+  .group-buttons { flex-direction: column; flex: 1; width: 148px; height: 100%; gap: 4px; }
+  .menu-btn { width: 148px; height: 36px; padding: 8px; gap: 0px; background-color: #374151; color: #ffffff; font-size: 14px; border-radius: 6px; }
   .content { flex: 1; width: 100%; height: 100%; padding: 20px; gap: 12px; }
   .heading { height: 30px; font-size: 20px; }
   .section { flex: 1; width: 100%; height: 100%; padding: 12px; gap: 10px; }
@@ -73,4 +89,9 @@
   .field { height: 44px; padding: 10px; font-size: 16px; }
   .update-card { height: 60px; padding: 12px; }
   .update-text { height: 36px; font-size: 24px; }
+  .cv { width: 760px; height: 420px; }
+  .cv-stress { width: 760px; height: 320px; }
+  .hud-line { height: 26px; font-size: 15px; }
+  .canvas-controls { height: 40px; gap: 12px; }
+  .canvas-btn { padding: 8px; font-size: 14px; }
 }

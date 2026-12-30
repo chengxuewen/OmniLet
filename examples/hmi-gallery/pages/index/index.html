@@ -1,13 +1,29 @@
 <view class="root">
   <view class="menu">
     <text class="menu-title">HMI Gallery</text>
-    <button class="menu-btn" @tap="selectLayout">Layout</button>
-    <button class="menu-btn" @tap="selectText">Text</button>
-    <button class="menu-btn" @tap="selectButtons">Buttons</button>
-    <button class="menu-btn" @tap="selectLists">Lists</button>
-    <button class="menu-btn" @tap="selectState">State</button>
-    <button class="menu-btn" @tap="selectInput">Input</button>
-    <button class="menu-btn" @tap="selectUpdates">Updates</button>
+    <view class="group-switch">
+      <button class="group-btn" @tap="selectGroupFunctional">Func</button>
+      <button class="group-btn" @tap="selectGroupCanvas">Canvas</button>
+    </view>
+    <view v-if="activeGroup === 'functional'" class="group-buttons">
+      <button class="menu-btn" @tap="selectLayout">Layout</button>
+      <button class="menu-btn" @tap="selectText">Text</button>
+      <button class="menu-btn" @tap="selectButtons">Buttons</button>
+      <button class="menu-btn" @tap="selectLists">Lists</button>
+      <button class="menu-btn" @tap="selectState">State</button>
+      <button class="menu-btn" @tap="selectInput">Input</button>
+      <button class="menu-btn" @tap="selectUpdates">Updates</button>
+    </view>
+    <view v-if="activeGroup === 'canvas'" class="group-buttons">
+      <button class="menu-btn" @tap="selectHello">Hello</button>
+      <button class="menu-btn" @tap="selectColors">Colors</button>
+      <button class="menu-btn" @tap="selectPaths">Paths</button>
+      <button class="menu-btn" @tap="selectTransform">Transform</button>
+      <button class="menu-btn" @tap="selectFont">Font</button>
+      <button class="menu-btn" @tap="selectAlign">Align</button>
+      <button class="menu-btn" @tap="selectStress">Stress</button>
+      <button class="menu-btn" @tap="selectPointer">Pointer</button>
+    </view>
   </view>
   <view class="content">
     <text class="heading">Gallery section: {{ activeSection }}</text>
@@ -75,6 +91,49 @@
         <button class="action-btn2" @tap="resetUpdates">Reset updates</button>
       </view>
       <text class="line">Partial update note: {{ updateNote }}</text>
+    </view>
+    <view v-if="activeSection === 'hello'" class="section">
+      <canvas class="cv" @ready="drawHello"></canvas>
+      <text class="caption">Canvas hello: gradient circle and HELLO CANVAS text</text>
+    </view>
+    <view v-if="activeSection === 'colors'" class="section">
+      <canvas class="cv" @ready="drawColors"></canvas>
+      <text class="caption">Canvas colors: solid alpha and linear radial gradients</text>
+    </view>
+    <view v-if="activeSection === 'paths'" class="section">
+      <canvas class="cv" @ready="drawPaths"></canvas>
+      <text class="caption">Canvas paths: arcs ellipses roundRect bezier and dashes</text>
+    </view>
+    <view v-if="activeSection === 'transform'" class="section">
+      <canvas class="cv" @ready="drawTransform"></canvas>
+      <view class="canvas-controls">
+        <button class="canvas-btn" @tap="toggleTransformAnimate">Animate</button>
+      </view>
+      <text class="caption">Canvas transform: static transforms clips and animation</text>
+    </view>
+    <view v-if="activeSection === 'font'" class="section">
+      <canvas class="cv" @ready="drawFont"></canvas>
+      <text class="caption">Canvas font: regular bold fill stroke and letter spacing</text>
+    </view>
+    <view v-if="activeSection === 'align'" class="section">
+      <canvas class="cv" @ready="drawAlign"></canvas>
+      <text class="caption">Canvas align: left center right baselines and manual wrap</text>
+    </view>
+    <view v-if="activeSection === 'stress'" class="section">
+      <canvas class="cv-stress" @ready="drawStress"></canvas>
+      <text class="hud-line">{{ hudText }}</text>
+      <view class="canvas-controls">
+        <button class="canvas-btn" @tap="toggleStressShapes">Shapes</button>
+        <button class="canvas-btn" @tap="cycleStressCount">Count</button>
+        <button class="canvas-btn" @tap="toggleStressAnimate">Animate</button>
+      </view>
+      <text class="line">Stress count: {{ stressCount }}</text>
+      <text class="caption">Canvas stress: ruler circles lines bars flower</text>
+    </view>
+    <view v-if="activeSection === 'pointer'" class="section">
+      <canvas class="cv" @ready="drawPointer" @pointerenter="onPointerEnter" @pointerleave="onPointerLeave" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerUp"></canvas>
+      <text class="line">{{ pointerStatus }}</text>
+      <text class="caption">Canvas pointer: hover press drag boxes</text>
     </view>
   </view>
 </view>

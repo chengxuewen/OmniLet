@@ -148,7 +148,16 @@ pub fn emit_canvas(ops: &[Op], ox: f32, oy: f32, clip: Rect, out: &mut Vec<Op>) 
     out.push(Op::PushClip { rect: clip });
     for op in ops {
         let shifted = match op {
-            Op::CanvasSetTransform { a, b, c, d, e, f } => Op::CanvasSetTransform { a: *a, b: *b, c: *c, d: *d, e: *e + ox, f: *f + oy },
+            Op::CanvasSetTransform { a, b, c, d, e, f } => Op::CanvasSetTransform {
+                a: *a,
+                b: *b,
+                c: *c,
+                d: *d,
+                // Canvas coordinates are stored offset by the canvas origin, so conjugate
+                // the local transform matrix with that translation (identity stays e,f).
+                e: *e + ox - a * ox - c * oy,
+                f: *f + oy - b * ox - d * oy,
+            },
             Op::CanvasClearRect { rect } => Op::CanvasClearRect { rect: Rect { x: rect.x + ox, y: rect.y + oy, ..*rect } },
             Op::CanvasClipPath { rule, path } => Op::CanvasClipPath { rule: *rule, path: offset_path(path, ox, oy) },
             Op::CanvasFillPath { rule, paint, path } => Op::CanvasFillPath { rule: *rule, paint: offset_paint(paint, ox, oy), path: offset_path(path, ox, oy) },

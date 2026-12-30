@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate: native HMI and web gallery layout/style parity across 7 sections and 10 states.
+"""Gate: native HMI and web gallery layout/style parity across 15 sections (two groups) and 10 states.
 
 Compiles examples/hmi-gallery to temporary web/HMI packages, dumps both layout
 trees (Rust DynamicSession vs real Chromium computed boxes/styles), and compares
@@ -17,7 +17,14 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GALLERY = os.path.join(ROOT, "examples", "hmi-gallery")
 APP_ID = "dev.omnilet.gallery"
-SECTIONS = ["layout", "text", "buttons", "lists", "state", "input", "updates"]
+FUNCTIONAL_SECTIONS = ["layout", "text", "buttons", "lists", "state", "input", "updates"]
+CANVAS_SECTIONS = ["hello", "colors", "paths", "transform", "font", "align", "stress", "pointer"]
+SECTIONS = FUNCTIONAL_SECTIONS + CANVAS_SECTIONS
+FUNCTIONAL_PIXEL_MIN = 97.30
+CANVAS_PIXEL_MIN = 95.0
+STATE_PIXEL_MIN = 97.30
+canvas_pixel_min = CANVAS_PIXEL_MIN
+CANVAS_CHANNEL_TOLERANCE = 2
 STATES = [
     "buttons-increment",
     "buttons-echo",
@@ -135,7 +142,7 @@ def read_png_rgb(path):
     return width, height, bytes(rgb)
 
 
-def pixel_equal_percent(native_ppm, web_png, mask_rects=()):
+def pixel_equal_percent(native_ppm, web_png, mask_rects=(), tolerance=0):
     nw, nh, nrgb = read_ppm(native_ppm)
     ww, wh, wrgb = read_png_rgb(web_png)
     if (nw, nh) != (ww, wh):
@@ -158,7 +165,14 @@ def pixel_equal_percent(native_ppm, web_png, mask_rects=()):
         if index in masked:
             continue
         offset = index * 3
-        if nrgb[offset:offset + 3] == wrgb[offset:offset + 3]:
+        if tolerance == 0:
+            if nrgb[offset:offset + 3] == wrgb[offset:offset + 3]:
+                equal += 1
+        elif max(
+            abs(nrgb[offset] - wrgb[offset]),
+            abs(nrgb[offset + 1] - wrgb[offset + 1]),
+            abs(nrgb[offset + 2] - wrgb[offset + 2]),
+        ) <= tolerance:
             equal += 1
     return equal * 100.0 / total
 
@@ -166,7 +180,7 @@ def pixel_equal_percent(native_ppm, web_png, mask_rects=()):
 
 BODY_LOGICAL_WIDTH = 1024
 BODY_LOGICAL_HEIGHT = 712
-PARITY_THRESHOLD = 95.0
+PARITY_THRESHOLD = FUNCTIONAL_PIXEL_MIN
 ALLOWED_MASK_STATES = {"input-focused"}
 
 
@@ -200,7 +214,7 @@ def downscale_box(rgb, width, height, factor):
     return new_width, new_height, bytes(out)
 
 
-def equal_percent_rgb(native_rgb, engine_rgb, width, height, mask_rects=()):
+def equal_percent_rgb(native_rgb, engine_rgb, width, height, mask_rects=(), tolerance=0):
     """Exact RGB equality percent on two same-size normalized buffers."""
     masked = bytearray(width * height)
     for rect in mask_rects:
@@ -221,7 +235,14 @@ def equal_percent_rgb(native_rgb, engine_rgb, width, height, mask_rects=()):
         if masked[index]:
             continue
         offset = index * 3
-        if native_rgb[offset:offset + 3] == engine_rgb[offset:offset + 3]:
+        if tolerance == 0:
+            if native_rgb[offset:offset + 3] == engine_rgb[offset:offset + 3]:
+                equal += 1
+        elif max(
+            abs(native_rgb[offset] - engine_rgb[offset]),
+            abs(native_rgb[offset + 1] - engine_rgb[offset + 1]),
+            abs(native_rgb[offset + 2] - engine_rgb[offset + 2]),
+        ) <= tolerance:
             equal += 1
     return equal * 100.0 / total
 
@@ -247,15 +268,22 @@ def normalized_pixel_equal_percent(native_ppm, engine_ppm, factor, mask_rects=()
     return compare_normalized_frames(nrgb, ergb, nw, nh, factor, mask_rects)
 
 
-def threshold_and_mask_errors(engine, pixel_min, state_pixel_min, masks):
+def threshold_and_mask_errors(engine, pixel_min, state_pixel_min, masks, section_pixels=None):
     errors = []
-    if pixel_min < PARITY_THRESHOLD:
+    if section_pixels:
+        for section, value in section_pixels.items():
+            threshold = CANVAS_PIXEL_MIN if section in CANVAS_SECTIONS else FUNCTIONAL_PIXEL_MIN
+            if value < threshold:
+                errors.append(
+                    f"{engine}: section {section} pixel equality {value:.2f}% below {threshold:.2f}%"
+                )
+    elif pixel_min < PARITY_THRESHOLD:
         errors.append(
-            f"{engine}: pixel equality below {PARITY_THRESHOLD:.0f}%: {pixel_min:.2f}%"
+            f"{engine}: pixel equality below {PARITY_THRESHOLD:.2f}%: {pixel_min:.2f}%"
         )
-    if state_pixel_min < PARITY_THRESHOLD:
+    if state_pixel_min < STATE_PIXEL_MIN:
         errors.append(
-            f"{engine}: state pixel equality below {PARITY_THRESHOLD:.0f}%: {state_pixel_min:.2f}%"
+            f"{engine}: state pixel equality below {STATE_PIXEL_MIN:.2f}%: {state_pixel_min:.2f}%"
         )
     for state, rects in masks.items():
         if state in ALLOWED_MASK_STATES:
@@ -494,7 +522,10 @@ def run_macos_parity():
                 if (nw, nh) != (ew, eh):
                     errors.append(f"{engine}: section {name} normalized size mismatch")
                     continue
-                section_pixels[name] = equal_percent_rgb(nrgb, ergb, nw, nh)
+                section_pixels[name] = equal_percent_rgb(
+                    nrgb, ergb, nw, nh,
+                    tolerance=CANVAS_CHANNEL_TOLERANCE if name in CANVAS_SECTIONS else 0,
+                )
             for entry in data["states"]:
                 name = entry["state"]
                 frame_path = os.path.join(frames_dir, entry["frame"])
@@ -514,7 +545,7 @@ def run_macos_parity():
                 )
             pixel_min = min(section_pixels.values()) if section_pixels else 0.0
             state_pixel_min = min(state_pixels.values()) if state_pixels else 0.0
-            policy = threshold_and_mask_errors(engine, pixel_min, state_pixel_min, masks)
+            policy = threshold_and_mask_errors(engine, pixel_min, state_pixel_min, masks, section_pixels)
             errors.extend(policy)
             passed = not policy and not engine_errors
             print(
@@ -636,9 +667,11 @@ def main():
             )
         pixel_results = {}
         for section in SECTIONS:
+            tolerance = CANVAS_CHANNEL_TOLERANCE if section in CANVAS_SECTIONS else 0
             pixel_results[section] = pixel_equal_percent(
                 os.path.join(frames_dir, f"{section}.ppm"),
                 os.path.join(shots_dir, f"{section}.png"),
+                tolerance=tolerance,
             )
         state_pixel_results = {}
         for state in STATES:
@@ -688,14 +721,13 @@ def main():
 
     pixel_min = min(pixel_results.values())
     state_pixel_min = min(state_pixel_results.values())
-    if pixel_min < 95.0:
+    for section, value in pixel_results.items():
+        threshold = CANVAS_PIXEL_MIN if section in CANVAS_SECTIONS else FUNCTIONAL_PIXEL_MIN
+        if value < threshold:
+            errors.append(f"section {section} pixel equality {value:.2f}% below {threshold:.2f}%")
+    if state_pixel_min < STATE_PIXEL_MIN:
         errors.append(
-            "pixel equality below 95%: "
-            + ", ".join(f"{k}={v:.2f}%" for k, v in pixel_results.items())
-        )
-    if state_pixel_min < 95.0:
-        errors.append(
-            "state pixel equality below 95%: "
+            f"state pixel equality below {STATE_PIXEL_MIN:.2f}%: "
             + ", ".join(f"{k}={v:.2f}%" for k, v in state_pixel_results.items())
         )
     if errors:
