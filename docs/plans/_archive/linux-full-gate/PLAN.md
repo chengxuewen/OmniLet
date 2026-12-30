@@ -2,7 +2,7 @@
 
 > Status: ✅ delivered 2026-12-30 | opened 2026-12-30
 > Goal: make the Ubuntu/Linux full gate chain green by rotating and trimming resident memory, repairing generated layers, patching the two macOS/wry advisories, refreshing Linux gallery pins, and clearing Linux clippy errors, with recorded evidence.
-> Attachments: none — PLAN.md only
+> Attachments: evidence/linux-full-gate.log
 > Rulings: Adjudications 1-4 (2026-12-30, user-adjudicated one by one; all A; recorded below); D11 (pixi single-source environment), D24 (machine anchors bind to ids), D28 (plan shape), D33/C4 (English-only), C2 (no circled-number glyphs), always-on constraints 1-5.
 > Execution gate: **OPENED** by user 2026-12-30 (explicit user go: revise plan and start work); execute Tasks 1-9 sequentially.
 > Revision: rev 3 (2026-12-30) — rev 2 applied plan review fixes (Task 5 `form_urlencoded 1.2.3` companion; Task 8 commit trailer 20-char minimum); rev 3 removed nonexistent `pixi run gate-instructions` from Task 4 (it is a sub-check inside `gate-agents`).

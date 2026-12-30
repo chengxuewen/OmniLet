@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-30 | Phase 5 delivered/archived (accept-mvp pass; T4 real-device pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); Linux full gate delivered 2026-12-30 (ci-all 24/24; budget 16704 <= 17000) | Branch: master
+**Generated**: 2026-12-30 | Phase 5 delivered/archived (accept-mvp pass; T4 real-device pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); Linux full gate delivered 2026-12-30 (ci-all 24/24; budget 16764 <= 17000) | Branch: master
 
 ## Overview
 
@@ -9,7 +9,7 @@
 | Project | OmniLet (万应) — embeddable light-app runtime; industrial HMI/configuration is the first vertical wedge; external mini-program compilation targets retired by D51; definition = docs/whitepaper.md v1.1 |
 | Tech stack | Engine/container = Rust (D3): Linux standard = CefBackend (D18), wry macOS; self-built GPU HMI (skia-safe/vello + wgpu + taffy); rquickjs/rusty_v8 + Apple JSC; compiler = TS table-driven Web-only (D51); console = TS full-stack; 4-tier test matrix (D6) |
 | Docs | whitepaper v1.1, tech-whitepaper V4.0.1, architecture v0.3, docs/modules/ (container SDD, mobile, hmi-*), docs/plans/README.md |
-| Source | Rust workspace 22 crates under crates/ + TS compiler/runtime/packages/console; gallery + mobile hosts; PolyOrch submodule + CMake |
+| Source | Rust workspace 20 crates under crates/ + TS compiler/runtime/packages/console; gallery + mobile hosts; PolyOrch submodule + CMake |
 | Agent toolchain | 44 repo skills; rules/memory under .agents/; generated layers via `pixi run agent-sync` |
 
 ## Phase status

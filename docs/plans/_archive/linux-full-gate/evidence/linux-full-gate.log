@@ -76,4 +76,4 @@ GALLERY_WINDOW_SMOKE native=ok web=ok toggle=ok sections=7 caret=exact input=xte
 
 ## Outcome
 
-All Ubuntu/Linux gates are green after memory rotation/trim, generated sync, advisory patch upgrades, Linux section_render pin refresh, and hmi-render clippy fixes. Memory budget is 16704 <= 17000 warn and <= 18000 hard cap; full unfiltered cargo-deny advisories check is also clean; fixed-X11 exact lines and scale=1 parity remain unchanged.
+All Ubuntu/Linux gates are green after memory rotation/trim, generated sync, advisory patch upgrades, Linux section_render pin refresh, and hmi-render clippy fixes. Memory budget measured 16704 at Task 8 evidence time and 16764 in the final closed tree after the compact status closeout line (both <= 17000 warn and <= 18000 hard cap; `gate-memory-budget` rc=0); full unfiltered cargo-deny advisories check is also clean; fixed-X11 exact lines and scale=1 parity remain unchanged.
