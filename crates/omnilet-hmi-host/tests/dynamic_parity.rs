@@ -87,6 +87,7 @@ fn dynamic_tree_to_sem_json(node: &DynamicNode) -> Value {
         NodeRole::Box => "box",
         NodeRole::Text => "text",
         NodeRole::Button => "button",
+        NodeRole::Canvas => "canvas",
     };
     let mut style = serde_json::Map::new();
     if let Some(fill) = &node.style.fill {
