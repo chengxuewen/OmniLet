@@ -32,7 +32,7 @@ p95 values are in the JSON; notable: `rasterFull` 5.919 / 10.980 / 5.693 / 78.14
 | 10000 / 0 | 1.234 / 1.446 | 1.591 / 4.094 | 4.663 / 6.901 |
 | 10000 / 1000 | 1.528 / 2.833 | 28.601 / 33.775 | 71.253 / 79.947 |
 
-Damage area ratios: `small_text` 0.0037, `medium_block` 0.0843, `large_full` 1.0; upload bytes full = 2,916,352 (1024*712*4), partial = area*4.
+Damage area ratios per matrix run: `small_text` 0.0037 / 0.0009 / 0.0001 / 0.0001 (100/1000/10000-0/10000-1000 items), `medium_block` 0.0843 for all runs, `large_full` 1.0 for all runs; upload bytes full = 2,916,352 (1024*712*4), partial = area*4 (authoritative values in JSON).
 
 ## Observations (record-only)
 

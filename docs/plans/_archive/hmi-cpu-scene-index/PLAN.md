@@ -244,4 +244,4 @@ Expected: commit-msg hook passes; working tree clean.
 - [x] Global Constraints carry exact caps, gates and file rules; `session.rs` is not grown; culling is explicitly out of Phase 1 scope.
 - [x] Review Focus lines map to owning tasks: 1/2 -> Task 1 + Task 3 hit-index stages, 3/4 -> Task 2/3, 5 -> Task 2/3 verification.
 - [x] Panel review round 1 findings F1-F7 addressed in rev 2 (lazy index + hit-index benchmark, culling removed, huge-finite/fractional contracts, raw scope label, derives/signature cleanup, validator assertions, attachments header).
-- [x] `docs/plans/README.md` gets one planned row; execution gate remains NOT opened.
+- [x] `docs/plans/README.md` gets one planned row; execution gate was opened by the user for delivery and the plan is now delivered/archived.
