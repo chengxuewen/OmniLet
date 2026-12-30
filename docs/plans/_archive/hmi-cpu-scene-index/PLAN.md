@@ -1,11 +1,11 @@
 # HMI CPU Scene Index Foundation Implementation Plan
 
-> Status: ▶ active | opened 2026-12-30
+> Status: ✅ delivered 2026-12-30 | opened 2026-12-30
 > Goal: implement D66 Phase 1: thresholded spatial indexing for hit testing, scene-scale damage/full-raster parity proofs, and a record-only CPU benchmark baseline for 100/1k/10k items.
 > Attachments: evidence/cpu-scene-baseline.json and evidence/cpu-scene-baseline.md (created by Task 3)
 > Rulings: D66 (2026-12-30, user ruling A: CPU reference backend borrows Qt Graphics View scene/item/index/dirty-viewport semantics; GPU optional accelerator; embedded/MCU separate profile); D55 (Track H baseline); D28/D33/C4/C2 (plan shape, English-only, no circled glyphs); always-on constraints 1-5.
 > Execution gate: **OPENED** by user 2026-12-30 (explicit user go: start hmi-cpu-scene-index; decide Phase 2 after Task 3 evidence); execute Tasks 1-3 sequentially.
-> Revision: rev 3 (2026-12-30) — execution gate opened; rev 2 panel round 1 fixes: lazy HitIndex build + hit-index benchmark stages (F1), culling removed from Phase 1 scope (F2), huge-finite/fractional/negative index contracts (F3), raw-backend benchmark scope labeled (F4), HitIndex derives and signature cleanups (F5), validator coverage expanded (F6), attachments/derives consistency (F7).
+> Revision: rev 4 (2026-12-30) — delivered/archived (Tasks 1-3, evidence `evidence/cpu-scene-baseline.json`); rev 3 opened execution; rev 2 panel round 1 fixes: lazy HitIndex build + hit-index benchmark stages (F1), culling removed from Phase 1 scope (F2), huge-finite/fractional/negative index contracts (F3), raw-backend benchmark scope labeled (F4), HitIndex derives and signature cleanups (F5), validator coverage expanded (F6), attachments/derives consistency (F7).
 
 ## Global Constraints
 
@@ -48,7 +48,7 @@
   - Existing `hit_test` remains unchanged as the linear reference implementation.
 - Produces in `omnilet_hmi_host::input`: preserve `#[derive(Debug, Clone)]` on `InputRouter`; `InputRouter` stores `hits: Vec<HitRegion>` and `index: Option<HitIndex>`; `new` and `replace_hits` set `index = None` (no eager build); `down`/`up` lazily build `HitIndex::new(&self.hits)` on the first query after `new`/`replace_hits` and query via `self.index.hit_test(x, y)`. `cancel`/`pressed` unchanged.
 
-- [ ] **Step 1: Write failing equivalence and router tests (RED)**
+- [x] **Step 1: Write failing equivalence and router tests (RED)**
 
 In `crates/omnilet-hmi-render/tests/input_indexed.rs` add:
 - deterministic fixed-seed LCG generation of 2,048 rects inside 1024x712 with overlaps, plus a query loop over >= 256 points including rect corners, shared edges, outside points, negative/fractional coordinates and non-finite coordinates; assert `HitIndex::new(&hits).hit_test(x, y) == hit_test(&hits, x, y)` everywhere;
@@ -63,11 +63,11 @@ In `crates/omnilet-hmi-host/tests/input_indexed.rs` add a router test: construct
 Run: `pixi run cargo test -p omnilet-hmi-render --test input_indexed`
 Expected: FAIL to compile — `HitIndex` / `HIT_INDEX_THRESHOLD` not found.
 
-- [ ] **Step 2: Implement the index and lazy router integration (GREEN)**
+- [x] **Step 2: Implement the index and lazy router integration (GREEN)**
 
 Implement `HitIndex` in `crates/omnilet-hmi-render/src/input.rs` with the exact fallback/grid/oversized/huge-finite semantics above. Update `InputRouter` in `crates/omnilet-hmi-host/src/input.rs` to store hits + optional index, set `None` on `new`/`replace_hits`, and lazily build on `down`/`up`. Do not change `hit_test` semantics or DisplayList.
 
-- [ ] **Step 3: Verify focused tests and clippy**
+- [x] **Step 3: Verify focused tests and clippy**
 
 Run:
 ```bash
@@ -78,7 +78,7 @@ pixi run cargo clippy -p omnilet-hmi-render -p omnilet-hmi-host --all-targets --
 ```
 Expected: all tests PASS; clippy rc=0.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add crates/omnilet-hmi-render/src/input.rs crates/omnilet-hmi-host/src/input.rs crates/omnilet-hmi-render/tests/input_indexed.rs crates/omnilet-hmi-host/tests/input_indexed.rs
@@ -106,7 +106,7 @@ Expected: commit-msg hook passes; working tree clean.
   - `pub fn build_scene_hits(items: usize) -> Result<Vec<HitRegion>, String>` — returns `Err` for `items == 0`; deterministic grid of `items` `HitRegion`s (ids `1..=items`) inside 1024x712 matching the fixture box cells, used by Task 3 hit-index measurement.
 - Produces in `tests/damage_coverage.rs`: session-level damage proof using `DynamicSession::load` with a deterministic 256-item script at viewport 1024x712 (generated grid rows and state-driven text/size change) and `apply_event`: after each update, `frame_rgba()` equals full `rasterize_pixels_with_fonts`, every pixel byte that changed between before/after lies inside at least one `damage_rects` rect, and a no-change event yields empty damage.
 
-- [ ] **Step 1: Write failing fixture and damage tests (RED)**
+- [x] **Step 1: Write failing fixture and damage tests (RED)**
 
 Extend `crates/omnilet-hmi-host/tests/benchmark_fixture.rs` with tests for `SCENE_BENCH_MATRIX`, `build_scene_fixture(100,10)`, `(1000,100)`, `(10000,0)`, `(10000,1000)`:
 - dimensions 1024x712, `initial.ops.len() == items + texts + 2` (clear + background + item rects + text ops), updated differs and op count matches;
@@ -119,11 +119,11 @@ Create `crates/omnilet-hmi-host/tests/damage_coverage.rs` with the 256-item sess
 `pixi run cargo test -p omnilet-hmi-host --test benchmark_fixture`
 Expected: FAIL to compile — `build_scene_fixture` / `SCENE_BENCH_MATRIX` / `build_scene_layout` / `build_scene_hits` not found.
 
-- [ ] **Step 2: Implement fixture helpers (GREEN)**
+- [x] **Step 2: Implement fixture helpers (GREEN)**
 
 Add the constants, `SceneFixture`, `build_scene_fixture`, `build_scene_layout`, and `build_scene_hits` to `crates/omnilet-hmi-host/src/benchmark.rs`. Keep existing `build_fixture()` behavior and `percentiles()` unchanged.
 
-- [ ] **Step 3: Verify focused tests, damage coverage, and pins**
+- [x] **Step 3: Verify focused tests, damage coverage, and pins**
 
 Run:
 ```bash
@@ -135,7 +135,7 @@ pixi run cargo test -p omnilet-gallery --test section_render
 ```
 Expected: fixture/damage tests PASS; clippy rc=0; both `section_render` runs PASS with the existing Linux pins unchanged.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add crates/omnilet-hmi-host/src/benchmark.rs crates/omnilet-hmi-host/tests/benchmark_fixture.rs crates/omnilet-hmi-host/tests/damage_coverage.rs
@@ -167,12 +167,12 @@ Expected: commit-msg hook passes; working tree clean.
   ```
   No thresholds/verdict fields; stage timings are milliseconds. Default run is CPU-only and does not require a wgpu adapter. Hit-index query stages use the same 256 deterministic query points (rect centers, corners, shared edges, outside, negative/fractional) for `HitIndex::hit_test` and `hit_test`; the example verifies indexed result == linear result for every point before timing and exits non-zero on mismatch. `rasterDamage` keys are exactly `small_text`, `medium_block`, `large_full`; scenario metrics include the four scenario names `small_text`, `medium_block`, `large_full`, `empty`.
 
-- [ ] **Step 1: Observe missing example (RED)**
+- [x] **Step 1: Observe missing example (RED)**
 
 Run: `pixi run cargo run --release -p omnilet-hmi-host --example scene_bench -- --out /tmp/opencode/scene_bench_probe.json`
 Expected: FAIL — no example target named `scene_bench`.
 
-- [ ] **Step 2: Implement the example**
+- [x] **Step 2: Implement the example**
 
 Create `crates/omnilet-hmi-host/examples/scene_bench.rs`. For each matrix entry:
 - build `build_scene_fixture(items, texts)`, `build_scene_layout(items)`, `build_scene_hits(items)`;
@@ -181,7 +181,7 @@ Create `crates/omnilet-hmi-host/examples/scene_bench.rs`. For each matrix entry:
 - record percentiles with `percentiles` (warmup 5, samples 30 defaults) and upload byte formulas (`uploadBytesFull = width*height*4`, `uploadBytesPartial = damageArea*4`).
 - Keep existing `hmi_render_bench.rs` unchanged.
 
-- [ ] **Step 3: Run matrix and write evidence**
+- [x] **Step 3: Run matrix and write evidence**
 
 Run:
 ```bash
@@ -189,7 +189,7 @@ pixi run cargo run --release -p omnilet-hmi-host --example scene_bench -- --out 
 ```
 Expected: exit 0; `HMI_CPU_SCENE_BASELINE written=<path>`; JSON contains 4 runs matching `SCENE_BENCH_MATRIX`, all stage fields present, finite non-negative numbers. Write `cpu-scene-baseline.md` summarizing host, profile, `scope: raw-cpu-backend` (no JS/DynamicSession end-to-end timing), matrix, stage p50/p95/max, damage ratios and indexed-vs-linear hit query numbers; explicitly label record-only / CPU-only / no threshold and state no GPU claim.
 
-- [ ] **Step 4: Validate evidence and gates**
+- [x] **Step 4: Validate evidence and gates**
 
 Run:
 ```bash
@@ -226,7 +226,7 @@ pixi run ci-all
 ```
 Expected: python exit 0; clippy rc=0; `ci-all: 0 red / 24 check tasks (no early exit)`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add crates/omnilet-hmi-host/examples/scene_bench.rs docs/plans/hmi-cpu-scene-index/evidence/cpu-scene-baseline.json docs/plans/hmi-cpu-scene-index/evidence/cpu-scene-baseline.md

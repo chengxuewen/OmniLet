@@ -33,7 +33,7 @@
 
 ## Phase 1: CPU reference scene/index foundation (gate NOT opened)
 
-Executable detailed plan for this phase: `docs/plans/hmi-cpu-scene-index/PLAN.md` (status planned, execution gate NOT opened); the task summaries below are roadmap intent and are refined by that plan's exact interfaces, tests and evidence commands.
+Executable detailed plan for this phase: `docs/plans/_archive/hmi-cpu-scene-index/PLAN.md` (delivered/archived 2026-12-30; Tasks 1-3 executed with record-only evidence `_archive/hmi-cpu-scene-index/evidence/cpu-scene-baseline.json`); the task summaries below remain roadmap intent superseded by that delivered plan.
 
 ### Task 1: Indexed hit testing over scene hit regions (culling deferred to future phase)
 
