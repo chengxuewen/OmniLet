@@ -31,7 +31,7 @@
 3. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
 4. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
 5. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
-6. **HMI renderer/canvas (D66-D70, 2026-12-30)**: CPU default, GPU deferred (trigger 1080p/2K high-refresh or p95 over budget), embedded/MCU separate; roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (gate not opened); Phase 1 `hmi-cpu-scene-index` archived; shaping cache evidence `docs/plans/hmi-backend-architecture/evidence/shaping-cache-baseline.json`; Canvas 2D subset plan `docs/plans/hmi-canvas/PLAN.md` (gate unopened): gradients/paths/transforms/clip/text, rAF, pointer events, gallery group + perf HUD; WHATWG/images/FBO/AA deferred.
+6. **HMI renderer/canvas (D66-D72, 2026-12-30)**: CPU default, GPU deferred (1080p/2K high-refresh or p95 trigger), embedded/MCU separate; roadmap `docs/plans/hmi-backend-architecture/PLAN.md` (gate not opened); Phase 1 `hmi-cpu-scene-index` archived; shaping cache `docs/plans/hmi-backend-architecture/evidence/shaping-cache-baseline.json`; Canvas 2D plan `docs/plans/hmi-canvas/PLAN.md` (gate unopened): host measureText bridge, gradients/paths/transforms/clip/text, rAF, pointer events, gallery+HUD; macOS pin waiver D72; WHATWG/images/FBO/AA deferred.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

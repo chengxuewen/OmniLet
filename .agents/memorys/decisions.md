@@ -49,13 +49,7 @@
 
 > Entries D39..D39 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-30 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
-## D40: Phase 4 C ABI v1 host-to-core event dispatch — supplement to D39 card 3 (2026-12-17, user ruling A)
-
-- **Context**: Phase 4 plan expert-panel conflict C1 found D39 card 3 enumerated the core-to-host event callback but no host-to-core exported event function, while B3 StructuredChannel requires WebView tap/input events to reach the core; the card was walked one by one and ruled A.
-- **Ruling**: add `int32_t om_container_post_event(OmContainer* container, const char* event_json);` to minimal C ABI v1. It accepts a validated StructuredChannel JSON up-event (one UpEvent envelope), returns named ABI error codes on invalid argument/handle/JSON/schema/state, and is the only host-to-core event entry; all other D39 card 3 surface limits (opaque handle, view attach/detach, open/destroy, foreground/background, host event callback, thin JNI/Objective-C++ glue, no broader capability exports) remain unchanged.
-- **Consequences**: Phase 4 plan `docs/plans/mvp-phase4/PLAN.md` Task 4.2 header/ABI tests and Task 4.4 channel wiring include the symbol; D39 card 3 is read together with this supplement; conflict C1 is closed.
-- **Plan of record**: `docs/plans/mvp-roadmap/PLAN.md` (adjudication table row 24, rev 8) and `docs/plans/mvp-phase4/PLAN.md`.
-
+> Entries D40..D40 were moved to [decisions-archived.md](decisions-archived.md) on 2026-12-30 (threshold 60000 chars). Ids are unchanged and citations still resolve.
 
 ## D41: Track T kickoff — Windows license/provider policy and macOS resource choice (2026-12-17, user-adjudicated one by one)
 
@@ -256,3 +250,8 @@
 - **Context**: expert-panel review of `docs/plans/hmi-canvas/PLAN.md` found the plan used a synthetic JS width formula (and overrode Web native measureText) while Native rendering used cosmic-text shaping metrics; conflict 1 was handed to adjudication-walkthrough.
 - **Ruling**: option A — add a synchronous JS-engine host text-metrics bridge: `TextMetricsProvider`/`ScriptEngine::set_text_metrics_provider` across rquickjs/V8/JSC, global `__omniletMeasureText`; Native `measureText` uses the same `measure_canvas_text` source as rendering; Web delegates `measureText` to browser native context unchanged; synthetic formula and override removed; alignment/wrapping uses real metrics.
 - **Anchors**: `docs/plans/hmi-canvas/PLAN.md` Global Constraints/Adjudication 12, Test and Acceptance Matrix, Task 2/3/5; `crates/omnilet-hmi-render/src/font.rs`; `crates/omnilet-jsengine/src/engine.rs`.
+
+## D72: macOS gallery pin waiver and second-panel residual fixes (2026-12-30, user-adjudicated A)
+- **Context**: second expert-panel review of `docs/plans/hmi-canvas/PLAN.md` left R1 Web canvas DOM persistence, R2 macOS pin gate weakening, R3 V8/JSC metrics verification, R4 HUD reset/percentile definitions. User ruled only R2 (explicit waiver) and adopted recommendations for R1/R3/R4.
+- **Ruling**: D72 waiver permits `section_render.rs` macOS pins to be compile-safe `#[ignore]` pending a macOS runner; `final.log` records D72 unverified/no macOS pass. R1 adds stable `data-canvas-key` morph preservation/no-ready-rerun/no-bitmap-reset tests; R3 adds V8/JSC engine-matrix tests/commands with explicit unverified when unavailable; R4 limits HUD reset to settings tap/animation start-stop/mode-page switch and defines per-sample render=work+raster then percentiles.
+- **Anchors**: `docs/plans/hmi-canvas/PLAN.md` Adjudication 13, Task 2/3/9/10, Test and Acceptance Matrix; `crates/omnilet-gallery/tests/section_render.rs`.

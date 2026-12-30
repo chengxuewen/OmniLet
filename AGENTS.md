@@ -202,7 +202,6 @@ file. Read the source file before acting on a rule you are unsure about.
 - full text: `.agents/memorys/decisions.md`
 - archive (rotated out): `.agents/memorys/decisions-archived.md`
 - ... 7 older entries omitted (read the full file)
-- D47: G2 standard performance measurements — V8 C-ABI probe (2026-12-18, user ruling A)
 - D48: F1 local T1 gates scoped as CI (2026-12-18, user ruling A)
 - D49: Linux JSC backend for R1/F2/F3 engine-semantics evidence (2026-12-18, user ruling A)
 - D50: A2 scoped to automated browser matrix plus documented unavailable hosts (2026-12-18, user ruling A)
@@ -227,6 +226,7 @@ file. Read the source file before acting on a rule you are unsure about.
 - D69: QNanoPainter benchmark walkthrough — Canvas subset scope and gallery (2026-12-30, user-adjudicated one by one)
 - D70: Gallery Canvas performance HUD across settings, modes, and backends (2026-12-30, user directive)
 - D71: Canvas measureText adjudication — host metrics bridge (2026-12-30, panel conflict adjudication A)
+- D72: macOS gallery pin waiver and second-panel residual fixes (2026-12-30, user-adjudicated A)
 
 ### pitfalls
 - full text: `.agents/memorys/pitfalls.md`
