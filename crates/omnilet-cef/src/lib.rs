@@ -306,7 +306,29 @@ pub struct OfflineProvider {
     state: ServingState,
 }
 
+const BUNDLED_FONT_FILES: [(&str, &[u8]); 2] = [
+    (
+        "omnilet-fonts/NotoSansCJKsc-Regular.otf",
+        include_bytes!("../../omnilet-hmi-render/assets/fonts/NotoSansCJKsc-Regular.otf"),
+    ),
+    (
+        "omnilet-fonts/NotoSansCJKsc-Bold.otf",
+        include_bytes!("../../omnilet-hmi-render/assets/fonts/NotoSansCJKsc-Bold.otf"),
+    ),
+];
+
 impl OfflineProvider {
+    /// Runtime-provided font bytes shared with the HMI FontRegistry.
+    pub fn resolve_virtual(&self, url: &str) -> Option<(&'static [u8], &'static str)> {
+        let rel = url.strip_prefix("omnilet://app/")?;
+        let rel = rel.split('#').next().unwrap_or(rel);
+        let rel = rel.split('?').next().unwrap_or(rel);
+        BUNDLED_FONT_FILES
+            .iter()
+            .find(|(name, _)| *name == rel)
+            .map(|(_, bytes)| (*bytes, "font/otf"))
+    }
+
     /// Map an omnilet://app/<path> request to a file under the serving root.
     /// Returns (file_path, mime) or None (not ours / traversal miss —
     /// omnilet-protocol resolve is the traversal-proof single point).
@@ -357,6 +379,7 @@ fn mime_for(path: &std::path::Path) -> &'static str {
         "svg" => "image/svg+xml",
         "wasm" => "application/wasm",
         "ttf" => "font/ttf",
+        "otf" => "font/otf",
         "woff2" => "font/woff2",
         _ => "application/octet-stream",
     }
@@ -434,6 +457,14 @@ wrap_resource_request_handler! {
             request: Option<&mut Request>,
         ) -> Option<ResourceHandler> {
             let url = request.map(|r| cef_url_str(&r.url()))?;
+            if let Some((bytes, mime)) = self.provider.resolve_virtual(&url) {
+                // Runtime-provided font is not counted in offline served hits.
+                return Some(bridge::OfflineResHandler::new(
+                    std::sync::Arc::new(bytes.to_vec()),
+                    mime.to_string(),
+                    std::sync::Arc::new(std::sync::Mutex::new(0i64)),
+                ));
+            }
             let (path, mime) = self.provider.resolve_omnilet(&url)?;
             // NOTE: cef_response.mime_type accepts the bare type only — a
             // "; charset=..." suffix fails MIME parsing and Chromium falls

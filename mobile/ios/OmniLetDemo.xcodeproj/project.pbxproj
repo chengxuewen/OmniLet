@@ -14,6 +14,8 @@
 		69E80183933DE439578C278B /* PackageSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B117B30694D838D9C3FE309C /* PackageSchemeHandler.swift */; };
 		A9D4406B64FB663BD39DB758 /* E2ERuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF0E01A181E5BE7A31C24B7 /* E2ERuntime.swift */; };
 		AA363904054AF450596BC70E /* package in Resources */ = {isa = PBXBuildFile; fileRef = 4FE53CCD75F67F5D47DA5A04 /* package */; };
+		7A1B2C3D4E5F60718293A4B5 /* hmi in Resources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B6 /* hmi */; };
+		7A1B2C3D4E5F60718293A4B7 /* omnilet-fonts in Resources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B8 /* omnilet-fonts */; };
 		B9256633DBAB0CD8880AD8E0 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B343883FFDC5540731C9397B /* Foundation.framework */; };
 		D740AD0E9C32688E9DFE1709 /* omnilet-bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 3A777EDDD767C0560480B516 /* omnilet-bridge.js */; };
 		DB20A5FB4DD5CED959B0EAC4 /* ContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61282E276EFEDD9008C16F72 /* ContainerView.swift */; };
@@ -46,6 +48,8 @@
 		22EC589E0B3E9A6C3C99707C /* OmniLetBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmniLetBridgeTests.swift; sourceTree = "<group>"; };
 		3A777EDDD767C0560480B516 /* omnilet-bridge.js */ = {isa = PBXFileReference; includeInIndex = 1; path = "omnilet-bridge.js"; sourceTree = "<group>"; };
 		4FE53CCD75F67F5D47DA5A04 /* package */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = package; sourceTree = "<group>"; };
+		7A1B2C3D4E5F60718293A4B6 /* hmi */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = hmi; sourceTree = "<group>"; };
+		7A1B2C3D4E5F60718293A4B8 /* omnilet-fonts */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = omnilet-fonts; sourceTree = "<group>"; };
 		5F72CA6759AB8E4A0DA9AF50 /* OmniLetE2ETests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmniLetE2ETests.swift; sourceTree = "<group>"; };
 		61282E276EFEDD9008C16F72 /* ContainerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContainerView.swift; sourceTree = "<group>"; };
 		73DA1C739F9BFE881DE42B45 /* OmniLetDemoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OmniLetDemoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -129,6 +133,8 @@
 				3A777EDDD767C0560480B516 /* omnilet-bridge.js */,
 				B99D483CD2CD7EAE7BB946EA /* omnilet-runtime.js */,
 				4FE53CCD75F67F5D47DA5A04 /* package */,
+				7A1B2C3D4E5F60718293A4B6 /* hmi */,
+				7A1B2C3D4E5F60718293A4B8 /* omnilet-fonts */,
 			);
 			name = Resources;
 			path = Resources;
@@ -265,6 +271,8 @@
 				D740AD0E9C32688E9DFE1709 /* omnilet-bridge.js in Resources */,
 				DD722520E21E353A6589BDC7 /* omnilet-runtime.js in Resources */,
 				AA363904054AF450596BC70E /* package in Resources */,
+				7A1B2C3D4E5F60718293A4B5 /* hmi in Resources */,
+				7A1B2C3D4E5F60718293A4B7 /* omnilet-fonts in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

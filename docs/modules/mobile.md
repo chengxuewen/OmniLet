@@ -56,13 +56,75 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
   `JavaScriptCore.framework` and `omnilet-abi` selects it with
   `--no-default-features --features jsc` (D52 card 2).
 - `mobile/ios/OmniLetDemo` and `mobile/android` provide a native gallery shell
-  for the gallery package: app bar with `Native` (desktop-only placeholder) /
-  `Web` segmented control + overflow info, native 7-section navigation
-  (2-row equal pills on phone portrait, single row on phone landscape, left
-  sidebar on tablet), and a responsive WebView body. They inject a mobile
-  viewport meta plus responsive CSS and support portrait + landscape rotations;
-  Android uses `configChanges` to preserve WebView state across rotation and
-  handles pre-API-33 asset reading.
+  for the gallery package: app bar with `Native` / `Web` segmented control +
+  overflow info, native 7-section navigation (2-row equal pills on phone
+  portrait, single row on phone landscape, left sidebar on tablet), and a
+  responsive WebView body. They inject a mobile viewport meta plus responsive
+  CSS and support portrait + landscape rotations; Android uses `configChanges`
+  to preserve WebView state across rotation and handles pre-API-33 asset
+  reading.
+- Mobile Native HMI phase 2 (2026-12-29): `omnilet-hmi-host` selects its
+  script engine at compile time (`rquickjs` desktop/lite, `v8` Android
+  standard, `jsc` iOS) through `ScriptEngineFactory`; `DynamicRuntime` and
+  `DynamicSession` accept an injected factory. The dynamic HMI layout supports
+  percent/fill dimensions, `flex: 1` main-axis fill, viewport width/height
+  media queries, and hidden (`display: none`) nodes that stay in the session
+  tree for section dispatch but are skipped by layout and drawing. The gallery
+  HMI package uses the same responsive rules as the Web package (phone
+  portrait/landscape and tablet).
+- Android: `omnilet-android-jni` has the opt-in `hmi` feature; the build script
+  supports `--with-hmi` and macOS/Linux toolchains. Gradle stages HMI assets
+  via `-PomniletHmiDir`; `ImageView` (`FIT_CENTER`) displays the deterministic
+  CPU frame, maps touches to frame coordinates, resizes the session on rotation,
+  and keeps Native/Web switching fail-closed to Web when session or first frame
+  load fails. iOS: `omnilet-ios-glue --features jsc,hmi` exports the HMI C
+  functions; `scripts/build_ios_host.sh --hmi-package-dir` stages the HMI
+  package; `ContainerView` uses `UIImageView` + touch mapping + `hmiResize` on
+  rotation with the same fail-closed switch. Both shells keep one selected
+  section and keep both page instances alive across Native/Web toggles.
+- Mobile Web Input/keyboard + Native toggle + rotation regression: Android
+  `scripts/testlab/mobile_gallery_web_regression.py` (pixi task
+  `test-mobile-gallery-web`); iOS `OmniLetGalleryUITests` (dedicated class so
+  the counter E2E class is unaffected). Evidence:
+  `docs/plans/mobile-native-phase2/evidence/`.
+- Follow-up parity pass (2026-12-29): the gallery's Web and HMI targets now
+  compile the same fixed-box responsive CSS (mobile breakpoints in
+  `examples/hmi-gallery/pages/index/index.css` carry rounded corners, spacing
+  and explicit heights); the Android/iOS shells skip their component CSS for
+  the gallery package and keep only shell reset/viewport behavior (the legacy
+  injected stylesheet remains for non-gallery packages). `DisplayList` v4 adds
+  `FillRoundRect`/`StrokeRoundRect` (Skia RRect, anti-aliased) and the dynamic
+  HMI style carries `radius`; rounded-corner rules now live in the shared base
+  CSS so desktop and mobile Web/Native use the same component shapes (desktop
+  geometry unchanged; macOS `section_render` pinned hashes refreshed, Linux
+  pinned hashes still need a Linux-host refresh). iOS serves the viewport meta
+  inside the package HTML response (`PackageSchemeHandler.injectViewportMeta`)
+  so the shared `@media` rules apply before first layout on WKWebView (the
+  document-start JS meta injection alone left Web overflow/clipped on iOS).
+  Compiled web HTML declares `<meta charset="utf-8">` and the iOS scheme
+  handler appends `charset=utf-8` to text responses so CJK text renders
+  correctly on WebKit. Mobile focused fields keep a 16px font-size so WKWebView
+  does not auto-zoom the page on focus (iOS restores no zoom after keyboard
+  dismiss otherwise).
+  Font parity (D59, 2026-12-30): the compiler web shell declares
+  `@font-face { font-family: "OmniLet Sans"; src: url("./omnilet-fonts/NotoSansCJKsc-Regular.otf") }`
+  with the same OTF bytes used by the HMI `FontRegistry`, `line-height: 1.2`
+  matching the HMI shaping default, `font-synthesis: none` and
+  `-webkit-text-size-adjust: 100%`. Hosts serve that virtual font path without
+  counting it as a package asset hit (macOS WKWebView/CEF, Android
+  `assets/omnilet-fonts`, iOS `Resources/omnilet-fonts`). Mobile Native HMI
+  sessions create with `load_with_scale(displayScale/density)` so iOS renders
+  physical 3x frames (1206x2034, ~14-22 ms) and Android matches device density;
+  touch mapping stays in logical viewport coordinates. Standalone H5 publish
+  artifacts will auto-emit the shared `omnilet-fonts/` asset at the publish
+  root (D60 card 1 A, implementation pending); explicit per-rule CSS
+  `line-height`/`letter-spacing`/`font-weight` support is ruled for one batch
+  including real weight faces (D60 card 2 B, implementation pending).
+  Native input is wired through hidden native controls: Android
+  `EditText` + `TextWatcher` and iOS `UITextField` delegate forward
+  focus/text/backspace/confirm/blur to `DynamicSession::pointer_tap` /
+  `insert_text` / `handle_key` / `blur_input`; tapping an input opens the
+  system keyboard and updates the frame. Follow-up typography/gesture round delivered 2026-12-30 (D60-D63): `scripts/package_h5.sh` stages shared `omnilet-fonts/` at H5 publish root; `line-height`/`letter-spacing`/`font-weight` are parsed into milli-px style fields and rendered via DisplayList v5 `DrawTextV4` (tag 12); Regular 400 + Bold 700 OTF faces are bundled and routed on all hosts; shared base CSS adds `touch-action: manipulation` for fast tapping. iOS Web zoom is hard-locked (D63; supersedes touch-action-only D61): injected viewport meta uses `maximum-scale=1, user-scalable=no` (existing meta replaced), `ignoresViewportScaleLimits=false`, pinch recognizer disabled, zoom scale clamped to 1 and internal double-tap recognizers disabled on load/finish. Acceptance: `scripts/test_ios_gallery_zoom.sh` (`pixi run test-ios-gallery-zoom`) runs unit config checks + full `OmniLetGalleryUITests` including pinch-roundtrip red/green proof. Evidence `docs/plans/_archive/mobile-typography-parity/evidence/`. Web input focus switch (D64, 2026-12-30): `compiler/runtime/web/dom-adapter.ts` now morphs existing DOM nodes in place (keyed by `data-key`/`data-omnilet-input-key`) instead of replacing `host.innerHTML` on every reactive flush, preserving input identity/focus/caret across blur-driven state updates; fake docs without DOM APIs keep the innerHTML fallback. Verified by JSDOM focus-switch identity test (red→green), iOS `testGalleryWebInputFocusSwitchKeepsKeyboard` (red→green), and Android `mobile_gallery_web_regression.py` 20/20 incl. second-input focus/keyboard/text. iOS tap highlight: shared base CSS and iOS legacy injected CSS now set `-webkit-tap-highlight-color: transparent` on root/controls so tapping inputs no longer flashes WebKit's default gray overlay (PIT-55).
 - `mobile/ios/OmniLetDemo` embeds the SDK in a WKWebView host with
   `omnilet://appassets` custom-scheme serving, `omnilet-bridge.js` storage
   bridge, lifecycle forwarding, and debug-only E2E toolbar/probe writing

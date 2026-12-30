@@ -32,5 +32,14 @@ fn omnilet_url_resolution_reuses_protocol_traversal_proofs() {
     assert!(provider.resolve_omnilet("omnilet://app/../../etc/passwd").is_none());
     assert!(provider.resolve_omnilet("https://example.com/x").is_none());
     assert_eq!(provider.served_hits(), 4, "each hit counted (example-side proof)");
+    for name in ["NotoSansCJKsc-Regular.otf", "NotoSansCJKsc-Bold.otf"] {
+        let url = format!("omnilet://app/omnilet-fonts/{name}");
+        let (font, mime) = provider
+            .resolve_virtual(&url)
+            .expect("bundled font virtual asset");
+        assert_eq!(mime, "font/otf");
+        assert!(!font.is_empty());
+    }
+    assert_eq!(provider.served_hits(), 4, "virtual font is not counted as package hit");
     let _ = std::fs::remove_dir_all(&root);
 }

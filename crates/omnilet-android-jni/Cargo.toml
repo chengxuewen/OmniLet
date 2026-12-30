@@ -11,12 +11,16 @@ path = "src/lib.rs"
 
 [dependencies]
 omnilet-abi = { path = "../omnilet-abi", version = "0.1.0", default-features = false }
+omnilet-hmi-host = { path = "../omnilet-hmi-host", version = "0.1.0", default-features = false, optional = true }
+omnilet-hmi-render = { path = "../omnilet-hmi-render", version = "0.1.0", optional = true }
 jni = "=0.22.4"
+serde_json = { version = "=1.0.157", optional = true }
 
 [features]
 default = ["standard"]
-standard = ["omnilet-abi/v8"]
-lite = ["omnilet-abi/lite", "omnilet-abi/lite-bindgen"]
+standard = ["omnilet-abi/v8", "omnilet-hmi-host?/v8"]
+lite = ["omnilet-abi/lite", "omnilet-abi/lite-bindgen", "omnilet-hmi-host?/rquickjs"]
+hmi = ["dep:omnilet-hmi-host", "dep:omnilet-hmi-render", "dep:serde_json"]
 
 [lints]
 workspace = true

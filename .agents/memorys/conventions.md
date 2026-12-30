@@ -70,3 +70,8 @@ Listing options for the user to choose without the above analysis is forbidden.
 ## C6: intentional void — id never used; gap kept so history is append-only and never renumbered
 ## C7: intentional void — id never used; gap kept so history is append-only and never renumbered
 ## C8: intentional void — id never used; gap kept so history is append-only and never renumbered
+
+## C12: User-reported runtime bug fixes need observed red -> green proof (2026-12-30, user correction)
+- **Constraint**: a fix for a user-visible runtime behavior is not complete until an automated test has been observed FAILING on the unfixed code and PASSING after the fix. A test that is green before the change (e.g. XCUITest `doubleTap()` for WKWebView zoom) must be replaced or supplemented with a red-capable probe (pinch gesture/frame assertion, viewport meta assertion) before reporting success.
+- **Check**: run the targeted regression test before applying the fix (or temporarily revert the fix) and save the failing log; the acceptance script (`bash scripts/test_ios_gallery_zoom.sh` / `pixi run test-ios-gallery-zoom`) must pass after. Evidence example: `docs/plans/_archive/mobile-typography-parity/evidence/ios-zoom-pinch-red.log` vs `ios-gallery-zoom-acceptance.log`.
+- **Precedent**: iOS Web double-tap zoom survived D61 because both the CSS-only approach and the first `doubleTap()` UI test gave a false green; the pinch probe failed red before D63.

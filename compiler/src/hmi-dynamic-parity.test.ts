@@ -181,7 +181,7 @@ describe('web/hmi dynamic semantic parity', () => {
       expect(hmi.artifacts).not.toContain('pages/index/index.hmi.bin')
       const hmiJs = readFileSync(join(hmiDir, 'pages/index/index.hmi.js'), 'utf8')
       expect(hmiJs).toContain("require('omnilet-hmi-runtime.js')")
-      expect(hmiJs).toContain('globalThis.__omniletRender = function (stateJson)')
+      expect(hmiJs).toContain('globalThis.__omniletRender = function (stateJson, viewport)')
 
       const states = await recordWebStates(webDir)
       expect(states.map((s) => s.name)).toEqual([

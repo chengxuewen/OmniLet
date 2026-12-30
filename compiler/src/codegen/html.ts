@@ -26,12 +26,14 @@ export function emitHtml(
     '<!DOCTYPE html>',
     '<html>',
     '<head>',
+    '<meta charset="utf-8">',
     `<title>${escAttr(opts.title)}</title>`,
     // Base presentation reset shared by every web package. It aligns browser
     // defaults with the HMI host contract: zero body margin, border-box sizing
     // (HMI width/height include padding+border), left-aligned unstyled controls,
-    // and the bundled-font family so Web and HMI render the same geometry.
-    '<style>html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; } *, *::before, *::after { box-sizing: border-box; } body { font-family: "Noto Sans CJK SC", "Noto Sans", sans-serif; line-height: 1.3; } #app { width: 100%; height: 100%; } button, input { font: inherit; margin: 0; border: 0; padding: 0; background: transparent; color: inherit; text-align: left; outline: none; appearance: none; -webkit-appearance: none; }</style>',
+    // and the runtime-served bundled font (same bytes as HMI FontRegistry) so
+    // Web and Native share glyph outlines, metrics, line-height 1.2 and sizes.
+    '<style>@font-face { font-family: "OmniLet Sans"; src: url("./omnilet-fonts/NotoSansCJKsc-Regular.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: block; } @font-face { font-family: "OmniLet Sans"; src: url("./omnilet-fonts/NotoSansCJKsc-Bold.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: block; } html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fff; -webkit-text-size-adjust: 100%; } *, *::before, *::after { box-sizing: border-box; } body { font-family: "OmniLet Sans", "Noto Sans CJK SC", "Noto Sans", sans-serif; line-height: 1.2; font-synthesis: none; } html, body, button, input, a, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; } #app { width: 100%; height: 100%; } button, input { font: inherit; margin: 0; border: 0; padding: 0; background: transparent; color: inherit; text-align: left; outline: none; appearance: none; -webkit-appearance: none; }</style>',
     ...cssLinks,
     '</head>',
     '<body>',

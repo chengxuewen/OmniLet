@@ -156,7 +156,7 @@ describe('compiler HMI dynamic subset', () => {
       const code = readFileSync(join(tmpA, 'pages/index/index.hmi.js'), 'utf8')
       expect(code).toContain("require('omnilet-hmi-runtime.js')")
       expect(code).toContain('createPage(')
-      expect(code).toContain('globalThis.__omniletRender = function (stateJson)')
+      expect(code).toContain('globalThis.__omniletRender = function (stateJson, viewport)')
       expect(readFileSync(join(tmpA, 'pages/index/index.hmi.js'))).toEqual(
         readFileSync(join(tmpB, 'pages/index/index.hmi.js')),
       )
@@ -208,6 +208,60 @@ describe('compiler HMI dynamic subset', () => {
     } finally {
       rmSync(tmp, { recursive: true, force: true })
       p.cleanup()
+    }
+  })
+
+  it('emits line-height, letter-spacing and font-weight styles from CSS', async () => {
+    const css = DYNAMIC_CSS
+      .replace('.title { display: flex; flex-direction: column; width: 359px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 16px; }',
+        '.title { display: flex; flex-direction: column; width: 359px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 16px; line-height: 1.5; letter-spacing: 1px; font-weight: bold; }')
+      .replace('.msg { display: flex; flex-direction: column; width: 359px; height: 40px; padding: 0px; gap: 0px; color: #000000; font-size: 14px; }',
+        '.msg { display: flex; flex-direction: column; width: 359px; height: 40px; padding: 0px; gap: 0px; color: #000000; font-size: 14px; line-height: 24px; letter-spacing: 0.1em; }')
+    const tmp = mkdtempSync(join(tmpdir(), 'omnilet-hmi-dyn-type-'))
+    const p = writeProject({ css })
+    try {
+      const res = await compileClean({ root: p.root, outDir: tmp, target: 'hmi', appId: 'dev.omnilet.dyn' })
+      expect(res.ok).toBe(true)
+      const { render } = runGeneratedRender(readFileSync(join(tmp, 'pages/index/index.hmi.js'), 'utf8'))
+      const state = JSON.stringify({ count: 1, label: '+1', show: true, title: 'Hello', list: [] })
+      type Node = { uid: string; style?: Record<string, unknown>; children: Node[] }
+      const tree = JSON.parse(render(state)) as Node
+      const byUid = new Map<string, Node>()
+      const collect = (node: Node): void => {
+        byUid.set(node.uid, node)
+        for (const child of node.children) collect(child)
+      }
+      collect(tree)
+      expect(byUid.get('2')?.style).toMatchObject({
+        lineHeightMilli: 24000,
+        letterSpacingMilli: 1000,
+        fontWeight: 700,
+      })
+      expect(byUid.get('5')?.style).toMatchObject({
+        lineHeightMilli: 24000,
+        letterSpacingMilli: 1400,
+      })
+      expect(byUid.get('5')?.style?.fontWeight).toBeUndefined()
+      expect(byUid.get('3')?.style?.lineHeightMilli).toBeUndefined()
+    } finally {
+      rmSync(tmp, { recursive: true, force: true })
+      p.cleanup()
+    }
+  })
+
+  it('rejects unsupported typography values with diagnostic 216', async () => {
+    const cases = [
+      '.title { width: 359px; height: 32px; font-size: 16px; line-height: 0; }',
+      '.title { width: 359px; height: 32px; font-size: 16px; line-height: 4; }',
+      '.title { width: 359px; height: 32px; font-size: 16px; letter-spacing: 33px; }',
+      '.title { width: 359px; height: 32px; font-size: 16px; font-weight: 500; }',
+      '.title { width: 359px; height: 32px; font-size: 16px; font-weight: 600; }',
+    ]
+    for (const extra of cases) {
+      const css = DYNAMIC_CSS + `\n${extra}\n`
+      const res = await compileDynamic({ css })
+      expect(res.ok).toBe(false)
+      expect(res.diagnostics.map((d) => d.code)).toContain(216)
     }
   })
 

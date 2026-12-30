@@ -152,3 +152,5 @@ mobile/ios/build/
 mobile/ios/DerivedData/
 mobile/ios/OmniLetDemo/Resources/omnilet-runtime.js
 mobile/ios/OmniLetDemo/Resources/package/
+mobile/ios/OmniLetDemo/Resources/hmi/
+mobile/ios/OmniLetDemo/Resources/omnilet-fonts/

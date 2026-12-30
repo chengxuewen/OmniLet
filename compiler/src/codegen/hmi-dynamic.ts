@@ -6,7 +6,7 @@ import { parseExpr, type ExprNode } from '../expr'
 import { classPrefix } from '../rewrite'
 import { HMI_MAX_TEXT_BYTES } from './displaylist'
 import { HMI_VIEWPORT, type HmiDirection, type HmiRole } from './hmi-layout'
-import type { ResolvedHmiStyle } from './hmi'
+import type { HmiLength, HmiMediaCondition, HmiMediaStyle, ResolvedHmiStyle } from './hmi'
 import type { TableSet } from '../tables'
 import type { Diag } from '../types'
 
@@ -56,26 +56,38 @@ export type DynamicTemplateNode = {
   loop?: { list: ExprNode; item: string; index: string; key: ExprNode }
   text?: DynamicTextPart[]
   input?: DynamicInputTemplate
+  media?: DynamicMediaStyle[]
   children: DynamicTemplateNode[]
 }
 
 export type DynamicStyle = {
-  width: number
-  height: number
+  width: HmiLength
+  height: HmiLength
   flexDirection: HmiDirection
+  flexGrow?: number
+  display?: 'flex' | 'none'
   padding: number
   gap: number
   fill?: string
   stroke?: string
   strokeWidth?: number
+  radius?: number
   textColor?: string
   fontSize?: number
+  lineHeightMilli?: number
+  letterSpacingMilli?: number
+  fontWeight?: number
+}
+
+export type DynamicMediaStyle = {
+  condition: HmiMediaCondition
+  style: Partial<DynamicStyle>
 }
 
 export type DynamicStyleResolver = (
   tag: string,
   classes: readonly string[],
-) => { style: ResolvedHmiStyle; diagnostics: Diag[] }
+) => { style: ResolvedHmiStyle; media?: HmiMediaStyle[]; diagnostics: Diag[] }
 
 function propRawName(p: VueProp): string {
   return p.rawName ?? p.name ?? ''
@@ -474,7 +486,13 @@ export function buildDynamicTemplate(
       return null
     }
     if (css.stroke !== undefined && css.strokeWidth !== undefined) {
-      if (css.strokeWidth <= 0 || css.strokeWidth > Math.min(width, height)) {
+      if (css.strokeWidth <= 0) {
+        diagnostics.push(
+          hmiDiag(219, `border width ${css.strokeWidth} exceeds min(${width},${height})`, { file, line: 0, col: 0 }),
+        )
+        return null
+      }
+      if (typeof width === 'number' && typeof height === 'number' && css.strokeWidth > Math.min(width, height)) {
         diagnostics.push(
           hmiDiag(219, `border width ${css.strokeWidth} exceeds min(${width},${height})`, { file, line: 0, col: 0 }),
         )
@@ -485,14 +503,40 @@ export function buildDynamicTemplate(
       width,
       height,
       flexDirection: css.flexDirection,
+      ...(css.flexGrow !== undefined ? { flexGrow: css.flexGrow } : {}),
+      ...(css.display !== undefined ? { display: css.display } : {}),
       padding: css.padding,
       gap: css.gap,
       ...(css.fill !== undefined ? { fill: css.fill } : {}),
       ...(css.stroke !== undefined ? { stroke: css.stroke } : {}),
       ...(css.strokeWidth !== undefined ? { strokeWidth: css.strokeWidth } : {}),
+      ...(css.radius !== undefined ? { radius: css.radius } : {}),
       ...(css.textColor !== undefined ? { textColor: css.textColor } : {}),
       ...(css.fontSize !== undefined ? { fontSize: css.fontSize } : {}),
+      ...(css.lineHeightMilli !== undefined ? { lineHeightMilli: css.lineHeightMilli } : {}),
+      ...(css.letterSpacingMilli !== undefined ? { letterSpacingMilli: css.letterSpacingMilli } : {}),
+      ...(css.fontWeight !== undefined ? { fontWeight: css.fontWeight } : {}),
     }
+    const media: DynamicMediaStyle[] = (resolved.media ?? []).map(({ condition, style: partial }) => {
+      const styleOut: Partial<DynamicStyle> = {}
+      if (partial.width !== undefined) styleOut.width = partial.width
+      if (partial.height !== undefined) styleOut.height = partial.height
+      if (partial.flexDirection !== undefined) styleOut.flexDirection = partial.flexDirection
+      if (partial.flexGrow !== undefined) styleOut.flexGrow = partial.flexGrow
+      if (partial.display !== undefined) styleOut.display = partial.display
+      if (partial.padding !== undefined) styleOut.padding = partial.padding
+      if (partial.gap !== undefined) styleOut.gap = partial.gap
+      if (partial.fill !== undefined) styleOut.fill = partial.fill
+      if (partial.stroke !== undefined) styleOut.stroke = partial.stroke
+      if (partial.strokeWidth !== undefined) styleOut.strokeWidth = partial.strokeWidth
+      if (partial.radius !== undefined) styleOut.radius = partial.radius
+      if (partial.textColor !== undefined) styleOut.textColor = partial.textColor
+      if (partial.fontSize !== undefined) styleOut.fontSize = partial.fontSize
+      if (partial.lineHeightMilli !== undefined) styleOut.lineHeightMilli = partial.lineHeightMilli
+      if (partial.letterSpacingMilli !== undefined) styleOut.letterSpacingMilli = partial.letterSpacingMilli
+      if (partial.fontWeight !== undefined) styleOut.fontWeight = partial.fontWeight
+      return { condition, style: styleOut }
+    })
     const id = nextId++
     let ifExpr: ExprNode | undefined
     if (ifRaw !== undefined) {
@@ -600,6 +644,7 @@ export function buildDynamicTemplate(
       ...(loop !== undefined ? { loop } : {}),
       ...(text !== undefined ? { text } : {}),
       ...(inputMeta !== undefined ? { input: inputMeta } : {}),
+      ...(media.length > 0 ? { media } : {}),
       children,
     }
   }
@@ -672,8 +717,26 @@ export function emitDynamicRenderJs(root: DynamicTemplateNode): string {
   let seq = 0
   const fresh = (prefix: string): string => `__${prefix}${seq++}`
   const indent = (depth: number): string => '  '.repeat(depth)
-  lines.push('globalThis.__omniletRender = function (stateJson) {')
+  lines.push('globalThis.__omniletRender = function (stateJson, viewport) {')
+  lines.push('  var __vp = (viewport && typeof viewport.width === "number" && typeof viewport.height === "number") ? viewport : {"width":1024,"height":712};')
   lines.push('  var __state = JSON.parse(stateJson);')
+  lines.push('  function __mediaOk(c) {')
+  lines.push('    if (c.minWidth !== undefined && __vp.width < c.minWidth) { return false; }')
+  lines.push('    if (c.maxWidth !== undefined && __vp.width > c.maxWidth) { return false; }')
+  lines.push('    if (c.minHeight !== undefined && __vp.height < c.minHeight) { return false; }')
+  lines.push('    if (c.maxHeight !== undefined && __vp.height > c.maxHeight) { return false; }')
+  lines.push('    return true;')
+  lines.push('  }')
+  lines.push('  function __resolveStyle(base, media) {')
+  lines.push('    var out = {};')
+  lines.push('    for (var k in base) { out[k] = base[k]; }')
+  lines.push('    for (var i = 0; i < media.length; i++) {')
+  lines.push('      if (__mediaOk(media[i].condition)) {')
+  lines.push('        for (var m in media[i].style) { out[m] = media[i].style[m]; }')
+  lines.push('      }')
+  lines.push('    }')
+  lines.push('    return out;')
+  lines.push('  }')
   lines.push('  function __str(v) { return v === undefined || v === null ? "" : String(v); }')
   lines.push('  function __get(v, parts) {')
   lines.push('    for (var i = 0; i < parts.length; i++) {')
@@ -752,8 +815,12 @@ export function emitDynamicRenderJs(root: DynamicTemplateNode): string {
   ): void => {
     const pad = indent(depth)
     const nodeVar = fresh('node')
+    const styleVar = fresh('style')
     const uidExpr = loopPrefix === '' ? JSON.stringify(String(node.id)) : `${JSON.stringify(String(node.id))} + ${loopPrefix}`
-    lines.push(`${pad}var ${nodeVar} = { uid: ${uidExpr}, role: ${JSON.stringify(node.role)}, style: ${JSON.stringify(node.style)} };`)
+    lines.push(
+      `${pad}var ${styleVar} = __resolveStyle(${JSON.stringify(node.style)}, ${JSON.stringify(node.media ?? [])});`,
+    )
+    lines.push(`${pad}var ${nodeVar} = { uid: ${uidExpr}, role: ${JSON.stringify(node.role)}, style: ${styleVar} };`)
     if (node.tap !== undefined) {
       lines.push(`${pad}${nodeVar}.tap = ${JSON.stringify(node.tap)};`)
     }

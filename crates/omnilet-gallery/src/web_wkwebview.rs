@@ -204,8 +204,18 @@ fn mime_for(path: &Path) -> &'static str {
         "json" => "application/json",
         "png" => "image/png",
         "svg" => "image/svg+xml",
+        "otf" => "font/otf",
         _ => "application/octet-stream",
     }
+}
+
+fn virtual_font(uri: &str) -> Option<&'static [u8]> {
+    let rel = uri.strip_prefix("omnilet://app/")?;
+    let rel = rel.split(['?', '#']).next().unwrap_or(rel);
+    omnilet_hmi_render::font::bundled_font_files()
+        .iter()
+        .find(|(name, _)| *name == rel)
+        .map(|(_, bytes)| *bytes)
 }
 
 fn serve_request(
@@ -213,6 +223,13 @@ fn serve_request(
     uri: &str,
     served: &AtomicUsize,
 ) -> wry::http::Response<Cow<'static, [u8]>> {
+    if let Some(font) = virtual_font(uri) {
+        return wry::http::Response::builder()
+            .status(200)
+            .header("Content-Type", "font/otf")
+            .body(Cow::Borrowed(font))
+            .expect("font response");
+    }
     let Some(path) = resolve_web_path(web_dir, uri) else {
         return wry::http::Response::builder()
             .status(404)

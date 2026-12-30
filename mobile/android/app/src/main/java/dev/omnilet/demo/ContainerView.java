@@ -9,10 +9,15 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -22,7 +27,9 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import org.json.JSONObject;
@@ -35,6 +42,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,6 +56,8 @@ public class ContainerView extends FrameLayout {
     static final int EVENT_FRAME = 6;
 
     private final WebView webView;
+    private final ImageView nativeView;
+    private final EditText hmiInput;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final List<String> pendingFrames = new ArrayList<>();
     private volatile long handle = 0L;
@@ -67,6 +77,14 @@ public class ContainerView extends FrameLayout {
     private boolean galleryShellEnabled = false;
     private boolean layoutTablet = false;
     private boolean layoutShort = false;
+    private long hmiHandle = 0L;
+    private int hmiViewportWidth = 0;
+    private int hmiViewportHeight = 0;
+    private boolean hmiAvailable = false;
+    private String hmiRoot = null;
+    private boolean nativeMode = false;
+    private boolean hmiInputFocused = false;
+    private boolean syncingHmiInput = false;
 
     public ContainerView(Context context) {
         super(context);
@@ -94,6 +112,69 @@ public class ContainerView extends FrameLayout {
             }
         });
         addView(webView);
+        nativeView = new ImageView(context);
+        nativeView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        nativeView.setVisibility(GONE);
+        nativeView.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_UP) {
+                    handleNativeTouch(event.getX(), event.getY());
+                }
+                return true;
+            }
+        });
+        addView(nativeView);
+        hmiInput = new EditText(context);
+        hmiInput.setBackground(null);
+        hmiInput.setTextColor(0x00000000);
+        hmiInput.setHintTextColor(0x00000000);
+        hmiInput.setCursorVisible(false);
+        hmiInput.setAlpha(0.01f);
+        hmiInput.setSingleLine(true);
+        hmiInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        hmiInput.setPadding(0, 0, 0, 0);
+        hmiInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                if (syncingHmiInput || !hmiInputFocused || hmiHandle == 0L) {
+                    return;
+                }
+                if (before > 0) {
+                    for (int i = 0; i < before; i++) {
+                        OmniLetJni.nativeHmiBackspace(hmiHandle);
+                    }
+                }
+                if (count > 0) {
+                    String inserted = s.subSequence(start, start + count).toString();
+                    if (!inserted.isEmpty()) {
+                        OmniLetJni.nativeHmiInsertText(hmiHandle, inserted);
+                    }
+                }
+                renderNativeFrame();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+        hmiInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (hmiInputFocused && hmiHandle != 0L) {
+                OmniLetJni.nativeHmiConfirm(hmiHandle);
+                renderNativeFrame();
+            }
+            return true;
+        });
+        hmiInput.setOnFocusChangeListener((v, hasFocus) -> {
+            if (!hasFocus && hmiInputFocused && !syncingHmiInput && hmiHandle != 0L) {
+                hmiInputFocused = false;
+                OmniLetJni.nativeHmiBlur(hmiHandle);
+                renderNativeFrame();
+            }
+        });
+        addView(hmiInput);
         density = context.getResources().getDisplayMetrics().density;
         navBackground = new View(context);
         navBackground.setVisibility(GONE);
@@ -110,10 +191,15 @@ public class ContainerView extends FrameLayout {
         nativeButton = makeShellButton("Native", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showGalleryInfo();
+                switchMode(true);
             }
         });
-        webButton = makeShellButton("Web", null);
+        webButton = makeShellButton("Web", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                switchMode(false);
+            }
+        });
         moreButton = makeShellButton("⋯", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -190,7 +276,192 @@ public class ContainerView extends FrameLayout {
         nativeButton.setBackground(nativeShape);
         nativeButton.setTextColor(0x73FFFFFF);
         nativeButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        updateModeButtonStyles();
         requestLayout();
+    }
+
+    private void updateModeButtonStyles() {
+        GradientDrawable nativeShape = new GradientDrawable();
+        nativeShape.setColor(nativeMode ? 0xFF2563EB : 0xFF374151);
+        nativeShape.setCornerRadius(dp(8));
+        nativeButton.setBackground(nativeShape);
+        nativeButton.setTextColor(nativeMode || hmiAvailable ? 0xFFFFFFFF : 0x73FFFFFF);
+        GradientDrawable webShape = new GradientDrawable();
+        webShape.setColor(nativeMode ? 0xFF374151 : 0xFF2563EB);
+        webShape.setCornerRadius(dp(8));
+        webButton.setBackground(webShape);
+        webButton.setTextColor(0xFFFFFFFF);
+    }
+
+    private int logicalNativeWidth() {
+        int width = nativeView.getWidth();
+        return width > 0 ? Math.max(64, Math.round(width / density)) : 1024;
+    }
+
+    private int logicalNativeHeight() {
+        int height = nativeView.getHeight();
+        return height > 0 ? Math.max(64, Math.round(height / density)) : 712;
+    }
+
+    private boolean ensureNativeSession() {
+        if (hmiHandle != 0L) {
+            return true;
+        }
+        if (hmiRoot == null) {
+            return false;
+        }
+        int width = logicalNativeWidth();
+        int height = logicalNativeHeight();
+        hmiHandle = OmniLetJni.nativeHmiCreate(hmiRoot, width, height, density);
+        if (hmiHandle != 0L) {
+            hmiViewportWidth = width;
+            hmiViewportHeight = height;
+        }
+        Log.i(TAG, "hmiCreate handle=" + hmiHandle + " root=" + hmiRoot
+                + " viewport=" + width + "x" + height);
+        return hmiHandle != 0L;
+    }
+
+    private boolean renderNativeFrame() {
+        if (hmiHandle == 0L) {
+            return false;
+        }
+        long started = System.nanoTime();
+        byte[] rgba = OmniLetJni.nativeHmiRender(hmiHandle);
+        int width = OmniLetJni.nativeHmiWidth(hmiHandle);
+        int height = OmniLetJni.nativeHmiHeight(hmiHandle);
+        if (rgba == null || width <= 0 || height <= 0 || rgba.length < width * height * 4) {
+            Log.w(TAG, "hmi frame unavailable len=" + (rgba == null ? -1 : rgba.length));
+            return false;
+        }
+        // shortcut: fresh Bitmap per frame; reuse/recycle or GPU presentation before real-device performance acceptance.
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        bitmap.copyPixelsFromBuffer(ByteBuffer.wrap(rgba));
+        nativeView.setImageBitmap(bitmap);
+        long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
+        Log.i(TAG, "hmiFrame " + width + "x" + height + " bytes=" + rgba.length + " ms=" + elapsedMs);
+        return true;
+    }
+
+    private void handleNativeTouch(float viewX, float viewY) {
+        if (hmiHandle == 0L) {
+            return;
+        }
+        int width = hmiViewportWidth;
+        int height = hmiViewportHeight;
+        int viewWidth = nativeView.getWidth();
+        int viewHeight = nativeView.getHeight();
+        if (width <= 0 || height <= 0 || viewWidth <= 0 || viewHeight <= 0) {
+            return;
+        }
+        float scale = Math.min(viewWidth / (float) width, viewHeight / (float) height);
+        float drawWidth = width * scale;
+        float drawHeight = height * scale;
+        float offsetX = (viewWidth - drawWidth) / 2f;
+        float offsetY = (viewHeight - drawHeight) / 2f;
+        float frameX = (viewX - offsetX) / scale;
+        float frameY = (viewY - offsetY) / scale;
+        if (frameX < 0 || frameY < 0 || frameX >= width || frameY >= height) {
+            return;
+        }
+        int focused = OmniLetJni.nativeHmiPointerTap(hmiHandle, frameX, frameY);
+        Log.i(TAG, "hmiTap frame=" + frameX + "," + frameY + " focused=" + focused);
+        renderNativeFrame();
+        if (focused != 0) {
+            showHmiInput();
+        } else {
+            hideHmiInput();
+        }
+        int section = OmniLetJni.nativeHmiSelectedSection(hmiHandle);
+        if (section >= 0 && section != selectedSection) {
+            selectedSection = section;
+            updateSectionStyles(layoutTablet, layoutShort);
+        }
+    }
+
+    private void showHmiInput() {
+        if (hmiHandle == 0L) {
+            return;
+        }
+        String value = OmniLetJni.nativeHmiInputValue(hmiHandle);
+        int caret = OmniLetJni.nativeHmiInputCaret(hmiHandle);
+        syncingHmiInput = true;
+        hmiInput.setText(value == null ? "" : value);
+        int length = hmiInput.getText().length();
+        if (caret >= 0) {
+            hmiInput.setSelection(Math.min(caret, length));
+        } else {
+            hmiInput.setSelection(length);
+        }
+        syncingHmiInput = false;
+        hmiInputFocused = true;
+        hmiInput.requestFocus();
+        InputMethodManager imm =
+                (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.showSoftInput(hmiInput, InputMethodManager.SHOW_IMPLICIT);
+        }
+        Log.i(TAG, "hmi input focused value=" + (value == null ? "null" : value) + " caret=" + caret);
+    }
+
+    private void hideHmiInput() {
+        if (!hmiInputFocused) {
+            return;
+        }
+        hmiInputFocused = false;
+        syncingHmiInput = true;
+        hmiInput.clearFocus();
+        syncingHmiInput = false;
+        InputMethodManager imm =
+                (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(hmiInput.getWindowToken(), 0);
+        }
+    }
+
+    private void showNativeError() {
+        new AlertDialog.Builder(getContext())
+                .setTitle("Native unavailable")
+                .setMessage("Native HMI session or frame could not be loaded; staying on Web.")
+                .setPositiveButton("OK", null)
+                .show();
+    }
+
+    private void switchMode(boolean wantNative) {
+        if (wantNative && !hmiAvailable) {
+            showGalleryInfo();
+            return;
+        }
+        if (!galleryShellEnabled || nativeMode == wantNative) {
+            return;
+        }
+        if (!wantNative) {
+            hideHmiInput();
+        }
+        if (wantNative) {
+            if (!ensureNativeSession()) {
+                Log.w(TAG, "hmi session unavailable; staying on web");
+                showNativeError();
+                return;
+            }
+            OmniLetJni.nativeHmiTapSection(hmiHandle, selectedSection);
+            if (!renderNativeFrame()) {
+                long failed = hmiHandle;
+                hmiHandle = 0L;
+                OmniLetJni.nativeHmiDestroy(failed);
+                Log.w(TAG, "hmi frame unavailable; staying on web");
+                showNativeError();
+                return;
+            }
+        }
+        nativeMode = wantNative;
+        webView.setVisibility(nativeMode ? GONE : VISIBLE);
+        nativeView.setVisibility(nativeMode ? VISIBLE : GONE);
+        updateModeButtonStyles();
+        if (!nativeMode && pageReady) {
+            selectSection(selectedSection);
+        }
+        Log.i(TAG, "mode=" + (nativeMode ? "native" : "web") + " hmiHandle=" + hmiHandle);
     }
 
     private void detectGalleryPackage(String pkg) {
@@ -229,7 +500,17 @@ public class ContainerView extends FrameLayout {
         }
         selectedSection = index;
         updateSectionStyles(layoutTablet, layoutShort);
-        if (!galleryShellEnabled || !pageReady) {
+        if (!galleryShellEnabled) {
+            return;
+        }
+        if (nativeMode) {
+            if (ensureNativeSession()) {
+                OmniLetJni.nativeHmiTapSection(hmiHandle, index);
+                renderNativeFrame();
+            }
+            return;
+        }
+        if (!pageReady) {
             return;
         }
         String label = JSONObject.quote(SECTION_TITLES[index]);
@@ -241,9 +522,12 @@ public class ContainerView extends FrameLayout {
     }
 
     private void showGalleryInfo() {
+        String nativeLine = hmiAvailable
+                ? "Native: HMI session (mobile spike)"
+                : "Native: desktop only (mobile HMI host pending)";
         new AlertDialog.Builder(getContext())
                 .setTitle("Gallery controls")
-                .setMessage("Backend: CPU/Skia (mobile host)\nEngine: Android WebView\nNative: desktop only (mobile HMI host pending)")
+                .setMessage("Backend: CPU/Skia (mobile host)\nEngine: Android WebView\n" + nativeLine)
                 .setPositiveButton("OK", null)
                 .show();
     }
@@ -262,8 +546,10 @@ public class ContainerView extends FrameLayout {
         super.onLayout(changed, left, top, right, bottom);
         int width = getWidth();
         int height = getHeight();
+        place(hmiInput, Math.max(0, width - 2), Math.max(0, height - 2), 2, 2);
         if (!galleryShellEnabled) {
             place(webView, 0, 0, width, height);
+            place(nativeView, 0, 0, width, height);
             return;
         }
         float widthDp = width / density;
@@ -294,6 +580,7 @@ public class ContainerView extends FrameLayout {
             navBackground.setBackgroundColor(0xFF1F2937);
             place(navBackground, 0, contentTop, sidebarWidth, contentHeight);
             place(webView, sidebarWidth, contentTop, width - sidebarWidth, contentHeight);
+            place(nativeView, sidebarWidth, contentTop, width - sidebarWidth, contentHeight);
             for (int i = 0; i < sectionButtons.length; i++) {
                 place(sectionButtons[i], dp(12), contentTop + dp(12) + i * dp(48), sidebarWidth - dp(24), dp(40));
             }
@@ -302,6 +589,7 @@ public class ContainerView extends FrameLayout {
             navBackground.setBackgroundColor(0xFFF5F7FA);
             place(navBackground, 0, contentTop, width, navHeight);
             place(webView, 0, contentTop + navHeight, width, contentHeight - navHeight);
+            place(nativeView, 0, contentTop + navHeight, width, contentHeight - navHeight);
             float pad = dp(8);
             float gap = dp(4);
             float buttonWidth = (width - 2 * pad - 6 * gap) / 7f;
@@ -313,6 +601,7 @@ public class ContainerView extends FrameLayout {
             navBackground.setBackgroundColor(0xFFF5F7FA);
             place(navBackground, 0, contentTop, width, navHeight);
             place(webView, 0, contentTop + navHeight, width, contentHeight - navHeight);
+            place(nativeView, 0, contentTop + navHeight, width, contentHeight - navHeight);
             float pad = dp(8);
             float gap = dp(6);
             float row0Width = (width - 2 * pad - 3 * gap) / 4f;
@@ -323,6 +612,19 @@ public class ContainerView extends FrameLayout {
                 } else {
                     int col = i - 4;
                     place(sectionButtons[i], pad + col * (row1Width + gap), contentTop + dp(8) + dp(32) + dp(6), row1Width, dp(32));
+                }
+            }
+        }
+        if (nativeMode && hmiHandle != 0L) {
+            int w = logicalNativeWidth();
+            int h = logicalNativeHeight();
+            if (w != hmiViewportWidth || h != hmiViewportHeight) {
+                if (OmniLetJni.nativeHmiResize(hmiHandle, w, h) != 0) {
+                    hmiViewportWidth = w;
+                    hmiViewportHeight = h;
+                    renderNativeFrame();
+                } else {
+                    Log.w(TAG, "hmi resize failed " + w + "x" + h);
                 }
             }
         }
@@ -337,9 +639,12 @@ public class ContainerView extends FrameLayout {
         int cb = OmniLetJni.nativeSetEventCallback(handle, this);
         int av = OmniLetJni.nativeAttachView(handle, this);
         String pkg = extractPackage(context);
+        File hmiScript = new File(hmiRoot, "pages/index/index.hmi.js");
+        hmiAvailable = hmiScript.isFile();
         detectGalleryPackage(pkg);
         int op = OmniLetJni.nativeOpen(handle, pkg);
-        Log.i(TAG, "attach=" + av + " callback=" + cb + " open=" + op + " pkg=" + pkg);
+        Log.i(TAG, "attach=" + av + " callback=" + cb + " open=" + op + " pkg=" + pkg
+                + " hmiAvailable=" + hmiAvailable);
     }
 
     public void foreground() {
@@ -361,6 +666,12 @@ public class ContainerView extends FrameLayout {
             OmniLetJni.nativeDetachView(current);
             OmniLetJni.nativeDestroy(current);
         }
+        long hmi = hmiHandle;
+        hmiHandle = 0L;
+        if (hmi != 0L) {
+            OmniLetJni.nativeHmiDestroy(hmi);
+        }
+        hmiInputFocused = false;
     }
 
     public void onContainerEvent(int kind, String message) {
@@ -423,6 +734,22 @@ public class ContainerView extends FrameLayout {
             }
         } catch (IOException err) {
             Log.e(TAG, "package extract failed: " + err);
+        }
+        File hmiDir = new File(context.getFilesDir(), "hmi");
+        deleteChildren(hmiDir);
+        hmiRoot = hmiDir.getAbsolutePath();
+        try {
+            AssetManager assets = context.getAssets();
+            String[] hmiAssets = assets.list("hmi");
+            if (hmiAssets != null && hmiAssets.length > 0) {
+                if (!hmiDir.exists() && !hmiDir.mkdirs()) {
+                    Log.e(TAG, "cannot create hmi dir");
+                } else {
+                    copyAssetTree(assets, "hmi", hmiDir);
+                }
+            }
+        } catch (IOException err) {
+            Log.e(TAG, "hmi extract failed: " + err);
         }
         return dir.getAbsolutePath();
     }
@@ -500,10 +827,32 @@ public class ContainerView extends FrameLayout {
         if (lower.endsWith(".json")) return "application/json";
         if (lower.endsWith(".png")) return "image/png";
         if (lower.endsWith(".svg")) return "image/svg+xml";
+        if (lower.endsWith(".otf")) return "font/otf";
         return "application/octet-stream";
     }
 
+    private static final java.util.Set<String> BUNDLED_FONT_PATHS = new java.util.HashSet<>(
+            java.util.Arrays.asList(
+                    "omnilet-fonts/NotoSansCJKsc-Regular.otf",
+                    "omnilet-fonts/NotoSansCJKsc-Bold.otf"));
+
+    private WebResourceResponse serveBundledFont(String assetPath) {
+        try (InputStream in = getContext().getAssets().open(assetPath)) {
+            byte[] data = readAllBytes(in);
+            return new WebResourceResponse("font/otf", "utf-8", 200, "OK",
+                    new HashMap<>(), new ByteArrayInputStream(data));
+        } catch (IOException err) {
+            Log.w(TAG, "bundled font missing err=" + err);
+            return textResponse(404, "Not Found", "bundled font missing");
+        }
+    }
+
     private WebResourceResponse servePackage(String path) {
+        String decoded = Uri.decode(path);
+        String requestedRel = decoded.startsWith("/") ? decoded.substring(1) : decoded;
+        if (BUNDLED_FONT_PATHS.contains(requestedRel)) {
+            return serveBundledFont(requestedRel);
+        }
         String root = packageRoot;
         if (root == null) {
             Log.w(TAG, "servePackage not opened path=" + path);
@@ -545,9 +894,9 @@ public class ContainerView extends FrameLayout {
         if (html.contains("name=\"viewport\"") || html.contains("name='viewport'")) {
             return html;
         }
-        String css = readAsset("gallery-mobile.css");
+        String css = galleryShellEnabled ? "" : readAsset("gallery-mobile.css");
         String head = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
-                + "<style id=\"omnilet-mobile-style\">\n" + css + "\n</style>\n";
+                + (css.isEmpty() ? "" : "<style id=\"omnilet-mobile-style\">\n" + css + "\n</style>\n");
         int index = html.indexOf("</head>");
         if (index >= 0) {
             return html.substring(0, index) + head + html.substring(index);

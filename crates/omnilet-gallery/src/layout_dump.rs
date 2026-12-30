@@ -437,7 +437,7 @@ fn native_dump_view(view: &NativeView) -> Value {
             Op::PopNode => {
                 stack.pop();
             }
-            Op::DrawTextV3 { rect, .. } => {
+            Op::DrawTextV3 { rect, .. } | Op::DrawTextV4 { rect, .. } => {
                 if let Some(id) = stack.last()
                     && !text_rect_by_id.contains_key(id)
                 {
@@ -561,7 +561,8 @@ fn cef_eval(
                 {
                     return Ok(value);
                 }
-                break;
+                // Stale response from an earlier eval or an error payload: keep waiting instead of resending mid-flight.
+                continue;
             }
             std::thread::sleep(Duration::from_millis(10));
         }

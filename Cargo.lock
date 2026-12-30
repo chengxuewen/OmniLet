@@ -2645,6 +2645,9 @@ version = "0.1.0"
 dependencies = [
  "jni 0.22.4",
  "omnilet-abi",
+ "omnilet-hmi-host",
+ "omnilet-hmi-render",
+ "serde_json",
 ]
 
 [[package]]
@@ -2736,6 +2739,8 @@ dependencies = [
  "omnilet-displaylist",
  "omnilet-hmi-render",
  "omnilet-jsengine",
+ "omnilet-jsengine-jsc",
+ "omnilet-jsengine-v8",
  "omnilet-patch",
  "omnilet-render",
  "pollster",
@@ -2764,6 +2769,8 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "omnilet-abi",
+ "omnilet-hmi-host",
+ "omnilet-hmi-render",
  "ring",
  "serde_json",
 ]

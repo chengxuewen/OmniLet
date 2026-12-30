@@ -53,26 +53,48 @@ android {
         into(runtimeAssetsDir)
     }
     val fixturePackageDir = providers.gradleProperty("omniletPackageDir").orNull
+    val hmiPackageDir = providers.gradleProperty("omniletHmiDir").orNull
     val fixtureAssetsRoot = layout.buildDirectory.dir("generated/omniletFixtureAssets")
     val stageFixturePackage = tasks.register("stageFixturePackage") {
         doLast {
+            val root = fixtureAssetsRoot.get().asFile
+            root.deleteRecursively()
             if (fixturePackageDir != null) {
                 val src = file(fixturePackageDir)
                 if (!src.isDirectory) {
                     throw GradleException("omniletPackageDir not found: $src")
                 }
-                val dst = fixtureAssetsRoot.get().asFile.resolve("package")
-                dst.deleteRecursively()
                 copy {
                     from(src)
-                    into(dst)
+                    into(root.resolve("package"))
+                }
+            }
+            if (hmiPackageDir != null) {
+                val src = file(hmiPackageDir)
+                if (!src.isDirectory) {
+                    throw GradleException("omniletHmiDir not found: $src")
+                }
+                copy {
+                    from(src)
+                    into(root.resolve("hmi"))
                 }
             }
         }
     }
-    sourceSets["main"].assets.srcDir(runtimeAssetsDir)
-    sourceSets["main"].assets.srcDir(fixtureAssetsRoot)
+    val fontAssetRoot = layout.buildDirectory.dir("generated/omniletFontAssets")
+    val stageFontAsset = tasks.register<Copy>("stageFontAsset") {
+        from(rootProject.file("../../crates/omnilet-hmi-render/assets/fonts")) {
+            include("NotoSansCJKsc-*.otf")
+        }
+        into(fontAssetRoot.map { it.dir("omnilet-fonts") })
+    }
+    sourceSets["main"].assets.srcDir(runtimeAssetsDir.get().asFile)
+    sourceSets["main"].assets.srcDir(fixtureAssetsRoot.get().asFile)
+    sourceSets["main"].assets.srcDir(fontAssetRoot.get().asFile)
     tasks.named("preBuild") {
-        dependsOn(copyRuntimeAssets, stageFixturePackage)
+        dependsOn(copyRuntimeAssets, stageFixturePackage, stageFontAsset)
+    }
+    tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
+        dependsOn(stageFontAsset)
     }
 }

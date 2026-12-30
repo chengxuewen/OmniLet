@@ -35,13 +35,30 @@ const DYNAMIC_ATTRS = new Set([
   'click',
 ])
 
+export type HmiLength = number | string // integer px, "NN%" percent, or "fill"
+export type HmiMediaCondition = {
+  minWidth?: number
+  maxWidth?: number
+  minHeight?: number
+  maxHeight?: number
+}
+export type HmiMediaStyle = { condition: HmiMediaCondition; style: Partial<ResolvedHmiStyle> }
+
+export type HmiLineHeightRaw = { unit: 'px' | 'number'; value: number }
+export type HmiLetterSpacingRaw = { unit: 'px' | 'em'; value: number }
+
 export type HmiCssDecl =
-  | { kind: 'display'; value: 'flex' }
+  | { kind: 'display'; value: 'flex' | 'none' }
   | { kind: 'flexDirection'; value: HmiDirection }
-  | { kind: 'width' | 'height'; value: number }
+  | { kind: 'flexGrow'; value: number }
+  | { kind: 'width' | 'height'; value: HmiLength }
   | { kind: 'padding' | 'gap'; value: number }
   | { kind: 'fill' | 'color'; value: string }
   | { kind: 'fontSize'; value: number }
+  | { kind: 'lineHeight'; value: HmiLineHeightRaw }
+  | { kind: 'letterSpacing'; value: HmiLetterSpacingRaw }
+  | { kind: 'fontWeight'; value: number }
+  | { kind: 'radius'; value: number }
   | { kind: 'borderWidth'; value: number }
   | { kind: 'borderColor'; value: string }
 
@@ -51,19 +68,28 @@ export type HmiCssRule = {
   decls: HmiCssDecl[]
   priority: 0 | 1
   order: number
+  media?: HmiMediaCondition
 }
 
 export type ResolvedHmiStyle = {
-  width?: number
-  height?: number
+  width?: HmiLength
+  height?: HmiLength
+  flexGrow?: number
+  display?: 'flex' | 'none'
   flexDirection: HmiDirection
   padding: number
   gap: number
   fill?: string
   stroke?: string
   strokeWidth?: number
+  radius?: number
   textColor?: string
   fontSize?: number
+  lineHeightRaw?: HmiLineHeightRaw
+  letterSpacingRaw?: HmiLetterSpacingRaw
+  lineHeightMilli?: number
+  letterSpacingMilli?: number
+  fontWeight?: number
 }
 
 function locOf(file: string, source?: { start?: { line?: number; column?: number } }): Diag['loc'] {
@@ -129,11 +155,11 @@ function parseDeclarations(
     const loc = locOf(file, decl.source)
     switch (prop) {
       case 'display':
-        if (value !== 'flex') {
-          diagnostics.push(hmiDiag(216, `display '${value}' is outside the flex subset`, loc))
+        if (value !== 'flex' && value !== 'none') {
+          diagnostics.push(hmiDiag(216, `display '${value}' is outside the flex/none subset`, loc))
           continue
         }
-        out.push({ kind: 'display', value: 'flex' })
+        out.push({ kind: 'display', value })
         break
       case 'flex-direction':
         if (value !== 'row' && value !== 'column') {
@@ -142,8 +168,32 @@ function parseDeclarations(
         }
         out.push({ kind: 'flexDirection', value })
         break
+      case 'flex':
+      case 'flex-grow': {
+        const raw = prop === 'flex' ? value.split(/\s+/)[0] ?? '' : value
+        if (raw !== '1') {
+          diagnostics.push(hmiDiag(216, `${prop} '${value}' must be 1 in the flex subset`, loc))
+          continue
+        }
+        out.push({ kind: 'flexGrow', value: 1 })
+        break
+      }
       case 'width':
       case 'height': {
+        const percent = /^(\d+)%$/.exec(value.trim())
+        if (percent) {
+          const n = Number(percent[1])
+          if (!Number.isInteger(n) || n <= 0 || n > 100) {
+            diagnostics.push(hmiDiag(216, `length '${value}' must be a positive integer percent in 1..=100`, loc))
+            continue
+          }
+          out.push({ kind: prop, value: `${n}%` })
+          break
+        }
+        if (value.trim() === 'fill') {
+          out.push({ kind: prop, value: 'fill' })
+          break
+        }
         const px = parseLengthPx(value, file, loc, diagnostics, { positive: true })
         if (px !== null) out.push({ kind: prop, value: px })
         break
@@ -178,6 +228,64 @@ function parseDeclarations(
           continue
         }
         out.push({ kind: 'fontSize', value: size })
+        break
+      }
+      case 'line-height': {
+        const m = /^(\d+(?:\.\d{1,3})?)(px)?$/.exec(value)
+        if (!m) {
+          diagnostics.push(hmiDiag(216, `line-height '${value}' must be a number or px with up to 3 decimals`, loc))
+          continue
+        }
+        const n = Number(m[1])
+        const unit: HmiLineHeightRaw['unit'] = m[2] === 'px' ? 'px' : 'number'
+        const ok = unit === 'px' ? n >= 1 && n <= 512 : n >= 0.5 && n <= 3
+        if (!Number.isFinite(n) || !ok) {
+          diagnostics.push(hmiDiag(216, `line-height '${value}' is outside the supported range`, loc))
+          continue
+        }
+        out.push({ kind: 'lineHeight', value: { unit, value: n } })
+        break
+      }
+      case 'letter-spacing': {
+        const m = /^(-?\d+(?:\.\d{1,3})?)(px|em)$/.exec(value)
+        if (!m) {
+          diagnostics.push(hmiDiag(216, `letter-spacing '${value}' must be px or em with up to 3 decimals`, loc))
+          continue
+        }
+        const n = Number(m[1])
+        const unit: HmiLetterSpacingRaw['unit'] = m[2] === 'em' ? 'em' : 'px'
+        const ok = unit === 'px' ? n >= -8 && n <= 32 : n >= -0.5 && n <= 2
+        if (!Number.isFinite(n) || !ok) {
+          diagnostics.push(hmiDiag(216, `letter-spacing '${value}' is outside the supported range`, loc))
+          continue
+        }
+        out.push({ kind: 'letterSpacing', value: { unit, value: n } })
+        break
+      }
+      case 'font-weight': {
+        if (value === 'normal' || value === '400') {
+          out.push({ kind: 'fontWeight', value: 400 })
+          break
+        }
+        if (value === 'bold' || value === '700') {
+          out.push({ kind: 'fontWeight', value: 700 })
+          break
+        }
+        diagnostics.push(hmiDiag(216, `font-weight '${value}' must be normal|400|bold|700`, loc))
+        break
+      }
+      case 'border-radius': {
+        const m = /^(\d+)px$/.exec(value.trim())
+        if (!m) {
+          diagnostics.push(hmiDiag(216, `border-radius '${value}' must be non-negative integer px`, loc))
+          continue
+        }
+        const radius = Number(m[1])
+        if (!Number.isInteger(radius) || radius < 0 || radius > 4096) {
+          diagnostics.push(hmiDiag(216, `border-radius '${value}' must be integer px in 0..=4096`, loc))
+          continue
+        }
+        out.push({ kind: 'radius', value: radius })
         break
       }
       case 'border': {
@@ -221,6 +329,33 @@ function parseDeclarations(
   return out
 }
 
+function parseMediaCondition(
+  params: string,
+  file: string,
+  loc: Diag['loc'],
+  diagnostics: Diag[],
+): HmiMediaCondition | null {
+  const text = params.trim()
+  if (text === '') return {}
+  const condition: HmiMediaCondition = {}
+  const parts = text.split(/\s+and\s+/i)
+  for (const raw of parts) {
+    const m = /^\(\s*(min-width|max-width|min-height|max-height)\s*:\s*(\d+)px\s*\)$/.exec(raw.trim())
+    if (!m) {
+      diagnostics.push(hmiDiag(216, `media condition '${raw.trim()}' is outside width/height px subset`, loc))
+      return null
+    }
+    const value = Number(m[2])
+    if (!Number.isInteger(value) || value <= 0) {
+      diagnostics.push(hmiDiag(216, `media condition '${raw.trim()}' needs positive integer px`, loc))
+      return null
+    }
+    const key = m[1]!.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()) as keyof HmiMediaCondition
+    condition[key] = value
+  }
+  return condition
+}
+
 export function parseHmiCss(cssText: string | null, file: string, tables: TableSet): { rules: HmiCssRule[]; diagnostics: Diag[] } {
   const diagnostics: Diag[] = []
   const rules: HmiCssRule[] = []
@@ -234,16 +369,11 @@ export function parseHmiCss(cssText: string | null, file: string, tables: TableS
   }
   const policy = classPrefixPolicy(tables)
   let order = 0
-  root.walkAtRules((at) => {
-    diagnostics.push(hmiDiag(216, `at-rule '@${at.name}' is outside the static subset`, locOf(file, at.source)))
-    at.remove()
-  })
-  root.walkRules((rule) => {
+  const collectRule = (rule: postcss.Rule, media: HmiMediaCondition | undefined): void => {
     const nestedChild = (rule.nodes ?? []).some(
       (node) => node.type === 'rule' || node.type === 'atrule',
     )
-    const nestedRule = rule.parent !== undefined && rule.parent.type !== 'root'
-    if (nestedChild || nestedRule) {
+    if (nestedChild) {
       diagnostics.push(
         hmiDiag(216, `nested rule '${rule.selector}' is outside the flat static subset`, locOf(file, rule.source)),
       )
@@ -271,9 +401,30 @@ export function parseHmiCss(cssText: string | null, file: string, tables: TableS
         decls,
         priority: className ? 1 : 0,
         order: order++,
+        ...(media !== undefined ? { media } : {}),
       })
     }
-  })
+  }
+  for (const node of root.nodes ?? []) {
+    if (node.type === 'rule') {
+      collectRule(node, undefined)
+      continue
+    }
+    if (node.type === 'atrule') {
+      if (node.name.toLowerCase() !== 'media') {
+        diagnostics.push(hmiDiag(216, `at-rule '@${node.name}' is outside the static subset`, locOf(file, node.source)))
+        continue
+      }
+      const condition = parseMediaCondition(node.params, file, locOf(file, node.source), diagnostics)
+      if (condition === null) continue
+      for (const child of node.nodes ?? []) {
+        if (child.type === 'rule') collectRule(child, condition)
+        else diagnostics.push(hmiDiag(216, `@media only supports flat rules`, locOf(file, node.source)))
+      }
+      continue
+    }
+    diagnostics.push(hmiDiag(216, `top-level ${node.type} is outside the flat static subset`, locOf(file, node.source)))
+  }
   return { rules, diagnostics }
 }
 
@@ -283,62 +434,130 @@ function ruleMatches(rule: HmiCssRule, tag: string, classes: readonly string[]):
   return rule.tag !== undefined || rule.className !== undefined
 }
 
+function applyHmiDecls(
+  style: Partial<ResolvedHmiStyle>,
+  decls: readonly HmiCssDecl[],
+  border: { width?: number },
+): void {
+  for (const decl of decls) {
+    switch (decl.kind) {
+      case 'display':
+        style.display = decl.value
+        break
+      case 'flexDirection':
+        style.flexDirection = decl.value
+        break
+      case 'flexGrow':
+        style.flexGrow = decl.value
+        break
+      case 'width':
+        style.width = decl.value
+        break
+      case 'height':
+        style.height = decl.value
+        break
+      case 'padding':
+        style.padding = decl.value
+        break
+      case 'gap':
+        style.gap = decl.value
+        break
+      case 'fill':
+        style.fill = decl.value
+        break
+      case 'color':
+        style.textColor = decl.value
+        break
+      case 'fontSize':
+        style.fontSize = decl.value
+        break
+      case 'lineHeight':
+        style.lineHeightRaw = decl.value
+        break
+      case 'letterSpacing':
+        style.letterSpacingRaw = decl.value
+        break
+      case 'fontWeight':
+        style.fontWeight = decl.value
+        break
+      case 'radius':
+        style.radius = decl.value
+        break
+      case 'borderWidth':
+        border.width = decl.value
+        break
+      case 'borderColor':
+        style.stroke = decl.value
+        break
+    }
+  }
+}
+
+const DEFAULT_TEXT_FONT_SIZE = 16
+
+function finalizeTypography(
+  style: Partial<ResolvedHmiStyle>,
+  fallbackFontSize: number,
+  diagnostics: Diag[],
+): void {
+  const fontPx = style.fontSize ?? fallbackFontSize
+  const lineHeight = style.lineHeightRaw
+  delete style.lineHeightRaw
+  if (lineHeight !== undefined) {
+    const px = lineHeight.unit === 'px' ? lineHeight.value : lineHeight.value * fontPx
+    const milli = Math.round(px * 1000)
+    if (milli < 1000 || milli > 512000) {
+      diagnostics.push(hmiDiag(216, `line-height computes outside 1..=512px`, { file: '<hmi-css>', line: 0, col: 0 }))
+    } else {
+      style.lineHeightMilli = milli
+    }
+  }
+  const letterSpacing = style.letterSpacingRaw
+  delete style.letterSpacingRaw
+  if (letterSpacing !== undefined) {
+    const px = letterSpacing.unit === 'px' ? letterSpacing.value : letterSpacing.value * fontPx
+    const milli = Math.round(px * 1000)
+    if (milli < -32000 || milli > 32000) {
+      diagnostics.push(hmiDiag(216, `letter-spacing computes outside -32..=32px`, { file: '<hmi-css>', line: 0, col: 0 }))
+    } else {
+      style.letterSpacingMilli = milli
+    }
+  }
+}
+
 export function resolveHmiStyle(
   rules: readonly HmiCssRule[],
   element: { tag: string; classes: readonly string[] },
-): { style: ResolvedHmiStyle; diagnostics: Diag[] } {
+): { style: ResolvedHmiStyle; media: HmiMediaStyle[]; diagnostics: Diag[] } {
   const diagnostics: Diag[] = []
   const matched = rules
     .filter((rule) => ruleMatches(rule, element.tag, element.classes))
     .sort((a, b) => (a.priority === b.priority ? a.order - b.order : a.priority - b.priority))
-  const style: ResolvedHmiStyle = { flexDirection: 'row', padding: 0, gap: 0 }
-  let borderWidth: number | undefined
+  const base: ResolvedHmiStyle = { flexDirection: 'row', padding: 0, gap: 0 }
+  const border: { width?: number } = {}
   for (const rule of matched) {
-    for (const decl of rule.decls) {
-      switch (decl.kind) {
-        case 'display':
-          break
-        case 'flexDirection':
-          style.flexDirection = decl.value
-          break
-        case 'width':
-          style.width = decl.value
-          break
-        case 'height':
-          style.height = decl.value
-          break
-        case 'padding':
-          style.padding = decl.value
-          break
-        case 'gap':
-          style.gap = decl.value
-          break
-        case 'fill':
-          style.fill = decl.value
-          break
-        case 'color':
-          style.textColor = decl.value
-          break
-        case 'fontSize':
-          style.fontSize = decl.value
-          break
-        case 'borderWidth':
-          borderWidth = decl.value
-          break
-        case 'borderColor':
-          style.stroke = decl.value
-          break
-      }
-    }
+    if (rule.media === undefined) applyHmiDecls(base, rule.decls, border)
   }
-  if (borderWidth !== undefined && style.stroke === undefined) {
+  finalizeTypography(base, DEFAULT_TEXT_FONT_SIZE, diagnostics)
+  if (border.width !== undefined && base.stroke === undefined) {
     diagnostics.push(hmiDiag(216, 'border-width requires border-color in the static subset', { file: '<hmi-css>', line: 0, col: 0 }))
-  } else if (borderWidth === undefined && style.stroke !== undefined) {
+  } else if (border.width === undefined && base.stroke !== undefined) {
     diagnostics.push(hmiDiag(216, 'border-color requires border-width in the static subset', { file: '<hmi-css>', line: 0, col: 0 }))
-  } else if (borderWidth !== undefined) {
-    style.strokeWidth = borderWidth
+  } else if (border.width !== undefined) {
+    base.strokeWidth = border.width
   }
-  return { style, diagnostics }
+  const groups = new Map<string, HmiMediaStyle>()
+  for (const rule of matched) {
+    if (rule.media === undefined) continue
+    const key = JSON.stringify(rule.media)
+    if (!groups.has(key)) groups.set(key, { condition: rule.media, style: {} })
+    const partial = groups.get(key)!.style
+    const partialBorder: { width?: number } = {}
+    applyHmiDecls(partial, rule.decls, partialBorder)
+    finalizeTypography(partial, base.fontSize ?? DEFAULT_TEXT_FONT_SIZE, diagnostics)
+    if (partialBorder.width !== undefined) partial.strokeWidth = partialBorder.width
+  }
+  return { style: base, media: [...groups.values()], diagnostics }
 }
 
 function tagWithFile(diags: readonly Diag[], file: string): Diag[] {
@@ -383,12 +602,24 @@ function buildHmiNode(
     diagnostics.push({ ...d, loc: { file, line: d.loc?.line ?? 0, col: d.loc?.col ?? 0 } })
   }
   if (resolved.diagnostics.length > 0) return null
+  if (resolved.media.length > 0) {
+    diagnostics.push(
+      hmiDiag(216, 'responsive @media rules require the dynamic HMI target', { file, line: 0, col: 0 }),
+    )
+    return null
+  }
   const css = resolved.style
   const width = isRoot ? (css.width ?? HMI_VIEWPORT.width) : css.width
   const height = isRoot ? (css.height ?? HMI_VIEWPORT.height) : css.height
   if (width === undefined || height === undefined) {
     diagnostics.push(
       hmiDiag(217, `element <${out.tag} class="${classes.join(' ')}"> needs explicit width/height`, { file, line: 0, col: 0 }),
+    )
+    return null
+  }
+  if (typeof width !== 'number' || typeof height !== 'number' || css.flexGrow !== undefined || css.display === 'none') {
+    diagnostics.push(
+      hmiDiag(216, `responsive length/flex/display on <${out.tag}> requires the dynamic HMI target`, { file, line: 0, col: 0 }),
     )
     return null
   }
@@ -438,8 +669,12 @@ function buildHmiNode(
     ...(css.fill !== undefined ? { fill: css.fill } : {}),
     ...(css.stroke !== undefined ? { stroke: css.stroke } : {}),
     ...(css.strokeWidth !== undefined ? { strokeWidth: css.strokeWidth } : {}),
+    ...(css.radius !== undefined ? { radius: css.radius } : {}),
     ...(css.textColor !== undefined ? { textColor: css.textColor } : {}),
     ...(css.fontSize !== undefined ? { fontSize: css.fontSize } : {}),
+    ...(css.lineHeightMilli !== undefined ? { lineHeightMilli: css.lineHeightMilli } : {}),
+    ...(css.letterSpacingMilli !== undefined ? { letterSpacingMilli: css.letterSpacingMilli } : {}),
+    ...(css.fontWeight !== undefined ? { fontWeight: css.fontWeight } : {}),
   }
   return { role, style, ...(text !== undefined ? { text } : {}), children }
 }

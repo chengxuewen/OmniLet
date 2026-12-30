@@ -9,10 +9,10 @@ use omnilet_render::{
 };
 use skia_safe::{
     AlphaType, ClipOp, Color4f, ColorType, EncodedImageFormat, Font, GlyphId, ImageInfo, Paint,
-    PaintStyle, Pixmap, Point, Rect as SkRect, surfaces,
+    PaintStyle, Pixmap, Point, RRect, Rect as SkRect, surfaces,
 };
 
-use crate::font::{FontError, FontRegistry, shape_text};
+use crate::font::{FontError, FontRegistry, shape_text_with_metrics};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PixelFrame {
@@ -132,7 +132,31 @@ fn draw_v3_text(
     font: &str,
     text: &str,
 ) -> Result<(), RenderError> {
-    let shaped = shape_text(fonts, font, text, font_size, rect.width).map_err(|err| match err {
+    draw_text_with_metrics(canvas, fonts, rect, color, font_size, font, text, font_size * 1.2, 0.0)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_text_with_metrics(
+    canvas: &skia_safe::Canvas,
+    fonts: &FontRegistry,
+    rect: &Rect,
+    color: Color,
+    font_size: f32,
+    font: &str,
+    text: &str,
+    line_height: f32,
+    letter_spacing: f32,
+) -> Result<(), RenderError> {
+    let shaped = shape_text_with_metrics(
+        fonts,
+        font,
+        text,
+        font_size,
+        rect.width,
+        line_height,
+        letter_spacing,
+    )
+    .map_err(|err| match err {
         FontError::UnknownFont => RenderError::CommandsRejected("text font unknown"),
         _ => RenderError::CommandsRejected("text shaping failed"),
     })?;
@@ -180,6 +204,38 @@ fn draw_stroke_rect(canvas: &skia_safe::Canvas, rect: Rect, color: Color, stroke
     canvas.draw_rect(inset, &paint);
 }
 
+fn draw_fill_round_rect(canvas: &skia_safe::Canvas, rect: Rect, radius: f32, color: Color) {
+    let mut paint = Paint::new(color4f(color), None);
+    paint.set_anti_alias(true);
+    paint.set_style(PaintStyle::Fill);
+    let rrect = RRect::new_rect_xy(sk_rect(rect), radius, radius);
+    canvas.draw_rrect(rrect, &paint);
+}
+
+fn draw_stroke_round_rect(
+    canvas: &skia_safe::Canvas,
+    rect: Rect,
+    radius: f32,
+    color: Color,
+    stroke: f32,
+) {
+    let mut paint = Paint::new(color4f(color), None);
+    paint.set_anti_alias(true);
+    paint.set_style(PaintStyle::Stroke);
+    paint.set_stroke_width(stroke);
+    let inset = SkRect::from_xywh(
+        rect.x + stroke / 2.0,
+        rect.y + stroke / 2.0,
+        (rect.width - stroke).max(0.0),
+        (rect.height - stroke).max(0.0),
+    );
+    let inner_radius = (radius - stroke / 2.0)
+        .max(0.0)
+        .min(inset.width().min(inset.height()) / 2.0);
+    let rrect = RRect::new_rect_xy(inset, inner_radius, inner_radius);
+    canvas.draw_rrect(rrect, &paint);
+}
+
 fn draw_legacy_text(canvas: &skia_safe::Canvas, rect: Rect, color: Color, font_size: f32, text: &str) {
     let scale = (font_size / 7.0).floor().max(1.0);
     let advance = 6.0 * scale;
@@ -219,6 +275,12 @@ fn draw_full_ops(
             }
             Op::FillRect { rect, color } => draw_fill_rect(canvas, *rect, *color),
             Op::StrokeRect { rect, color, width } => draw_stroke_rect(canvas, *rect, *color, *width),
+            Op::FillRoundRect { rect, radius, color } => {
+                draw_fill_round_rect(canvas, *rect, *radius, *color);
+            }
+            Op::StrokeRoundRect { rect, radius, color, width } => {
+                draw_stroke_round_rect(canvas, *rect, *radius, *color, *width);
+            }
             Op::PushClip { rect } => {
                 canvas.save();
                 canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
@@ -232,6 +294,27 @@ fn draw_full_ops(
             }
             Op::DrawTextV3 { rect, color, font_size, font, text } => {
                 draw_v3_text(canvas, fonts, rect, *color, *font_size, font, text)?;
+            }
+            Op::DrawTextV4 {
+                rect,
+                color,
+                font_size,
+                font,
+                line_height_milli,
+                letter_spacing_milli,
+                text,
+            } => {
+                draw_text_with_metrics(
+                    canvas,
+                    fonts,
+                    rect,
+                    *color,
+                    *font_size,
+                    font,
+                    text,
+                    *line_height_milli as f32 / 1000.0,
+                    *letter_spacing_milli as f32 / 1000.0,
+                )?;
             }
         }
     }
@@ -484,6 +567,14 @@ pub fn rasterize_damage_pixels_with_fonts(
     if previous.width != list.width || previous.height != list.height {
         return Err(RenderError::CommandsRejected("partial frame dimensions mismatch"));
     }
+    // shortcut: rounded AA clipped to damage rects differs by 1 LSB from full raster in Skia; fall back to full.
+    if list
+        .ops
+        .iter()
+        .any(|op| matches!(op, Op::FillRoundRect { .. } | Op::StrokeRoundRect { .. }))
+    {
+        return rasterize_pixels_with_fonts(list, fonts);
+    }
     let normalized = normalize_damage_rects(damage_rects, list.width, list.height)
         .ok_or(RenderError::CommandsRejected("invalid damage rects"))?;
     if normalized.is_empty() {
@@ -535,6 +626,16 @@ pub fn rasterize_damage_pixels_with_fonts(
                             draw_stroke_rect(canvas, *rect, *color, *width);
                         }
                     }
+                    Op::FillRoundRect { rect, radius, color } => {
+                        if rect_intersects_damage(*rect, *damage) {
+                            draw_fill_round_rect(canvas, *rect, *radius, *color);
+                        }
+                    }
+                    Op::StrokeRoundRect { rect, radius, color, width } => {
+                        if rect_intersects_damage(*rect, *damage) {
+                            draw_stroke_round_rect(canvas, *rect, *radius, *color, *width);
+                        }
+                    }
                     Op::PushClip { rect } => {
                         canvas.save();
                         canvas.clip_rect(sk_rect(*rect), ClipOp::Intersect, false);
@@ -551,6 +652,29 @@ pub fn rasterize_damage_pixels_with_fonts(
                     Op::DrawTextV3 { rect, color, font_size, font, text } => {
                         if rect_intersects_damage(*rect, *damage) {
                             draw_v3_text(canvas, fonts, rect, *color, *font_size, font, text)?;
+                        }
+                    }
+                    Op::DrawTextV4 {
+                        rect,
+                        color,
+                        font_size,
+                        font,
+                        line_height_milli,
+                        letter_spacing_milli,
+                        text,
+                    } => {
+                        if rect_intersects_damage(*rect, *damage) {
+                            draw_text_with_metrics(
+                                canvas,
+                                fonts,
+                                rect,
+                                *color,
+                                *font_size,
+                                font,
+                                text,
+                                *line_height_milli as f32 / 1000.0,
+                                *letter_spacing_milli as f32 / 1000.0,
+                            )?;
                         }
                     }
                 }

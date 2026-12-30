@@ -17,7 +17,11 @@ if [[ -z "${JAVA_HOME:-}" && -x "${REPO_ROOT}/.pixi/envs/default/bin/java" ]]; t
 fi
 export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${REPO_ROOT}/.tools/android-sdk}"
 NDK="${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}"
-TOOLCHAIN="${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+case "$(uname -s)" in
+  Darwin) HOST_TAG="darwin-x86_64" ;;
+  *) HOST_TAG="linux-x86_64" ;;
+esac
+TOOLCHAIN="${NDK}/toolchains/llvm/prebuilt/${HOST_TAG}/bin"
 if [[ ! -x "${TOOLCHAIN}/x86_64-linux-android26-clang" ]]; then
   echo "ANDROID_NDK_MISSING: ${TOOLCHAIN}" >&2
   exit 1
@@ -44,15 +48,20 @@ if [[ ! -d "${SYSROOT}/lib/rustlib/${TARGET}/lib" ]]; then
 fi
 
 FLAVOR="standard"
+WITH_HMI=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --flavor)
       if [[ $# -lt 2 ]]; then
-        echo "USAGE: build_android_jni.sh [--flavor standard|lite]" >&2
+        echo "USAGE: build_android_jni.sh [--flavor standard|lite] [--with-hmi]" >&2
         exit 2
       fi
       FLAVOR="$2"
       shift 2
+      ;;
+    --with-hmi)
+      WITH_HMI=1
+      shift
       ;;
     *)
       echo "UNKNOWN_ARG: $1" >&2
@@ -64,14 +73,15 @@ if [[ "${FLAVOR}" != "standard" && "${FLAVOR}" != "lite" ]]; then
   echo "UNKNOWN_FLAVOR: ${FLAVOR}" >&2
   exit 2
 fi
+FEATURES="${FLAVOR}"
+if [[ "${WITH_HMI}" -eq 1 ]]; then
+  FEATURES="${FEATURES},hmi"
+fi
 
 export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="${TOOLCHAIN}/x86_64-linux-android26-clang"
-export CC_x86_64_linux_android="${TOOLCHAIN}/x86_64-linux-android26-clang"
-export CXX_x86_64_linux_android="${TOOLCHAIN}/x86_64-linux-android26-clang++"
-export AR_x86_64_linux_android="${TOOLCHAIN}/llvm-ar"
-export RANLIB_x86_64_linux_android="${TOOLCHAIN}/llvm-ranlib"
 # rquickjs-sys ships no x86_64-linux-android bindings; bindgen needs a host libclang.
-# Prefer an explicit LIBCLANG_PATH, then the local .tools/libclang install (gitignored).
+# Prefer an explicit LIBCLANG_PATH, then local installs, then another side-by-side NDK.
+BINDGEN_NDK="${NDK}"
 if [[ -z "${LIBCLANG_PATH:-}" ]]; then
   for candidate in "${REPO_ROOT}/.tools/libclang/lib" /usr/lib/llvm-*/lib /usr/lib/x86_64-linux-gnu; do
     if [[ -e "${candidate}/libclang.so" || -e "${candidate}/libclang-18.so.18" ]]; then
@@ -80,27 +90,46 @@ if [[ -z "${LIBCLANG_PATH:-}" ]]; then
     fi
   done
 fi
+if [[ -z "${LIBCLANG_PATH:-}" && "${HOST_TAG}" == "darwin-x86_64" ]]; then
+  for meta in "${ANDROID_SDK_ROOT}"/ndk/*; do
+    for libdir in "${meta}/toolchains/llvm/prebuilt/${HOST_TAG}/lib64" "${meta}/toolchains/llvm/prebuilt/${HOST_TAG}/lib"; do
+      if [[ -e "${libdir}/libclang.dylib" ]]; then
+        export LIBCLANG_PATH="${libdir}"
+        BINDGEN_NDK="${meta}"
+        break 2
+      fi
+    done
+  done
+fi
 if [[ -z "${LIBCLANG_PATH:-}" ]]; then
   echo "RQUICKJS_ANDROID_BUILD_FAILED: LIBCLANG_PATH missing for rquickjs bindgen" >&2
   exit 1
 fi
+BINDGEN_TOOLCHAIN="${BINDGEN_NDK}/toolchains/llvm/prebuilt/${HOST_TAG}/bin"
+export PATH="${BINDGEN_TOOLCHAIN}:${PATH}"
+export CC_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/x86_64-linux-android26-clang"
+export CXX_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/x86_64-linux-android26-clang++"
+export AR_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/llvm-ar"
+export RANLIB_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/llvm-ranlib"
 if [[ -d "${REPO_ROOT}/.tools/libclang/lib" ]]; then
   export LD_LIBRARY_PATH="${REPO_ROOT}/.tools/libclang/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 fi
+BINDGEN_SYSROOT="${BINDGEN_NDK}/toolchains/llvm/prebuilt/${HOST_TAG}/sysroot"
+CLANG_RESOURCE_INCLUDE="$(find "${BINDGEN_NDK}/toolchains/llvm/prebuilt/${HOST_TAG}" -maxdepth 5 -path '*lib*/clang/*/include/stdint.h' -print -quit 2>/dev/null | xargs -r dirname)"
 if [[ "${FLAVOR}" == "lite" ]]; then
-  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${NDK}/toolchains/llvm/prebuilt/linux-x86_64/sysroot --target=x86_64-linux-android26 -I${NDK}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/include"
+  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${BINDGEN_SYSROOT} --target=x86_64-linux-android26${CLANG_RESOURCE_INCLUDE:+-I${CLANG_RESOURCE_INCLUDE}}"
 else
   # V8 bindgen already puts libc++ first; a plain -I for NDK clang resource
   # headers would shadow libc++'s stddef.h. -isystem keeps libc++ first while
   # still resolving Android sysroot headers via --sysroot.
-  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${NDK}/toolchains/llvm/prebuilt/linux-x86_64/sysroot --target=x86_64-linux-android26 -isystem ${NDK}/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/include"
+  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${BINDGEN_SYSROOT} --target=x86_64-linux-android26${CLANG_RESOURCE_INCLUDE:+-isystem ${CLANG_RESOURCE_INCLUDE}}"
 fi
 
 cd "${REPO_ROOT}"
 LOG="$(mktemp)"
 trap 'rm -f "${LOG}"' EXIT
 if ! cargo build --target "${TARGET}" -p omnilet-android-jni \
-    --no-default-features --features "${FLAVOR}" >"${LOG}" 2>&1; then
+    --no-default-features --features "${FEATURES}" >"${LOG}" 2>&1; then
   cat "${LOG}" >&2
   if [[ "${FLAVOR}" == "standard" ]]; then
     if grep -qiE "Failed to fetch the V8 prebuilt artifact|no usable v8 prebuilt archive" "${LOG}"; then
@@ -116,4 +145,4 @@ fi
 JNI_DIR="${REPO_ROOT}/mobile/android/app/src/main/jniLibs/x86_64"
 mkdir -p "${JNI_DIR}"
 cp "${REPO_ROOT}/target/${TARGET}/debug/libomnilet_android.so" "${JNI_DIR}/libomnilet_android.so"
-echo "android-jni-built: ${JNI_DIR}/libomnilet_android.so (${FLAVOR})"
+echo "android-jni-built: ${JNI_DIR}/libomnilet_android.so (${FEATURES})"

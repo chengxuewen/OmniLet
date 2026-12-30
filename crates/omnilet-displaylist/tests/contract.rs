@@ -68,8 +68,48 @@ fn decode_rejects_bad_magic() {
 #[test]
 fn decode_rejects_unsupported_version() {
     let mut bytes = encode(&DisplayList { width: 1, height: 1, ops: vec![] }).unwrap();
-    bytes[4..6].copy_from_slice(&4u16.to_le_bytes());
-    assert_eq!(decode(&bytes), Err(DisplayListError::UnsupportedVersion(4)));
+    bytes[4..6].copy_from_slice(&6u16.to_le_bytes());
+    assert_eq!(decode(&bytes), Err(DisplayListError::UnsupportedVersion(6)));
+}
+
+#[test]
+fn draw_text_v4_roundtrips_and_requires_version_5() {
+    use omnilet_displaylist::VERSION_V5;
+    let list = DisplayList {
+        width: 200,
+        height: 80,
+        ops: vec![Op::DrawTextV4 {
+            rect: rect(4.0, 6.0, 180.0, 40.0),
+            color: color(0x11, 0x22, 0x33, 0xff),
+            font_size: 16.0,
+            font: "default".into(),
+            line_height_milli: 24000,
+            letter_spacing_milli: -500,
+            text: "Hello 你好".into(),
+        }],
+    };
+    let bytes = encode(&list).expect("v5 encodes");
+    assert_eq!(u16::from_le_bytes([bytes[4], bytes[5]]), VERSION_V5);
+    assert_eq!(decode(&bytes).unwrap(), list);
+    let mut v4 = bytes.clone();
+    v4[4..6].copy_from_slice(&4u16.to_le_bytes());
+    assert_eq!(decode(&v4), Err(DisplayListError::InvalidOp(12)));
+    for (line_height_milli, letter_spacing_milli) in [(999, 0), (512001, 0), (24000, 32001), (24000, -32001)] {
+        let bad = DisplayList {
+            width: 200,
+            height: 80,
+            ops: vec![Op::DrawTextV4 {
+                rect: rect(0.0, 0.0, 10.0, 10.0),
+                color: color(0, 0, 0, 255),
+                font_size: 16.0,
+                font: "default".into(),
+                line_height_milli,
+                letter_spacing_milli,
+                text: "A".into(),
+            }],
+        };
+        assert_eq!(encode(&bad), Err(DisplayListError::InvalidBounds));
+    }
 }
 
 #[test]

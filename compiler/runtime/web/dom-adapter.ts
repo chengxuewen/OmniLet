@@ -1,14 +1,15 @@
-// Slice-2 Task 6: web dom-adapter — whole-region repaint (spec §3, 3A), named
-// flush scheduler (test-honesty F5), root event delegation (survives repaint),
-// detach test hook (browser tier freezes via window.omnilet.page.detach()).
+// Slice-2 Task 6 (D64): web dom-adapter — incremental keyed DOM morph with
+// whole-region innerHTML fallback for minimal fake docs, named flush scheduler
+// (test-honesty F5), root event delegation (survives repaint), detach test hook
+// (browser tier freezes via window.omnilet.page.detach()).
 //
 // Reactivity wiring (DOM-flavored): the vue
 // effect body does a DRY template build — every evalExpr read through the
 // reactive state registers that path as a dependency — then queues the flush.
-// The microtask flush commits host.innerHTML (the whole-region repaint) and
-// merges same-tick writes into ONE repaint. Reads in the flush itself run
-// untracked (already registered) — that is what keeps a double write from
-// painting twice.
+// The microtask flush patches existing nodes in place (input identity, focus,
+// caret and IME survive) and merges same-tick writes into ONE repaint. Reads in
+// the flush itself run untracked (already registered) — that keeps a double
+// write from painting twice.
 //
 // TS note: the compiler tsconfig has no DOM lib (types:["node"]) — the DOM
 // surface is expressed as structural DocLike/ElLike types matching exactly
@@ -25,6 +26,19 @@ type EvLike = {
   key?: string
   preventDefault?: () => void
 }
+type DomAttr = { name: string; value: string }
+type DomNodeLike = ElLike & {
+  nodeType?: number
+  tagName?: string
+  nodeValue?: string | null
+  childNodes?: ArrayLike<DomNodeLike>
+  attributes?: ArrayLike<DomAttr>
+  setAttribute?(name: string, value: string): void
+  removeAttribute?(name: string): void
+  insertBefore?(child: DomNodeLike, reference: DomNodeLike | null): DomNodeLike
+  removeChild?(child: DomNodeLike): DomNodeLike
+  focus?(): void
+}
 /** Structural DOM surface consumed by the adapter (see file header). */
 export type DocLike = {
   querySelector(selectors: string): ElLike | null
@@ -33,6 +47,7 @@ export type DocLike = {
   removeEventListener(type: string, listener: (ev: EvLike) => void): void
   visibilityState?: string
   activeElement?: ElLike | null
+  createElement?(tagName: string): ElLike & { innerHTML?: string; childNodes?: ArrayLike<DomNodeLike> }
 }
 type ElLike = {
   innerHTML?: string
@@ -44,6 +59,195 @@ type ElLike = {
   focus?(): void
   blur?(): void
   setSelectionRange?(start: number, end: number): void
+}
+
+function canMorph(d: DocLike, host: ElLike | null): host is DomNodeLike {
+  const h = host as unknown as DomNodeLike | null
+  return (
+    isinstance(host) &&
+    typeof d.createElement === 'function' &&
+    typeof h?.insertBefore === 'function' &&
+    typeof h?.removeChild === 'function' &&
+    h?.childNodes !== undefined
+  )
+}
+
+function isinstance(value: unknown): value is ElLike {
+  return value !== null && typeof value === 'object'
+}
+
+function nodeArray(nodes: ArrayLike<DomNodeLike> | undefined): DomNodeLike[] {
+  const out: DomNodeLike[] = []
+  if (nodes !== undefined) {
+    for (let i = 0; i < nodes.length; i++) out.push(nodes[i]!)
+  }
+  return out
+}
+
+function isElementNode(node: DomNodeLike): boolean {
+  return (node.nodeType ?? 1) === 1
+}
+
+function tagOf(node: DomNodeLike): string {
+  return (node.tagName ?? '').toUpperCase()
+}
+
+function identityKey(node: DomNodeLike): string | null {
+  if (!isElementNode(node) || typeof node.getAttribute !== 'function') return null
+  const tag = tagOf(node)
+  const dataKey = node.getAttribute('data-key')
+  const inputKey = node.getAttribute('data-omnilet-input-key')
+  if (dataKey !== null) return `${tag}\u0000key\u0000${dataKey}\u0000${inputKey ?? ''}`
+  if (inputKey !== null) return `${tag}\u0000input\u0000${inputKey}`
+  return null
+}
+
+function compatible(node: DomNodeLike, next: DomNodeLike): boolean {
+  if ((node.nodeType ?? 3) !== (next.nodeType ?? 3)) return false
+  return !isElementNode(node) || tagOf(node) === tagOf(next)
+}
+
+function nodeContains(parent: DomNodeLike, node: DomNodeLike | null): boolean {
+  if (node === null) return false
+  if (parent === node) return true
+  for (const child of nodeArray(parent.childNodes)) {
+    if (nodeContains(child, node)) return true
+  }
+  return false
+}
+
+type MorphState = { focused: DomNodeLike | null; movedFocus: boolean }
+
+function patchAttributes(oldEl: DomNodeLike, newEl: DomNodeLike): void {
+  const nextAttrs = new Map<string, string>()
+  const attrs = newEl.attributes
+  if (attrs !== undefined) {
+    for (let i = 0; i < attrs.length; i++) {
+      const attr = attrs[i]!
+      nextAttrs.set(attr.name, attr.value)
+    }
+  }
+  const oldAttrs = oldEl.attributes
+  if (oldAttrs !== undefined) {
+    for (let i = 0; i < oldAttrs.length; i++) {
+      const name = oldAttrs[i]!.name
+      if (!nextAttrs.has(name)) oldEl.removeAttribute?.(name)
+    }
+  }
+  for (const [name, value] of nextAttrs) {
+    if (oldEl.getAttribute?.(name) === value) continue
+    if (name === 'value' && tagOf(oldEl) === 'INPUT') {
+      if ((oldEl.value ?? '') !== value) {
+        oldEl.setAttribute?.(name, value)
+        oldEl.value = value
+      }
+    } else {
+      oldEl.setAttribute?.(name, value)
+    }
+  }
+}
+
+function patchNode(oldNode: DomNodeLike, newNode: DomNodeLike, state: MorphState): void {
+  if (!isElementNode(oldNode)) {
+    if ((oldNode.nodeValue ?? '') !== (newNode.nodeValue ?? '')) {
+      oldNode.nodeValue = newNode.nodeValue ?? ''
+    }
+    return
+  }
+  patchAttributes(oldNode, newNode)
+  patchChildren(oldNode, newNode, state)
+}
+
+function patchChildren(oldParent: DomNodeLike, newParent: DomNodeLike, state: MorphState): void {
+  const oldList = nodeArray(oldParent.childNodes)
+  const newList = nodeArray(newParent.childNodes)
+  const used = new Set<DomNodeLike>()
+  const keyed = new Map<string, DomNodeLike[]>()
+  for (const oldNode of oldList) {
+    const key = identityKey(oldNode)
+    if (key !== null) {
+      const bucket = keyed.get(key) ?? []
+      bucket.push(oldNode)
+      keyed.set(key, bucket)
+    }
+  }
+  const output: DomNodeLike[] = []
+  for (let i = 0; i < newList.length; i++) {
+    const next = newList[i]!
+    let match: DomNodeLike | undefined
+    const key = identityKey(next)
+    if (key !== null) {
+      const bucket = keyed.get(key)
+      while (bucket && bucket.length > 0) {
+        const candidate = bucket.shift()!
+        if (!used.has(candidate) && compatible(candidate, next)) {
+          match = candidate
+          break
+        }
+      }
+    }
+    if (match === undefined) {
+      const candidate = oldList[i]
+      if (
+        candidate !== undefined &&
+        !used.has(candidate) &&
+        compatible(candidate, next) &&
+        identityKey(candidate) === null
+      ) {
+        match = candidate
+      }
+    }
+    if (match !== undefined) {
+      used.add(match)
+      patchNode(match, next, state)
+      output.push(match)
+    } else {
+      output.push(next)
+    }
+  }
+  for (let i = 0; i < output.length; i++) {
+    const desired = output[i]!
+    const current = oldParent.childNodes?.[i] ?? null
+    if (current !== desired) {
+      if (nodeContains(desired, state.focused)) state.movedFocus = true
+      oldParent.insertBefore?.(desired, current)
+    }
+  }
+  while ((oldParent.childNodes?.length ?? 0) > output.length) {
+    const last = oldParent.childNodes![(oldParent.childNodes?.length ?? 0) - 1]!
+    oldParent.removeChild?.(last)
+  }
+}
+
+function morphRegion(d: DocLike, host: DomNodeLike, html: string): void {
+  const root = d as unknown as { activeElement?: DomNodeLike | null }
+  const focused = root.activeElement !== null && root.activeElement !== undefined
+    && isElementNode(root.activeElement) ? root.activeElement : null
+  const selection = focused?.selectionStart !== undefined && focused.selectionStart !== null
+    ? { start: focused.selectionStart, end: focused.selectionEnd ?? focused.selectionStart }
+    : null
+  const container = d.createElement?.('div')
+  if (container === undefined) {
+    host.innerHTML = html
+    return
+  }
+  container.innerHTML = html
+  const containerNode = container as unknown as DomNodeLike
+  const state: MorphState = { focused, movedFocus: false }
+  patchChildren(host, containerNode, state)
+  if (state.focused !== null && state.movedFocus && nodeContains(host, state.focused)) {
+    if (typeof state.focused.focus === 'function') state.focused.focus()
+    if (
+      selection !== null &&
+      typeof state.focused.setSelectionRange === 'function'
+    ) {
+      const len = (state.focused.value ?? '').length
+      const clamp = (n: number): number => Math.max(0, Math.min(len, Number.isFinite(n) ? Math.trunc(n) : 0))
+      const start = clamp(selection.start)
+      const end = clamp(selection.end)
+      state.focused.setSelectionRange(start, Math.max(start, end))
+    }
+  }
 }
 
 /** Page definition = codegen/js.ts contract (author config) + the vendor-entry
@@ -115,13 +319,19 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
     }
   }
   const renderRegion = (): void => {
-    // whole-region rebuild: data-if falsy drops the node; data-for repeats with
-    // data-for-item/index aliases in the evalExpr scope; {{expr}} evaluated.
-    const saved = captureFocus()
+    // Incremental morph keeps input node identity across renders so a focus
+    // switch is not broken by a blur-driven microtask flush; fake docs without
+    // DOM APIs fall back to the legacy whole-region innerHTML commit.
+    const html = buildRegion()
     suppressEvents = true
     try {
-      if (host) host.innerHTML = buildRegion()
-      restoreFocus(saved)
+      if (canMorph(d, host)) {
+        morphRegion(d, host, html)
+      } else {
+        const saved = captureFocus()
+        if (host) host.innerHTML = html
+        restoreFocus(saved)
+      }
     } finally {
       suppressEvents = false
     }

@@ -1,9 +1,20 @@
 import UIKit
 import WebKit
 
-final class ContainerViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
+final class ContainerViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandlerWithReply, UITextFieldDelegate {
     private var webView: WKWebView!
+    private var hmiView: UIImageView!
     private var bridge: OmniLetBridge?
+    private var hmiHandle: UnsafeMutableRawPointer?
+    private var hmiRoot: URL?
+    private var hmiAvailable = false
+    private var nativeMode = false
+    private var hmiViewportWidth = 0
+    private var hmiViewportHeight = 0
+    private var isGalleryPackage = false
+    private var hmiInput: UITextField!
+    private var hmiInputFocused = false
+    private var syncingHmiInput = false
     private var e2e: E2ERuntime?
     private var schemeHandler: PackageSchemeHandler?
     private var pendingFrames: [String] = []
@@ -25,6 +36,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         super.viewDidLoad()
         view.backgroundColor = .white
         let configuration = WKWebViewConfiguration()
+        configuration.ignoresViewportScaleLimits = false
         configuration.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "omniletBridge")
         let dirs = prepareDirectories()
         if let dirs = dirs {
@@ -37,11 +49,30 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         webView.navigationDelegate = self
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = false
+        disableWebViewZoomGestures()
         view.addSubview(webView)
+        hmiView = UIImageView(frame: view.bounds)
+        hmiView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        hmiView.contentMode = .scaleAspectFit
+        hmiView.backgroundColor = uiColor(0x111827)
+        hmiView.isHidden = true
+        hmiView.isUserInteractionEnabled = true
+        hmiView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(nativeImageTapped(_:))))
+        view.addSubview(hmiView)
+        hmiInput = UITextField(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
+        hmiInput.alpha = 0.01
+        hmiInput.textColor = .clear
+        hmiInput.tintColor = .clear
+        hmiInput.backgroundColor = .clear
+        hmiInput.returnKeyType = .done
+        hmiInput.delegate = self
+        view.addSubview(hmiInput)
         buildGalleryShell()
         injectScripts(into: configuration.userContentController)
         injectMobileViewport(into: configuration.userContentController)
-        injectMobileStyles(into: configuration.userContentController)
+        if !isGalleryPackage {
+            injectMobileStyles(into: configuration.userContentController)
+        }
         if let dirs = dirs {
             startContainer(dataDir: dirs.data, packageDir: dirs.package)
         }
@@ -61,12 +92,15 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
     private func injectMobileViewport(into controller: WKUserContentController) {
         let source = """
         (function () {
+          var content = '\(PackageSchemeHandler.viewportMetaContent)';
           function ensureMeta() {
-            if (document.querySelector('meta[name="viewport"]')) return;
-            var meta = document.createElement('meta');
-            meta.setAttribute('name', 'viewport');
-            meta.setAttribute('content', 'width=device-width, initial-scale=1, viewport-fit=cover');
-            (document.head || document.documentElement).appendChild(meta);
+            var meta = document.querySelector('meta[name="viewport"]');
+            if (!meta) {
+              meta = document.createElement('meta');
+              meta.setAttribute('name', 'viewport');
+              (document.head || document.documentElement).appendChild(meta);
+            }
+            meta.setAttribute('content', content);
           }
           ensureMeta();
           if (document.readyState === 'loading') {
@@ -77,6 +111,21 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         controller.addUserScript(
             WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         )
+    }
+
+    private func disableWebViewZoomGestures() {
+        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        webView.scrollView.minimumZoomScale = 1
+        webView.scrollView.maximumZoomScale = 1
+        var queue: [UIView] = [webView] + webView.subviews
+        while let view = queue.popLast() {
+            for recognizer in view.gestureRecognizers ?? [] {
+                if let tap = recognizer as? UITapGestureRecognizer, tap.numberOfTapsRequired >= 2 {
+                    tap.isEnabled = false
+                }
+            }
+            queue.append(contentsOf: view.subviews)
+        }
     }
 
     private func injectMobileStyles(into controller: WKUserContentController) {
@@ -92,6 +141,10 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         }
         body {
           font-family: -apple-system, "Noto Sans CJK SC", "Noto Sans", sans-serif;
+        }
+        html, body, button, input, a, [role="button"] {
+          touch-action: manipulation;
+          -webkit-tap-highlight-color: transparent;
         }
         .omnilet-root {
           display: flex;
@@ -367,11 +420,15 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        let bounds = view.bounds
+        hmiInput.frame = CGRect(x: max(0, bounds.width - 2), y: max(0, bounds.height - 2), width: 2, height: 2)
         if !galleryShellEnabled {
             webView.frame = view.bounds
+            hmiView.frame = view.bounds
             return
         }
         layoutGalleryShell()
+        syncNativeViewport()
     }
 
     private func uiColor(_ hex: UInt32) -> UIColor {
@@ -416,7 +473,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         nativeButton.backgroundColor = uiColor(0x374151)
         nativeButton.layer.cornerRadius = 8
         nativeButton.clipsToBounds = true
-        nativeButton.addTarget(self, action: #selector(showGalleryInfo), for: .touchUpInside)
+        nativeButton.addTarget(self, action: #selector(nativeButtonTapped), for: .touchUpInside)
         nativeButton.isHidden = true
         view.addSubview(nativeButton)
 
@@ -427,6 +484,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         webButton.backgroundColor = uiColor(0x2563EB)
         webButton.layer.cornerRadius = 8
         webButton.clipsToBounds = true
+        webButton.addTarget(self, action: #selector(webButtonTapped), for: .touchUpInside)
         webButton.isHidden = true
         view.addSubview(webButton)
 
@@ -440,6 +498,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         moreButton.addTarget(self, action: #selector(showGalleryInfo), for: .touchUpInside)
         moreButton.isHidden = true
         view.addSubview(moreButton)
+        updateModeButtonStyles()
 
         for (index, title) in sectionTitles.enumerated() {
             let button = UIButton(type: .custom)
@@ -461,8 +520,24 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         webButton.isHidden = false
         moreButton.isHidden = false
         sectionButtons.forEach { $0.isHidden = false }
+        updateModeButtonStyles()
         updateSectionStyles(isTablet: false, short: false)
         view.setNeedsLayout()
+    }
+
+    private func updateModeButtonStyles() {
+        nativeButton.backgroundColor = uiColor(nativeMode ? 0x2563EB : 0x374151)
+        nativeButton.setTitleColor((nativeMode || hmiAvailable) ? .white : UIColor.white.withAlphaComponent(0.45), for: .normal)
+        webButton.backgroundColor = uiColor(nativeMode ? 0x374151 : 0x2563EB)
+        webButton.setTitleColor(.white, for: .normal)
+    }
+
+    @objc private func nativeButtonTapped() {
+        switchMode(true)
+    }
+
+    @objc private func webButtonTapped() {
+        switchMode(false)
     }
 
     private func layoutMetrics() -> (width: CGFloat, contentTop: CGFloat, height: CGFloat, isTablet: Bool, short: Bool) {
@@ -530,6 +605,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
             navBackgroundView.backgroundColor = uiColor(0x1F2937)
             navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: sidebarWidth, height: contentHeight)
             webView.frame = CGRect(x: leftSafe + sidebarWidth, y: contentTop, width: width - sidebarWidth, height: contentHeight)
+            hmiView.frame = webView.frame
             for (index, button) in sectionButtons.enumerated() {
                 button.frame = CGRect(x: leftSafe + 12, y: contentTop + 12 + CGFloat(index) * 48, width: sidebarWidth - 24, height: 40)
             }
@@ -538,6 +614,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
             navBackgroundView.backgroundColor = uiColor(0xF5F7FA)
             navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: width, height: navHeight)
             webView.frame = CGRect(x: leftSafe, y: contentTop + navHeight, width: width, height: contentHeight - navHeight)
+            hmiView.frame = webView.frame
             let pad: CGFloat = 8
             let gap: CGFloat = 4
             let buttonWidth = (width - 2 * pad - 6 * gap) / 7
@@ -549,6 +626,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
             navBackgroundView.backgroundColor = uiColor(0xF5F7FA)
             navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: width, height: navHeight)
             webView.frame = CGRect(x: leftSafe, y: contentTop + navHeight, width: width, height: contentHeight - navHeight)
+            hmiView.frame = webView.frame
             let pad: CGFloat = 8
             let gap: CGFloat = 6
             let row0Width = (width - 2 * pad - 3 * gap) / 4
@@ -573,7 +651,15 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         selectedSection = index
         let metrics = layoutMetrics()
         updateSectionStyles(isTablet: metrics.isTablet, short: metrics.short)
-        guard galleryShellEnabled && pageReady else { return }
+        guard galleryShellEnabled else { return }
+        if nativeMode {
+            if ensureNativeSession() {
+                _ = bridge?.hmiTapSection(hmiHandle!, index: Int32(index))
+                _ = renderNativeFrame()
+            }
+            return
+        }
+        guard pageReady else { return }
         let label = sectionTitles[index]
         guard let data = try? JSONSerialization.data(withJSONObject: [label]),
               let encoded = String(data: data, encoding: .utf8) else { return }
@@ -583,9 +669,12 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
     }
 
     @objc private func showGalleryInfo() {
+        let nativeLine = hmiAvailable
+            ? "Native: HMI session (JSC)"
+            : "Native: desktop only (mobile HMI host pending)"
         let alert = UIAlertController(
             title: "Gallery controls",
-            message: "Backend: CPU/Skia (mobile host)\nEngine: WKWebView\nNative: desktop only (mobile HMI host pending)",
+            message: "Backend: CPU/Skia (mobile host)\nEngine: WKWebView\n\(nativeLine)",
             preferredStyle: .actionSheet
         )
         alert.addAction(UIAlertAction(title: "OK", style: .default))
@@ -596,6 +685,256 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         present(alert, animated: true)
     }
 
+    private func logicalNativeWidth() -> Int {
+        let width = hmiView.bounds.width
+        return width > 0 ? max(64, Int(width.rounded())) : 1024
+    }
+
+    private func logicalNativeHeight() -> Int {
+        let height = hmiView.bounds.height
+        return height > 0 ? max(64, Int(height.rounded())) : 712
+    }
+
+    private func ensureNativeSession() -> Bool {
+        if hmiHandle != nil {
+            return true
+        }
+        guard let root = hmiRoot, let bridge = bridge else {
+            return false
+        }
+        let width = logicalNativeWidth()
+        let height = logicalNativeHeight()
+        let scale = Float(view.window?.screen.scale ?? UIScreen.main.scale)
+        guard let handle = bridge.hmiCreate(root.path, width: UInt32(width), height: UInt32(height), scale: scale) else {
+            NSLog("OMNILET_HMI_CREATE_FAILED")
+            return false
+        }
+        hmiHandle = handle
+        hmiViewportWidth = width
+        hmiViewportHeight = height
+        NSLog("OMNILET_HMI_CREATE viewport=%dx%d", width, height)
+        return true
+    }
+
+    private func renderNativeFrame() -> Bool {
+        guard let handle = hmiHandle, let bridge = bridge else {
+            return false
+        }
+        let started = CFAbsoluteTimeGetCurrent()
+        guard let data = bridge.hmiRender(handle) else {
+            NSLog("OMNILET_HMI_FRAME_MISSING")
+            return false
+        }
+        let width = Int(bridge.hmiWidth(handle))
+        let height = Int(bridge.hmiHeight(handle))
+        guard width > 0, height > 0, data.count >= width * height * 4,
+              let provider = CGDataProvider(data: data as CFData) else {
+            NSLog("OMNILET_HMI_FRAME_INVALID width=%d height=%d bytes=%d", width, height, data.count)
+            return false
+        }
+        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)
+        guard let image = CGImage(
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bitsPerPixel: 32,
+            bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: info,
+            provider: provider,
+            decode: nil,
+            shouldInterpolate: false,
+            intent: .defaultIntent
+        ) else {
+            NSLog("OMNILET_HMI_FRAME_IMAGE_FAILED")
+            return false
+        }
+        hmiView.image = UIImage(cgImage: image)
+        let elapsed = (CFAbsoluteTimeGetCurrent() - started) * 1000.0
+        NSLog("OMNILET_HMI_FRAME %dx%d bytes=%d ms=%.1f", width, height, data.count, elapsed)
+        return true
+    }
+
+    private func showNativeError() {
+        let alert = UIAlertController(
+            title: "Native unavailable",
+            message: "Native HMI session or frame could not be loaded; staying on Web.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+
+    private func switchMode(_ wantNative: Bool) {
+        if wantNative && !hmiAvailable {
+            showGalleryInfo()
+            return
+        }
+        if !galleryShellEnabled || nativeMode == wantNative {
+            return
+        }
+        if !wantNative {
+            hideHmiInput()
+            if let handle = hmiHandle {
+                _ = bridge?.hmiBlur(handle)
+                _ = renderNativeFrame()
+            }
+        }
+        if wantNative {
+            guard ensureNativeSession() else {
+                NSLog("OMNILET_HMI_SESSION_UNAVAILABLE")
+                showNativeError()
+                return
+            }
+            _ = bridge?.hmiTapSection(hmiHandle!, index: Int32(selectedSection))
+            if !renderNativeFrame() {
+                if let failed = hmiHandle {
+                    _ = bridge?.hmiDestroy(failed)
+                }
+                hmiHandle = nil
+                NSLog("OMNILET_HMI_FRAME_UNAVAILABLE")
+                showNativeError()
+                return
+            }
+        }
+        nativeMode = wantNative
+        webView.isHidden = nativeMode
+        hmiView.isHidden = !nativeMode
+        updateModeButtonStyles()
+        if !nativeMode && pageReady {
+            selectSection(selectedSection)
+        }
+        NSLog("OMNILET_MODE %@", nativeMode ? "native" : "web")
+    }
+
+    private func syncNativeViewport() {
+        guard nativeMode, let handle = hmiHandle, let bridge = bridge else {
+            return
+        }
+        let width = logicalNativeWidth()
+        let height = logicalNativeHeight()
+        if width != hmiViewportWidth || height != hmiViewportHeight {
+            let code = bridge.hmiResize(handle, width: UInt32(width), height: UInt32(height))
+            if code == 0 {
+                hmiViewportWidth = width
+                hmiViewportHeight = height
+                _ = renderNativeFrame()
+            } else {
+                NSLog("OMNILET_HMI_RESIZE_FAILED width=%d height=%d code=%d", width, height, code)
+            }
+        }
+    }
+
+    @objc private func nativeImageTapped(_ recognizer: UITapGestureRecognizer) {
+        guard let handle = hmiHandle, let bridge = bridge else {
+            return
+        }
+        let viewWidth = hmiView.bounds.width
+        let viewHeight = hmiView.bounds.height
+        let frameWidth = CGFloat(hmiViewportWidth)
+        let frameHeight = CGFloat(hmiViewportHeight)
+        guard viewWidth > 0, viewHeight > 0, frameWidth > 0, frameHeight > 0 else {
+            return
+        }
+        let scale = min(viewWidth / frameWidth, viewHeight / frameHeight)
+        let offsetX = (viewWidth - frameWidth * scale) / 2.0
+        let offsetY = (viewHeight - frameHeight * scale) / 2.0
+        let point = recognizer.location(in: hmiView)
+        let frameX = (point.x - offsetX) / scale
+        let frameY = (point.y - offsetY) / scale
+        guard frameX >= 0, frameY >= 0, frameX < frameWidth, frameY < frameHeight else {
+            return
+        }
+        let focused = bridge.hmiPointerTap(handle, x: Float(frameX), y: Float(frameY))
+        _ = renderNativeFrame()
+        if focused != 0 {
+            showHmiInput()
+        } else {
+            hideHmiInput()
+        }
+        let section = Int(bridge.hmiSelectedSection(handle))
+        if section >= 0 && section != selectedSection {
+            selectedSection = section
+            let metrics = layoutMetrics()
+            updateSectionStyles(isTablet: metrics.isTablet, short: metrics.short)
+        }
+    }
+
+    private func showHmiInput() {
+        guard let handle = hmiHandle, let bridge = bridge else {
+            return
+        }
+        let value = bridge.hmiInputValue(handle) ?? ""
+        let caret = Int(bridge.hmiInputCaret(handle))
+        syncingHmiInput = true
+        hmiInput.text = value
+        let length = value.utf16.count
+        let clamped = max(0, min(caret >= 0 ? caret : length, length))
+        if let position = hmiInput.position(from: hmiInput.beginningOfDocument, offset: clamped) {
+            hmiInput.selectedTextRange = hmiInput.textRange(from: position, to: position)
+        }
+        syncingHmiInput = false
+        hmiInputFocused = true
+        hmiInput.becomeFirstResponder()
+        NSLog("OMNILET_HMI_INPUT value=%@ caret=%d", value, caret)
+    }
+
+    private func hideHmiInput() {
+        if !hmiInputFocused {
+            return
+        }
+        hmiInputFocused = false
+        syncingHmiInput = true
+        hmiInput.resignFirstResponder()
+        syncingHmiInput = false
+    }
+
+    func textField(_ textField: UITextField,
+                   shouldChangeCharactersIn range: NSRange,
+                   replacementString string: String) -> Bool {
+        guard !syncingHmiInput, hmiInputFocused,
+              let handle = hmiHandle, let bridge = bridge else {
+            return false
+        }
+        let current = (textField.text ?? "") as NSString
+        if range.length > 0 {
+            let removed = current.substring(with: range)
+            for _ in 0..<removed.count {
+                _ = bridge.hmiBackspace(handle)
+            }
+        }
+        if !string.isEmpty {
+            _ = bridge.hmiInsertText(handle, text: string)
+        }
+        let updated = current.replacingCharacters(in: range, with: string)
+        syncingHmiInput = true
+        textField.text = updated
+        let offset = range.location + string.utf16.count
+        if let position = textField.position(from: textField.beginningOfDocument, offset: offset) {
+            textField.selectedTextRange = textField.textRange(from: position, to: position)
+        }
+        syncingHmiInput = false
+        _ = renderNativeFrame()
+        return false
+    }
+
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        if hmiInputFocused, let handle = hmiHandle, let bridge = bridge {
+            _ = bridge.hmiConfirm(handle)
+            _ = renderNativeFrame()
+        }
+        textField.resignFirstResponder()
+        return true
+    }
+
+    func textFieldDidEndEditing(_ textField: UITextField) {
+        if hmiInputFocused && !syncingHmiInput, let handle = hmiHandle, let bridge = bridge {
+            hmiInputFocused = false
+            _ = bridge.hmiBlur(handle)
+            _ = renderNativeFrame()
+        }
+    }
+
     private func prepareDirectories() -> (data: URL, package: URL)? {
         let fm = FileManager.default
         guard let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
@@ -604,6 +943,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         let appDir = support.appendingPathComponent("omnilet", isDirectory: true)
         let dataDir = appDir.appendingPathComponent("data", isDirectory: true)
         let packageDir = appDir.appendingPathComponent("package", isDirectory: true)
+        let hmiDir = appDir.appendingPathComponent("hmi", isDirectory: true)
         do {
             try fm.createDirectory(at: dataDir, withIntermediateDirectories: true)
             if let bundled = Bundle.main.resourceURL?.appendingPathComponent("package", isDirectory: true),
@@ -613,13 +953,30 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
                 }
                 try fm.copyItem(at: bundled, to: packageDir)
             }
+            if fm.fileExists(atPath: hmiDir.path) {
+                try fm.removeItem(at: hmiDir)
+            }
+            if let bundledHmi = Bundle.main.resourceURL?.appendingPathComponent("hmi", isDirectory: true),
+               fm.fileExists(atPath: bundledHmi.path) {
+                try fm.copyItem(at: bundledHmi, to: hmiDir)
+            } else {
+                try fm.createDirectory(at: hmiDir, withIntermediateDirectories: true)
+            }
+            hmiRoot = hmiDir
+            hmiAvailable = fm.fileExists(atPath: hmiDir.appendingPathComponent("pages/index/index.hmi.js").path)
         } catch {
             NSLog("OMNILET_START_ERROR %@", error.localizedDescription)
             return nil
         }
-        guard fm.fileExists(atPath: packageDir.appendingPathComponent("manifest.json").path) else {
+        let manifestPath = packageDir.appendingPathComponent("manifest.json")
+        guard fm.fileExists(atPath: manifestPath.path) else {
             NSLog("OMNILET_PACKAGE_MISSING %@", packageDir.path)
             return nil
+        }
+        if let data = try? Data(contentsOf: manifestPath),
+           let manifest = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let appId = manifest["appId"] as? String {
+            isGalleryPackage = appId == "dev.omnilet.gallery"
         }
         return (dataDir, packageDir)
     }
@@ -709,6 +1066,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        disableWebViewZoomGestures()
         pageReady = true
         let frames = pendingFrames
         pendingFrames.removeAll()
@@ -747,6 +1105,10 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
 
     deinit {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
+        if let handle = hmiHandle {
+            _ = bridge?.hmiDestroy(handle)
+            hmiHandle = nil
+        }
         _ = bridge?.destroy()
     }
 }

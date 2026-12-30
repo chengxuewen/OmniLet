@@ -11,11 +11,15 @@ crate-type = ["staticlib", "rlib"]
 
 [dependencies]
 omnilet-abi = { path = "../omnilet-abi", version = "0.1.0", default-features = false }
+omnilet-hmi-host = { path = "../omnilet-hmi-host", version = "0.1.0", default-features = false, optional = true }
+omnilet-hmi-render = { path = "../omnilet-hmi-render", version = "0.1.0", optional = true }
+serde_json = { version = "=1.0.157", optional = true }
 
 [features]
 default = ["standard"]
 standard = ["omnilet-abi/v8"]
 jsc = ["omnilet-abi/jsc"]
+hmi = ["dep:omnilet-hmi-host", "dep:omnilet-hmi-render", "dep:serde_json", "omnilet-hmi-host?/jsc"]
 
 [dev-dependencies]
 base64 = "0.23"

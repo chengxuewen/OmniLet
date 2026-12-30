@@ -1,0 +1,4 @@
+.root { display: flex; flex-direction: column; width: 200px; height: 120px; padding: 8px; gap: 4px; background-color: #ffffff; }
+.lh { display: flex; flex-direction: column; width: 184px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 16px; line-height: 1.5; }
+.ls { display: flex; flex-direction: column; width: 184px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 16px; letter-spacing: 2px; }
+.bold { display: flex; flex-direction: column; width: 184px; height: 32px; padding: 0px; gap: 0px; color: #112233; font-size: 16px; line-height: 24px; letter-spacing: -1px; font-weight: 700; }

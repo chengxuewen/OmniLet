@@ -78,7 +78,7 @@ fn dump_current(view: &NativeView, frames_dir: Option<&PathBuf>, stem: &str) -> 
             Op::PopNode => {
                 stack.pop();
             }
-            Op::DrawTextV3 { rect, .. } => {
+            Op::DrawTextV3 { rect, .. } | Op::DrawTextV4 { rect, .. } => {
                 if let Some(id) = stack.last()
                     && !text_rect_by_id.contains_key(id)
                 {

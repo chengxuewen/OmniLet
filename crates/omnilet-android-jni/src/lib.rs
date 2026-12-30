@@ -5,15 +5,41 @@
 
 use jni::errors::{Result as JniResult, ThrowRuntimeExAndDefault};
 use jni::objects::{Global, JClass, JObject, JString, JValue};
-use jni::sys::{jint, jlong, jstring};
+use jni::sys::{jbyteArray, jfloat, jint, jlong, jstring};
 use jni::{jni_sig, jni_str, Env, EnvUnowned, JavaVM};
 use omnilet_abi::{
     OmAbiConfig, OmContainer, om_abi_version, om_container_attach_view, om_container_background,
     om_container_create, om_container_destroy, om_container_detach_view, om_container_foreground,
     om_container_open, om_container_post_event, om_container_set_event_callback, OM_OK,
 };
+#[cfg(feature = "hmi")]
+use omnilet_hmi_host::editor::EditKey;
+#[cfg(feature = "hmi")]
+use omnilet_hmi_host::session::{DynamicSession, InputOutcome};
+#[cfg(feature = "hmi")]
+use omnilet_hmi_render::dynamic::{DynamicNode, ViewportSize};
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_void};
+
+#[cfg(feature = "hmi")]
+const HMI_WIDTH: u32 = 1024;
+#[cfg(feature = "hmi")]
+const HMI_HEIGHT: u32 = 712;
+#[cfg(feature = "hmi")]
+const HMI_SECTION_METHODS: [&str; 7] = [
+    "selectLayout",
+    "selectText",
+    "selectButtons",
+    "selectLists",
+    "selectState",
+    "selectInput",
+    "selectUpdates",
+];
+
+#[cfg(feature = "hmi")]
+struct HmiHandle {
+    session: DynamicSession,
+}
 
 struct CallbackCtx {
     vm: JavaVM,
@@ -212,6 +238,498 @@ pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeSetEventCallback<'
         }))
     })
     .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[cfg(feature = "hmi")]
+fn with_hmi_handle<'a>(handle: jlong, f: impl FnOnce(&'a mut HmiHandle) -> jint) -> jint {
+    if handle == 0 {
+        return omnilet_abi::OM_ERR_INVALID_ARG;
+    }
+    // SAFETY: handle is an HmiHandle pointer created by nativeHmiCreate and consumed by nativeHmiDestroy.
+    let handle_ref = unsafe { &mut *(handle as *mut HmiHandle) };
+    f(handle_ref)
+}
+
+#[cfg(feature = "hmi")]
+fn find_tap_uid(node: &DynamicNode, method: &str) -> Option<String> {
+    if node.tap.as_deref() == Some(method) {
+        return Some(node.uid.clone());
+    }
+    node.children.iter().find_map(|child| find_tap_uid(child, method))
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiCreate<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    hmi_dir: JString<'local>,
+    width: jint,
+    height: jint,
+    scale: jfloat,
+) -> jlong {
+    env.with_env(|env| -> JniResult<jlong> {
+        let dir = string_arg(env, &hmi_dir)?;
+        let script_path = std::path::Path::new(&dir).join("pages/index/index.hmi.js");
+        let Ok(script) = std::fs::read_to_string(&script_path) else {
+            return Ok(0);
+        };
+        let viewport = if width > 0 && height > 0 {
+            ViewportSize { width: width as u32, height: height as u32 }
+        } else {
+            ViewportSize { width: HMI_WIDTH, height: HMI_HEIGHT }
+        };
+        let scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+        let Ok(session) = DynamicSession::load_with_scale(&script, viewport, scale) else {
+            return Ok(0);
+        };
+        Ok(Box::into_raw(Box::new(HmiHandle { session })) as jlong)
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiResize<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    width: jint,
+    height: jint,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        if width <= 0 || height <= 0 {
+            return 0;
+        }
+        let viewport = ViewportSize { width: width as u32, height: height as u32 };
+        match h.session.resize(viewport) {
+            Ok(()) => 1,
+            Err(_) => 0,
+        }
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiSelectedSection<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(h.session.state_json()) else {
+            return -1;
+        };
+        let Some(section) = value.get("activeSection").and_then(|v| v.as_str()) else {
+            return -1;
+        };
+        let methods = [
+            ("layout", 0),
+            ("text", 1),
+            ("buttons", 2),
+            ("lists", 3),
+            ("state", 4),
+            ("input", 5),
+            ("updates", 6),
+        ];
+        methods
+            .iter()
+            .find_map(|(name, idx)| (*name == section).then_some(*idx))
+            .unwrap_or(-1)
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiDestroy<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        // SAFETY: handle is consumed exactly once here.
+        let _ = unsafe { Box::from_raw(h as *mut HmiHandle) };
+        omnilet_abi::OM_OK as jint
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiWidth<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| h.session.pixel_width() as jint)
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiHeight<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| h.session.pixel_height() as jint)
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiRender<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jbyteArray {
+    env.with_env(|env| -> JniResult<jbyteArray> {
+        let frame = if handle == 0 {
+            Vec::new()
+        } else {
+            // SAFETY: handle is an HmiHandle pointer live until nativeHmiDestroy.
+            let h = unsafe { &*(handle as *const HmiHandle) };
+            h.session.frame_rgba().to_vec()
+        };
+        if frame.is_empty() {
+            return Ok(std::ptr::null_mut());
+        }
+        Ok(env.byte_array_from_slice(&frame)?.into_raw())
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiTap<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    x: jfloat,
+    y: jfloat,
+) -> jint {
+    with_hmi_handle(handle, |h| match h.session.tap_at(x, y) {
+        Ok(outcome) if outcome.target.is_some() || outcome.outcome.is_some() => 1,
+        _ => 0,
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiTapSection<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    index: jint,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        let Some(method) = HMI_SECTION_METHODS.get(index as usize) else {
+            return 0;
+        };
+        let Some(uid) = find_tap_uid(h.session.tree(), method) else {
+            return 0;
+        };
+        match h.session.apply_event(&uid) {
+            Ok(_) => 1,
+            Err(_) => 0,
+        }
+    })
+}
+
+#[cfg(feature = "hmi")]
+fn changed(outcome: InputOutcome) -> jint {
+    if outcome.target.is_some()
+        || outcome.focused.is_some()
+        || outcome.outcome.is_some()
+        || outcome.value.is_some()
+        || !outcome.damage_rects.is_empty()
+    {
+        1
+    } else {
+        0
+    }
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiPointerTap<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    x: jfloat,
+    y: jfloat,
+) -> jint {
+    with_hmi_handle(handle, |h| match h.session.pointer_tap(x, y) {
+        Ok(outcome) if outcome.focused.is_some() => 1,
+        _ => 0,
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiInputValue<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jstring {
+    env.with_env(|env| -> JniResult<jstring> {
+        if handle == 0 {
+            return Ok(std::ptr::null_mut());
+        }
+        // SAFETY: handle is an HmiHandle pointer live until nativeHmiDestroy.
+        let h = unsafe { &*(handle as *const HmiHandle) };
+        if h.session.editor().focused_uid().is_none() {
+            return Ok(std::ptr::null_mut());
+        }
+        Ok(env.new_string(h.session.editor().value())?.into_raw())
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiInputCaret<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        if h.session.editor().focused_uid().is_none() {
+            -1
+        } else {
+            h.session.editor().cursor() as jint
+        }
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiInsertText<'local>(
+    mut env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+    text: JString<'local>,
+) -> jint {
+    env.with_env(|env| -> JniResult<jint> {
+        let text = string_arg(env, &text)?;
+        Ok(with_hmi_handle(handle, |h| {
+            h.session
+                .insert_text(&text)
+                .map(changed)
+                .unwrap_or(0)
+        }))
+    })
+    .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiBackspace<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        h.session
+            .handle_key(EditKey::Backspace)
+            .map(changed)
+            .unwrap_or(0)
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiConfirm<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        h.session
+            .handle_key(EditKey::Enter)
+            .map(changed)
+            .unwrap_or(0)
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiBlur<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    with_hmi_handle(handle, |h| {
+        h.session.blur_input().map(changed).unwrap_or(0)
+    })
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiCreate<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _hmi_dir: JString<'local>,
+    _width: jint,
+    _height: jint,
+    _scale: jfloat,
+) -> jlong {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiResize<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+    _width: jint,
+    _height: jint,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiSelectedSection<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    -1
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiDestroy<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    omnilet_abi::OM_OK as jint
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiWidth<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiHeight<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiRender<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jbyteArray {
+    std::ptr::null_mut()
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiTap<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+    _x: jfloat,
+    _y: jfloat,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiTapSection<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+    _index: jint,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiPointerTap<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+    _x: jfloat,
+    _y: jfloat,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiInputValue<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jstring {
+    std::ptr::null_mut()
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiInputCaret<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    -1
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiInsertText<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+    _text: JString<'local>,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiBackspace<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiConfirm<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    0
+}
+
+#[cfg(not(feature = "hmi"))]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_omnilet_demo_OmniLetJni_nativeHmiBlur<'local>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    _handle: jlong,
+) -> jint {
+    0
 }
 
 fn raw_container(handle: jlong) -> Option<*mut OmContainer> {

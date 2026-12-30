@@ -14,7 +14,7 @@ pub use crate::dynamic_input::{
     DynamicInput, InputCaretPixels, InputCaretRect, InputRenderState, input_caret_pixels,
     input_caret_rect, input_damage_rects, input_offset_at_x,
 };
-use crate::font::FontRegistry;
+use crate::font::{BOLD_FONT_ID, FontRegistry};
 use crate::layout::HitRegion;
 
 const MAX_FONT_SIZE: u32 = 128;
@@ -33,11 +33,42 @@ pub enum FlexDirection {
     Column,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dimension {
+    Px(u32),
+    Percent(u16),
+    Fill,
+}
+
+impl Dimension {
+    fn is_zero(self) -> bool {
+        matches!(self, Dimension::Px(0) | Dimension::Percent(0))
+    }
+
+    fn resolve(self, basis: u32) -> Result<u32, DynamicLayoutError> {
+        match self {
+            Dimension::Px(value) => Ok(value),
+            Dimension::Percent(percent) => {
+                if percent == 0 || percent > 100 {
+                    return Err(DynamicLayoutError::InvalidStyle(format!(
+                        "percent {percent} out of range"
+                    )));
+                }
+                Ok(((basis as u64 * percent as u64) / 100) as u32)
+            }
+            Dimension::Fill => Ok(basis),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DynamicStyle {
-    pub width: u32,
-    pub height: u32,
+    pub width: Dimension,
+    pub height: Dimension,
     pub flex_direction: FlexDirection,
+    pub flex_grow: u32,
+    pub hidden: bool,
+    pub radius: u32,
     pub padding: u32,
     pub gap: u32,
     pub fill: Option<String>,
@@ -45,6 +76,9 @@ pub struct DynamicStyle {
     pub stroke_width: Option<u32>,
     pub text_color: Option<String>,
     pub font_size: Option<u32>,
+    pub line_height_milli: Option<u32>,
+    pub letter_spacing_milli: Option<i32>,
+    pub font_weight: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -130,10 +164,16 @@ fn validate_node(node: &DynamicNode, seen: &mut HashSet<String>) -> Result<(), D
         return Err(DynamicLayoutError::DuplicateUid(node.uid.clone()));
     }
     let style = &node.style;
-    if style.width == 0 || style.height == 0 {
+    if style.width.is_zero() || style.height.is_zero() {
         return Err(DynamicLayoutError::InvalidStyle(format!(
             "zero size for uid {}",
             node.uid
+        )));
+    }
+    if style.flex_grow > 1 {
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "flexGrow {} out of range for uid {}",
+            style.flex_grow, node.uid
         )));
     }
     if let Some(fill) = &style.fill
@@ -160,7 +200,11 @@ fn validate_node(node: &DynamicNode, seen: &mut HashSet<String>) -> Result<(), D
             ));
         }
         (Some(_), Some(width)) => {
-            if width == 0 || width > style.width.min(style.height) {
+            let limit = match (style.width, style.height) {
+                (Dimension::Px(w), Dimension::Px(h)) => Some(w.min(h)),
+                _ => None,
+            };
+            if width == 0 || limit.is_some_and(|max| width > max) {
                 return Err(DynamicLayoutError::InvalidStyle(format!(
                     "stroke width {width} out of range"
                 )));
@@ -180,6 +224,27 @@ fn validate_node(node: &DynamicNode, seen: &mut HashSet<String>) -> Result<(), D
     {
         return Err(DynamicLayoutError::InvalidStyle(format!(
             "fontSize {size} out of range"
+        )));
+    }
+    if let Some(line_height) = style.line_height_milli
+        && !(1000..=512000).contains(&line_height)
+    {
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "lineHeightMilli {line_height} out of range"
+        )));
+    }
+    if let Some(spacing) = style.letter_spacing_milli
+        && !(-32000..=32000).contains(&spacing)
+    {
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "letterSpacingMilli {spacing} out of range"
+        )));
+    }
+    if let Some(weight) = style.font_weight
+        && !(weight == 400 || weight == 700)
+    {
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "fontWeight {weight} unsupported"
         )));
     }
     if let Some(text) = &node.text {
@@ -212,18 +277,157 @@ struct Emitter<'a> {
     font_registry: Option<&'a FontRegistry>,
 }
 
+fn validate_effective(
+    node: &DynamicNode,
+    width: u32,
+    height: u32,
+) -> Result<(), DynamicLayoutError> {
+    if width == 0 || height == 0 {
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "zero resolved size for uid {}",
+            node.uid
+        )));
+    }
+    if let (Some(_), Some(stroke)) = (&node.style.stroke, node.style.stroke_width)
+        && (stroke == 0 || stroke > width.min(height))
+    {
+        return Err(DynamicLayoutError::InvalidStyle(format!(
+            "stroke width {stroke} out of range for uid {}",
+            node.uid
+        )));
+    }
+    if node.input.is_some() {
+        let pad = node.style.padding;
+        if width <= 2 * pad || height <= 2 * pad {
+            return Err(DynamicLayoutError::InvalidInput(
+                "input padding leaves non-positive inner area".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn resolve_children(
+    node: &DynamicNode,
+    width: u32,
+    height: u32,
+) -> Result<Vec<(u32, u32)>, DynamicLayoutError> {
+    let style = &node.style;
+    let pad = style.padding.checked_mul(2).ok_or(DynamicLayoutError::LayoutOverflow)?;
+    let content_w = width.checked_sub(pad).ok_or(DynamicLayoutError::LayoutOverflow)?;
+    let content_h = height.checked_sub(pad).ok_or(DynamicLayoutError::LayoutOverflow)?;
+    let dir_row = matches!(style.flex_direction, FlexDirection::Row);
+    let main_content = if dir_row { content_w } else { content_h };
+    let cross_content = if dir_row { content_h } else { content_w };
+    let visible: Vec<&DynamicNode> = node
+        .children
+        .iter()
+        .filter(|child| !child.style.hidden)
+        .collect();
+    let count = visible.len();
+    if count == 0 {
+        return Ok(Vec::new());
+    }
+    let gaps = u64::from(style.gap) * (count as u64 - 1);
+    let mut fixed_total = 0u64;
+    let mut fill_count = 0u64;
+    for child in visible.iter().copied() {
+        if child.style.flex_grow > 0 {
+            fill_count += 1;
+            continue;
+        }
+        let main_dim = if dir_row {
+            child.style.width
+        } else {
+            child.style.height
+        };
+        match main_dim {
+            Dimension::Fill => fill_count += 1,
+            Dimension::Px(value) => fixed_total += u64::from(value),
+            Dimension::Percent(percent) => {
+                let resolved = Dimension::Percent(percent).resolve(main_content)?;
+                fixed_total += u64::from(resolved);
+            }
+        }
+    }
+    let used_without_fill = fixed_total
+        .checked_add(gaps)
+        .ok_or(DynamicLayoutError::LayoutOverflow)?;
+    if used_without_fill > u64::from(main_content) {
+        return Err(DynamicLayoutError::LayoutOverflow);
+    }
+    let remaining = u64::from(main_content) - used_without_fill;
+    let fill_each = if fill_count == 0 {
+        0
+    } else {
+        if remaining < fill_count {
+            return Err(DynamicLayoutError::LayoutOverflow);
+        }
+        remaining / fill_count
+    };
+    let mut sizes = Vec::with_capacity(count);
+    for child in visible {
+        let main_dim = if dir_row {
+            child.style.width
+        } else {
+            child.style.height
+        };
+        let cross_dim = if dir_row {
+            child.style.height
+        } else {
+            child.style.width
+        };
+        let main_size = if child.style.flex_grow > 0 {
+            fill_each
+        } else {
+            match main_dim {
+                Dimension::Fill => fill_each,
+                Dimension::Px(value) => u64::from(value),
+                Dimension::Percent(percent) => {
+                    u64::from(Dimension::Percent(percent).resolve(main_content)?)
+                }
+            }
+        };
+        let cross_size = match cross_dim {
+            Dimension::Fill => u64::from(cross_content),
+            other => u64::from(other.resolve(cross_content)?),
+        };
+        if main_size == 0 || cross_size == 0 {
+            return Err(DynamicLayoutError::InvalidStyle(format!(
+                "zero resolved size for child of uid {}",
+                node.uid
+            )));
+        }
+        let main_size = u32::try_from(main_size).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
+        let cross_size =
+            u32::try_from(cross_size).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
+        sizes.push(if dir_row {
+            (main_size, cross_size)
+        } else {
+            (cross_size, main_size)
+        });
+    }
+    Ok(sizes)
+}
+
 fn emit_node(
     node: &DynamicNode,
     x: i32,
     y: i32,
+    width: u32,
+    height: u32,
     emitter: &mut Emitter<'_>,
 ) -> Result<(), DynamicLayoutError> {
+    if node.style.hidden {
+        return Ok(());
+    }
+    validate_effective(node, width, height)?;
     let style = &node.style;
     let rect = Rect {
         x: x as f32,
         y: y as f32,
-        width: style.width as f32,
-        height: style.height as f32,
+        width: width as f32,
+        height: height as f32,
     };
     let id =
         u32::try_from(emitter.nodes.len() + 1).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
@@ -232,8 +436,8 @@ fn emit_node(
         rect: DamageRect {
             x,
             y,
-            width: style.width,
-            height: style.height,
+            width,
+            height,
         },
     });
     emitter.hits.push(HitRegion { id, rect });
@@ -244,24 +448,38 @@ fn emit_node(
             role: node.role,
         },
     )?;
+    let radius = style.radius.min(width.min(height) / 2) as f32;
     if let Some(fill) = &style.fill {
-        push_op(
-            &mut emitter.ops,
+        let op = if radius > 0.0 {
+            Op::FillRoundRect {
+                rect,
+                radius,
+                color: hex_color(fill),
+            }
+        } else {
             Op::FillRect {
                 rect,
                 color: hex_color(fill),
-            },
-        )?;
+            }
+        };
+        push_op(&mut emitter.ops, op)?;
     }
-    if let (Some(stroke), Some(width)) = (&style.stroke, style.stroke_width) {
-        push_op(
-            &mut emitter.ops,
+    if let (Some(stroke), Some(stroke_width)) = (&style.stroke, style.stroke_width) {
+        let op = if radius > 0.0 {
+            Op::StrokeRoundRect {
+                rect,
+                radius,
+                color: hex_color(stroke),
+                width: stroke_width as f32,
+            }
+        } else {
             Op::StrokeRect {
                 rect,
                 color: hex_color(stroke),
-                width: width as f32,
-            },
-        )?;
+                width: stroke_width as f32,
+            }
+        };
+        push_op(&mut emitter.ops, op)?;
     }
     if let Some(input) = &node.input {
         crate::dynamic_input::emit_input_content(
@@ -274,9 +492,14 @@ fn emit_node(
         )?;
     } else if let Some(text) = &node.text {
         let color = style.text_color.as_deref().unwrap_or(DEFAULT_TEXT_COLOR);
-        if !emitter.fonts.contains(DEFAULT_FONT_ID) {
+        let font_id = if style.font_weight == Some(700) {
+            BOLD_FONT_ID
+        } else {
+            DEFAULT_FONT_ID
+        };
+        if !emitter.fonts.contains(font_id) {
             return Err(DynamicLayoutError::InvalidStyle(
-                "default font unavailable".into(),
+                "text font unavailable".into(),
             ));
         }
         let pad = style.padding as f32;
@@ -286,44 +509,40 @@ fn emit_node(
             width: (rect.width - 2.0 * pad).max(0.0),
             height: (rect.height - 2.0 * pad).max(0.0),
         };
-        push_op(
-            &mut emitter.ops,
+        let font_size = style.font_size.unwrap_or(DEFAULT_FONT_SIZE) as f32;
+        let has_metrics = style.line_height_milli.is_some()
+            || style.letter_spacing_milli.is_some()
+            || style.font_weight.is_some();
+        let op = if has_metrics {
+            Op::DrawTextV4 {
+                rect: text_rect,
+                color: hex_color(color),
+                font_size,
+                font: font_id.to_string(),
+                line_height_milli: style
+                    .line_height_milli
+                    .unwrap_or_else(|| (font_size * 1200.0).round() as u32),
+                letter_spacing_milli: style.letter_spacing_milli.unwrap_or(0),
+                text: text.clone(),
+            }
+        } else {
             Op::DrawTextV3 {
                 rect: text_rect,
                 color: hex_color(color),
-                font_size: style.font_size.unwrap_or(DEFAULT_FONT_SIZE) as f32,
-                font: DEFAULT_FONT_ID.to_string(),
+                font_size,
+                font: font_id.to_string(),
                 text: text.clone(),
-            },
-        )?;
+            }
+        };
+        push_op(&mut emitter.ops, op)?;
     }
     let pad = i64::from(style.padding);
     let gap = i64::from(style.gap);
     let dir_row = matches!(style.flex_direction, FlexDirection::Row);
-    let content_main = if dir_row {
-        i64::from(style.width) - 2 * pad
-    } else {
-        i64::from(style.height) - 2 * pad
-    };
-    if content_main < 0 {
-        return Err(DynamicLayoutError::LayoutOverflow);
-    }
-    let mut total_main: i64 = 0;
-    for (idx, child) in node.children.iter().enumerate() {
-        total_main += if dir_row {
-            i64::from(child.style.width)
-        } else {
-            i64::from(child.style.height)
-        };
-        if idx + 1 < node.children.len() {
-            total_main += gap;
-        }
-    }
-    if total_main > content_main {
-        return Err(DynamicLayoutError::LayoutOverflow);
-    }
+    let sizes = resolve_children(node, width, height)?;
     let mut offset = pad;
-    for child in &node.children {
+    let visible_children = node.children.iter().filter(|child| !child.style.hidden);
+    for (child, (cw, ch)) in visible_children.zip(sizes) {
         let child_x = if dir_row {
             i64::from(x) + offset
         } else {
@@ -336,12 +555,8 @@ fn emit_node(
         };
         let cx = i32::try_from(child_x).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
         let cy = i32::try_from(child_y).map_err(|_| DynamicLayoutError::LayoutOverflow)?;
-        emit_node(child, cx, cy, emitter)?;
-        offset += i64::from(if dir_row {
-            child.style.width
-        } else {
-            child.style.height
-        }) + gap;
+        emit_node(child, cx, cy, cw, ch, emitter)?;
+        offset += i64::from(if dir_row { cw } else { ch }) + gap;
     }
     push_op(&mut emitter.ops, Op::PopNode)
 }
@@ -373,6 +588,7 @@ pub fn layout_dynamic_with_input(
     crate::dynamic_input::validate_input_state(root, input_state, font_registry)?;
     let mut fonts = HashSet::new();
     fonts.insert(DEFAULT_FONT_ID.to_string());
+    fonts.insert(BOLD_FONT_ID.to_string());
     let mut emitter = Emitter {
         ops: Vec::new(),
         hits: Vec::new(),
@@ -392,7 +608,9 @@ pub fn layout_dynamic_with_input(
             },
         },
     )?;
-    emit_node(root, 0, 0, &mut emitter)?;
+    let root_width = root.style.width.resolve(viewport.width)?;
+    let root_height = root.style.height.resolve(viewport.height)?;
+    emit_node(root, 0, 0, root_width, root_height, &mut emitter)?;
     let list = DisplayList {
         width: viewport.width,
         height: viewport.height,
@@ -558,6 +776,36 @@ fn parse_opt_string(
     }
 }
 
+fn parse_dimension(value: &Value, field: &str) -> Result<Dimension, DynamicLayoutError> {
+    match value {
+        Value::Number(_) => {
+            let n = value.as_u64().ok_or_else(|| {
+                DynamicLayoutError::InvalidTree(format!("{field} must be a non-negative integer"))
+            })?;
+            let n = u32::try_from(n)
+                .map_err(|_| DynamicLayoutError::InvalidTree(format!("{field} out of range")))?;
+            Ok(Dimension::Px(n))
+        }
+        Value::String(text) => {
+            if text == "fill" {
+                return Ok(Dimension::Fill);
+            }
+            if let Some(raw) = text.strip_suffix('%') {
+                let percent: u16 = raw.parse().map_err(|_| {
+                    DynamicLayoutError::InvalidTree(format!("{field} has invalid percent {text}"))
+                })?;
+                return Ok(Dimension::Percent(percent));
+            }
+            Err(DynamicLayoutError::InvalidTree(format!(
+                "{field} must be px, percent, or fill"
+            )))
+        }
+        _ => Err(DynamicLayoutError::InvalidTree(format!(
+            "{field} must be px, percent, or fill"
+        ))),
+    }
+}
+
 fn parse_style(value: &Value) -> Result<DynamicStyle, DynamicLayoutError> {
     let obj = value
         .as_object()
@@ -568,6 +816,9 @@ fn parse_style(value: &Value) -> Result<DynamicStyle, DynamicLayoutError> {
             "width",
             "height",
             "flexDirection",
+            "flexGrow",
+            "display",
+            "radius",
             "padding",
             "gap",
             "fill",
@@ -575,11 +826,14 @@ fn parse_style(value: &Value) -> Result<DynamicStyle, DynamicLayoutError> {
             "strokeWidth",
             "textColor",
             "fontSize",
+            "lineHeightMilli",
+            "letterSpacingMilli",
+            "fontWeight",
         ],
         "style",
     )?;
-    let width = parse_u32(require_field(obj, "width")?, "width")?;
-    let height = parse_u32(require_field(obj, "height")?, "height")?;
+    let width = parse_dimension(require_field(obj, "width")?, "width")?;
+    let height = parse_dimension(require_field(obj, "height")?, "height")?;
     let flex = require_field(obj, "flexDirection")?
         .as_str()
         .ok_or_else(|| DynamicLayoutError::InvalidTree("flexDirection must be a string".into()))?;
@@ -592,6 +846,24 @@ fn parse_style(value: &Value) -> Result<DynamicStyle, DynamicLayoutError> {
             )));
         }
     };
+    let flex_grow = match obj.get("flexGrow") {
+        None => 0,
+        Some(v) => parse_u32(v, "flexGrow")?,
+    };
+    let hidden = match obj.get("display") {
+        None => false,
+        Some(Value::String(text)) if text == "flex" => false,
+        Some(Value::String(text)) if text == "none" => true,
+        Some(_) => {
+            return Err(DynamicLayoutError::InvalidTree(
+                "display must be flex or none".into(),
+            ));
+        }
+    };
+    let radius = match obj.get("radius") {
+        None => 0,
+        Some(v) => parse_u32(v, "radius")?,
+    };
     let padding = parse_u32(require_field(obj, "padding")?, "padding")?;
     let gap = parse_u32(require_field(obj, "gap")?, "gap")?;
     let stroke_width = match obj.get("strokeWidth") {
@@ -602,10 +874,25 @@ fn parse_style(value: &Value) -> Result<DynamicStyle, DynamicLayoutError> {
         None => None,
         Some(v) => Some(parse_u32(v, "fontSize")?),
     };
+    let line_height_milli = match obj.get("lineHeightMilli") {
+        None => None,
+        Some(v) => Some(parse_u32(v, "lineHeightMilli")?),
+    };
+    let letter_spacing_milli = match obj.get("letterSpacingMilli") {
+        None => None,
+        Some(v) => Some(parse_i32(v, "letterSpacingMilli")?),
+    };
+    let font_weight = match obj.get("fontWeight") {
+        None => None,
+        Some(v) => Some(parse_u32(v, "fontWeight")?),
+    };
     Ok(DynamicStyle {
         width,
         height,
         flex_direction,
+        flex_grow,
+        hidden,
+        radius,
         padding,
         gap,
         fill: parse_opt_string(obj, "fill")?,
@@ -613,7 +900,18 @@ fn parse_style(value: &Value) -> Result<DynamicStyle, DynamicLayoutError> {
         stroke_width,
         text_color: parse_opt_string(obj, "textColor")?,
         font_size,
+        line_height_milli,
+        letter_spacing_milli,
+        font_weight,
     })
+}
+
+fn parse_i32(value: &Value, field: &str) -> Result<i32, DynamicLayoutError> {
+    let number = value
+        .as_i64()
+        .ok_or_else(|| DynamicLayoutError::InvalidTree(format!("{field} must be an integer")))?;
+    i32::try_from(number)
+        .map_err(|_| DynamicLayoutError::InvalidTree(format!("{field} out of range")))
 }
 
 fn parse_node(value: &Value) -> Result<DynamicNode, DynamicLayoutError> {

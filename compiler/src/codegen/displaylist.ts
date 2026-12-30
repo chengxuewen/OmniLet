@@ -1,12 +1,14 @@
-// Track H D4: TypeScript writer for DisplayList v1/v2/v3 (mirror of the Rust
-// contract in crates/omnilet-displaylist). Tags 1-5 are v1 ops, 6-8 v2 ops,
-// 9 is the v3 styled UTF-8 text op; every float is little-endian f32. Output
-// is deterministic byte-for-byte.
+// Track H D4: TypeScript writer for DisplayList v1/v2/v3/v4/v5 (mirror of the
+// Rust contract in crates/omnilet-displaylist). Tags 1-5 are v1 ops, 6-8 v2
+// ops, 9 is the v3 styled UTF-8 text op, 10-11 are v4 rounded rectangles, 12
+// is the v5 text-metrics op; every float is little-endian f32.
 
 export const HMI_MAGIC = 'OMDL'
 export const HMI_VERSION_V1 = 1
 export const HMI_VERSION_V2 = 2
 export const HMI_VERSION_V3 = 3
+export const HMI_VERSION_V4 = 4
+export const HMI_VERSION_V5 = 5
 export const HMI_MAX_OPS = 65536
 export const HMI_MAX_FONT_SIZE = 128
 export const HMI_MAX_FONT_ID_BYTES = 64
@@ -23,6 +25,8 @@ export type HmiOp =
   | { op: 'clear'; color: Rgba }
   | { op: 'fillRect'; rect: HmiRect; color: Rgba }
   | { op: 'strokeRect'; rect: HmiRect; color: Rgba; width: number }
+  | { op: 'fillRoundRect'; rect: HmiRect; radius: number; color: Rgba }
+  | { op: 'strokeRoundRect'; rect: HmiRect; radius: number; color: Rgba; width: number }
   | { op: 'pushClip'; rect: HmiRect }
   | { op: 'popClip' }
   | { op: 'pushNode'; id: number; role: NodeRoleValue }
@@ -34,6 +38,16 @@ export type HmiOp =
       color: Rgba
       fontSize: number
       font: string
+      text: string
+    }
+  | {
+      op: 'drawTextV4'
+      rect: HmiRect
+      color: Rgba
+      fontSize: number
+      font: string
+      lineHeightMilli: number
+      letterSpacingMilli: number
       text: string
     }
 
@@ -51,8 +65,17 @@ function pushF32(parts: Buffer[], value: number): void {
 
 function pushU32(parts: Buffer[], value: number): void {
   const b = Buffer.allocUnsafe(4)
-  b.writeUInt32LE(value, 0)
+  b.writeUInt32LE(value >>> 0, 0)
   parts.push(b)
+}
+
+function validateV4Metrics(lineHeightMilli: number, letterSpacingMilli: number): void {
+  if (!Number.isInteger(lineHeightMilli) || lineHeightMilli < 1000 || lineHeightMilli > 512000) {
+    throw new Error('invalid lineHeightMilli for drawTextV4')
+  }
+  if (!Number.isInteger(letterSpacingMilli) || letterSpacingMilli < -32000 || letterSpacingMilli > 32000) {
+    throw new Error('invalid letterSpacingMilli for drawTextV4')
+  }
 }
 
 function rectBytes(rect: HmiRect): Buffer[] {
@@ -102,15 +125,26 @@ function validateText(text: string): Buffer {
 }
 
 export function encodeDisplayList(list: DisplayList): Buffer {
-  const hasV3 = list.ops.some((op) => op.op === 'drawTextV3')
+  const hasV5 = list.ops.some((op) => op.op === 'drawTextV4')
+  const hasV4 = list.ops.some((op) => op.op === 'fillRoundRect' || op.op === 'strokeRoundRect')
+  const hasV3 = list.ops.some((op) => op.op === 'drawTextV3' || op.op === 'drawTextV4')
   const hasV2 = list.ops.some(
     (op) =>
       op.op === 'pushNode' ||
       op.op === 'popNode' ||
       op.op === 'drawText' ||
-      op.op === 'drawTextV3',
+      op.op === 'drawTextV3' ||
+      op.op === 'drawTextV4',
   )
-  const version = hasV3 ? HMI_VERSION_V3 : hasV2 ? HMI_VERSION_V2 : HMI_VERSION_V1
+  const version = hasV5
+    ? HMI_VERSION_V5
+    : hasV4
+      ? HMI_VERSION_V4
+      : hasV3
+        ? HMI_VERSION_V3
+        : hasV2
+          ? HMI_VERSION_V2
+          : HMI_VERSION_V1
   const versionBytes = Buffer.allocUnsafe(2)
   versionBytes.writeUInt16LE(version, 0)
   const parts: Buffer[] = [Buffer.from(HMI_MAGIC, 'ascii'), versionBytes]
@@ -129,6 +163,16 @@ export function encodeDisplayList(list: DisplayList): Buffer {
         parts.push(Buffer.from([3]), ...rectBytes(op.rect))
         pushF32(parts, op.width)
         parts.push(colorBytes(op.color))
+        break
+      case 'fillRoundRect':
+        parts.push(Buffer.from([10]), ...rectBytes(op.rect), colorBytes(op.color))
+        pushF32(parts, op.radius)
+        break
+      case 'strokeRoundRect':
+        parts.push(Buffer.from([11]), ...rectBytes(op.rect))
+        pushF32(parts, op.width)
+        parts.push(colorBytes(op.color))
+        pushF32(parts, op.radius)
         break
       case 'pushClip':
         parts.push(Buffer.from([4]), ...rectBytes(op.rect))
@@ -159,6 +203,20 @@ export function encodeDisplayList(list: DisplayList): Buffer {
         const textBytes = validateText(op.text)
         parts.push(Buffer.from([9]), ...rectBytes(op.rect), colorBytes(op.color))
         pushF32(parts, op.fontSize)
+        pushU32(parts, fontBytes.length)
+        parts.push(fontBytes)
+        pushU32(parts, textBytes.length)
+        parts.push(textBytes)
+        break
+      }
+      case 'drawTextV4': {
+        validateV4Metrics(op.lineHeightMilli, op.letterSpacingMilli)
+        const fontBytes = validateFontId(op.font)
+        const textBytes = validateText(op.text)
+        parts.push(Buffer.from([12]), ...rectBytes(op.rect), colorBytes(op.color))
+        pushF32(parts, op.fontSize)
+        pushU32(parts, op.lineHeightMilli)
+        pushU32(parts, op.letterSpacingMilli)
         pushU32(parts, fontBytes.length)
         parts.push(fontBytes)
         pushU32(parts, textBytes.length)

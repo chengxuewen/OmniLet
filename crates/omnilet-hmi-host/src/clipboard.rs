@@ -36,20 +36,22 @@ impl Default for HostClipboard {
     }
 }
 /// Platform default system clipboard backend.
+#[cfg(all(feature = "desktop", target_os = "macos"))]
 pub fn platform_clipboard_backend() -> Box<dyn ClipboardBackend> {
-    #[cfg(target_os = "macos")]
-    {
-        Box::new(crate::macos_clipboard::MacClipboardBackend::new())
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        Box::new(crate::x11_clipboard::X11ClipboardBackend::new())
-    }
+    Box::new(crate::macos_clipboard::MacClipboardBackend::new())
+}
+
+/// Platform default system clipboard backend.
+#[cfg(all(feature = "desktop", not(target_os = "macos")))]
+pub fn platform_clipboard_backend() -> Box<dyn ClipboardBackend> {
+    Box::new(crate::x11_clipboard::X11ClipboardBackend::new())
 }
 
 /// Stable name of the platform default clipboard backend.
 pub fn platform_clipboard_backend_name() -> &'static str {
-    if cfg!(target_os = "macos") {
+    if !cfg!(feature = "desktop") {
+        "none"
+    } else if cfg!(target_os = "macos") {
         "nspasteboard"
     } else {
         "x11"

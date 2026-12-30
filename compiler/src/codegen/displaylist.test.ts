@@ -4,6 +4,7 @@ import {
   HMI_VERSION_V1,
   HMI_VERSION_V2,
   HMI_VERSION_V3,
+  HMI_VERSION_V5,
   NodeRole,
   encodeDisplayList,
   type DisplayList,
@@ -105,6 +106,38 @@ describe('DisplayList v3 styled text', () => {
       ],
     }
     expect(headerVersion(encodeDisplayList(v3))).toBe(HMI_VERSION_V3)
+  })
+
+  test('v5 bytes write tag 12 text metrics and select version 5', () => {
+    const list: DisplayList = {
+      width: 64,
+      height: 32,
+      ops: [
+        {
+          op: 'drawTextV4',
+          rect: { x: 1, y: 2, width: 40, height: 20 },
+          color: black,
+          fontSize: 16,
+          font: HMI_DEFAULT_FONT_ID,
+          lineHeightMilli: 24000,
+          letterSpacingMilli: -500,
+          text: 'Hi',
+        },
+      ],
+    }
+    const bytes = encodeDisplayList(list)
+    expect(headerVersion(bytes)).toBe(HMI_VERSION_V5)
+    expect(bytes[18]).toBe(12)
+    expect(bytes.readUInt32LE(19 + 16 + 4 + 4)).toBe(24000)
+    expect(bytes.readInt32LE(19 + 16 + 4 + 8)).toBe(-500)
+    expect(() => encodeDisplayList({
+      ...list,
+      ops: [{ ...list.ops[0]!, lineHeightMilli: 999 }],
+    } as DisplayList)).toThrow(/lineHeightMilli/)
+    expect(() => encodeDisplayList({
+      ...list,
+      ops: [{ ...list.ops[0]!, letterSpacingMilli: 32001 }],
+    } as DisplayList)).toThrow(/letterSpacingMilli/)
   })
 
   test('rejects invalid font ids and text', () => {

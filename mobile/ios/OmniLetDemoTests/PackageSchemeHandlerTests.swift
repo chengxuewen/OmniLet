@@ -17,6 +17,21 @@ final class PackageSchemeHandlerTests: XCTestCase {
         XCTAssertNil(PackageSchemeHandler.resolve(packageRoot: root, requestPath: "/%2e%2e/secret.txt"))
     }
 
+    func testViewportMetaDisablesZoomAndReplacesExisting() {
+        let injected = PackageSchemeHandler.injectViewportMeta(
+            into: "<html><head></head><body></body></html>"
+        )
+        XCTAssertTrue(injected.contains("maximum-scale=1"))
+        XCTAssertTrue(injected.contains("user-scalable=no"))
+        XCTAssertTrue(injected.contains("width=device-width"))
+        let replaced = PackageSchemeHandler.injectViewportMeta(
+            into: "<html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"></head></html>"
+        )
+        XCTAssertEqual(replaced.components(separatedBy: "name=\"viewport\"").count - 1, 1)
+        XCTAssertTrue(replaced.contains("maximum-scale=1"))
+        XCTAssertTrue(replaced.contains("user-scalable=no"))
+    }
+
     func testValidAssetServedWithMime() throws {
         let root = try makeRoot()
         defer { try? FileManager.default.removeItem(at: root) }

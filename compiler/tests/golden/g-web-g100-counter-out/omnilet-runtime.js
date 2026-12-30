@@ -1997,6 +1997,171 @@ var OmniletRuntime = (() => {
   }
 
   // runtime/web/dom-adapter.ts
+  function canMorph(d, host) {
+    const h = host;
+    return isinstance(host) && typeof d.createElement === "function" && typeof (h == null ? void 0 : h.insertBefore) === "function" && typeof (h == null ? void 0 : h.removeChild) === "function" && (h == null ? void 0 : h.childNodes) !== void 0;
+  }
+  function isinstance(value) {
+    return value !== null && typeof value === "object";
+  }
+  function nodeArray(nodes) {
+    const out = [];
+    if (nodes !== void 0) {
+      for (let i = 0; i < nodes.length; i++) out.push(nodes[i]);
+    }
+    return out;
+  }
+  function isElementNode(node) {
+    var _a2;
+    return ((_a2 = node.nodeType) != null ? _a2 : 1) === 1;
+  }
+  function tagOf(node) {
+    var _a2;
+    return ((_a2 = node.tagName) != null ? _a2 : "").toUpperCase();
+  }
+  function identityKey(node) {
+    if (!isElementNode(node) || typeof node.getAttribute !== "function") return null;
+    const tag = tagOf(node);
+    const dataKey = node.getAttribute("data-key");
+    const inputKey = node.getAttribute("data-omnilet-input-key");
+    if (dataKey !== null) return `${tag}\0key\0${dataKey}\0${inputKey != null ? inputKey : ""}`;
+    if (inputKey !== null) return `${tag}\0input\0${inputKey}`;
+    return null;
+  }
+  function compatible(node, next) {
+    var _a2, _b2;
+    if (((_a2 = node.nodeType) != null ? _a2 : 3) !== ((_b2 = next.nodeType) != null ? _b2 : 3)) return false;
+    return !isElementNode(node) || tagOf(node) === tagOf(next);
+  }
+  function nodeContains(parent, node) {
+    if (node === null) return false;
+    if (parent === node) return true;
+    for (const child of nodeArray(parent.childNodes)) {
+      if (nodeContains(child, node)) return true;
+    }
+    return false;
+  }
+  function patchAttributes(oldEl, newEl) {
+    var _a2, _b2, _c, _d, _e;
+    const nextAttrs = /* @__PURE__ */ new Map();
+    const attrs = newEl.attributes;
+    if (attrs !== void 0) {
+      for (let i = 0; i < attrs.length; i++) {
+        const attr = attrs[i];
+        nextAttrs.set(attr.name, attr.value);
+      }
+    }
+    const oldAttrs = oldEl.attributes;
+    if (oldAttrs !== void 0) {
+      for (let i = 0; i < oldAttrs.length; i++) {
+        const name = oldAttrs[i].name;
+        if (!nextAttrs.has(name)) (_a2 = oldEl.removeAttribute) == null ? void 0 : _a2.call(oldEl, name);
+      }
+    }
+    for (const [name, value] of nextAttrs) {
+      if (((_b2 = oldEl.getAttribute) == null ? void 0 : _b2.call(oldEl, name)) === value) continue;
+      if (name === "value" && tagOf(oldEl) === "INPUT") {
+        if (((_c = oldEl.value) != null ? _c : "") !== value) {
+          (_d = oldEl.setAttribute) == null ? void 0 : _d.call(oldEl, name, value);
+          oldEl.value = value;
+        }
+      } else {
+        (_e = oldEl.setAttribute) == null ? void 0 : _e.call(oldEl, name, value);
+      }
+    }
+  }
+  function patchNode(oldNode, newNode, state) {
+    var _a2, _b2, _c;
+    if (!isElementNode(oldNode)) {
+      if (((_a2 = oldNode.nodeValue) != null ? _a2 : "") !== ((_b2 = newNode.nodeValue) != null ? _b2 : "")) {
+        oldNode.nodeValue = (_c = newNode.nodeValue) != null ? _c : "";
+      }
+      return;
+    }
+    patchAttributes(oldNode, newNode);
+    patchChildren(oldNode, newNode, state);
+  }
+  function patchChildren(oldParent, newParent, state) {
+    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i;
+    const oldList = nodeArray(oldParent.childNodes);
+    const newList = nodeArray(newParent.childNodes);
+    const used = /* @__PURE__ */ new Set();
+    const keyed = /* @__PURE__ */ new Map();
+    for (const oldNode of oldList) {
+      const key = identityKey(oldNode);
+      if (key !== null) {
+        const bucket = (_a2 = keyed.get(key)) != null ? _a2 : [];
+        bucket.push(oldNode);
+        keyed.set(key, bucket);
+      }
+    }
+    const output = [];
+    for (let i = 0; i < newList.length; i++) {
+      const next = newList[i];
+      let match;
+      const key = identityKey(next);
+      if (key !== null) {
+        const bucket = keyed.get(key);
+        while (bucket && bucket.length > 0) {
+          const candidate = bucket.shift();
+          if (!used.has(candidate) && compatible(candidate, next)) {
+            match = candidate;
+            break;
+          }
+        }
+      }
+      if (match === void 0) {
+        const candidate = oldList[i];
+        if (candidate !== void 0 && !used.has(candidate) && compatible(candidate, next) && identityKey(candidate) === null) {
+          match = candidate;
+        }
+      }
+      if (match !== void 0) {
+        used.add(match);
+        patchNode(match, next, state);
+        output.push(match);
+      } else {
+        output.push(next);
+      }
+    }
+    for (let i = 0; i < output.length; i++) {
+      const desired = output[i];
+      const current = (_c = (_b2 = oldParent.childNodes) == null ? void 0 : _b2[i]) != null ? _c : null;
+      if (current !== desired) {
+        if (nodeContains(desired, state.focused)) state.movedFocus = true;
+        (_d = oldParent.insertBefore) == null ? void 0 : _d.call(oldParent, desired, current);
+      }
+    }
+    while (((_f = (_e = oldParent.childNodes) == null ? void 0 : _e.length) != null ? _f : 0) > output.length) {
+      const last = oldParent.childNodes[((_h = (_g = oldParent.childNodes) == null ? void 0 : _g.length) != null ? _h : 0) - 1];
+      (_i = oldParent.removeChild) == null ? void 0 : _i.call(oldParent, last);
+    }
+  }
+  function morphRegion(d, host, html) {
+    var _a2, _b2, _c;
+    const root = d;
+    const focused = root.activeElement !== null && root.activeElement !== void 0 && isElementNode(root.activeElement) ? root.activeElement : null;
+    const selection = (focused == null ? void 0 : focused.selectionStart) !== void 0 && focused.selectionStart !== null ? { start: focused.selectionStart, end: (_a2 = focused.selectionEnd) != null ? _a2 : focused.selectionStart } : null;
+    const container = (_b2 = d.createElement) == null ? void 0 : _b2.call(d, "div");
+    if (container === void 0) {
+      host.innerHTML = html;
+      return;
+    }
+    container.innerHTML = html;
+    const containerNode = container;
+    const state = { focused, movedFocus: false };
+    patchChildren(host, containerNode, state);
+    if (state.focused !== null && state.movedFocus && nodeContains(host, state.focused)) {
+      if (typeof state.focused.focus === "function") state.focused.focus();
+      if (selection !== null && typeof state.focused.setSelectionRange === "function") {
+        const len = ((_c = state.focused.value) != null ? _c : "").length;
+        const clamp = (n) => Math.max(0, Math.min(len, Number.isFinite(n) ? Math.trunc(n) : 0));
+        const start = clamp(selection.start);
+        const end = clamp(selection.end);
+        state.focused.setSelectionRange(start, Math.max(start, end));
+      }
+    }
+  }
   var launched = false;
   function createPage(def2, doc, repaint) {
     var _a2, _b2, _c, _d, _e;
@@ -2052,11 +2217,16 @@ var OmniletRuntime = (() => {
       }
     };
     const renderRegion = () => {
-      const saved = captureFocus();
+      const html = buildRegion();
       suppressEvents = true;
       try {
-        if (host) host.innerHTML = buildRegion();
-        restoreFocus(saved);
+        if (canMorph(d, host)) {
+          morphRegion(d, host, html);
+        } else {
+          const saved = captureFocus();
+          if (host) host.innerHTML = html;
+          restoreFocus(saved);
+        }
       } finally {
         suppressEvents = false;
       }

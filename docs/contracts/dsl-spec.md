@@ -192,3 +192,7 @@ The socket is defined by three primitives; the §1 facade word list is built on 
 
 - Standard tier = @vue/reactivity implementing the three primitives (effect/scheduler mapping); lite tier = the minimal signal set (later slices); the container-side Rust three-primitive trait (omnilet-jsengine) lands with the lite/runtime slices — compile-slice-1 §1 does not register it.
 - Each tier's API-removal table is written down when that tier is implemented; out-of-scope use fails at compile time (mpx's defineProperty removal table is the positive textbook; evidence anchor: mpx.md).
+
+## 11. H5 Publish Layout (D60 card 1 A)
+
+Standalone H5 publish output is produced by `scripts/package_h5.sh <project-dir> <out-dir> [compiler args...]`. The wrapper runs the web target into `<out-dir>` and stages every bundled font under `<out-dir>/omnilet-fonts/<filename>` (same bytes as the runtime `omnilet-fonts/` virtual assets). The font directory is a shared publish-root sibling of the package, not an entry in `manifest.json` and therefore not covered by the package signature; platform runtimes continue to serve the same files virtually without counting a package served hit.

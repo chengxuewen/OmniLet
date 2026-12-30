@@ -67,3 +67,398 @@ final class OmniLetE2ETests: XCTestCase {
         destroy.tap()
     }
 }
+
+final class OmniLetGalleryUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    func testGalleryMobileWebRegression() {
+        let app = XCUIApplication()
+        app.launch()
+        addTeardownBlock {
+            XCUIDevice.shared.orientation = .portrait
+        }
+        let layoutButton = app.buttons["Layout"]
+        XCTAssertTrue(layoutButton.waitForExistence(timeout: 15))
+
+        let inputButton = app.buttons["Input"]
+        XCTAssertTrue(inputButton.waitForExistence(timeout: 5))
+        inputButton.tap()
+
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let field = webView.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        field.typeText("abc")
+        XCTAssertEqual(field.value as? String, "abc")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let updatesButton = app.buttons["Updates"]
+        XCTAssertTrue(updatesButton.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
+        XCTAssertEqual(webView.textFields.firstMatch.value as? String, "abc")
+
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(layoutButton.waitForExistence(timeout: 10))
+        XCTAssertEqual(webView.textFields.firstMatch.value as? String, "abc")
+    }
+
+    func testGalleryNativeSwitchAndStateRetention() {
+        let app = XCUIApplication()
+        app.launch()
+        addTeardownBlock {
+            XCUIDevice.shared.orientation = .portrait
+        }
+        let layoutButton = app.buttons["Layout"]
+        XCTAssertTrue(layoutButton.waitForExistence(timeout: 15))
+        let inputButton = app.buttons["Input"]
+        XCTAssertTrue(inputButton.waitForExistence(timeout: 5))
+        inputButton.tap()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let field = webView.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        field.typeText("abc")
+        XCTAssertEqual(field.value as? String, "abc")
+
+        let nativeButton = app.buttons["Native"]
+        XCTAssertTrue(nativeButton.waitForExistence(timeout: 5))
+        nativeButton.tap()
+        sleep(1)
+        XCTAssertFalse(app.alerts["Native unavailable"].exists)
+        var shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "native-input-portrait"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.buttons["Text"].tap()
+        sleep(1)
+        shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "native-text-portrait"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(1)
+        XCTAssertFalse(app.alerts["Native unavailable"].exists)
+        XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
+        shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "native-landscape"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        app.buttons["Web"].tap()
+        sleep(1)
+        XCTAssertTrue(webView.waitForExistence(timeout: 5))
+        app.buttons["Input"].tap()
+        sleep(1)
+        XCTAssertEqual(webView.textFields.firstMatch.value as? String, "abc")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(layoutButton.waitForExistence(timeout: 10))
+    }
+
+    func testGalleryMobileWebInputFocusDoesNotZoom() {
+        let app = XCUIApplication()
+        app.launch()
+        let inputButton = app.buttons["Input"]
+        XCTAssertTrue(inputButton.waitForExistence(timeout: 15))
+        inputButton.tap()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let field = webView.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let before = field.frame
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        sleep(1)
+        let focused = field.frame
+        XCTAssertEqual(focused.width, before.width, accuracy: 1.5)
+        XCTAssertEqual(focused.height, before.height, accuracy: 1.5)
+        let focusedShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        focusedShot.name = "web-input-focused"
+        focusedShot.lifetime = .keepAlways
+        add(focusedShot)
+        app.buttons["Layout"].tap()
+        sleep(1)
+        app.buttons["Input"].tap()
+        sleep(1)
+        let restored = webView.textFields.firstMatch
+        XCTAssertTrue(restored.waitForExistence(timeout: 10))
+        XCTAssertEqual(restored.frame.width, before.width, accuracy: 1.5)
+        XCTAssertEqual(restored.frame.height, before.height, accuracy: 1.5)
+        let restoredShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        restoredShot.name = "web-input-restored"
+        restoredShot.lifetime = .keepAlways
+        add(restoredShot)
+    }
+
+    func testGalleryWebChineseTextRenders() {
+        let app = XCUIApplication()
+        app.launch()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        XCTAssertTrue(webView.staticTexts["Gallery section: layout"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Text"].waitForExistence(timeout: 15))
+        app.buttons["Text"].tap()
+        let chinese = webView.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "万应画廊")).firstMatch
+        XCTAssertTrue(chinese.waitForExistence(timeout: 15))
+    }
+
+    func testGalleryNativeInteractions() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["Layout"].waitForExistence(timeout: 15))
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        struct Plan {
+            let section: String
+            let name: String
+            let targets: [String]
+        }
+        let plans = [
+            Plan(section: "Buttons", name: "buttons", targets: ["Increment", "Increment", "Echo tap"]),
+            Plan(section: "Buttons", name: "buttons-reset", targets: ["Reset"]),
+            Plan(section: "Lists", name: "lists", targets: ["Add item", "Toggle panel"]),
+            Plan(section: "Lists", name: "lists-remove", targets: ["Remove"]),
+            Plan(section: "State", name: "state", targets: ["Reactive +1", "Ref +1"]),
+            Plan(section: "State", name: "state-reset", targets: ["Reset"]),
+            Plan(section: "Updates", name: "updates", targets: ["Tick update"]),
+            Plan(section: "Updates", name: "updates-reset", targets: ["Reset updates"]),
+        ]
+        func screenshot(_ name: String) {
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = name
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        func webButton(_ label: String) -> XCUIElement {
+            let query = webView.buttons.matching(NSPredicate(format: "label == %@", label))
+            return query.count > 0 ? query.element(boundBy: 0) : webView.staticTexts.matching(NSPredicate(format: "label == %@", label)).element(boundBy: 0)
+        }
+        let expectedText: [String: [String]] = [
+            "buttons": ["Count: 2", "Echo: tapped"],
+            "buttons-reset": ["Count: 0", "Echo: reset"],
+            "lists": ["Items: 3"],
+            "lists-remove": ["Items: 2"],
+            "state": ["Reactive count: 1", "Ref counter: 8", "Computed doubled: 2", "Watch log: 0 -> 1"],
+            "state-reset": ["Reactive count: 0", "Ref counter: 0"],
+            "updates": ["Updates: 1", "Partial update note: tick 1"],
+            "updates-reset": ["Updates: 0", "Partial update note: reset"],
+        ]
+        var coordinates: [[CGPoint]] = []
+        for plan in plans {
+            app.buttons[plan.section].tap()
+            sleep(1)
+            var points: [CGPoint] = []
+            for target in plan.targets {
+                let element = webButton(target)
+                XCTAssertTrue(element.waitForExistence(timeout: 5), "web target \(target)")
+                points.append(CGPoint(x: element.frame.midX, y: element.frame.midY))
+                element.tap()
+                sleep(1)
+            }
+            for text in expectedText[plan.name] ?? [] {
+                XCTAssertTrue(webView.staticTexts[text].waitForExistence(timeout: 5), "web text \(text)")
+            }
+            if plan.name == "lists" {
+                XCTAssertFalse(webView.staticTexts["Conditional panel visible"].exists)
+            }
+            coordinates.append(points)
+            screenshot("interactions-web-\(plan.name)")
+        }
+        app.buttons["Native"].tap()
+        sleep(1)
+        XCTAssertFalse(app.alerts["Native unavailable"].exists)
+        let appFrame = app.frame
+        for (plan, points) in zip(plans, coordinates) {
+            app.buttons[plan.section].tap()
+            sleep(1)
+            for point in points {
+                let normalized = CGVector(dx: point.x / appFrame.width, dy: point.y / appFrame.height)
+                app.coordinate(withNormalizedOffset: normalized).tap()
+                sleep(1)
+            }
+            XCTAssertFalse(app.alerts["Native unavailable"].exists)
+            screenshot("interactions-native-\(plan.name)")
+        }
+    }
+
+    func testGalleryWebInputFocusSwitchKeepsKeyboard() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["Input"].waitForExistence(timeout: 15))
+        app.buttons["Input"].tap()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let first = webView.textFields.element(boundBy: 0)
+        let second = webView.textFields.element(boundBy: 1)
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(second.exists)
+        first.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        first.typeText("abc")
+        XCTAssertEqual(first.value as? String, "abc")
+        second.tap()
+        sleep(1)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        second.typeText("xyz")
+        sleep(1)
+        XCTAssertEqual(second.value as? String, "xyz")
+        XCTAssertEqual(first.value as? String, "abc")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "web-input-focus-switch"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testGalleryWebZoomGesturesDoNotZoom() {
+        let app = XCUIApplication()
+        app.launch()
+        addTeardownBlock {
+            XCUIDevice.shared.orientation = .portrait
+        }
+        XCTAssertTrue(app.buttons["State"].waitForExistence(timeout: 15))
+        app.buttons["State"].tap()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let button = webView.buttons["Reactive +1"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        let heading = webView.staticTexts["Gallery section: state"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        let buttonBefore = button.frame
+        let headingBefore = heading.frame
+
+        webView.pinch(withScale: 2.0, velocity: 1.0)
+        sleep(1)
+        XCTAssertEqual(button.frame.origin.x, buttonBefore.origin.x, accuracy: 1.5)
+        XCTAssertEqual(button.frame.origin.y, buttonBefore.origin.y, accuracy: 1.5)
+        XCTAssertEqual(button.frame.width, buttonBefore.width, accuracy: 1.5)
+        XCTAssertEqual(button.frame.height, buttonBefore.height, accuracy: 1.5)
+        XCTAssertEqual(heading.frame.width, headingBefore.width, accuracy: 1.5)
+        XCTAssertEqual(heading.frame.height, headingBefore.height, accuracy: 1.5)
+
+        let coordinate = button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        coordinate.doubleTap()
+        sleep(1)
+        XCTAssertEqual(button.frame.origin.x, buttonBefore.origin.x, accuracy: 1.5)
+        XCTAssertEqual(button.frame.origin.y, buttonBefore.origin.y, accuracy: 1.5)
+        XCTAssertEqual(button.frame.width, buttonBefore.width, accuracy: 1.5)
+        XCTAssertEqual(button.frame.height, buttonBefore.height, accuracy: 1.5)
+
+        heading.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        sleep(1)
+        XCTAssertEqual(heading.frame.width, headingBefore.width, accuracy: 1.5)
+        XCTAssertEqual(heading.frame.height, headingBefore.height, accuracy: 1.5)
+
+        app.buttons["Input"].tap()
+        sleep(1)
+        let field = webView.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let fieldBefore = field.frame
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        sleep(1)
+        XCTAssertEqual(field.frame.origin.x, fieldBefore.origin.x, accuracy: 1.5)
+        XCTAssertEqual(field.frame.origin.y, fieldBefore.origin.y, accuracy: 1.5)
+        XCTAssertEqual(field.frame.width, fieldBefore.width, accuracy: 1.5)
+        XCTAssertEqual(field.frame.height, fieldBefore.height, accuracy: 1.5)
+
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "web-zoom-gestures-after"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testGalleryWebDoubleTapDoesNotZoom() {
+        let app = XCUIApplication()
+        app.launch()
+        addTeardownBlock {
+            XCUIDevice.shared.orientation = .portrait
+        }
+        XCTAssertTrue(app.buttons["State"].waitForExistence(timeout: 15))
+        app.buttons["State"].tap()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let countLabel = webView.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Reactive count:")).firstMatch
+        XCTAssertTrue(countLabel.waitForExistence(timeout: 10))
+        let button = webView.buttons["Reactive +1"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        let before = button.frame
+        let labelBefore = countLabel.label
+        let beforeShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        beforeShot.name = "double-tap-before"
+        beforeShot.lifetime = .keepAlways
+        add(beforeShot)
+        button.doubleTap()
+        sleep(1)
+        let after = button.frame
+        XCTAssertEqual(after.origin.x, before.origin.x, accuracy: 1.5)
+        XCTAssertEqual(after.origin.y, before.origin.y, accuracy: 1.5)
+        XCTAssertEqual(after.width, before.width, accuracy: 1.5)
+        XCTAssertEqual(after.height, before.height, accuracy: 1.5)
+        XCTAssertNotEqual(countLabel.label, labelBefore)
+        let afterShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        afterShot.name = "double-tap-after"
+        afterShot.lifetime = .keepAlways
+        add(afterShot)
+
+        let heading = webView.staticTexts["Gallery section: state"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5))
+        let headingBefore = heading.frame
+        heading.doubleTap()
+        sleep(1)
+        let headingAfter = heading.frame
+        XCTAssertEqual(headingAfter.origin.x, headingBefore.origin.x, accuracy: 1.5)
+        XCTAssertEqual(headingAfter.origin.y, headingBefore.origin.y, accuracy: 1.5)
+        XCTAssertEqual(headingAfter.width, headingBefore.width, accuracy: 1.5)
+        XCTAssertEqual(headingAfter.height, headingBefore.height, accuracy: 1.5)
+
+        app.buttons["Input"].tap()
+        sleep(1)
+        let field = webView.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let fieldBefore = field.frame
+        field.doubleTap()
+        sleep(1)
+        let fieldAfter = field.frame
+        XCTAssertEqual(fieldAfter.origin.x, fieldBefore.origin.x, accuracy: 1.5)
+        XCTAssertEqual(fieldAfter.origin.y, fieldBefore.origin.y, accuracy: 1.5)
+        XCTAssertEqual(fieldAfter.width, fieldBefore.width, accuracy: 1.5)
+        XCTAssertEqual(fieldAfter.height, fieldBefore.height, accuracy: 1.5)
+    }
+
+    func testGalleryNativeInput() {
+        let app = XCUIApplication()
+        app.launch()
+        addTeardownBlock {
+            XCUIDevice.shared.orientation = .portrait
+        }
+        let inputButton = app.buttons["Input"]
+        XCTAssertTrue(inputButton.waitForExistence(timeout: 15))
+        inputButton.tap()
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let nativeButton = app.buttons["Native"]
+        XCTAssertTrue(nativeButton.waitForExistence(timeout: 5))
+        nativeButton.tap()
+        sleep(1)
+        XCTAssertFalse(app.alerts["Native unavailable"].exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.296)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 8))
+        app.typeText("abc")
+        sleep(1)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "native-input-typed"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let screenShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenShot.name = "native-input-screen"
+        screenShot.lifetime = .keepAlways
+        add(screenShot)
+        XCTAssertFalse(app.alerts["Native unavailable"].exists)
+    }
+}

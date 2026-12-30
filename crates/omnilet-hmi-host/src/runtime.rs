@@ -5,9 +5,11 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt;
+use std::sync::Arc;
 use std::sync::mpsc;
 
-use omnilet_jsengine::{RQuickJsFactory, ScriptEngine, ScriptEngineFactory};
+use omnilet_hmi_render::dynamic::ViewportSize;
+use omnilet_jsengine::{ScriptEngine, ScriptEngineFactory};
 use omnilet_patch::{Op, Patch, apply_patch};
 use serde_json::Value;
 
@@ -67,10 +69,33 @@ pub struct DynamicRuntime {
     last_applied_seq: u64,
 }
 
+/// Compile-time selected engine factory for the current platform build.
+pub fn platform_engine_factory() -> Arc<dyn ScriptEngineFactory> {
+    #[cfg(feature = "rquickjs")]
+    {
+        Arc::new(omnilet_jsengine::RQuickJsFactory::new())
+    }
+    #[cfg(feature = "jsc")]
+    {
+        Arc::new(omnilet_jsengine_jsc::JscFactory::new())
+    }
+    #[cfg(feature = "v8")]
+    {
+        Arc::new(omnilet_jsengine_v8::V8Factory::new())
+    }
+}
+
 impl DynamicRuntime {
     pub fn new(script: &str) -> Result<Self, DynamicError> {
+        Self::with_factory(script, platform_engine_factory())
+    }
+
+    pub fn with_factory(
+        script: &str,
+        factory: Arc<dyn ScriptEngineFactory>,
+    ) -> Result<Self, DynamicError> {
         let (tx, _rx) = mpsc::channel();
-        let engine = RQuickJsFactory::new()
+        let engine = factory
             .create(tx)
             .map_err(|e| DynamicError::Engine(e.to_string()))?;
         Ok(Self {
@@ -129,6 +154,22 @@ impl DynamicRuntime {
     }
 
     pub fn render_tree_json(&self, state_json: &str) -> Result<String, DynamicError> {
+        self.render_tree_json_impl(state_json, None)
+    }
+
+    pub fn render_tree_json_in_viewport(
+        &self,
+        state_json: &str,
+        viewport: ViewportSize,
+    ) -> Result<String, DynamicError> {
+        self.render_tree_json_impl(state_json, Some(viewport))
+    }
+
+    fn render_tree_json_impl(
+        &self,
+        state_json: &str,
+        viewport: Option<ViewportSize>,
+    ) -> Result<String, DynamicError> {
         let parsed: Value = serde_json::from_str(state_json)
             .map_err(|e| DynamicError::InvalidState(format!("{e}: {state_json}")))?;
         if !parsed.is_object() && !parsed.is_array() {
@@ -136,10 +177,14 @@ impl DynamicRuntime {
         }
         let arg = serde_json::to_string(state_json)
             .map_err(|e| DynamicError::Render(format!("cannot encode state argument: {e}")))?;
-        let raw = self.eval_string(
-            &format!("globalThis.__omniletRender({arg})"),
-            DynamicError::Render,
-        )?;
+        let call = match viewport {
+            Some(viewport) => format!(
+                "globalThis.__omniletRender({arg}, {{\"width\":{},\"height\":{}}})",
+                viewport.width, viewport.height
+            ),
+            None => format!("globalThis.__omniletRender({arg})"),
+        };
+        let raw = self.eval_string(&call, DynamicError::Render)?;
         let tree: Value = serde_json::from_str(&raw)
             .map_err(|e| DynamicError::Render(format!("rendered tree is not valid JSON: {e}")))?;
         if !tree.is_object() {
@@ -364,4 +409,37 @@ fn build_ops(new_state: &Value, dirty: &[String]) -> Result<Vec<Op>, DynamicErro
         .filter_map(|path| ops.remove(&path))
         .collect();
     Ok(ordered)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct CountingFactory {
+        inner: Arc<dyn ScriptEngineFactory>,
+        creates: Arc<AtomicUsize>,
+    }
+
+    impl ScriptEngineFactory for CountingFactory {
+        fn create(
+            &self,
+            storage_tx: mpsc::Sender<omnilet_jsengine::StorageRequest>,
+        ) -> Result<Box<dyn ScriptEngine>, omnilet_jsengine::JsEngineError> {
+            self.creates.fetch_add(1, Ordering::SeqCst);
+            self.inner.create(storage_tx)
+        }
+    }
+
+    #[test]
+    fn injected_factory_creates_runtime_engine() {
+        let creates = Arc::new(AtomicUsize::new(0));
+        let factory = Arc::new(CountingFactory {
+            inner: platform_engine_factory(),
+            creates: Arc::clone(&creates),
+        });
+        let runtime = DynamicRuntime::with_factory("", factory).expect("runtime");
+        assert_eq!(creates.load(Ordering::SeqCst), 1);
+        assert_eq!(runtime.applied_seq(), 0);
+    }
 }

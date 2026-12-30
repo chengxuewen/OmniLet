@@ -6,8 +6,8 @@
   "files": [
     {
       "path": "index.html",
-      "hash": "sha256:f570c95c0d2e1cbf82f297e070557c92d5a17f6f3cc4d62267815ae54d164825",
-      "size": 1054
+      "hash": "sha256:72d5743ff711e42a31c670468d33a1be32a69af843bba55b7fbdd3db0ed984e2",
+      "size": 1618
     },
     {
       "path": "main.js",
@@ -16,8 +16,8 @@
     },
     {
       "path": "omnilet-runtime.js",
-      "hash": "sha256:44ab4a45fea9c209e614ea087823f6fa59708a4334721ec0afeb2e77f6af9dfe",
-      "size": 75459
+      "hash": "sha256:8485603e952e031e9dd1dd420c09c7b96f3839c86b57b5d0880625dc8160d3bf",
+      "size": 82367
     },
     {
       "path": "omnilet.d.ts",

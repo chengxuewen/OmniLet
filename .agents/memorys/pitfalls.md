@@ -277,3 +277,94 @@
 ## PIT-42: macOS Metal double-sRGB colors (2026-12-29)
 - **Cause/fix**: sRGB bytes in `Rgba8Unorm` into `Bgra8UnormSrgb` double-encode (`#1f2937` -> `(100,111,126)`); fixed with non-sRGB target view/pipeline in `render_target_format()`.
 - **Verify**: host lib test; live check; acceptance. **Forbidden**: raw sRGB into sRGB target.
+
+## PIT-43: Android skia prebuilt needs NDK r27 libc++; rquickjs iOS bindings absent (2026-12-29)
+- **Symptom**: with NDK 25.1.8937393 an Android `.so` linking `omnilet-hmi-render` fails at dlopen with missing `_ZTVNSt6__ndk118basic_stringstream...`; `omnilet-hmi-host --target x86_64-apple-ios` fails on missing `rquickjs-sys/src/bindings/x86_64-apple-ios.rs`.
+- **Root cause**: skia-prebuilt 0.159.0 was built with clang 18/NDK r27 libc++ ABI; `rquickjs-sys` ships no iOS bindings by default.
+- **Solution**: link HMI Android builds with NDK r27 (`27.2.12479018`) while keeping NDK 25 for default non-hmi builds; for bindgen, prepend NDK clang to `PATH` so bindgen include detection matches the target sysroot (Xcode clang resource headers break sysroot C headers). For iOS, inject `ScriptEngineFactory` (JSC already builds) instead of forcing rquickjs.
+- **Verification**: Android JNI lite+hmi build rc=0 and emulator Native frame 8-16ms; default lite no-hmi build rc=0; `omnilet-jsengine-jsc --target x86_64-apple-ios` rc=0.
+- **Forbidden**: mixing NDK 25 libc++ with skia-prebuilt libskia.a; assuming rquickjs compiles for iOS without bindgen.
+
+## PIT-44: cfg-gating a public module can break existing examples; switch UI must fail closed (2026-12-29)
+- **Symptom**: after gating `omnilet-hmi-host::x11_clipboard` with `not(target_os="macos")`, `cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` failed on `examples/support/input_followup_stage.rs:15` (unresolved import); Android `switchMode(true)` hid the WebView before checking `nativeHmiCreate`, leaving an empty NativeView when the JNI `hmi` feature or script was missing.
+- **Root cause**: public module visibility changed without sweeping examples; UI mode toggle updated visibility before validating session/frame creation.
+- **Solution**: gate `x11_clipboard` only with `feature = "desktop"`; in `switchMode` create session, replay section and render first frame before toggling visibility, else stay on Web with an alert.
+- **Verification**: `cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` rc=0; `cargo check -p omnilet-android-jni --target x86_64-linux-android --no-default-features --features lite,hmi` rc=0; Native switch evidence.
+- **Forbidden**: hiding a working view before the replacement view has a valid first frame; cfg-gating a public module without compiling `--all-targets`.
+
+## PIT-45: Responsive HMI hidden nodes must stay in the session tree; ImageView must upscale on high-DPI (2026-12-29)
+- **Symptom**: hiding the HMI menu via `display: none` pruned its section buttons from the rendered tree, so `nativeHmiTapSection` could not find `selectText` and shell taps stopped changing sections; on a 2x density tablet the Native frame appeared at half size centered inside the content area.
+- **Root cause**: generated JS skipped hidden nodes entirely before Rust parsing; Android `ImageView.ScaleType.CENTER_INSIDE` never enlarges a bitmap whose intrinsic pixel size is smaller than the view.
+- **Solution**: keep hidden nodes in the dynamic tree (`display: "none"` parsed as `hidden`), skip them in layout/emit only, and let `find_tap_uid` still find their tap methods; use `FIT_CENTER` on Android and `.scaleAspectFit` on iOS with logical CSS-px viewports resized on rotation.
+- **Verification**: Android phone/tablet regression passes (Native section tap diff, rotation state, Web return `abc` preserved); iOS `testGalleryNativeSwitchAndStateRetention` passes with portrait/landscape screenshots.
+- **Forbidden**: pruning hidden nodes before the session tree; using `CENTER_INSIDE` for scaled-up HMI frames on density > 1.
+
+## PIT-46: Native input needs pointer_tap + hidden IME control; adjustPan/resize pitfalls (2026-12-29)
+- **Symptom**: tapping a Native HMI input did nothing; wiring a hidden `EditText` with default window soft-input mode caused the whole shell to pan or resize (tablet viewport collapsed to 960x161).
+- **Root cause**: `DynamicSession::tap_at` ignores input nodes; mobile bridges had no input/IME API; hidden input at the screen edge triggers Android adjustPan/adjustResize.
+- **Solution**: expose `pointer_tap`/input value/caret/insert/backspace/confirm/blur; use hidden `EditText`/`UITextField` forwarding text, set `android:windowSoftInputMode="adjustNothing"` so keyboard overlays without panning/resizing the HMI frame; dismiss on blur via `DynamicSession::blur_input`.
+- **Verification**: Android phone/tablet regression 17/17 (Native keyboard shown, text updates frame, dismissed on blur); iOS `testGalleryNativeInput` passes with `Echo: input=abc` screenshot.
+- **Forbidden**: routing input taps through `tap_at`; leaving Android soft input at default pan/resize with a hidden input at the edge.
+
+## PIT-47: iOS Simulator suppresses the software keyboard while Connect Hardware Keyboard is on (2026-12-29)
+- **Symptom**: Native input focused and accepted `abc`, but no on-screen keyboard appeared on the iOS Simulator; Android showed it.
+- **Root cause**: Simulator per-device preference `ConnectHardwareKeyboard=true` makes iOS suppress the software keyboard; our app only has public `becomeFirstResponder()` (iOS has no force-software-keyboard API). The simulator menu checkmark also stayed on while only the global defaults key was changed.
+- **Solution**: quit Simulator, set both global and `DevicePreferences/<UDID>/ConnectHardwareKeyboard` to false in `~/Library/Preferences/com.apple.iphonesimulator.plist` (or toggle I/O > Keyboard > Connect Hardware Keyboard off), restart Simulator/device. Verified by XCUITest screenshot showing the system keyboard.
+- **Verification**: `xcrun simctl` screenshot during `testGalleryNativeInput` shows the keyboard; `xcrun simctl spawn ... defaults read com.apple.keyboard.preferences` / plist check; menu mark cleared after device reboot.
+- **Forbidden**: assuming iOS app code can force the software keyboard while a hardware keyboard is attached; only Android `InputMethodManager.showSoftInput` can request it explicitly.
+
+## PIT-48: WKWebView package HTML must carry viewport meta before layout (2026-12-29)
+- **Symptom**: after skipping injected component CSS for the gallery on iOS, Web mode appeared zoomed/clipped; Android Web was correct.
+- **Root cause**: Android injected `<meta name="viewport">` into the served HTML; iOS only injected it via a document-start JS user script, which WKWebView did not apply before first layout, leaving the 980px layout viewport so the `@media (max-width: 899px)` shared rules did not trigger.
+- **Solution**: inject viewport meta in `PackageSchemeHandler` HTML responses (and keep the user-script fallback); shared CSS media rules now apply on both platforms.
+- **Verification**: `evidence/ios-web-layout.png` shows full mobile layout matching Native; `OmniLetGalleryUITests` Web test passes.
+- **Forbidden**: relying on late JS DOM injection for the viewport meta when initial layout is CSS media-query driven.
+
+## PIT-49: iOS WKWebView auto-zooms on focusing an input smaller than 16px (2026-12-29)
+- **Symptom**: tapping the Input field in iOS Web mode zoomed the page (controls got larger/clipped) and after dismissing the keyboard the zoom stayed; Native mode did not zoom.
+- **Root cause**: WebKit auto-zooms the scroll view when a focused editable has computed `font-size` below 16px. The shared mobile CSS had `.field { font-size: 14px }` (and 12px in the short-height breakpoint). Native input renders its own text and never triggers WebKit focus zoom.
+- **Solution**: keep focused editable fields at 16px in the mobile breakpoints (`.field { font-size: 16px }`; short-height height 32px to stay compact). Do not disable zoom with `maximum-scale=1` (hurts accessibility and does not restore zoom).
+- **Verification**: `OmniLetGalleryUITests/testGalleryMobileWebInputFocusDoesNotZoom` passes; screenshots `evidence/ios-web-input-focused.png` and `evidence/ios-web-input-restored.png` show unchanged field frames and restored layout after dismiss.
+- **Forbidden**: setting input font-size below 16px on mobile Web without an explicit zoom-suppression story.
+
+## PIT-50: Served package HTML without UTF-8 charset renders CJK mojibake on WKWebView (2026-12-29)
+- **Symptom**: iOS Web Text section rendered `涓囧簲鐢荤...` instead of `万应画廊`; Native and Android Web were correct.
+- **Root cause**: compiled `index.html` had no `<meta charset="utf-8">`, and the iOS `WKURLSchemeHandler` served `Content-Type: text/html` without a charset parameter. Android's `WebResourceResponse` explicitly passed `"utf-8"`, masking the missing HTML declaration.
+- **Solution**: emit `<meta charset="utf-8">` in the compiler web shell (`compiler/src/codegen/html.ts`) and append `; charset=utf-8` to text/js/css/json responses in `PackageSchemeHandler`.
+- **Verification**: `OmniLetGalleryUITests/testGalleryWebChineseTextRenders` passes; screenshot `evidence/ios-web-text-charset.png` shows `万应画廊` matching Native.
+- **Forbidden**: serving compiled web packages without an explicit UTF-8 charset in the HTML head and response headers.
+
+## PIT-51: macOS CEF layout dump misreads stale eval results as action failure (2026-12-29)
+- **Symptom**: `gallery_parity.py` failed with `GALLERY_ERROR parity CEF eval timeout` at the `input-focused` state although the page and CEF probe worked.
+- **Root cause**: `cef_eval` sends scripts repeatedly for wait/ready/tree evaluations; a delayed response from a previous send could arrive during a single-shot action evaluation. The loop treated any non-matching payload as failure and returned immediately.
+- **Solution**: ignore non-matching eval payloads and keep pumping until the matching payload arrives or the deadline expires (`crates/omnilet-gallery/src/layout_dump.rs`).
+- **Verification**: `python3 scripts/gallery_parity.py` passes with both `wkwebview` and `cef` engines over 7 sections and 10 states (`GALLERY_PARITY ok`).
+- **Forbidden**: treating a single unmatched `cefQuery` payload as a fatal single-shot eval failure while earlier async evals may still respond.
+
+## PIT-52: Android aapt silently omits asset directories starting with underscore (2026-12-30)
+- **Symptom**: the shared web font route worked on macOS/iOS but Android Web got `FileNotFoundException: __omnilet-fonts/NotoSansCJKsc-Regular.otf`; the generated asset file existed in `build/generated`, yet `unzip -l app.apk` showed no `.otf`.
+- **Root cause**: aapt/AGP asset packaging ignores filenames/directories beginning with `_` (hidden/resource-name rules), so `__omnilet-fonts/` never entered the APK.
+- **Solution**: use `omnilet-fonts/` (no leading underscore) in the compiler `@font-face` URL, runtime virtual routes, iOS resource folder, and Android staged assets.
+- **Verification**: `unzip -l app-lite-debug.apk | grep .otf` shows `assets/omnilet-fonts/NotoSansCJKsc-Regular.otf`; in WebView `document.fonts.check('16px "OmniLet Sans"') === true` and face status `loaded`.
+- **Forbidden**: naming bundled asset directories with a leading `_` or `.` on Android.
+
+## PIT-53: WebKit touch-action: manipulation does not reliably stop WKWebView double-tap zoom (2026-12-30)
+- **Symptom**: after D61 added `touch-action: manipulation` to html/body/buttons/inputs in shared CSS, manual iOS WKWebView double-tapping Add item still zoomed/clipped the page.
+- **Root cause**: touch-action support in WebKit/WKWebView does not reliably suppress the WKWebView double-tap zoom gesture (WebKit bug 149854 discussion reports parser support without double-tap effect), and the D61 test used XCUITest `doubleTap()` which did not reproduce the native gesture.
+- **Solution**: lock zoom at the iOS shell boundary: viewport meta `maximum-scale=1, user-scalable=no` (replacing existing meta), explicit `ignoresViewportScaleLimits = false`, disable `scrollView.pinchGestureRecognizer`, clamp min/max zoom scale to 1 and disable internal double-tap UITapGestureRecognizers on load/finish; keep touch-action for fast tap.
+- **Verification**: pinch test `testGalleryWebZoomGesturesDoNotZoom` failed before fix (button frame 0 vs 16 after pinch) and passes after; `PackageSchemeHandlerTests.testViewportMetaDisablesZoomAndReplacesExisting`; full acceptance `pixi run test-ios-gallery-zoom`.
+- **Forbidden**: relying on CSS touch-action alone to stop WKWebView double-tap zoom; relying only on XCUITest `doubleTap()` as zoom proof (pinch test is the red-capable gesture proof).
+
+## PIT-54: Whole-region innerHTML replace breaks input focus switch across blur-driven microtask (2026-12-30)
+- **Symptom**: iOS/Android Web tapping first input opened keyboard; tapping second input lost focus and dismissed keyboard, unlike Native; tapping a control repeated the same failure after D61/D63 rounds.
+- **Root cause**: `dom-adapter.ts` rewritten the whole region via `host.innerHTML` whenever reactive state changed; gallery focus/blur handlers mutated state, and a blur-triggered microtask flushed before the second input received focus, replacing the input DOM nodes and dropping focus/keyboard. Old JSDOM tests focused inputs synchronously after tick and did not model mobile focus ordering.
+- **Solution**: incremental keyed DOM morph (`patchChildren`/`patchNode`) reusing existing input elements by `data-key`/`data-omnilet-input-key`, patching attrs/text/children in place, preserving value/selection; restore focus/selection only for keyed moves; keep innerHTML fallback for fake docs without DOM APIs.
+- **Verification**: compiler test `keeps input node identity when blur-driven state flush happens before second focus` (red before fix) → green; iOS `testGalleryWebInputFocusSwitchKeepsKeyboard` (red before fix) → green; Android `mobile_gallery_web_regression.py` 20/20 including second focus/keyboard/text (red before fix); compiler 33 files/281 tests.
+- **Forbidden**: replacing focused input DOM nodes via `innerHTML` during a focus transition; relying on programmatic `.focus()` after destroying/recreating nodes to preserve mobile keyboard.
+
+## PIT-55: iOS WebKit default tap highlight flashes gray on tapped inputs (2026-12-30)
+- **Symptom**: tapping an input in iOS Web Gallery briefly flashed a gray overlay over the field before focus settled; Android Web and Native did not.
+- **Root cause**: WebKit's default `-webkit-tap-highlight-color` (semi-transparent gray) paints a transient tap highlight on interactive elements; the shared CSS reset cleared `outline`, `appearance` and `background` but not the tap highlight color.
+- **Solution**: add `-webkit-tap-highlight-color: transparent;` to the shared `html, body, button, input, a, [role="button"]` rule in `compiler/src/codegen/html.ts` and mirror it in the iOS legacy injected CSS (`ContainerView.swift`). Keep existing border/background/outline reset; no JS workaround.
+- **Verification**: compiler `html.test.ts` asserts the generated base CSS contains the rule; golden HTML/manifest refreshed; compiler 33 files/281 tests; iOS full gallery acceptance `pixi run test-ios-gallery-zoom` (9 UI + 7 unit tests); Android regression 20/20; mac parity gate green.
+- **Forbidden**: relying only on `outline:none`/`appearance:none` to suppress iOS tap highlight; fixing this only in Gallery CSS instead of the shared base reset.

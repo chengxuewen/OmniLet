@@ -38,6 +38,7 @@ export function emitCss(css: string, file: string, tables: TableSet): CssResult 
   const convertRpx = rpxRow?.t === 'px'
 
   root.walkAtRules((at) => {
+    if (at.name.toLowerCase() === 'media' && validMediaCondition(at.params)) return
     diagnostics.push(offTable(`at-rule '@${at.name}'`, file))
     at.remove()
   })
@@ -115,6 +116,18 @@ export function prefixClasses(sel: string, policy: { prefix: string; exempt: Rea
   return sel.replace(/\.[A-Za-z_][\w-]*/g, (m) => {
     const w = m.slice(1)
     return `.${policy.exempt.has(w) || w.startsWith(policy.prefix) ? w : `${policy.prefix}${w}`}`
+  })
+}
+
+function validMediaCondition(params: string): boolean {
+  const text = params.trim()
+  if (text === '') return false
+  const parts = text.split(/\s+and\s+/i)
+  return parts.every((raw) => {
+    const m = /^\(\s*(min-width|max-width|min-height|max-height)\s*:\s*(\d+)px\s*\)$/.exec(raw.trim())
+    if (!m) return false
+    const value = Number(m[2])
+    return Number.isInteger(value) && value > 0
   })
 }
 

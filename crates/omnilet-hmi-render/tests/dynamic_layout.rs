@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use omnilet_displaylist::{Color, NodeRole, Op};
 use omnilet_hmi_render::dynamic::{
-    DynamicLayoutError, DynamicNode, DynamicStyle, FlexDirection, RenderedNode, ViewportSize,
-    damage_rects, layout_dynamic, parse_dynamic_tree,
+    Dimension, DynamicLayoutError, DynamicNode, DynamicStyle, FlexDirection, RenderedNode,
+    ViewportSize, damage_rects, layout_dynamic, parse_dynamic_tree,
 };
 use omnilet_hmi_render::renderer::rasterize;
 use omnilet_render::DamageRect;
@@ -16,9 +16,12 @@ fn style(
     gap: u32,
 ) -> DynamicStyle {
     DynamicStyle {
-        width,
-        height,
+        width: Dimension::Px(width),
+        height: Dimension::Px(height),
         flex_direction,
+        flex_grow: 0,
+        hidden: false,
+        radius: 0,
         padding,
         gap,
         fill: None,
@@ -26,6 +29,9 @@ fn style(
         stroke_width: None,
         text_color: None,
         font_size: None,
+        line_height_milli: None,
+        letter_spacing_milli: None,
+        font_weight: None,
     }
 }
 
@@ -282,7 +288,7 @@ fn invalid_trees_styles_fonts_roles_and_uids_fail_closed() {
     ));
 
     let mut zero = sample_tree();
-    zero.style.width = 0;
+    zero.style.width = Dimension::Px(0);
     assert!(matches!(
         layout_dynamic(&zero, ViewportSize { width: 100, height: 60 }),
         Err(DynamicLayoutError::InvalidStyle(_))
@@ -294,7 +300,7 @@ fn invalid_trees_styles_fonts_roles_and_uids_fail_closed() {
         Err(DynamicLayoutError::DuplicateUid(_))
     ));
     let mut overflow = sample_tree();
-    overflow.children[0].style.height = 55;
+    overflow.children[0].style.height = Dimension::Px(55);
     assert_eq!(
         layout_dynamic(&overflow, ViewportSize { width: 100, height: 60 }),
         Err(DynamicLayoutError::LayoutOverflow)
@@ -401,4 +407,122 @@ fn dynamic_padded_button_text_rect_insets_by_padding() {
         (text_rect.x, text_rect.y, text_rect.width, text_rect.height),
         (10.0, 10.0, 128.0, 24.0)
     );
+}
+
+#[test]
+fn percent_and_flex_fill_resolve_against_viewport_and_parent() {
+    let tree = parse_dynamic_tree(
+        r#"{
+            "uid": "root",
+            "role": "box",
+            "style": {
+                "width": "100%", "height": "100%", "flexDirection": "row",
+                "padding": 0, "gap": 0, "display": "flex"
+            },
+            "children": [
+                {
+                    "uid": "half", "role": "box",
+                    "style": {
+                        "width": "50%", "height": "100%", "flexDirection": "row",
+                        "padding": 0, "gap": 0
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "fill", "role": "box",
+                    "style": {
+                        "width": "100%", "height": "100%", "flexDirection": "row",
+                        "flexGrow": 1, "padding": 0, "gap": 0
+                    },
+                    "children": []
+                },
+                {
+                    "uid": "hidden", "role": "box",
+                    "style": {
+                        "width": 100, "height": 100, "flexDirection": "row",
+                        "padding": 0, "gap": 0, "display": "none"
+                    },
+                    "children": []
+                }
+            ]
+        }"#,
+    )
+    .expect("responsive tree");
+    let frame = layout_dynamic(&tree, ViewportSize { width: 200, height: 100 }).expect("layout");
+    assert_eq!(frame.nodes.len(), 3);
+    assert_eq!(frame.nodes[0].rect, DamageRect { x: 0, y: 0, width: 200, height: 100 });
+    assert_eq!(frame.nodes[1].rect, DamageRect { x: 0, y: 0, width: 100, height: 100 });
+    assert_eq!(frame.nodes[2].rect, DamageRect { x: 100, y: 0, width: 100, height: 100 });
+}
+
+#[test]
+fn radius_emits_round_rect_ops_and_clamps_to_half_min_dimension() {
+    let tree = parse_dynamic_tree(
+        r##"{
+            "uid": "root",
+            "role": "box",
+            "style": {
+                "width": 100, "height": 40, "flexDirection": "row",
+                "padding": 0, "gap": 0, "radius": 8, "fill": "#2563eb",
+                "stroke": "#112233", "strokeWidth": 1
+            },
+            "children": []
+        }"##,
+    )
+    .expect("round rect tree");
+    let frame = layout_dynamic(&tree, ViewportSize { width: 100, height: 40 }).expect("layout");
+    assert!(frame.list.ops.iter().any(|op| matches!(op, Op::FillRoundRect { radius, .. } if *radius == 8.0)));
+    assert!(frame.list.ops.iter().any(|op| matches!(op, Op::StrokeRoundRect { radius, .. } if *radius == 8.0)));
+
+    let mut clamped = tree.clone();
+    clamped.style.radius = 999;
+    let frame = layout_dynamic(&clamped, ViewportSize { width: 100, height: 40 }).expect("layout");
+    assert!(frame.list.ops.iter().any(|op| matches!(op, Op::FillRoundRect { radius, .. } if *radius == 20.0)));
+}
+
+#[test]
+fn explicit_text_metrics_emit_draw_text_v4_while_default_stays_v3() {
+    let root_style = style(80, 60, FlexDirection::Column, 0, 0);
+    let mut root = DynamicNode {
+        uid: "1".into(),
+        role: NodeRole::Box,
+        style: root_style,
+        text: None,
+        tap: None,
+        input: None,
+        children: vec![],
+    };
+    let mut text_style = style(80, 24, FlexDirection::Column, 0, 0);
+    text_style.text_color = Some("#112233".into());
+    text_style.font_size = Some(16);
+    text_style.line_height_milli = Some(24000);
+    text_style.letter_spacing_milli = Some(-500);
+    text_style.font_weight = Some(700);
+    root.children.push(DynamicNode {
+        uid: "2".into(),
+        role: NodeRole::Text,
+        style: text_style,
+        text: Some("Hi".into()),
+        tap: None,
+        input: None,
+        children: vec![],
+    });
+    let viewport = ViewportSize { width: 80, height: 60 };
+    let frame = layout_dynamic(&root, viewport).expect("v4 layout");
+    let text_ops: Vec<_> = frame
+        .list
+        .ops
+        .iter()
+        .filter(|op| matches!(op, Op::DrawTextV3 { .. } | Op::DrawTextV4 { .. }))
+        .collect();
+    assert_eq!(text_ops.len(), 1);
+    assert!(matches!(
+        text_ops[0],
+        Op::DrawTextV4 { line_height_milli: 24000, letter_spacing_milli: -500, font_size, .. } if *font_size == 16.0
+    ));
+
+    let partial = sample_tree();
+    let default_frame = layout_dynamic(&partial, viewport).expect("v3 default");
+    assert!(default_frame.list.ops.iter().any(|op| matches!(op, Op::DrawTextV3 { .. })));
+    assert!(!default_frame.list.ops.iter().any(|op| matches!(op, Op::DrawTextV4 { .. })));
 }

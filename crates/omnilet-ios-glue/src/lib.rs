@@ -13,6 +13,149 @@ use omnilet_abi::{
 use std::ffi::{CStr, CString};
 use std::os::raw::{c_char, c_void};
 
+#[cfg(feature = "hmi")]
+use omnilet_hmi_host::editor::EditKey;
+#[cfg(feature = "hmi")]
+use omnilet_hmi_host::session::{DynamicSession, InputOutcome};
+#[cfg(feature = "hmi")]
+use omnilet_hmi_render::dynamic::{DynamicNode, ViewportSize};
+
+#[cfg(feature = "hmi")]
+const HMI_WIDTH: u32 = 1024;
+#[cfg(feature = "hmi")]
+const HMI_HEIGHT: u32 = 712;
+#[cfg(feature = "hmi")]
+const HMI_SECTION_METHODS: [&str; 7] = [
+    "selectLayout",
+    "selectText",
+    "selectButtons",
+    "selectLists",
+    "selectState",
+    "selectInput",
+    "selectUpdates",
+];
+
+#[cfg(feature = "hmi")]
+struct HmiGlueHandle {
+    session: DynamicSession,
+}
+
+#[cfg(feature = "hmi")]
+fn with_hmi_handle(handle: *mut c_void, f: impl FnOnce(&mut HmiGlueHandle) -> i32) -> i32 {
+    if handle.is_null() {
+        return OM_ERR_INVALID_ARG;
+    }
+    // SAFETY: handle is an HmiGlueHandle pointer live until omnilet_ios_hmi_destroy.
+    let handle_ref = unsafe { &mut *(handle as *mut HmiGlueHandle) };
+    f(handle_ref)
+}
+
+#[cfg(feature = "hmi")]
+fn find_tap_uid(node: &DynamicNode, method: &str) -> Option<String> {
+    if node.tap.as_deref() == Some(method) {
+        return Some(node.uid.clone());
+    }
+    node.children.iter().find_map(|child| find_tap_uid(child, method))
+}
+
+#[cfg(feature = "hmi")]
+fn changed(outcome: InputOutcome) -> i32 {
+    if outcome.target.is_some()
+        || outcome.focused.is_some()
+        || outcome.outcome.is_some()
+        || outcome.value.is_some()
+        || !outcome.damage_rects.is_empty()
+    {
+        1
+    } else {
+        0
+    }
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_pointer_tap(handle: *mut c_void, x: f32, y: f32) -> i32 {
+    with_hmi_handle(handle, |h| match h.session.pointer_tap(x, y) {
+        Ok(outcome) if outcome.focused.is_some() => 1,
+        _ => 0,
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_input_value(handle: *mut c_void) -> *mut c_char {
+    if handle.is_null() {
+        return std::ptr::null_mut();
+    }
+    // SAFETY: handle is an HmiGlueHandle pointer live until destroy.
+    let h = unsafe { &*(handle as *const HmiGlueHandle) };
+    if h.session.editor().focused_uid().is_none() {
+        return std::ptr::null_mut();
+    }
+    CString::new(h.session.editor().value())
+        .map(CString::into_raw)
+        .unwrap_or(std::ptr::null_mut())
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_input_caret(handle: *mut c_void) -> i32 {
+    if handle.is_null() {
+        return -1;
+    }
+    // SAFETY: handle is an HmiGlueHandle pointer live until destroy.
+    let h = unsafe { &*(handle as *const HmiGlueHandle) };
+    if h.session.editor().focused_uid().is_none() {
+        -1
+    } else {
+        h.session.editor().cursor() as i32
+    }
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_insert_text(handle: *mut c_void, text: *const c_char) -> i32 {
+    let Some(text_c) = c_arg(text) else {
+        return OM_ERR_INVALID_ARG;
+    };
+    let Ok(text) = text_c.to_str() else {
+        return OM_ERR_INVALID_ARG;
+    };
+    with_hmi_handle(handle, |h| {
+        h.session.insert_text(text).map(changed).unwrap_or(0)
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_backspace(handle: *mut c_void) -> i32 {
+    with_hmi_handle(handle, |h| {
+        h.session
+            .handle_key(EditKey::Backspace)
+            .map(changed)
+            .unwrap_or(0)
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_confirm(handle: *mut c_void) -> i32 {
+    with_hmi_handle(handle, |h| {
+        h.session
+            .handle_key(EditKey::Enter)
+            .map(changed)
+            .unwrap_or(0)
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_blur(handle: *mut c_void) -> i32 {
+    with_hmi_handle(handle, |h| {
+        h.session.blur_input().map(changed).unwrap_or(0)
+    })
+}
+
 struct GlueHandle {
     container: *mut OmContainer,
     attached: bool,
@@ -173,4 +316,159 @@ pub extern "C" fn omnilet_ios_destroy(handle: *mut c_void) -> i32 {
     // SAFETY: handle is consumed exactly once here.
     let boxed = unsafe { Box::from_raw(handle as *mut GlueHandle) };
     om_container_destroy(boxed.container)
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_create(
+    hmi_dir: *const c_char,
+    width: u32,
+    height: u32,
+    scale: f32,
+) -> *mut c_void {
+    let Some(dir_c) = c_arg(hmi_dir) else {
+        return std::ptr::null_mut();
+    };
+    let Ok(dir) = dir_c.to_str() else {
+        return std::ptr::null_mut();
+    };
+    let script_path = std::path::Path::new(dir).join("pages/index/index.hmi.js");
+    let Ok(script) = std::fs::read_to_string(&script_path) else {
+        return std::ptr::null_mut();
+    };
+    let viewport = if width > 0 && height > 0 {
+        ViewportSize { width, height }
+    } else {
+        ViewportSize { width: HMI_WIDTH, height: HMI_HEIGHT }
+    };
+    let scale = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
+    let Ok(session) = DynamicSession::load_with_scale(&script, viewport, scale) else {
+        return std::ptr::null_mut();
+    };
+    Box::into_raw(Box::new(HmiGlueHandle { session })) as *mut c_void
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_destroy(handle: *mut c_void) -> i32 {
+    if handle.is_null() {
+        return OM_ERR_INVALID_ARG;
+    }
+    // SAFETY: handle is consumed exactly once here.
+    let _ = unsafe { Box::from_raw(handle as *mut HmiGlueHandle) };
+    OM_OK
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_resize(handle: *mut c_void, width: u32, height: u32) -> i32 {
+    with_hmi_handle(handle, |h| {
+        if width == 0 || height == 0 {
+            return OM_ERR_INVALID_ARG;
+        }
+        match h.session.resize(ViewportSize { width, height }) {
+            Ok(()) => OM_OK,
+            Err(_) => OM_ERR_INVALID_STATE,
+        }
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_width(handle: *mut c_void) -> u32 {
+    if handle.is_null() {
+        return 0;
+    }
+    // SAFETY: handle is an HmiGlueHandle pointer live until destroy.
+    let h = unsafe { &*(handle as *const HmiGlueHandle) };
+    h.session.pixel_width()
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_height(handle: *mut c_void) -> u32 {
+    if handle.is_null() {
+        return 0;
+    }
+    // SAFETY: handle is an HmiGlueHandle pointer live until destroy.
+    let h = unsafe { &*(handle as *const HmiGlueHandle) };
+    h.session.pixel_height()
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_render_into(
+    handle: *mut c_void,
+    out: *mut u8,
+    capacity: u32,
+    out_len: *mut u32,
+) -> i32 {
+    if handle.is_null() || out.is_null() || out_len.is_null() {
+        return OM_ERR_INVALID_ARG;
+    }
+    // SAFETY: handle is an HmiGlueHandle pointer live until destroy.
+    let h = unsafe { &*(handle as *const HmiGlueHandle) };
+    let rgba = h.session.frame_rgba();
+    if rgba.len() > capacity as usize {
+        return OM_ERR_INVALID_ARG;
+    }
+    // SAFETY: caller provides a writable buffer of `capacity` bytes.
+    unsafe {
+        std::ptr::copy_nonoverlapping(rgba.as_ptr(), out, rgba.len());
+        *out_len = rgba.len() as u32;
+    }
+    OM_OK
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_tap(handle: *mut c_void, x: f32, y: f32) -> i32 {
+    with_hmi_handle(handle, |h| match h.session.tap_at(x, y) {
+        Ok(outcome) if outcome.target.is_some() || outcome.outcome.is_some() => 1,
+        _ => 0,
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_tap_section(handle: *mut c_void, index: i32) -> i32 {
+    with_hmi_handle(handle, |h| {
+        let Some(method) = HMI_SECTION_METHODS.get(index as usize) else {
+            return 0;
+        };
+        let Some(uid) = find_tap_uid(h.session.tree(), method) else {
+            return 0;
+        };
+        match h.session.apply_event(&uid) {
+            Ok(_) => 1,
+            Err(_) => 0,
+        }
+    })
+}
+
+#[cfg(feature = "hmi")]
+#[unsafe(no_mangle)]
+pub extern "C" fn omnilet_ios_hmi_selected_section(handle: *mut c_void) -> i32 {
+    with_hmi_handle(handle, |h| {
+        let Ok(value) = serde_json::from_str::<serde_json::Value>(h.session.state_json()) else {
+            return -1;
+        };
+        let Some(section) = value.get("activeSection").and_then(|v| v.as_str()) else {
+            return -1;
+        };
+        const NAMES: [&str; 7] = [
+            "layout",
+            "text",
+            "buttons",
+            "lists",
+            "state",
+            "input",
+            "updates",
+        ];
+        NAMES
+            .iter()
+            .position(|name| *name == section)
+            .map(|index| index as i32)
+            .unwrap_or(-1)
+    })
 }

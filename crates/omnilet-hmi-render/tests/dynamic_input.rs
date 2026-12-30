@@ -1,6 +1,6 @@
 use omnilet_displaylist::{Color, NodeRole, Op, Rect};
 use omnilet_hmi_render::dynamic::{
-    DynamicLayoutError, DynamicNode, DynamicStyle, FlexDirection, InputRenderState, RenderedNode,
+    Dimension, DynamicLayoutError, DynamicNode, DynamicStyle, FlexDirection, InputRenderState, RenderedNode,
     ViewportSize, input_damage_rects, layout_dynamic, layout_dynamic_with_input,
     parse_dynamic_tree,
 };
@@ -638,9 +638,12 @@ fn layout_fails_closed_on_invalid_render_state_and_padding() {
         uid: "1".into(),
         role: NodeRole::Box,
         style: DynamicStyle {
-            width: 50,
-            height: 20,
+            width: Dimension::Px(50),
+            height: Dimension::Px(20),
             flex_direction: FlexDirection::Column,
+            flex_grow: 0,
+            hidden: false,
+            radius: 0,
             padding: 0,
             gap: 0,
             fill: None,
@@ -648,6 +651,9 @@ fn layout_fails_closed_on_invalid_render_state_and_padding() {
             stroke_width: None,
             text_color: None,
             font_size: None,
+            line_height_milli: None,
+            letter_spacing_milli: None,
+            font_weight: None,
         },
         text: None,
         tap: None,

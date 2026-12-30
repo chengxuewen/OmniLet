@@ -126,6 +126,7 @@ describe('web dom-adapter input delegation and focus retention', () => {
       '<div>' +
         '<input value="{{ first }}" input="onInput" focus="onFocus" blur="onBlur" data-omnilet-input-key="2"></input>' +
         '<input value="{{ second }}" input="onInput" focus="onFocus" blur="onBlur" data-omnilet-input-key="3"></input>' +
+        '<div>{{ focusCount }}:{{ blurCount }}</div>' +
         '</div>',
       { first: 'A', second: 'B', focusCount: 0, blurCount: 0 },
       {
@@ -165,6 +166,57 @@ describe('web dom-adapter input delegation and focus retention', () => {
     expect(state.focusCount).toBe(2)
     expect(doc.activeElement).toBe(host.querySelectorAll('input')[1])
     expect(host.querySelectorAll('input')[1]!.value).toBe('B')
+  })
+
+  it('keeps input node identity when blur-driven state flush happens before second focus', async () => {
+    const payloads: Record<string, unknown>[] = []
+    const { doc, host, state } = mount(
+      '<div>' +
+        '<input value="{{ first }}" input="onInput" focus="onFocus" blur="onBlur" data-omnilet-input-key="2"></input>' +
+        '<input value="{{ second }}" input="onInput" focus="onFocus" blur="onBlur" data-omnilet-input-key="3"></input>' +
+        '<div>{{ focusCount }}:{{ blurCount }}</div>' +
+        '</div>',
+      { first: 'A', second: 'B', focusCount: 0, blurCount: 0 },
+      {
+        onInput(ev) { payloads.push(ev as Record<string, unknown>) },
+        onFocus(ev) {
+          payloads.push(ev as Record<string, unknown>)
+          state.focusCount = (state.focusCount as number) + 1
+        },
+        onBlur(ev) {
+          payloads.push(ev as Record<string, unknown>)
+          state.blurCount = (state.blurCount as number) + 1
+        },
+      },
+    )
+    await tick()
+    let inputs = [...host.querySelectorAll('input')]
+    inputs[0]!.focus()
+    await tick()
+    inputs = [...host.querySelectorAll('input')]
+    const first = inputs[0]!
+    const second = inputs[1]!
+    expect(doc.activeElement).toBe(first)
+    payloads.length = 0
+    state.focusCount = 0
+    // Mobile WebView can dispatch blur and flush its microtask before the new
+    // input receives focus. The second input node must survive that repaint.
+    first.blur()
+    await tick()
+    expect(payloads).toEqual([{ type: 'blur', value: 'A' }])
+    expect(state.blurCount).toBe(1)
+    const firstAfter = host.querySelectorAll('input')[0]!
+    const secondAfter = host.querySelectorAll('input')[1]!
+    expect(firstAfter).toBe(first)
+    expect(secondAfter).toBe(second)
+    secondAfter.focus()
+    await tick()
+    expect(doc.activeElement).toBe(secondAfter)
+    expect(payloads).toEqual([
+      { type: 'blur', value: 'A' },
+      { type: 'focus', value: 'B' },
+    ])
+    expect(state.focusCount).toBe(1)
   })
 
   it('supports @* and bind* aliases, Enter confirm, and bindtap zero-arg click', async () => {

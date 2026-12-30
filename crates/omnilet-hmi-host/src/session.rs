@@ -1,8 +1,10 @@
 //! Track H D5: dynamic HMI session orchestrating events, patches, layout, and rendering.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use omnilet_channel::{Channel, Downstream, EventKind, UpEvent, Upstream};
+use omnilet_jsengine::ScriptEngineFactory;
 use omnilet_displaylist::DisplayList;
 use omnilet_hmi_render::dynamic::{
     DynamicFrame, DynamicNode, InputCaretPixels, InputRenderState, ViewportSize, damage_rects,
@@ -20,7 +22,7 @@ use serde_json::Value;
 
 use crate::editor::{EditKey, EditorCall, InputEditor};
 use crate::input::InputRouter;
-use crate::runtime::{DynamicError, DynamicRuntime, apply_patch_checked};
+use crate::runtime::{DynamicError, DynamicRuntime, apply_patch_checked, platform_engine_factory};
 mod edit;
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameOutcome {
@@ -131,13 +133,43 @@ impl DynamicSession {
         fonts: FontRegistry,
         scale: f32,
     ) -> Result<Self, DynamicError> {
+        Self::load_with_fonts_scale_factory(
+            script,
+            viewport,
+            fonts,
+            scale,
+            platform_engine_factory(),
+        )
+    }
+
+    pub fn load_with_factory(
+        script: &str,
+        viewport: ViewportSize,
+        factory: Arc<dyn ScriptEngineFactory>,
+    ) -> Result<Self, DynamicError> {
+        Self::load_with_fonts_scale_factory(
+            script,
+            viewport,
+            FontRegistry::new(),
+            1.0,
+            factory,
+        )
+    }
+
+    fn load_with_fonts_scale_factory(
+        script: &str,
+        viewport: ViewportSize,
+        fonts: FontRegistry,
+        scale: f32,
+        factory: Arc<dyn ScriptEngineFactory>,
+    ) -> Result<Self, DynamicError> {
         validate_session_scale(scale)?;
-        let mut runtime = DynamicRuntime::new(script)?;
+        let mut runtime = DynamicRuntime::with_factory(script, factory)?;
         runtime.load()?;
         let state_json = runtime.state_json()?;
         let state: Value = serde_json::from_str(&state_json)
             .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
-        let tree_json = runtime.render_tree_json(&state_json)?;
+        let tree_json = runtime.render_tree_json_in_viewport(&state_json, viewport)?;
         let tree = parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
         let frame =
             layout_dynamic(&tree, viewport).map_err(|e| DynamicError::Layout(e.to_string()))?;
@@ -181,6 +213,14 @@ impl DynamicSession {
 
     pub fn frame_rgba(&self) -> &[u8] {
         &self.pixel_frame.rgba
+    }
+
+    pub fn pixel_width(&self) -> u32 {
+        self.pixel_frame.width
+    }
+
+    pub fn pixel_height(&self) -> u32 {
+        self.pixel_frame.height
     }
 
     pub fn damage_rects(&self) -> &[DamageRect] {
@@ -243,6 +283,37 @@ impl DynamicSession {
         self.pixel_frame = rendered;
         self.router.replace_hits(self.frame.hits.clone());
         self.damage.clear();
+    }
+
+    pub fn resize(&mut self, viewport: ViewportSize) -> Result<(), DynamicError> {
+        if viewport.width == 0
+            || viewport.height == 0
+            || viewport.width > omnilet_displaylist::MAX_DIMENSION
+            || viewport.height > omnilet_displaylist::MAX_DIMENSION
+        {
+            return Err(DynamicError::Layout("invalid viewport".into()));
+        }
+        let tree_json = self
+            .runtime
+            .render_tree_json_in_viewport(&self.state_json, viewport)?;
+        let tree =
+            parse_dynamic_tree(&tree_json).map_err(|error| DynamicError::Tree(error.to_string()))?;
+        let state = Self::render_state(&self.editor);
+        let frame = layout_dynamic_with_input(&tree, viewport, Some(&state), Some(&self.fonts))
+            .map_err(|error| DynamicError::Layout(error.to_string()))?;
+        let rendered = if self.scale == 1.0 {
+            rasterize_pixels_with_fonts(&frame.list, &self.fonts)
+        } else {
+            rasterize_pixels_with_fonts_scaled(&frame.list, &self.fonts, self.scale)
+        }
+        .map_err(|error| DynamicError::Render(format!("resize raster failed: {error:?}")))?;
+        self.viewport = viewport;
+        self.tree = tree;
+        self.frame = frame;
+        self.pixel_frame = rendered;
+        self.router.replace_hits(self.frame.hits.clone());
+        self.damage.clear();
+        Ok(())
     }
 
     pub fn report_damage_to(&self, renderer: &mut dyn Renderer) {
@@ -404,7 +475,9 @@ impl DynamicSession {
         let candidate_state = apply_patch_checked(&self.state, &patch)?;
         let candidate_state_json = serde_json::to_string(&candidate_state)
             .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
-        let tree_json = self.runtime.render_tree_json(&candidate_state_json)?;
+        let tree_json = self
+            .runtime
+            .render_tree_json_in_viewport(&candidate_state_json, self.viewport)?;
         let candidate_tree =
             parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
         candidate_editor.reconcile(&candidate_tree);
@@ -700,7 +773,9 @@ impl DynamicSession {
         let candidate_state = apply_patch_checked(&self.state, &patch)?;
         let candidate_state_json = serde_json::to_string(&candidate_state)
             .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
-        let tree_json = self.runtime.render_tree_json(&candidate_state_json)?;
+        let tree_json = self
+            .runtime
+            .render_tree_json_in_viewport(&candidate_state_json, self.viewport)?;
         let candidate_tree =
             parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
         let candidate_frame = layout_dynamic(&candidate_tree, self.viewport)

@@ -32,6 +32,7 @@ testlab-accept = { cmd = "python3 scripts/testlab_acceptance.py" }
 test-e2e-container = { cmd = "python3 scripts/testlab/testlab.py run --provider linux-host --scenario container-smoke" }
 test-e2e-console = { cmd = "python3 scripts/console_e2e.py" }
 test-e2e-mobile = { cmd = "python3 scripts/testlab/mobile_e2e.py" }
+test-mobile-gallery-web = { cmd = "python3 scripts/testlab/mobile_gallery_web_regression.py" }
 engine-consistency = "python3 scripts/engine_consistency.py"
 measure-perf = "python3 scripts/perf_harness.py"
 measure-renderer = "python3 scripts/renderer_benchmark.py"
@@ -71,6 +72,8 @@ mcp-selftest = { cmd = "python3 scripts/mcp-selftest.py" }
 memory-rotate = { cmd = "python3 scripts/memory-rotate.py" }   # dry run; --apply moves the block
 report-2d = "python3 scripts/report-2d.py"   # mechanical nine-asset governance report
 sign-package = "node scripts/sign-package.mjs"   # D30 F1 manual envelope/sign tool
+package-h5 = "bash scripts/package_h5.sh"
+test-ios-gallery-zoom = "bash scripts/test_ios_gallery_zoom.sh"
 gallery = "bash scripts/run_gallery.sh"
 gallery-build = "bash scripts/run_gallery.sh --build-only"
 gallery-check = "bash scripts/run_gallery.sh --check"

@@ -1,5 +1,5 @@
 {
   "algorithm": "ed25519",
   "keyId": "dev-1",
-  "value": "JXJln6aWZcZlTpyXwrtZY06NWP7d+nRdCGf6bLd28dDKKu1Lmxv32SHIzENoNtzb4QNh4qZiL3EcfjMEZZK6AA=="
+  "value": "7CwYPL5pcNxo7zELYJIIxyYVY2gaNrlh/jAfTJt+WlJbp3ccIDGQ9LJEt9uRNwV2U2IblxH8R4fIMPN1AxlLDg=="
 }

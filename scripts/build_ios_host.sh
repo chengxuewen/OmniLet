@@ -7,12 +7,14 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIGURATION=""
 DEVICE_UDID=""
 PACKAGE_DIR=""
+HMI_PACKAGE_DIR=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --configuration) CONFIGURATION="${2:-}"; shift 2 ;;
     --device-udid) DEVICE_UDID="${2:-}"; shift 2 ;;
     --package-dir) PACKAGE_DIR="${2:-}"; shift 2 ;;
+    --hmi-package-dir) HMI_PACKAGE_DIR="${2:-}"; shift 2 ;;
     *)
       echo "UNKNOWN_ARG: $1" >&2
       exit 2
@@ -44,19 +46,32 @@ mkdir -p "${RESOURCES}"
 cp "${REPO_ROOT}/runtime/dist/omnilet-runtime.js" "${RESOURCES}/omnilet-runtime.js"
 rm -rf "${RESOURCES}/package"
 cp -R "${PACKAGE_DIR}" "${RESOURCES}/package"
+rm -rf "${RESOURCES}/hmi"
+mkdir -p "${RESOURCES}/hmi"
+if [[ -n "${HMI_PACKAGE_DIR}" ]]; then
+  if [[ ! -d "${HMI_PACKAGE_DIR}" || ! -f "${HMI_PACKAGE_DIR}/pages/index/index.hmi.js" ]]; then
+    echo "IOS_HMI_PACKAGE_MISSING: ${HMI_PACKAGE_DIR}" >&2
+    exit 1
+  fi
+  cp -R "${HMI_PACKAGE_DIR}/." "${RESOURCES}/hmi/"
+fi
+rm -rf "${RESOURCES}/omnilet-fonts"
+mkdir -p "${RESOURCES}/omnilet-fonts"
+cp "${REPO_ROOT}/crates/omnilet-hmi-render/assets/fonts"/NotoSansCJKsc-*.otf \
+  "${RESOURCES}/omnilet-fonts/"
 
 if [[ "${CONFIGURATION}" == "release" ]]; then
   if [[ -z "${OMNILET_RELEASE_KEY_ID:-}" || -z "${OMNILET_RELEASE_PUBLIC_KEY_FILE:-}" ]]; then
     echo "IOS_RELEASE_KEY_ENV_MISSING" >&2
     exit 1
   fi
-  if ! cargo build -p omnilet-ios-glue --no-default-features --features jsc --target x86_64-apple-ios --release > /tmp/omnilet-ios-glue-build.log 2>&1; then
+  if ! cargo build -p omnilet-ios-glue --no-default-features --features jsc,hmi --target x86_64-apple-ios --release > /tmp/omnilet-ios-glue-build.log 2>&1; then
     echo "IOS_GLUE_BUILD_FAILED" >&2
     tail -20 /tmp/omnilet-ios-glue-build.log >&2
     exit 1
   fi
 else
-  if ! cargo build -p omnilet-ios-glue --no-default-features --features jsc --target x86_64-apple-ios > /tmp/omnilet-ios-glue-build.log 2>&1; then
+  if ! cargo build -p omnilet-ios-glue --no-default-features --features jsc,hmi --target x86_64-apple-ios > /tmp/omnilet-ios-glue-build.log 2>&1; then
     echo "IOS_GLUE_BUILD_FAILED" >&2
     tail -20 /tmp/omnilet-ios-glue-build.log >&2
     exit 1

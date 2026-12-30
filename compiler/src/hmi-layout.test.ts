@@ -178,3 +178,77 @@ describe('HMI padded node text inset contract', () => {
     expect(text).toMatchObject({ op: 'drawTextV3', rect: { x: 10, y: 10, width: 128, height: 24 } })
   })
 })
+
+describe('HMI v5 text metrics', () => {
+  it('emits drawTextV4 only when line-height/letter-spacing/weight are set', () => {
+    const root = box(200, 80, { flexDirection: 'column' }, [
+      {
+        role: 'text',
+        style: {
+          width: 200,
+          height: 24,
+          flexDirection: 'column',
+          padding: 0,
+          gap: 0,
+          textColor: '#112233',
+          fontSize: 16,
+          lineHeightMilli: 24000,
+          letterSpacingMilli: -500,
+          fontWeight: 700,
+        },
+        text: 'Hi 你好',
+        children: [],
+      },
+    ])
+    const out = layoutHmi(root)
+    expect(out.ops.find((op) => op.op === 'drawTextV4')).toEqual({
+      op: 'drawTextV4',
+      rect: { x: 0, y: 0, width: 200, height: 24 },
+      color: { r: 0x11, g: 0x22, b: 0x33, a: 255 },
+      fontSize: 16,
+      font: HMI_DEFAULT_FONT_ID,
+      lineHeightMilli: 24000,
+      letterSpacingMilli: -500,
+      text: 'Hi 你好',
+    })
+    expect(out.ops.find((op) => op.op === 'drawTextV3')).toBeUndefined()
+
+    const plain = box(200, 80, { flexDirection: 'column' }, [
+      {
+        role: 'text',
+        style: {
+          width: 200,
+          height: 24,
+          flexDirection: 'column',
+          padding: 0,
+          gap: 0,
+          textColor: '#112233',
+          fontSize: 16,
+        },
+        text: 'Hi',
+        children: [],
+      },
+    ])
+    expect(layoutHmi(plain).ops.find((op) => op.op === 'drawTextV3')).toBeDefined()
+    expect(layoutHmi(plain).ops.find((op) => op.op === 'drawTextV4')).toBeUndefined()
+
+    const bad = box(200, 80, { flexDirection: 'column' }, [
+      {
+        role: 'text',
+        style: {
+          width: 200,
+          height: 24,
+          flexDirection: 'column',
+          padding: 0,
+          gap: 0,
+          lineHeightMilli: 999,
+        },
+        text: 'Hi',
+        children: [],
+      },
+    ])
+    const diagnostics: Diag[] = []
+    layoutHmi(bad, HMI_VIEWPORT, diagnostics)
+    expect(diagnostics.map((d) => d.code)).toContain(219)
+  })
+})

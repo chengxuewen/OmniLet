@@ -3,7 +3,7 @@ use crate::dynamic::{
     DEFAULT_FONT_SIZE, DEFAULT_TEXT_COLOR, DynamicFrame, DynamicLayoutError, DynamicNode,
     RenderedNode, hex_color, merge_damage_rects, push_op,
 };
-use crate::font::{FontRegistry, shape_text};
+use crate::font::{BOLD_FONT_ID, FontRegistry, shape_text_with_metrics};
 use omnilet_displaylist::{Color, DEFAULT_FONT_ID, NodeRole, Op, Rect};
 use omnilet_render::DamageRect;
 use serde_json::Value;
@@ -161,7 +161,10 @@ pub(crate) fn validate_node_input(node: &DynamicNode) -> Result<(), DynamicLayou
     }
     validate_input_fields(input)?;
     let pad = node.style.padding;
-    if node.style.width <= 2 * pad || node.style.height <= 2 * pad {
+    if let (crate::dynamic::Dimension::Px(width), crate::dynamic::Dimension::Px(height)) =
+        (node.style.width, node.style.height)
+        && (width <= 2 * pad || height <= 2 * pad)
+    {
         return Err(DynamicLayoutError::InvalidInput(
             "input padding leaves non-positive inner area".into(),
         ));
@@ -240,16 +243,26 @@ pub(crate) fn validate_input_state(
 }
 fn measure_width(
     fonts: &FontRegistry,
+    font: &str,
     text: &str,
     font_size: f32,
+    letter_spacing: f32,
 ) -> Result<f32, DynamicLayoutError> {
     if text.is_empty() {
         return Ok(0.0);
     }
-    let shaped =
-        shape_text(fonts, DEFAULT_FONT_ID, text, font_size, f32::INFINITY).map_err(|err| {
-            DynamicLayoutError::InvalidInput(format!("input text shaping failed: {err:?}"))
-        })?;
+    let shaped = shape_text_with_metrics(
+        fonts,
+        font,
+        text,
+        font_size,
+        f32::INFINITY,
+        font_size * 1.2,
+        letter_spacing,
+    )
+    .map_err(|err| {
+        DynamicLayoutError::InvalidInput(format!("input text shaping failed: {err:?}"))
+    })?;
     if !shaped.width.is_finite() || shaped.width < 0.0 {
         return Err(DynamicLayoutError::InvalidInput(
             "input text width must be finite and non-negative".into(),
@@ -257,26 +270,41 @@ fn measure_width(
     }
     Ok(shaped.width)
 }
+#[allow(clippy::too_many_arguments)]
 fn push_text(
     ops: &mut Vec<Op>,
     rect: Rect,
     color: Color,
     font_size: f32,
+    font: &str,
     text: &str,
+    use_v4: bool,
+    line_height_milli: u32,
+    letter_spacing_milli: i32,
 ) -> Result<(), DynamicLayoutError> {
     if text.is_empty() {
         return Ok(());
     }
-    push_op(
-        ops,
+    let op = if use_v4 {
+        Op::DrawTextV4 {
+            rect,
+            color,
+            font_size,
+            font: font.to_string(),
+            line_height_milli,
+            letter_spacing_milli,
+            text: text.to_string(),
+        }
+    } else {
         Op::DrawTextV3 {
             rect,
             color,
             font_size,
-            font: DEFAULT_FONT_ID.to_string(),
+            font: font.to_string(),
             text: text.to_string(),
-        },
-    )
+        }
+    };
+    push_op(ops, op)
 }
 fn input_inner_rect(node: &DynamicNode, rect: Rect) -> Rect {
     let pad = node.style.padding as f32;
@@ -298,14 +326,16 @@ fn caret_metrics(
     state: &InputRenderState,
     preedit: Option<&str>,
     fonts: &FontRegistry,
+    font: &str,
     font_size: f32,
+    letter_spacing: f32,
 ) -> Result<CaretMetrics, DynamicLayoutError> {
     let prefix = &input.value[..state.cursor];
-    // Caret/preedit measurement uses prefix-segment shaping with the default font;
+    // Caret/preedit measurement uses prefix-segment shaping with the active font;
     // complex ligature/bidi caret accuracy is an explicit D7 non-goal.
-    let prefix_width = measure_width(fonts, prefix, font_size)?;
+    let prefix_width = measure_width(fonts, font, prefix, font_size, letter_spacing)?;
     let preedit_width = match preedit {
-        Some(text) => measure_width(fonts, text, font_size)?,
+        Some(text) => measure_width(fonts, font, text, font_size, letter_spacing)?,
         None => 0.0,
     };
     Ok(CaretMetrics {
@@ -324,7 +354,7 @@ fn focused_input_layout<'a>(
     frame: &DynamicFrame,
     state: &InputRenderState,
     fonts: &FontRegistry,
-) -> Result<Option<(&'a DynamicInput, Rect, f32)>, DynamicLayoutError> {
+) -> Result<Option<(&'a DynamicInput, Rect, f32, f32, &'static str)>, DynamicLayoutError> {
     validate_input_state(tree, Some(state), Some(fonts))?;
     let Some(uid) = state.focused_uid.as_deref() else {
         return Ok(None);
@@ -359,7 +389,9 @@ fn focused_input_layout<'a>(
         ));
     }
     let font_size = node.style.font_size.unwrap_or(DEFAULT_FONT_SIZE) as f32;
-    Ok(Some((input, inner, font_size)))
+    let letter_spacing = node.style.letter_spacing_milli.unwrap_or(0) as f32 / 1000.0;
+    let font = if node.style.font_weight == Some(700) { BOLD_FONT_ID } else { DEFAULT_FONT_ID };
+    Ok(Some((input, inner, font_size, letter_spacing, font)))
 }
 pub fn input_caret_rect(
     tree: &DynamicNode,
@@ -367,11 +399,22 @@ pub fn input_caret_rect(
     state: &InputRenderState,
     fonts: &FontRegistry,
 ) -> Result<Option<InputCaretRect>, DynamicLayoutError> {
-    let Some((input, inner, font_size)) = focused_input_layout(tree, frame, state, fonts)? else {
+    let Some((input, inner, font_size, letter_spacing, font)) =
+        focused_input_layout(tree, frame, state, fonts)?
+    else {
         return Ok(None);
     };
     let preedit = state.preedit.as_deref().filter(|p| !p.is_empty());
-    let metrics = caret_metrics(input, inner, state, preedit, fonts, font_size)?;
+    let metrics = caret_metrics(
+        input,
+        inner,
+        state,
+        preedit,
+        fonts,
+        font,
+        font_size,
+        letter_spacing,
+    )?;
     Ok(Some(metrics.caret))
 }
 pub fn input_offset_at_x(
@@ -381,7 +424,9 @@ pub fn input_offset_at_x(
     fonts: &FontRegistry,
     x: f32,
 ) -> Result<Option<usize>, DynamicLayoutError> {
-    let Some((input, inner, font_size)) = focused_input_layout(tree, frame, state, fonts)? else {
+    let Some((input, inner, font_size, letter_spacing, font)) =
+        focused_input_layout(tree, frame, state, fonts)?
+    else {
         return Ok(None);
     };
     if !x.is_finite() {
@@ -398,7 +443,7 @@ pub fn input_offset_at_x(
     let mut prev_width = 0.0f32;
     for (idx, ch) in value.char_indices() {
         let next_offset = idx + ch.len_utf8();
-        let next_width = measure_width(fonts, &value[..next_offset], font_size)?;
+        let next_width = measure_width(fonts, font, &value[..next_offset], font_size, letter_spacing)?;
         if rel <= next_width {
             let d_prev = rel - prev_width;
             let d_next = next_width - rel;
@@ -477,6 +522,16 @@ pub(crate) fn emit_input_content(
             .unwrap_or(DEFAULT_TEXT_COLOR),
     );
     let font_size = node.style.font_size.unwrap_or(DEFAULT_FONT_SIZE) as f32;
+    let use_v4 = node.style.line_height_milli.is_some()
+        || node.style.letter_spacing_milli.is_some()
+        || node.style.font_weight.is_some();
+    let line_height_milli = node
+        .style
+        .line_height_milli
+        .unwrap_or_else(|| (font_size * 1200.0).round() as u32);
+    let letter_spacing_milli = node.style.letter_spacing_milli.unwrap_or(0);
+    let letter_spacing = letter_spacing_milli as f32 / 1000.0;
+    let font_id = if node.style.font_weight == Some(700) { BOLD_FONT_ID } else { DEFAULT_FONT_ID };
     let focused = state.filter(|s| s.focused_uid.as_deref() == Some(node.uid.as_str()));
     let preedit = focused
         .and_then(|s| s.preedit.as_deref())
@@ -486,7 +541,17 @@ pub(crate) fn emit_input_content(
         && preedit.is_none()
         && let Some(placeholder) = &input.placeholder
     {
-        push_text(ops, inner, PLACEHOLDER_COLOR, font_size, placeholder)?;
+        push_text(
+            ops,
+            inner,
+            PLACEHOLDER_COLOR,
+            font_size,
+            font_id,
+            placeholder,
+            use_v4,
+            line_height_milli,
+            letter_spacing_milli,
+        )?;
     }
     if let Some(st) = focused {
         let fonts = fonts.ok_or_else(|| {
@@ -494,12 +559,23 @@ pub(crate) fn emit_input_content(
         })?;
         let prefix = &input.value[..st.cursor];
         let suffix = &input.value[st.cursor..];
-        let metrics = caret_metrics(input, inner, st, preedit, fonts, font_size)?;
+        let metrics = caret_metrics(
+            input,
+            inner,
+            st,
+            preedit,
+            fonts,
+            font_id,
+            font_size,
+            letter_spacing,
+        )?;
         let prefix_width = metrics.prefix_width;
         let preedit_width = metrics.preedit_width;
         if let Some((start, end)) = st.selection {
-            let x = inner.x + measure_width(fonts, &input.value[..start], font_size)?;
-            let width = measure_width(fonts, &input.value[start..end], font_size)?;
+            let x =
+                inner.x + measure_width(fonts, font_id, &input.value[..start], font_size, letter_spacing)?;
+            let width =
+                measure_width(fonts, font_id, &input.value[start..end], font_size, letter_spacing)?;
             push_op(
                 ops,
                 Op::FillRect {
@@ -523,7 +599,11 @@ pub(crate) fn emit_input_content(
             },
             value_color,
             font_size,
+            font_id,
             prefix,
+            use_v4,
+            line_height_milli,
+            letter_spacing_milli,
         )?;
         if let Some(text) = preedit {
             push_text(
@@ -536,7 +616,11 @@ pub(crate) fn emit_input_content(
                 },
                 value_color,
                 font_size,
+                font_id,
                 text,
+                use_v4,
+                line_height_milli,
+                letter_spacing_milli,
             )?;
         }
         let suffix_x = metrics.caret.x;
@@ -550,7 +634,11 @@ pub(crate) fn emit_input_content(
             },
             value_color,
             font_size,
+            font_id,
             suffix,
+            use_v4,
+            line_height_milli,
+            letter_spacing_milli,
         )?;
         if preedit.is_some() {
             push_op(
@@ -579,7 +667,17 @@ pub(crate) fn emit_input_content(
             },
         )?;
     } else if !input.value.is_empty() {
-        push_text(ops, inner, value_color, font_size, &input.value)?;
+        push_text(
+            ops,
+            inner,
+            value_color,
+            font_size,
+            font_id,
+            &input.value,
+            use_v4,
+            line_height_milli,
+            letter_spacing_milli,
+        )?;
     }
     push_op(ops, Op::PopClip)?;
     Ok(())

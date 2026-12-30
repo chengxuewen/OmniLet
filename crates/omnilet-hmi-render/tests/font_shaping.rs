@@ -1,5 +1,5 @@
 use omnilet_hmi_render::font::{
-    FontError, FontRegistry, bundled_font_bytes, shape_text,
+    FontError, FontRegistry, bundled_font_bytes, shape_text, shape_text_with_metrics,
 };
 
 fn assert_send<T: Send>() {}
@@ -106,6 +106,40 @@ fn shape_text_wraps_at_max_width_and_is_empty_for_empty_text() {
     assert!(empty.glyphs.is_empty());
     assert_eq!(empty.width, 0.0);
     assert_eq!(empty.height, 0.0);
+}
+
+#[test]
+fn shape_text_with_metrics_changes_line_height_and_letter_spacing() {
+    let registry = FontRegistry::new();
+    let default = shape_text(&registry, "default", "ABCD", 16.0, 200.0).expect("default");
+    let wide = shape_text_with_metrics(&registry, "default", "ABCD", 16.0, 200.0, 24.0, 2.0)
+        .expect("wide");
+    assert!((wide.height - 24.0).abs() < 0.5, "height {}", wide.height);
+    assert!(
+        (wide.width - (default.width + 8.0)).abs() < 0.5,
+        "width {} vs {}",
+        wide.width,
+        default.width
+    );
+    let xs_default: Vec<f32> = default.glyphs.iter().map(|g| g.x).collect();
+    let xs_wide: Vec<f32> = wide.glyphs.iter().map(|g| g.x).collect();
+    assert!((xs_wide[1] - xs_default[1] - 2.0).abs() < 0.1);
+    assert!((xs_wide[2] - xs_default[2] - 4.0).abs() < 0.1);
+    let tall = shape_text_with_metrics(&registry, "default", "ABCD", 16.0, 200.0, 32.0, 0.0)
+        .expect("tall");
+    assert!(tall.height > wide.height);
+    assert_eq!(shape_text(&registry, "default", "ABCD", 16.0, 200.0).unwrap(), default);
+}
+
+#[test]
+fn registry_contains_real_bold_face_with_distinct_glyphs() {
+    let registry = FontRegistry::new();
+    assert!(registry.contains("default"));
+    assert!(registry.contains("default-bold"));
+    let regular = shape_text(&registry, "default", "A", 16.0, 100.0).expect("regular");
+    let bold = shape_text(&registry, "default-bold", "A", 16.0, 100.0).expect("bold");
+    assert_eq!(bold.glyphs[0].font, "default-bold");
+    assert!(bold.width > regular.width, "bold {} <= regular {}", bold.width, regular.width);
 }
 
 #[test]

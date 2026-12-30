@@ -29,8 +29,12 @@ export type HmiStyle = {
   fill?: string
   stroke?: string
   strokeWidth?: number
+  radius?: number
   textColor?: string
   fontSize?: number
+  lineHeightMilli?: number
+  letterSpacingMilli?: number
+  fontWeight?: number
 }
 
 export type HmiNode = {
@@ -126,15 +130,45 @@ export function layoutHmi(
     ) {
       fail(`font-size must be an integer in 1..=${HMI_MAX_FONT_SIZE} (got ${style.fontSize})`)
     }
+    if (
+      style.lineHeightMilli !== undefined &&
+      (!isInt(style.lineHeightMilli) || style.lineHeightMilli < 1000 || style.lineHeightMilli > 512000)
+    ) {
+      fail(`line-height milli must be an integer in 1000..=512000 (got ${style.lineHeightMilli})`)
+    }
+    if (
+      style.letterSpacingMilli !== undefined &&
+      (!isInt(style.letterSpacingMilli) || style.letterSpacingMilli < -32000 || style.letterSpacingMilli > 32000)
+    ) {
+      fail(`letter-spacing milli must be an integer in -32000..=32000 (got ${style.letterSpacingMilli})`)
+    }
+    if (style.fontWeight !== undefined && style.fontWeight !== 400 && style.fontWeight !== 700) {
+      fail(`font-weight must be 400 or 700 (got ${style.fontWeight})`)
+    }
 
     const id = nextId++
     push({ op: 'pushNode', id, role: roleValue(node.role) })
     const rect = { x, y, width: w, height: h }
+    const radius =
+      style.radius !== undefined && isInt(style.radius) && style.radius > 0
+        ? Math.min(style.radius, Math.floor(Math.min(w, h) / 2))
+        : 0
     if (style.fill !== undefined && HEX.test(style.fill)) {
-      push({ op: 'fillRect', rect, color: hexToRgba(style.fill) })
+      if (radius > 0) push({ op: 'fillRoundRect', rect, radius, color: hexToRgba(style.fill) })
+      else push({ op: 'fillRect', rect, color: hexToRgba(style.fill) })
     }
     if (style.stroke !== undefined && HEX.test(style.stroke) && style.strokeWidth !== undefined) {
-      push({ op: 'strokeRect', rect, color: hexToRgba(style.stroke), width: style.strokeWidth })
+      if (radius > 0) {
+        push({
+          op: 'strokeRoundRect',
+          rect,
+          radius,
+          color: hexToRgba(style.stroke),
+          width: style.strokeWidth,
+        })
+      } else {
+        push({ op: 'strokeRect', rect, color: hexToRgba(style.stroke), width: style.strokeWidth })
+      }
     }
     hits.push({ id, x, y, width: w, height: h })
     if (node.text !== undefined) {
@@ -148,14 +182,33 @@ export function layoutHmi(
         height: Math.max(0, h - 2 * textPad),
       }
       push({ op: 'pushNode', id: textId, role: NodeRole.Text })
-      push({
-        op: 'drawTextV3',
-        rect: textRect,
-        color: HEX.test(colorHex) ? hexToRgba(colorHex) : { r: 0, g: 0, b: 0, a: 255 },
-        fontSize: style.fontSize ?? 16,
-        font: HMI_DEFAULT_FONT_ID,
-        text: node.text,
-      })
+      const fontSize = style.fontSize ?? 16
+      const hasMetrics =
+        style.lineHeightMilli !== undefined ||
+        style.letterSpacingMilli !== undefined ||
+        style.fontWeight !== undefined
+      const color = HEX.test(colorHex) ? hexToRgba(colorHex) : { r: 0, g: 0, b: 0, a: 255 }
+      if (hasMetrics) {
+        push({
+          op: 'drawTextV4',
+          rect: textRect,
+          color,
+          fontSize,
+          font: HMI_DEFAULT_FONT_ID,
+          lineHeightMilli: style.lineHeightMilli ?? Math.round(fontSize * 1200),
+          letterSpacingMilli: style.letterSpacingMilli ?? 0,
+          text: node.text,
+        })
+      } else {
+        push({
+          op: 'drawTextV3',
+          rect: textRect,
+          color,
+          fontSize,
+          font: HMI_DEFAULT_FONT_ID,
+          text: node.text,
+        })
+      }
       hits.push({ id: textId, x, y, width: w, height: h })
       push({ op: 'popNode' })
     }
