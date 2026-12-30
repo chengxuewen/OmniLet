@@ -190,3 +190,33 @@
     return { commands: entry.ctx.__commands.slice() };
   };
 })();
+
+(function () {
+  'use strict';
+  var nextId = 1;
+  var callbacks = {};
+  globalThis.requestAnimationFrame = function (cb) {
+    if (typeof cb !== 'function') throw new Error('requestAnimationFrame expects function');
+    var id = nextId++;
+    callbacks[id] = cb;
+    return id;
+  };
+  globalThis.cancelAnimationFrame = function (id) {
+    delete callbacks[id];
+  };
+  globalThis.__omniletHasAnimation = function () {
+    return Object.keys(callbacks).length > 0;
+  };
+  globalThis.__omniletAnimationTick = function (timestampMs) {
+    var ids = Object.keys(callbacks);
+    if (ids.length === 0) return false;
+    var batch = [];
+    for (var i = 0; i < ids.length; i++) {
+      var cb = callbacks[ids[i]];
+      delete callbacks[ids[i]];
+      if (typeof cb === 'function') batch.push(cb);
+    }
+    for (var j = 0; j < batch.length; j++) batch[j](Number(timestampMs));
+    return true;
+  };
+})();

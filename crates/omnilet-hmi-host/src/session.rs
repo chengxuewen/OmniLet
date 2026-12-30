@@ -48,6 +48,14 @@ impl TapOutcome {
     }
 }
 #[derive(Debug, Clone, PartialEq)]
+pub struct AnimationFrame {
+    pub damage_rects: Vec<DamageRect>,
+    pub full_redraw: bool,
+    pub work_ms: f32,
+    pub raster_ms: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct InputOutcome {
     pub target: Option<String>,
     pub focused: Option<String>,
@@ -747,6 +755,53 @@ impl DynamicSession {
             target: Some(target),
             outcome,
         })
+    }
+
+    pub fn wants_animation_frame(&self) -> Result<bool, DynamicError> {
+        self.runtime.has_pending_animation()
+    }
+
+    pub fn animation_tick(&mut self, timestamp_ms: u64) -> Result<Option<AnimationFrame>, DynamicError> {
+        if !self.runtime.has_pending_animation()? {
+            return Ok(None);
+        }
+        let start = std::time::Instant::now();
+        let ran = self.runtime.animation_tick(timestamp_ms)?;
+        if !ran {
+            return Ok(None);
+        }
+        let state_json = self.runtime.state_json()?;
+        let state: Value = serde_json::from_str(&state_json)
+            .map_err(|e| DynamicError::InvalidState(e.to_string()))?;
+        let tree_json = self.runtime.render_tree_json_in_viewport(&state_json, self.viewport)?;
+        let tree = parse_dynamic_tree(&tree_json).map_err(|e| DynamicError::Tree(e.to_string()))?;
+        let frame = layout_dynamic_with_input(&tree, self.viewport, None, Some(&self.fonts))
+            .map_err(|e| DynamicError::Layout(e.to_string()))?;
+        let work_ms = start.elapsed().as_secs_f32() * 1000.0;
+        let raster_start = std::time::Instant::now();
+        let mut raw_damage = damage_rects(&self.frame.nodes, &frame.nodes, self.viewport.width, self.viewport.height);
+        raw_damage.extend(content_damage(&self.tree, &tree, &self.frame, &frame));
+        let damage = merge_damage_rects(&raw_damage, self.viewport.width, self.viewport.height);
+        let rendered = if self.scale == 1.0 {
+            match rasterize_damage_pixels_with_fonts(&frame.list, &self.fonts, &self.pixel_frame, &damage) {
+                Ok(pixels) => pixels,
+                Err(_) => rasterize_pixels_with_fonts(&frame.list, &self.fonts)
+                    .map_err(|e| DynamicError::Render(format!("animation raster failed: {e:?}")))?,
+            }
+        } else {
+            rasterize_pixels_with_fonts_scaled(&frame.list, &self.fonts, self.scale)
+                .map_err(|e| DynamicError::Render(format!("animation raster failed: {e:?}")))?
+        };
+        let raster_ms = raster_start.elapsed().as_secs_f32() * 1000.0;
+        let physical = scale_damage_rects(self.scale, &damage);
+        self.state = state;
+        self.state_json = state_json;
+        self.tree = tree;
+        self.frame = frame;
+        self.pixel_frame = rendered;
+        self.damage = physical.clone();
+        self.router.replace_hits(self.frame.hits.clone());
+        Ok(Some(AnimationFrame { damage_rects: physical, full_redraw: false, work_ms: work_ms.max(0.0), raster_ms: raster_ms.max(0.0) }))
     }
 
     fn dispatch_target(&mut self, target: &str) -> Result<FrameOutcome, DynamicError> {

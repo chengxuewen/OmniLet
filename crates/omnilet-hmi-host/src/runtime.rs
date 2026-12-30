@@ -202,6 +202,19 @@ impl DynamicRuntime {
         Ok(raw)
     }
 
+    pub fn has_pending_animation(&self) -> Result<bool, DynamicError> {
+        let raw = self.eval_string("globalThis.__omniletHasAnimation()", DynamicError::Script)?;
+        Ok(raw == "true")
+    }
+
+    pub fn animation_tick(&mut self, timestamp_ms: u64) -> Result<bool, DynamicError> {
+        let raw = self.eval_string(
+            &format!("globalThis.__omniletAnimationTick({timestamp_ms})"),
+            DynamicError::Script,
+        )?;
+        Ok(raw == "true")
+    }
+
     pub fn take_patch(&mut self) -> Result<Option<Patch>, DynamicError> {
         if !self.loaded {
             return Err(DynamicError::NotLoaded);
