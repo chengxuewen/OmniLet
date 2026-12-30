@@ -1,0 +1,1 @@
+{"schemaVersion":1,"profile":"release","scope":"canvas-cpu-backend","notes":"record-only direct DisplayList v6 raster; no layout/JS-facade/HUD overhead","runs":[{"shapes":100,"encodedBytes":5768,"rasterFull":{"p50":1.687,"p95":2.021},"checksum":0},{"shapes":1000,"encodedBytes":57668,"rasterFull":{"p50":6.415,"p95":6.450},"checksum":0}]}
