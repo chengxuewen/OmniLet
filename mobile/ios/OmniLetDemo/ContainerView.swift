@@ -23,14 +23,25 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
     private var observers: [NSObjectProtocol] = []
     private let sectionTitles = ["Layout", "Text", "Buttons", "Lists", "State", "Input", "Updates"]
     private var selectedSection = 0
+    // BEGIN GENERATED layout-tokens (scripts/gen_layout_tokens.py)
+    static let compactMaxWidth: CGFloat = 599
+    static let mediumMinWidth: CGFloat = 600
+    static let mediumMaxWidth: CGFloat = 899
+    static let expandedMinWidth: CGFloat = 900
+    static let compactMaxHeight: CGFloat = 479
+    static let appBarCompact: CGFloat = 48
+    static let appBarMedium: CGFloat = 52
+    static let appBarExpanded: CGFloat = 52
+    static func appBarHeight(forWidth width: CGFloat) -> CGFloat {
+        width <= compactMaxWidth ? appBarCompact : appBarMedium
+    }
+    // END GENERATED layout-tokens
     private var galleryShellEnabled = false
     private var appBarView: UIView!
-    private var navBackgroundView: UIView!
     private var brandLabel: UILabel!
     private var nativeButton: UIButton!
     private var webButton: UIButton!
     private var moreButton: UIButton!
-    private var sectionButtons: [UIButton] = []
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -57,6 +68,8 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         hmiView.backgroundColor = uiColor(0x111827)
         hmiView.isHidden = true
         hmiView.isUserInteractionEnabled = true
+        hmiView.isAccessibilityElement = true
+        hmiView.accessibilityIdentifier = "hmi-view"
         hmiView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(nativeImageTapped(_:))))
         view.addSubview(hmiView)
         hmiInput = UITextField(frame: CGRect(x: 0, y: 0, width: 2, height: 2))
@@ -440,24 +453,11 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         )
     }
 
-    private func stylePill(_ button: UIButton, background: UInt32, text: UIColor, active: Bool, fontSize: CGFloat) {
-        button.backgroundColor = uiColor(background)
-        button.setTitleColor(text, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: fontSize, weight: active ? .semibold : .medium)
-        button.layer.cornerRadius = 8
-        button.clipsToBounds = true
-    }
-
     private func buildGalleryShell() {
         appBarView = UIView()
         appBarView.backgroundColor = uiColor(0x111827)
         appBarView.isHidden = true
         view.addSubview(appBarView)
-
-        navBackgroundView = UIView()
-        navBackgroundView.backgroundColor = uiColor(0xE5E7EB)
-        navBackgroundView.isHidden = true
-        view.addSubview(navBackgroundView)
 
         brandLabel = UILabel()
         brandLabel.text = "HMI Gallery"
@@ -468,6 +468,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
 
         nativeButton = UIButton(type: .custom)
         nativeButton.setTitle("Native", for: .normal)
+        nativeButton.accessibilityIdentifier = "shell-Native"
         nativeButton.setTitleColor(UIColor.white.withAlphaComponent(0.45), for: .normal)
         nativeButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
         nativeButton.backgroundColor = uiColor(0x374151)
@@ -479,6 +480,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
 
         webButton = UIButton(type: .custom)
         webButton.setTitle("Web", for: .normal)
+        webButton.accessibilityIdentifier = "shell-Web"
         webButton.setTitleColor(.white, for: .normal)
         webButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
         webButton.backgroundColor = uiColor(0x2563EB)
@@ -490,6 +492,7 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
 
         moreButton = UIButton(type: .custom)
         moreButton.setTitle("⋯", for: .normal)
+        moreButton.accessibilityIdentifier = "shell-More"
         moreButton.setTitleColor(.white, for: .normal)
         moreButton.titleLabel?.font = .systemFont(ofSize: 18, weight: .bold)
         moreButton.backgroundColor = uiColor(0x374151)
@@ -499,29 +502,16 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         moreButton.isHidden = true
         view.addSubview(moreButton)
         updateModeButtonStyles()
-
-        for (index, title) in sectionTitles.enumerated() {
-            let button = UIButton(type: .custom)
-            button.setTitle(title, for: .normal)
-            button.tag = index
-            button.addTarget(self, action: #selector(sectionTapped(_:)), for: .touchUpInside)
-            button.isHidden = true
-            view.addSubview(button)
-            sectionButtons.append(button)
-        }
     }
 
     private func enableGalleryShell() {
         galleryShellEnabled = true
         appBarView.isHidden = false
-        navBackgroundView.isHidden = false
         brandLabel.isHidden = false
         nativeButton.isHidden = false
         webButton.isHidden = false
         moreButton.isHidden = false
-        sectionButtons.forEach { $0.isHidden = false }
         updateModeButtonStyles()
-        updateSectionStyles(isTablet: false, short: false)
         view.setNeedsLayout()
     }
 
@@ -540,50 +530,25 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         switchMode(false)
     }
 
-    private func layoutMetrics() -> (width: CGFloat, contentTop: CGFloat, height: CGFloat, isTablet: Bool, short: Bool) {
+    private func layoutMetrics() -> (width: CGFloat, contentTop: CGFloat, height: CGFloat) {
         let bounds = view.bounds
         let topSafe = view.safeAreaInsets.top
         let leftSafe = view.safeAreaInsets.left
         let rightSafe = view.safeAreaInsets.right
         let width = max(0, bounds.width - leftSafe - rightSafe)
-        let contentHeight = max(0, bounds.height - topSafe)
-        let isTablet = width >= 600 && contentHeight >= 500
-        let short = contentHeight < 500
-        let appBarHeight: CGFloat = isTablet ? 52 : (short ? 40 : 48)
-        return (width, topSafe + appBarHeight, bounds.height - (topSafe + appBarHeight), isTablet, short)
-    }
-
-    private func updateSectionStyles(isTablet: Bool, short: Bool) {
-        guard galleryShellEnabled else { return }
-        for (index, button) in sectionButtons.enumerated() {
-            let active = index == selectedSection
-            if isTablet {
-                stylePill(button, background: active ? 0x2563EB : 0x374151, text: .white, active: active, fontSize: 14)
-            } else {
-                stylePill(
-                    button,
-                    background: active ? 0x2563EB : 0xE5E7EB,
-                    text: active ? .white : uiColor(0x111827),
-                    active: active,
-                    fontSize: short ? 12 : 13
-                )
-            }
-        }
+        let appBarHeight = Self.appBarHeight(forWidth: width)
+        return (width, topSafe + appBarHeight, bounds.height - (topSafe + appBarHeight))
     }
 
     private func layoutGalleryShell() {
         let bounds = view.bounds
         let topSafe = view.safeAreaInsets.top
         let leftSafe = view.safeAreaInsets.left
-        let rightSafe = view.safeAreaInsets.right
         let metrics = layoutMetrics()
         let width = metrics.width
         let contentTop = metrics.contentTop
         let contentHeight = metrics.height
-        let isTablet = metrics.isTablet
-        let short = metrics.short
-        let appBarHeight: CGFloat = isTablet ? 52 : (short ? 40 : 48)
-        updateSectionStyles(isTablet: isTablet, short: short)
+        let appBarHeight = Self.appBarHeight(forWidth: width)
 
         appBarView.frame = CGRect(x: 0, y: 0, width: bounds.width, height: topSafe + appBarHeight)
         let buttonHeight: CGFloat = min(32, appBarHeight - 8)
@@ -600,57 +565,32 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         moreButton.frame = CGRect(x: moreX, y: topSafe + (appBarHeight - moreSize) / 2, width: moreSize, height: moreSize)
         moreButton.layer.cornerRadius = moreSize / 2
 
-        if isTablet {
-            let sidebarWidth: CGFloat = 164
-            navBackgroundView.backgroundColor = uiColor(0x1F2937)
-            navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: sidebarWidth, height: contentHeight)
-            webView.frame = CGRect(x: leftSafe + sidebarWidth, y: contentTop, width: width - sidebarWidth, height: contentHeight)
-            hmiView.frame = webView.frame
-            for (index, button) in sectionButtons.enumerated() {
-                button.frame = CGRect(x: leftSafe + 12, y: contentTop + 12 + CGFloat(index) * 48, width: sidebarWidth - 24, height: 40)
-            }
-        } else if short {
-            let navHeight: CGFloat = 42
-            navBackgroundView.backgroundColor = uiColor(0xF5F7FA)
-            navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: width, height: navHeight)
-            webView.frame = CGRect(x: leftSafe, y: contentTop + navHeight, width: width, height: contentHeight - navHeight)
-            hmiView.frame = webView.frame
-            let pad: CGFloat = 8
-            let gap: CGFloat = 4
-            let buttonWidth = (width - 2 * pad - 6 * gap) / 7
-            for (index, button) in sectionButtons.enumerated() {
-                button.frame = CGRect(x: leftSafe + pad + CGFloat(index) * (buttonWidth + gap), y: contentTop + 5, width: buttonWidth, height: 32)
-            }
-        } else {
-            let navHeight: CGFloat = 86
-            navBackgroundView.backgroundColor = uiColor(0xF5F7FA)
-            navBackgroundView.frame = CGRect(x: leftSafe, y: contentTop, width: width, height: navHeight)
-            webView.frame = CGRect(x: leftSafe, y: contentTop + navHeight, width: width, height: contentHeight - navHeight)
-            hmiView.frame = webView.frame
-            let pad: CGFloat = 8
-            let gap: CGFloat = 6
-            let row0Width = (width - 2 * pad - 3 * gap) / 4
-            let row1Width = (width - 2 * pad - 2 * gap) / 3
-            for (index, button) in sectionButtons.enumerated() {
-                if index < 4 {
-                    button.frame = CGRect(x: leftSafe + pad + CGFloat(index) * (row0Width + gap), y: contentTop + 8, width: row0Width, height: 32)
-                } else {
-                    let col = index - 4
-                    button.frame = CGRect(x: leftSafe + pad + CGFloat(col) * (row1Width + gap), y: contentTop + 8 + 32 + 6, width: row1Width, height: 32)
-                }
-            }
-        }
+        // The app owned navigation renders inside the full-width surface below the
+        // host top app bar; the host never reserves a section sidebar.
+        webView.frame = CGRect(x: leftSafe, y: contentTop, width: width, height: contentHeight)
+        hmiView.frame = webView.frame
     }
 
-    @objc private func sectionTapped(_ sender: UIButton) {
-        selectSection(sender.tag)
+    private func syncSelectedSectionFromWeb(completion: @escaping () -> Void = {}) {
+        guard pageReady, !nativeMode else {
+            completion()
+            return
+        }
+        webView.evaluateJavaScript("(document.querySelector('.omnilet-heading')||{}).textContent||''") { value, _ in
+            if let text = value as? String,
+               let range = text.range(of: "Gallery section: ") {
+                let name = String(text[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if let index = self.sectionTitles.firstIndex(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+                    self.selectedSection = index
+                }
+            }
+            completion()
+        }
     }
 
     private func selectSection(_ index: Int) {
         guard index >= 0 && index < sectionTitles.count else { return }
         selectedSection = index
-        let metrics = layoutMetrics()
-        updateSectionStyles(isTablet: metrics.isTablet, short: metrics.short)
         guard galleryShellEnabled else { return }
         if nativeMode {
             if ensureNativeSession() {
@@ -773,6 +713,16 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         if !galleryShellEnabled || nativeMode == wantNative {
             return
         }
+        if wantNative && !nativeMode && pageReady {
+            syncSelectedSectionFromWeb { [weak self] in
+                self?.applySwitchMode(true)
+            }
+            return
+        }
+        applySwitchMode(wantNative)
+    }
+
+    private func applySwitchMode(_ wantNative: Bool) {
         if !wantNative {
             hideHmiInput()
             if let handle = hmiHandle {
@@ -855,8 +805,6 @@ final class ContainerViewController: UIViewController, WKNavigationDelegate, WKS
         let section = Int(bridge.hmiSelectedSection(handle))
         if section >= 0 && section != selectedSection {
             selectedSection = section
-            let metrics = layoutMetrics()
-            updateSectionStyles(isTablet: metrics.isTablet, short: metrics.short)
         }
     }
 

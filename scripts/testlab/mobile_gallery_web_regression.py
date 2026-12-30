@@ -167,6 +167,88 @@ def keyboard_hidden(android, timeout=5.0):
     return False
 
 
+def menu_visible_labels(client):
+    raw = client.evaluate(
+        "(()=>{var out=[];Array.from(document.querySelectorAll('.omnilet-menu-btn')).forEach(function(b){"
+        "var r=b.getBoundingClientRect();if(r.width>0&&r.height>0&&r.right>0&&r.bottom>0&&r.left<window.innerWidth&&r.top<window.innerHeight){"
+        "out.push((b.textContent||'').trim());}});return JSON.stringify(out);})()")
+    try:
+        return json.loads(raw) if raw else []
+    except Exception:
+        return []
+
+
+def tap_web_menu(android, client, label):
+    raw = client.evaluate(
+        "(()=>{var bs=Array.from(document.querySelectorAll('.omnilet-menu-btn'));"
+        "var b=bs.find(function(x){return (x.textContent||'').trim()===" + json.dumps(label) + ";});"
+        "if(!b)return 'null';var r=b.getBoundingClientRect();var v=window.visualViewport;"
+        "return JSON.stringify({x:r.left+r.width/2,y:r.top+r.height/2,"
+        "innerWidth:window.innerWidth,innerHeight:window.innerHeight,scale:v?v.scale:1});})()")
+    if not raw or raw == "null":
+        raise RegressionError("menu button not found in page: " + label)
+    rect = json.loads(raw)
+    webview = android.find_webview(android.dump_nodes())
+    sx = (webview["x2"] - webview["x1"]) / float(rect["innerWidth"])
+    sy = (webview["y2"] - webview["y1"]) / float(rect["innerHeight"])
+    android.tap(webview["x1"] + rect["x"] * sx, webview["y1"] + rect["y"] * sy)
+
+
+def native_class(image_node, density):
+    w = (image_node["x2"] - image_node["x1"]) / density
+    h = (image_node["y2"] - image_node["y1"]) / density
+    if w <= 599 or h <= 479:
+        return "compact"
+    if w <= 899:
+        return "medium"
+    return "expanded"
+
+
+def tap_native_section(android, image_node, density, label):
+    idx = SECTION_TITLES.index(label)
+    klass = native_class(image_node, density)
+    if klass == "compact":
+        x = image_node["x1"] + (idx + 0.5) / 7.0 * (image_node["x2"] - image_node["x1"])
+        y = image_node["y1"] + 22.0 * density
+    elif klass == "medium":
+        x = image_node["x1"] + 40.0 * density
+        y = image_node["y1"] + (8.0 + idx * 44.0 + 20.0) * density
+    else:
+        x = image_node["x1"] + 90.0 * density
+        y = image_node["y1"] + (16.0 + idx * 52.0 + 22.0) * density
+    android.tap(x, y)
+
+
+def native_blur_point(image_node, density):
+    klass = native_class(image_node, density)
+    w = (image_node["x2"] - image_node["x1"]) / density
+    if klass == "compact":
+        x = image_node["x1"] + 0.5 * (image_node["x2"] - image_node["x1"])
+        y = image_node["y1"] + (44.0 + 8.0 + 10.0) * density
+    elif klass == "medium":
+        x = image_node["x1"] + (80.0 + (w - 80.0) / 2.0) * density
+        y = image_node["y1"] + (8.0 + 10.0) * density
+    else:
+        x = image_node["x1"] + (180.0 + (w - 180.0) / 2.0) * density
+        y = image_node["y1"] + (20.0 + 10.0) * density
+    return x, y
+
+
+def native_field_point(image_node, density):
+    klass = native_class(image_node, density)
+    w = (image_node["x2"] - image_node["x1"]) / density
+    if klass == "compact":
+        x = image_node["x1"] + 0.5 * (image_node["x2"] - image_node["x1"])
+        y = image_node["y1"] + 110.0 * density
+    elif klass == "medium":
+        x = image_node["x1"] + (80.0 + (w - 80.0) / 2.0) * density
+        y = image_node["y1"] + 66.0 * density
+    else:
+        x = image_node["x1"] + (180.0 + (w - 180.0) / 2.0) * density
+        y = image_node["y1"] + 96.0 * density
+    return x, y
+
+
 def run(android, package, out_dir):
     steps = []
 
@@ -202,10 +284,7 @@ def run(android, package, out_dir):
         heading = client.evaluate("(document.querySelector('.omnilet-heading')||{}).textContent || ''")
         record("initial_heading", "Gallery section:" in heading, heading)
 
-        input_btn = android.find_text(nodes, "Input")
-        if not input_btn:
-            raise RegressionError("shell Input button not found")
-        android.tap((input_btn["x1"] + input_btn["x2"]) / 2, (input_btn["y1"] + input_btn["y2"]) / 2)
+        tap_web_menu(android, client, "Input")
         wait_js(client, "(document.querySelector('.omnilet-heading')||{}).textContent || ''",
                 "Gallery section: input", timeout=10)
         wait_js(client, "!!document.querySelector('input.omnilet-field')", True, timeout=10)
@@ -281,7 +360,8 @@ def run(android, package, out_dir):
         android.wait_orientation(not home_landscape)
         time.sleep(0.8)
         nodes_land = android.dump_nodes()
-        missing = [t for t in SECTION_TITLES if not android.find_text(nodes_land, t)]
+        visible_land = menu_visible_labels(client)
+        missing = [t for t in SECTION_TITLES if t not in visible_land]
         web_land = android.find_webview(nodes_land)
         web_land_width = web_land["x2"] - web_land["x1"]
         web_land_height = web_land["y2"] - web_land["y1"]
@@ -302,7 +382,8 @@ def run(android, package, out_dir):
         android.wait_orientation(home_landscape)
         time.sleep(0.8)
         nodes_port = android.dump_nodes()
-        missing_port = [t for t in SECTION_TITLES if not android.find_text(nodes_port, t)]
+        visible_port = menu_visible_labels(client)
+        missing_port = [t for t in SECTION_TITLES if t not in visible_port]
         value_port = client.evaluate("document.querySelector('input.omnilet-field').value")
         record("rotation_home", not missing_port and value_port == "abc",
                {"missing_sections": missing_port, "value": value_port})
@@ -326,8 +407,7 @@ def run(android, package, out_dir):
             raise RegressionError("Native frame did not replace WebView")
         density = android.density()
         image_node = next(n for n in native_nodes if n["class"] == "android.widget.ImageView")
-        field_x = (image_node["x1"] + image_node["x2"]) / 2
-        field_y = image_node["y1"] + int(round(66 * density))
+        field_x, field_y = native_field_point(image_node, density)
         android.tap(field_x, field_y)
         native_kb = keyboard_shown(android, timeout=6.0)
         record("native_keyboard_shown", native_kb, {"tap": [round(field_x), round(field_y)]})
@@ -340,19 +420,15 @@ def run(android, package, out_dir):
         record("native_input_text", typed_before != typed_after)
         if typed_before == typed_after:
             raise RegressionError("Native input text did not update frame")
-        android.tap(image_node["x1"] + int(round(5 * density)),
-                    image_node["y1"] + int(round(5 * density)))
+        blur_x, blur_y = native_blur_point(image_node, density)
+        android.tap(blur_x, blur_y)
         native_kb_hidden = keyboard_hidden(android, timeout=4.0)
         record("native_keyboard_dismissed", native_kb_hidden)
         if not native_kb_hidden:
             raise RegressionError("Native keyboard did not dismiss on blur")
         native_nodes = android.dump_nodes()
         native_before = android.screenshot_digest()
-        text_btn = android.find_text(native_nodes, "Text")
-        if not text_btn:
-            raise RegressionError("shell Text button not found in native mode")
-        android.tap((text_btn["x1"] + text_btn["x2"]) / 2,
-                    (text_btn["y1"] + text_btn["y2"]) / 2)
+        tap_native_section(android, image_node, density, "Text")
         time.sleep(0.8)
         native_after = android.screenshot_digest()
         record("native_section_tap", native_before != native_after)
@@ -363,8 +439,11 @@ def run(android, package, out_dir):
         land_nodes = android.dump_nodes()
         if android.find_text(land_nodes, "Native unavailable"):
             raise RegressionError("Native rotation failed with unavailable alert")
-        missing_land = [t for t in SECTION_TITLES if not android.find_text(land_nodes, t)]
-        record("native_rotation_swapped", not missing_land, {"missing_sections": missing_land})
+        land_image = next((n for n in land_nodes if n["class"] == "android.widget.ImageView"), None)
+        land_ok = (land_image is not None and
+                   (land_image["x2"] - land_image["x1"]) > (land_image["y2"] - land_image["y1"]))
+        record("native_rotation_swapped", land_ok,
+               {"image": bool(land_image), "landscape": land_ok})
         android.run("settings", "put", "system", "user_rotation", "0")
         android.wait_orientation(home_landscape)
         time.sleep(0.8)
@@ -381,11 +460,7 @@ def run(android, package, out_dir):
         record("web_return", web_back)
         if not web_back:
             raise RegressionError("WebView did not return after Web toggle")
-        input_btn = android.find_text(port_nodes, "Input")
-        if not input_btn:
-            raise RegressionError("shell Input button not found after Web return")
-        android.tap((input_btn["x1"] + input_btn["x2"]) / 2,
-                    (input_btn["y1"] + input_btn["y2"]) / 2)
+        tap_web_menu(android, client, "Input")
         time.sleep(0.6)
         value_back = client.evaluate("(document.querySelector('input.omnilet-field')||{}).value")
         record("native_web_state_preserved", value_back == "abc", value_back)

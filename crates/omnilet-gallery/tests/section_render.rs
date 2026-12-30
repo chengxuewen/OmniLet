@@ -37,13 +37,13 @@ fn section_render_hashes_are_deterministic_and_match_pinned_baseline() {
     }
     #[cfg(target_os = "macos")]
     let expected = vec![
-        "f78fb160be19d62c",
-        "329e30764f0bc693",
-        "8fedf12be6b7e3c5",
-        "d3d5bdbd5ef96b3e",
-        "b7ef30d7a43afa91",
-        "12e509f1657fea3e",
-        "1ef7e6287c46053c",
+        "fdd4daac3d0c23d0",
+        "65c49bd02ebb1cd3",
+        "4f3ffba65177b485",
+        "71c3b67c27180fce",
+        "c6854b3d8b137d01",
+        "eae7b27bbd1a088e",
+        "ba3a52f0f2dd21a0",
     ];
     // Linux pinned hashes still need a refresh on a Linux host after the 2026-12-29 rounded-corner unification.
     #[cfg(not(target_os = "macos"))]

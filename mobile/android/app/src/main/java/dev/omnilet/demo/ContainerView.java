@@ -33,6 +33,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -71,12 +72,8 @@ public class ContainerView extends FrameLayout {
     private final TextView nativeButton;
     private final TextView webButton;
     private final TextView moreButton;
-    private final TextView[] sectionButtons = new TextView[SECTION_TITLES.length];
-    private final View navBackground;
     private int selectedSection = 0;
     private boolean galleryShellEnabled = false;
-    private boolean layoutTablet = false;
-    private boolean layoutShort = false;
     private long hmiHandle = 0L;
     private int hmiViewportWidth = 0;
     private int hmiViewportHeight = 0;
@@ -176,9 +173,6 @@ public class ContainerView extends FrameLayout {
         });
         addView(hmiInput);
         density = context.getResources().getDisplayMetrics().density;
-        navBackground = new View(context);
-        navBackground.setVisibility(GONE);
-        addView(navBackground);
         brandView = new TextView(context);
         brandView.setText("HMI Gallery");
         brandView.setTextColor(0xFFFFFFFF);
@@ -206,16 +200,6 @@ public class ContainerView extends FrameLayout {
                 showGalleryInfo();
             }
         });
-        for (int i = 0; i < SECTION_TITLES.length; i++) {
-            final int index = i;
-            TextView button = makeShellButton(SECTION_TITLES[i], new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    selectSection(index);
-                }
-            });
-            sectionButtons[i] = button;
-        }
     }
 
     private float dp(float value) {
@@ -237,27 +221,13 @@ public class ContainerView extends FrameLayout {
         return view;
     }
 
-    private void stylePill(TextView view, int background, int textColor, float fontSizeSp, boolean active) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(background);
-        shape.setCornerRadius(dp(8));
-        view.setBackground(shape);
-        view.setTextColor(textColor);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp);
-        view.setTypeface(null, active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-    }
-
     private void enableGalleryShell() {
         galleryShellEnabled = true;
         setBackgroundColor(0xFF111827);
-        navBackground.setVisibility(VISIBLE);
         brandView.setVisibility(VISIBLE);
         nativeButton.setVisibility(VISIBLE);
         webButton.setVisibility(VISIBLE);
         moreButton.setVisibility(VISIBLE);
-        for (TextView button : sectionButtons) {
-            button.setVisibility(VISIBLE);
-        }
         GradientDrawable moreShape = new GradientDrawable();
         moreShape.setColor(0xFF374151);
         moreShape.setCornerRadius(dp(15));
@@ -375,7 +345,6 @@ public class ContainerView extends FrameLayout {
         int section = OmniLetJni.nativeHmiSelectedSection(hmiHandle);
         if (section >= 0 && section != selectedSection) {
             selectedSection = section;
-            updateSectionStyles(layoutTablet, layoutShort);
         }
     }
 
@@ -435,6 +404,43 @@ public class ContainerView extends FrameLayout {
         if (!galleryShellEnabled || nativeMode == wantNative) {
             return;
         }
+        if (wantNative && !nativeMode && pageReady) {
+            syncSelectedSectionFromWeb(() -> applySwitchMode(true));
+            return;
+        }
+        applySwitchMode(wantNative);
+    }
+
+    private void syncSelectedSectionFromWeb(Runnable completion) {
+        if (!pageReady || nativeMode) {
+            completion.run();
+            return;
+        }
+        String js = "(function(){var h=document.querySelector('.omnilet-heading');return h?h.textContent:'';})()";
+        webView.evaluateJavascript(js, value -> {
+            try {
+                Object decoded = new JSONTokener(value).nextValue();
+                if (decoded instanceof String) {
+                    String text = (String) decoded;
+                    String prefix = "Gallery section: ";
+                    if (text.startsWith(prefix)) {
+                        String name = text.substring(prefix.length()).trim();
+                        for (int i = 0; i < SECTION_TITLES.length; i++) {
+                            if (SECTION_TITLES[i].equalsIgnoreCase(name)) {
+                                selectedSection = i;
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception err) {
+                Log.w(TAG, "sync section failed: " + err);
+            }
+            completion.run();
+        });
+    }
+
+    private void applySwitchMode(boolean wantNative) {
         if (!wantNative) {
             hideHmiInput();
         }
@@ -476,30 +482,11 @@ public class ContainerView extends FrameLayout {
         }
     }
 
-    private void updateSectionStyles(boolean tablet, boolean shortMode) {
-        if (!galleryShellEnabled) {
-            return;
-        }
-        for (int i = 0; i < sectionButtons.length; i++) {
-            boolean active = i == selectedSection;
-            if (tablet) {
-                stylePill(sectionButtons[i], active ? 0xFF2563EB : 0xFF374151, 0xFFFFFFFF, 14, active);
-            } else {
-                stylePill(sectionButtons[i],
-                        active ? 0xFF2563EB : 0xFFE5E7EB,
-                        active ? 0xFFFFFFFF : 0xFF111827,
-                        shortMode ? 12 : 13,
-                        active);
-            }
-        }
-    }
-
     private void selectSection(int index) {
         if (index < 0 || index >= SECTION_TITLES.length) {
             return;
         }
         selectedSection = index;
-        updateSectionStyles(layoutTablet, layoutShort);
         if (!galleryShellEnabled) {
             return;
         }
@@ -553,11 +540,7 @@ public class ContainerView extends FrameLayout {
             return;
         }
         float widthDp = width / density;
-        float heightDp = height / density;
-        layoutTablet = widthDp >= 600 && heightDp >= 500;
-        layoutShort = heightDp < 500;
-        float appBarHeight = layoutTablet ? dp(52) : (layoutShort ? dp(40) : dp(48));
-        updateSectionStyles(layoutTablet, layoutShort);
+        float appBarHeight = dp(LayoutTokens.appBarHeight(widthDp));
 
         float buttonHeight = Math.min(dp(32), appBarHeight - dp(8));
         float centerY = (appBarHeight - buttonHeight) / 2;
@@ -573,48 +556,12 @@ public class ContainerView extends FrameLayout {
         place(webButton, webX, centerY, webWidth, buttonHeight);
         place(moreButton, moreX, (appBarHeight - moreSize) / 2, moreSize, moreSize);
 
+        // App-owned navigation renders inside the full-width surface below the
+        // host top app bar; the host never reserves a section sidebar.
         float contentTop = appBarHeight;
         float contentHeight = height - contentTop;
-        if (layoutTablet) {
-            float sidebarWidth = dp(164);
-            navBackground.setBackgroundColor(0xFF1F2937);
-            place(navBackground, 0, contentTop, sidebarWidth, contentHeight);
-            place(webView, sidebarWidth, contentTop, width - sidebarWidth, contentHeight);
-            place(nativeView, sidebarWidth, contentTop, width - sidebarWidth, contentHeight);
-            for (int i = 0; i < sectionButtons.length; i++) {
-                place(sectionButtons[i], dp(12), contentTop + dp(12) + i * dp(48), sidebarWidth - dp(24), dp(40));
-            }
-        } else if (layoutShort) {
-            float navHeight = dp(42);
-            navBackground.setBackgroundColor(0xFFF5F7FA);
-            place(navBackground, 0, contentTop, width, navHeight);
-            place(webView, 0, contentTop + navHeight, width, contentHeight - navHeight);
-            place(nativeView, 0, contentTop + navHeight, width, contentHeight - navHeight);
-            float pad = dp(8);
-            float gap = dp(4);
-            float buttonWidth = (width - 2 * pad - 6 * gap) / 7f;
-            for (int i = 0; i < sectionButtons.length; i++) {
-                place(sectionButtons[i], pad + i * (buttonWidth + gap), contentTop + dp(5), buttonWidth, dp(32));
-            }
-        } else {
-            float navHeight = dp(86);
-            navBackground.setBackgroundColor(0xFFF5F7FA);
-            place(navBackground, 0, contentTop, width, navHeight);
-            place(webView, 0, contentTop + navHeight, width, contentHeight - navHeight);
-            place(nativeView, 0, contentTop + navHeight, width, contentHeight - navHeight);
-            float pad = dp(8);
-            float gap = dp(6);
-            float row0Width = (width - 2 * pad - 3 * gap) / 4f;
-            float row1Width = (width - 2 * pad - 2 * gap) / 3f;
-            for (int i = 0; i < sectionButtons.length; i++) {
-                if (i < 4) {
-                    place(sectionButtons[i], pad + i * (row0Width + gap), contentTop + dp(8), row0Width, dp(32));
-                } else {
-                    int col = i - 4;
-                    place(sectionButtons[i], pad + col * (row1Width + gap), contentTop + dp(8) + dp(32) + dp(6), row1Width, dp(32));
-                }
-            }
-        }
+        place(webView, 0, contentTop, width, contentHeight);
+        place(nativeView, 0, contentTop, width, contentHeight);
         if (nativeMode && hmiHandle != 0L) {
             int w = logicalNativeWidth();
             int h = logicalNativeHeight();

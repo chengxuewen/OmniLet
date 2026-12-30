@@ -69,8 +69,87 @@ final class OmniLetE2ETests: XCTestCase {
 }
 
 final class OmniLetGalleryUITests: XCTestCase {
+    private let sectionTitles = ["Layout", "Text", "Buttons", "Lists", "State", "Input", "Updates"]
+
     override func setUp() {
+        super.setUp()
         continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func modeButton(_ app: XCUIApplication, _ label: String) -> XCUIElement {
+        app.buttons["shell-\(label)"]
+    }
+
+    private func waitForWebView(_ app: XCUIApplication, timeout: TimeInterval = 15) -> XCUIElement {
+        let webView = app.webViews.firstMatch
+        XCTAssertTrue(webView.waitForExistence(timeout: timeout))
+        let heading = webView.staticTexts.containing(
+            NSPredicate(format: "label BEGINSWITH %@", "Gallery section:")
+        ).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: timeout))
+        return webView
+    }
+
+    private func tapWebSection(_ webView: XCUIElement, _ label: String,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        let button = webView.buttons[label]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "web nav \(label)", file: file, line: line)
+        button.tap()
+        let heading = webView.staticTexts["Gallery section: \(label.lowercased())"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "web heading \(label)", file: file, line: line)
+        sleep(1)
+    }
+
+    private func hmiClass(width: CGFloat, height: CGFloat) -> String {
+        if width <= 599 || height <= 479 { return "compact" }
+        if width <= 899 { return "medium" }
+        return "expanded"
+    }
+
+    private func tapNativeSection(_ app: XCUIApplication, _ label: String,
+                                  file: StaticString = #filePath, line: UInt = #line) {
+        guard let index = sectionTitles.firstIndex(of: label) else {
+            XCTFail("unknown section \(label)", file: file, line: line)
+            return
+        }
+        let hmi = app.descendants(matching: .any)["hmi-view"]
+        XCTAssertTrue(hmi.waitForExistence(timeout: 10), file: file, line: line)
+        let frame = hmi.frame
+        let klass = hmiClass(width: frame.width, height: frame.height)
+        let point: CGVector
+        if klass == "compact" {
+            point = CGVector(dx: (CGFloat(index) + 0.5) / 7.0, dy: 22.0 / max(frame.height, 1))
+        } else if klass == "medium" {
+            let y = 8.0 + CGFloat(index) * 44.0 + 20.0
+            point = CGVector(dx: 40.0 / max(frame.width, 1), dy: y / max(frame.height, 1))
+        } else {
+            let y = 16.0 + CGFloat(index) * 52.0 + 22.0
+            point = CGVector(dx: 90.0 / max(frame.width, 1), dy: y / max(frame.height, 1))
+        }
+        hmi.coordinate(withNormalizedOffset: point).tap()
+        sleep(1)
+    }
+
+    private func tapNativeField(_ app: XCUIApplication) {
+        let hmi = app.descendants(matching: .any)["hmi-view"]
+        XCTAssertTrue(hmi.waitForExistence(timeout: 8))
+        let frame = hmi.frame
+        let klass = hmiClass(width: frame.width, height: frame.height)
+        let y: CGFloat
+        let xRatio: CGFloat
+        switch klass {
+        case "compact":
+            y = 44.0 + 8.0 + 24.0 + 6.0 + 8.0 + 20.0
+            xRatio = 0.5
+        case "medium":
+            y = 8.0 + 24.0 + 6.0 + 8.0 + 20.0
+            xRatio = (80.0 + (frame.width - 80.0) / 2.0) / max(frame.width, 1)
+        default:
+            y = 20.0 + 30.0 + 12.0 + 12.0 + 22.0
+            xRatio = (180.0 + (frame.width - 180.0) / 2.0) / max(frame.width, 1)
+        }
+        hmi.coordinate(withNormalizedOffset: CGVector(dx: xRatio, dy: y / max(frame.height, 1))).tap()
     }
 
     func testGalleryMobileWebRegression() {
@@ -79,15 +158,10 @@ final class OmniLetGalleryUITests: XCTestCase {
         addTeardownBlock {
             XCUIDevice.shared.orientation = .portrait
         }
-        let layoutButton = app.buttons["Layout"]
-        XCTAssertTrue(layoutButton.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["Layout"].waitForExistence(timeout: 15))
+        tapWebSection(webView, "Input")
 
-        let inputButton = app.buttons["Input"]
-        XCTAssertTrue(inputButton.waitForExistence(timeout: 5))
-        inputButton.tap()
-
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
         let field = webView.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
@@ -96,13 +170,12 @@ final class OmniLetGalleryUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, "abc")
 
         XCUIDevice.shared.orientation = .landscapeLeft
-        let updatesButton = app.buttons["Updates"]
-        XCTAssertTrue(updatesButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(webView.buttons["Updates"].waitForExistence(timeout: 10))
         XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
         XCTAssertEqual(webView.textFields.firstMatch.value as? String, "abc")
 
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(layoutButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(webView.buttons["Layout"].waitForExistence(timeout: 10))
         XCTAssertEqual(webView.textFields.firstMatch.value as? String, "abc")
     }
 
@@ -112,13 +185,9 @@ final class OmniLetGalleryUITests: XCTestCase {
         addTeardownBlock {
             XCUIDevice.shared.orientation = .portrait
         }
-        let layoutButton = app.buttons["Layout"]
-        XCTAssertTrue(layoutButton.waitForExistence(timeout: 15))
-        let inputButton = app.buttons["Input"]
-        XCTAssertTrue(inputButton.waitForExistence(timeout: 5))
-        inputButton.tap()
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["Layout"].waitForExistence(timeout: 15))
+        tapWebSection(webView, "Input")
         let field = webView.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
@@ -126,25 +195,24 @@ final class OmniLetGalleryUITests: XCTestCase {
         field.typeText("abc")
         XCTAssertEqual(field.value as? String, "abc")
 
-        let nativeButton = app.buttons["Native"]
+        let nativeButton = modeButton(app, "Native")
         XCTAssertTrue(nativeButton.waitForExistence(timeout: 5))
         nativeButton.tap()
-        sleep(1)
+        sleep(2)
         XCTAssertFalse(app.alerts["Native unavailable"].exists)
         var shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "native-input-portrait"
         shot.lifetime = .keepAlways
         add(shot)
 
-        app.buttons["Text"].tap()
-        sleep(1)
+        tapNativeSection(app, "Text")
         shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "native-text-portrait"
         shot.lifetime = .keepAlways
         add(shot)
 
         XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(1)
+        sleep(2)
         XCTAssertFalse(app.alerts["Native unavailable"].exists)
         XCTAssertGreaterThan(app.windows.firstMatch.frame.width, app.windows.firstMatch.frame.height)
         shot = XCTAttachment(screenshot: app.screenshot())
@@ -152,24 +220,21 @@ final class OmniLetGalleryUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
 
-        app.buttons["Web"].tap()
+        modeButton(app, "Web").tap()
         sleep(1)
         XCTAssertTrue(webView.waitForExistence(timeout: 5))
-        app.buttons["Input"].tap()
-        sleep(1)
+        tapWebSection(webView, "Input")
         XCTAssertEqual(webView.textFields.firstMatch.value as? String, "abc")
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(layoutButton.waitForExistence(timeout: 10))
+        XCTAssertTrue(webView.buttons["Layout"].waitForExistence(timeout: 10))
     }
 
     func testGalleryMobileWebInputFocusDoesNotZoom() {
         let app = XCUIApplication()
         app.launch()
-        let inputButton = app.buttons["Input"]
-        XCTAssertTrue(inputButton.waitForExistence(timeout: 15))
-        inputButton.tap()
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["Input"].waitForExistence(timeout: 15))
+        tapWebSection(webView, "Input")
         let field = webView.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         let before = field.frame
@@ -183,10 +248,8 @@ final class OmniLetGalleryUITests: XCTestCase {
         focusedShot.name = "web-input-focused"
         focusedShot.lifetime = .keepAlways
         add(focusedShot)
-        app.buttons["Layout"].tap()
-        sleep(1)
-        app.buttons["Input"].tap()
-        sleep(1)
+        tapWebSection(webView, "Layout")
+        tapWebSection(webView, "Input")
         let restored = webView.textFields.firstMatch
         XCTAssertTrue(restored.waitForExistence(timeout: 10))
         XCTAssertEqual(restored.frame.width, before.width, accuracy: 1.5)
@@ -200,11 +263,9 @@ final class OmniLetGalleryUITests: XCTestCase {
     func testGalleryWebChineseTextRenders() {
         let app = XCUIApplication()
         app.launch()
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
         XCTAssertTrue(webView.staticTexts["Gallery section: layout"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Text"].waitForExistence(timeout: 15))
-        app.buttons["Text"].tap()
+        tapWebSection(webView, "Text")
         let chinese = webView.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "万应画廊")).firstMatch
         XCTAssertTrue(chinese.waitForExistence(timeout: 15))
     }
@@ -212,9 +273,8 @@ final class OmniLetGalleryUITests: XCTestCase {
     func testGalleryNativeInteractions() {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.buttons["Layout"].waitForExistence(timeout: 15))
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["Layout"].waitForExistence(timeout: 15))
         struct Plan {
             let section: String
             let name: String
@@ -252,8 +312,7 @@ final class OmniLetGalleryUITests: XCTestCase {
         ]
         var coordinates: [[CGPoint]] = []
         for plan in plans {
-            app.buttons[plan.section].tap()
-            sleep(1)
+            tapWebSection(webView, plan.section)
             var points: [CGPoint] = []
             for target in plan.targets {
                 let element = webButton(target)
@@ -271,13 +330,12 @@ final class OmniLetGalleryUITests: XCTestCase {
             coordinates.append(points)
             screenshot("interactions-web-\(plan.name)")
         }
-        app.buttons["Native"].tap()
-        sleep(1)
+        modeButton(app, "Native").tap()
+        sleep(2)
         XCTAssertFalse(app.alerts["Native unavailable"].exists)
         let appFrame = app.frame
         for (plan, points) in zip(plans, coordinates) {
-            app.buttons[plan.section].tap()
-            sleep(1)
+            tapNativeSection(app, plan.section)
             for point in points {
                 let normalized = CGVector(dx: point.x / appFrame.width, dy: point.y / appFrame.height)
                 app.coordinate(withNormalizedOffset: normalized).tap()
@@ -291,10 +349,9 @@ final class OmniLetGalleryUITests: XCTestCase {
     func testGalleryWebInputFocusSwitchKeepsKeyboard() {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.buttons["Input"].waitForExistence(timeout: 15))
-        app.buttons["Input"].tap()
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["Input"].waitForExistence(timeout: 15))
+        tapWebSection(webView, "Input")
         let first = webView.textFields.element(boundBy: 0)
         let second = webView.textFields.element(boundBy: 1)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
@@ -322,10 +379,9 @@ final class OmniLetGalleryUITests: XCTestCase {
         addTeardownBlock {
             XCUIDevice.shared.orientation = .portrait
         }
-        XCTAssertTrue(app.buttons["State"].waitForExistence(timeout: 15))
-        app.buttons["State"].tap()
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["State"].waitForExistence(timeout: 15))
+        tapWebSection(webView, "State")
         let button = webView.buttons["Reactive +1"]
         XCTAssertTrue(button.waitForExistence(timeout: 10))
         let heading = webView.staticTexts["Gallery section: state"]
@@ -355,8 +411,7 @@ final class OmniLetGalleryUITests: XCTestCase {
         XCTAssertEqual(heading.frame.width, headingBefore.width, accuracy: 1.5)
         XCTAssertEqual(heading.frame.height, headingBefore.height, accuracy: 1.5)
 
-        app.buttons["Input"].tap()
-        sleep(1)
+        tapWebSection(webView, "Input")
         let field = webView.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         let fieldBefore = field.frame
@@ -379,10 +434,9 @@ final class OmniLetGalleryUITests: XCTestCase {
         addTeardownBlock {
             XCUIDevice.shared.orientation = .portrait
         }
-        XCTAssertTrue(app.buttons["State"].waitForExistence(timeout: 15))
-        app.buttons["State"].tap()
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["State"].waitForExistence(timeout: 15))
+        tapWebSection(webView, "State")
         let countLabel = webView.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Reactive count:")).firstMatch
         XCTAssertTrue(countLabel.waitForExistence(timeout: 10))
         let button = webView.buttons["Reactive +1"]
@@ -417,8 +471,7 @@ final class OmniLetGalleryUITests: XCTestCase {
         XCTAssertEqual(headingAfter.width, headingBefore.width, accuracy: 1.5)
         XCTAssertEqual(headingAfter.height, headingBefore.height, accuracy: 1.5)
 
-        app.buttons["Input"].tap()
-        sleep(1)
+        tapWebSection(webView, "Input")
         let field = webView.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         let fieldBefore = field.frame
@@ -437,17 +490,15 @@ final class OmniLetGalleryUITests: XCTestCase {
         addTeardownBlock {
             XCUIDevice.shared.orientation = .portrait
         }
-        let inputButton = app.buttons["Input"]
-        XCTAssertTrue(inputButton.waitForExistence(timeout: 15))
-        inputButton.tap()
-        let webView = app.webViews.firstMatch
-        XCTAssertTrue(webView.waitForExistence(timeout: 15))
-        let nativeButton = app.buttons["Native"]
+        let webView = waitForWebView(app)
+        XCTAssertTrue(webView.buttons["Input"].waitForExistence(timeout: 15))
+        tapWebSection(webView, "Input")
+        let nativeButton = modeButton(app, "Native")
         XCTAssertTrue(nativeButton.waitForExistence(timeout: 5))
         nativeButton.tap()
-        sleep(1)
+        sleep(2)
         XCTAssertFalse(app.alerts["Native unavailable"].exists)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.296)).tap()
+        tapNativeField(app)
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 8))
         app.typeText("abc")
         sleep(1)

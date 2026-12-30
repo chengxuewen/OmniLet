@@ -4,7 +4,7 @@
 > Goal: implement D60 (shared H5 font asset publish + explicit `line-height`/`letter-spacing`/`font-weight` parity) and fix iOS WKWebView double-tap zoom on controls (Adjudication 1 ruled A).
 > Attachments: none — PLAN.md only
 > Rulings: D59 (shared font / line-height baseline), D60 card 1 A (H5 publish artifacts auto-emit shared `omnilet-fonts/`), D60 card 2 B (all three typography props in one batch, real weight faces), D61 (Adjudication 1 A: shared base CSS `touch-action: manipulation` on root/controls), D62 (Adjudication 2 A: bundle Regular 400 + Bold 700 only; reject 500/other weights)
-> Execution gate: opened 2026-12-30 by user ("确认执行"); delivered same day.
+> Execution gate: opened 2026-12-30 by user ("confirm execution"); delivered same day.
 
 ## Global Constraints
 

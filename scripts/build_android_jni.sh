@@ -22,17 +22,57 @@ case "$(uname -s)" in
   *) HOST_TAG="linux-x86_64" ;;
 esac
 TOOLCHAIN="${NDK}/toolchains/llvm/prebuilt/${HOST_TAG}/bin"
-if [[ ! -x "${TOOLCHAIN}/x86_64-linux-android26-clang" ]]; then
-  echo "ANDROID_NDK_MISSING: ${TOOLCHAIN}" >&2
+
+FLAVOR="standard"
+WITH_HMI=0
+ABI="x86_64"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --flavor)
+      if [[ $# -lt 2 ]]; then
+        echo "USAGE: build_android_jni.sh [--flavor standard|lite] [--with-hmi] [--abi x86_64|arm64-v8a]" >&2
+        exit 2
+      fi
+      FLAVOR="$2"
+      shift 2
+      ;;
+    --with-hmi)
+      WITH_HMI=1
+      shift
+      ;;
+    --abi)
+      if [[ $# -lt 2 ]]; then
+        echo "USAGE: build_android_jni.sh [--flavor standard|lite] [--with-hmi] [--abi x86_64|arm64-v8a]" >&2
+        exit 2
+      fi
+      ABI="$2"
+      shift 2
+      ;;
+    *)
+      echo "UNKNOWN_ARG: $1" >&2
+      exit 2
+      ;;
+  esac
+done
+if [[ "${FLAVOR}" != "standard" && "${FLAVOR}" != "lite" ]]; then
+  echo "UNKNOWN_FLAVOR: ${FLAVOR}" >&2
+  exit 2
+fi
+case "${ABI}" in
+  x86_64) TARGET="x86_64-linux-android"; CLANG_TRIPLE="x86_64-linux-android26" ;;
+  arm64-v8a) TARGET="aarch64-linux-android"; CLANG_TRIPLE="aarch64-linux-android26" ;;
+  *) echo "UNKNOWN_ABI: ${ABI}" >&2; exit 2 ;;
+esac
+TARGET_ENV="$(printf '%s' "${TARGET}" | tr '[:lower:]-' '[:upper:]_')"
+if [[ ! -x "${TOOLCHAIN}/${CLANG_TRIPLE}-clang" ]]; then
+  echo "ANDROID_NDK_MISSING: ${TOOLCHAIN}/${CLANG_TRIPLE}-clang" >&2
   exit 1
 fi
-
-TARGET="x86_64-linux-android"
 SYSROOT="$(rustc --print sysroot)"
 if [[ ! -d "${SYSROOT}/lib/rustlib/${TARGET}/lib" ]]; then
   VERSION="$(rustc -vV | awk '/^release:/ {print $2}')"
   CHANNEL_URL="https://static.rust-lang.org/dist/channel-rust-${VERSION}.toml"
-  DATE="$(curl -fsSL "${CHANNEL_URL}" | awk -F'"' '/^date =/ {print $2; exit}')"
+  DATE="$(curl -fsSL "${CHANNEL_URL}" | awk -F'"' '/^date =/ {date=$2} END {print date}')"
   if [[ -z "${DATE}" ]]; then
     echo "RUST_STD_DATE_UNKNOWN for ${VERSION}" >&2
     exit 1
@@ -47,38 +87,12 @@ if [[ ! -d "${SYSROOT}/lib/rustlib/${TARGET}/lib" ]]; then
     "${SYSROOT}/lib/rustlib/${TARGET}"
 fi
 
-FLAVOR="standard"
-WITH_HMI=0
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --flavor)
-      if [[ $# -lt 2 ]]; then
-        echo "USAGE: build_android_jni.sh [--flavor standard|lite] [--with-hmi]" >&2
-        exit 2
-      fi
-      FLAVOR="$2"
-      shift 2
-      ;;
-    --with-hmi)
-      WITH_HMI=1
-      shift
-      ;;
-    *)
-      echo "UNKNOWN_ARG: $1" >&2
-      exit 2
-      ;;
-  esac
-done
-if [[ "${FLAVOR}" != "standard" && "${FLAVOR}" != "lite" ]]; then
-  echo "UNKNOWN_FLAVOR: ${FLAVOR}" >&2
-  exit 2
-fi
 FEATURES="${FLAVOR}"
 if [[ "${WITH_HMI}" -eq 1 ]]; then
   FEATURES="${FEATURES},hmi"
 fi
 
-export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="${TOOLCHAIN}/x86_64-linux-android26-clang"
+export "CARGO_TARGET_${TARGET_ENV}_LINKER=${TOOLCHAIN}/${CLANG_TRIPLE}-clang"
 # rquickjs-sys ships no x86_64-linux-android bindings; bindgen needs a host libclang.
 # Prefer an explicit LIBCLANG_PATH, then local installs, then another side-by-side NDK.
 BINDGEN_NDK="${NDK}"
@@ -107,22 +121,22 @@ if [[ -z "${LIBCLANG_PATH:-}" ]]; then
 fi
 BINDGEN_TOOLCHAIN="${BINDGEN_NDK}/toolchains/llvm/prebuilt/${HOST_TAG}/bin"
 export PATH="${BINDGEN_TOOLCHAIN}:${PATH}"
-export CC_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/x86_64-linux-android26-clang"
-export CXX_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/x86_64-linux-android26-clang++"
-export AR_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/llvm-ar"
-export RANLIB_x86_64_linux_android="${BINDGEN_TOOLCHAIN}/llvm-ranlib"
+export "CC_${TARGET_ENV}=${BINDGEN_TOOLCHAIN}/${CLANG_TRIPLE}-clang"
+export "CXX_${TARGET_ENV}=${BINDGEN_TOOLCHAIN}/${CLANG_TRIPLE}-clang++"
+export "AR_${TARGET_ENV}=${BINDGEN_TOOLCHAIN}/llvm-ar"
+export "RANLIB_${TARGET_ENV}=${BINDGEN_TOOLCHAIN}/llvm-ranlib"
 if [[ -d "${REPO_ROOT}/.tools/libclang/lib" ]]; then
   export LD_LIBRARY_PATH="${REPO_ROOT}/.tools/libclang/lib${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 fi
 BINDGEN_SYSROOT="${BINDGEN_NDK}/toolchains/llvm/prebuilt/${HOST_TAG}/sysroot"
 CLANG_RESOURCE_INCLUDE="$(find "${BINDGEN_NDK}/toolchains/llvm/prebuilt/${HOST_TAG}" -maxdepth 5 -path '*lib*/clang/*/include/stdint.h' -print -quit 2>/dev/null | xargs -r dirname)"
 if [[ "${FLAVOR}" == "lite" ]]; then
-  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${BINDGEN_SYSROOT} --target=x86_64-linux-android26${CLANG_RESOURCE_INCLUDE:+-I${CLANG_RESOURCE_INCLUDE}}"
+  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${BINDGEN_SYSROOT} --target=${CLANG_TRIPLE}${CLANG_RESOURCE_INCLUDE:+ -I${CLANG_RESOURCE_INCLUDE}}"
 else
   # V8 bindgen already puts libc++ first; a plain -I for NDK clang resource
   # headers would shadow libc++'s stddef.h. -isystem keeps libc++ first while
   # still resolving Android sysroot headers via --sysroot.
-  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${BINDGEN_SYSROOT} --target=x86_64-linux-android26${CLANG_RESOURCE_INCLUDE:+-isystem ${CLANG_RESOURCE_INCLUDE}}"
+  export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=${BINDGEN_SYSROOT} --target=${CLANG_TRIPLE}${CLANG_RESOURCE_INCLUDE:+ -isystem ${CLANG_RESOURCE_INCLUDE}}"
 fi
 
 cd "${REPO_ROOT}"
@@ -142,7 +156,7 @@ if ! cargo build --target "${TARGET}" -p omnilet-android-jni \
   fi
   exit 1
 fi
-JNI_DIR="${REPO_ROOT}/mobile/android/app/src/main/jniLibs/x86_64"
+JNI_DIR="${REPO_ROOT}/mobile/android/app/src/main/jniLibs/${ABI}"
 mkdir -p "${JNI_DIR}"
 cp "${REPO_ROOT}/target/${TARGET}/debug/libomnilet_android.so" "${JNI_DIR}/libomnilet_android.so"
 echo "android-jni-built: ${JNI_DIR}/libomnilet_android.so (${FEATURES})"

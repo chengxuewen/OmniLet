@@ -13,12 +13,26 @@ if [[ -z "${UDID}" ]]; then
 fi
 
 cd "${REPO_ROOT}"
+DESTINATION="platform=iOS Simulator,id=${UDID}"
+XCODE_EXTRA=()
+if [[ "${OMNILET_IOS_DEVICE:-0}" == "1" ]]; then
+  DESTINATION="platform=iOS,id=${UDID}"
+  XCODE_EXTRA+=(-allowProvisioningUpdates)
+  if [[ -n "${DEVELOPMENT_TEAM:-}" ]]; then
+    XCODE_EXTRA+=("DEVELOPMENT_TEAM=${DEVELOPMENT_TEAM}")
+  fi
+fi
 xcodebuild test \
   -project mobile/ios/OmniLetDemo.xcodeproj \
   -scheme OmniLetDemo \
   -configuration Debug \
-  -destination "platform=iOS Simulator,id=${UDID}" \
+  -destination "${DESTINATION}" \
   -derivedDataPath mobile/ios/build \
+  ${XCODE_EXTRA[@]+"${XCODE_EXTRA[@]}"} \
   -only-testing:OmniLetDemoTests \
   -only-testing:OmniLetDemoUITests/OmniLetGalleryUITests
-echo "IOS_GALLERY_ZOOM_OK simulator=${UDID}"
+if [[ "${OMNILET_IOS_DEVICE:-0}" == "1" ]]; then
+  echo "IOS_GALLERY_ZOOM_OK device=${UDID}"
+else
+  echo "IOS_GALLERY_ZOOM_OK simulator=${UDID}"
+fi

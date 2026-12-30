@@ -56,13 +56,15 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
   `JavaScriptCore.framework` and `omnilet-abi` selects it with
   `--no-default-features --features jsc` (D52 card 2).
 - `mobile/ios/OmniLetDemo` and `mobile/android` provide a native gallery shell
-  for the gallery package: app bar with `Native` / `Web` segmented control +
-  overflow info, native 7-section navigation (2-row equal pills on phone
-  portrait, single row on phone landscape, left sidebar on tablet), and a
-  responsive WebView body. They inject a mobile viewport meta plus responsive
-  CSS and support portrait + landscape rotations; Android uses `configChanges`
-  to preserve WebView state across rotation and handles pre-API-33 asset
-  reading.
+  for the gallery package: host top app bar with brand, `Native` / `Web`
+  segmented control and overflow info, plus a full-width app surface. The
+  gallery itself owns one adaptive navigation (D65/A+D): compact top tabs,
+  medium 80px navigation rail, expanded 180px sidebar, with breakpoints and
+  sizes mirrored in `packages/rule-schema/layout-tokens.json` and checked by
+  `scripts/gen_layout_tokens.py`. They inject a mobile viewport meta plus
+  responsive CSS and support portrait + landscape rotations; Android uses
+  `configChanges` to preserve WebView state across rotation and handles
+  pre-API-33 asset reading.
 - Mobile Native HMI phase 2 (2026-12-29): `omnilet-hmi-host` selects its
   script engine at compile time (`rquickjs` desktop/lite, `v8` Android
   standard, `jsc` iOS) through `ScriptEngineFactory`; `DynamicRuntime` and

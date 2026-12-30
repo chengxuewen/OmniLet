@@ -12,10 +12,10 @@
 		50E768F30D2A961AD4112BA5 /* OmniLetBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 0AC7DD0D1249A7EB01701465 /* OmniLetBridge.mm */; };
 		555F6AB70D53F22C9CD082A7 /* OmniLetE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F72CA6759AB8E4A0DA9AF50 /* OmniLetE2ETests.swift */; };
 		69E80183933DE439578C278B /* PackageSchemeHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = B117B30694D838D9C3FE309C /* PackageSchemeHandler.swift */; };
-		A9D4406B64FB663BD39DB758 /* E2ERuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF0E01A181E5BE7A31C24B7 /* E2ERuntime.swift */; };
-		AA363904054AF450596BC70E /* package in Resources */ = {isa = PBXBuildFile; fileRef = 4FE53CCD75F67F5D47DA5A04 /* package */; };
 		7A1B2C3D4E5F60718293A4B5 /* hmi in Resources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B6 /* hmi */; };
 		7A1B2C3D4E5F60718293A4B7 /* omnilet-fonts in Resources */ = {isa = PBXBuildFile; fileRef = 7A1B2C3D4E5F60718293A4B8 /* omnilet-fonts */; };
+		A9D4406B64FB663BD39DB758 /* E2ERuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEF0E01A181E5BE7A31C24B7 /* E2ERuntime.swift */; };
+		AA363904054AF450596BC70E /* package in Resources */ = {isa = PBXBuildFile; fileRef = 4FE53CCD75F67F5D47DA5A04 /* package */; };
 		B9256633DBAB0CD8880AD8E0 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B343883FFDC5540731C9397B /* Foundation.framework */; };
 		D740AD0E9C32688E9DFE1709 /* omnilet-bridge.js in Resources */ = {isa = PBXBuildFile; fileRef = 3A777EDDD767C0560480B516 /* omnilet-bridge.js */; };
 		DB20A5FB4DD5CED959B0EAC4 /* ContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61282E276EFEDD9008C16F72 /* ContainerView.swift */; };
@@ -43,19 +43,19 @@
 
 /* Begin PBXFileReference section */
 		0694F9D345DAA6612941347C /* PackageSchemeHandlerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PackageSchemeHandlerTests.swift; sourceTree = "<group>"; };
-		0AC7DD0D1249A7EB01701465 /* OmniLetBridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = OmniLetBridge.mm; sourceTree = "<group>"; };
+		0AC7DD0D1249A7EB01701465 /* OmniLetBridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; path = OmniLetBridge.mm; sourceTree = "<group>"; };
 		1099FA0D072BADA0A364D387 /* OmniLetDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = OmniLetDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		22EC589E0B3E9A6C3C99707C /* OmniLetBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmniLetBridgeTests.swift; sourceTree = "<group>"; };
-		3A777EDDD767C0560480B516 /* omnilet-bridge.js */ = {isa = PBXFileReference; includeInIndex = 1; path = "omnilet-bridge.js"; sourceTree = "<group>"; };
+		3A777EDDD767C0560480B516 /* omnilet-bridge.js */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.javascript; path = "omnilet-bridge.js"; sourceTree = "<group>"; };
 		4FE53CCD75F67F5D47DA5A04 /* package */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = package; sourceTree = "<group>"; };
-		7A1B2C3D4E5F60718293A4B6 /* hmi */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = hmi; sourceTree = "<group>"; };
-		7A1B2C3D4E5F60718293A4B8 /* omnilet-fonts */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = omnilet-fonts; sourceTree = "<group>"; };
 		5F72CA6759AB8E4A0DA9AF50 /* OmniLetE2ETests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OmniLetE2ETests.swift; sourceTree = "<group>"; };
 		61282E276EFEDD9008C16F72 /* ContainerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ContainerView.swift; sourceTree = "<group>"; };
 		73DA1C739F9BFE881DE42B45 /* OmniLetDemoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OmniLetDemoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A1B2C3D4E5F60718293A4B6 /* hmi */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = hmi; sourceTree = "<group>"; };
+		7A1B2C3D4E5F60718293A4B8 /* omnilet-fonts */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder; path = "omnilet-fonts"; sourceTree = "<group>"; };
 		B117B30694D838D9C3FE309C /* PackageSchemeHandler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PackageSchemeHandler.swift; sourceTree = "<group>"; };
 		B343883FFDC5540731C9397B /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		B99D483CD2CD7EAE7BB946EA /* omnilet-runtime.js */ = {isa = PBXFileReference; includeInIndex = 1; path = "omnilet-runtime.js"; sourceTree = "<group>"; };
+		B99D483CD2CD7EAE7BB946EA /* omnilet-runtime.js */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.javascript; path = "omnilet-runtime.js"; sourceTree = "<group>"; };
 		BCFF8A9BD2B959875CACCC5C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D32596F2315F01A166598FB7 /* OmniLetDemo-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "OmniLetDemo-Bridging-Header.h"; sourceTree = "<group>"; };
 		EE4496B8E8F28E14BFA9B341 /* OmniLetDemoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OmniLetDemoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -123,7 +123,6 @@
 			children = (
 				5F72CA6759AB8E4A0DA9AF50 /* OmniLetE2ETests.swift */,
 			);
-			name = OmniLetDemoUITests;
 			path = OmniLetDemoUITests;
 			sourceTree = "<group>";
 		};
@@ -136,7 +135,6 @@
 				7A1B2C3D4E5F60718293A4B6 /* hmi */,
 				7A1B2C3D4E5F60718293A4B8 /* omnilet-fonts */,
 			);
-			name = Resources;
 			path = Resources;
 			sourceTree = "<group>";
 		};
@@ -152,7 +150,6 @@
 				D32596F2315F01A166598FB7 /* OmniLetDemo-Bridging-Header.h */,
 				BCFF8A9BD2B959875CACCC5C /* Info.plist */,
 			);
-			name = OmniLetDemo;
 			path = OmniLetDemo;
 			sourceTree = "<group>";
 		};
@@ -162,7 +159,6 @@
 				22EC589E0B3E9A6C3C99707C /* OmniLetBridgeTests.swift */,
 				0694F9D345DAA6612941347C /* PackageSchemeHandlerTests.swift */,
 			);
-			name = OmniLetDemoTests;
 			path = OmniLetDemoTests;
 			sourceTree = "<group>";
 		};
@@ -240,6 +236,17 @@
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 2650;
+				TargetAttributes = {
+					377D50B4171F5AC8D8D3CAE1 = {
+						DevelopmentTeam = 25KSN3Y53X;
+					};
+					8CABC72647322DFE16B37D1D = {
+						DevelopmentTeam = 25KSN3Y53X;
+					};
+					FFDC0CC8DC4C597BC6717640 = {
+						DevelopmentTeam = 25KSN3Y53X;
+					};
+				};
 			};
 			buildConfigurationList = A5EB51E022994FBEB0032519 /* Build configuration list for PBXProject "OmniLetDemo" */;
 			compatibilityVersion = "Xcode 3.2";
@@ -250,8 +257,6 @@
 				Base,
 			);
 			mainGroup = 104933C98E9A9AEB3D959282;
-			minimizedProjectReferenceProxies = 0;
-			preferredProjectObjectVersion = 100;
 			productRefGroup = DC69FFB00CE07386B86642AA /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -343,12 +348,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 25KSN3Y53X;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.omnilet.demo.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = OmniLetDemo;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -362,6 +368,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 25KSN3Y53X;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
@@ -372,9 +379,11 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../target/x86_64-apple-ios/debug",
-					"$(SRCROOT)/../../target/x86_64-apple-ios/release",
+					"$(SRCROOT)/../../target/$(OMNILET_RUST_TARGET)/debug",
+					"$(SRCROOT)/../../target/$(OMNILET_RUST_TARGET)/release",
 				);
+				OMNILET_RUST_TARGET = "x86_64-apple-ios";
+				"OMNILET_RUST_TARGET[sdk=iphoneos*]" = "aarch64-apple-ios";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lomnilet_ios_glue",
@@ -387,7 +396,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -396,6 +405,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 25KSN3Y53X;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
@@ -406,7 +416,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OmniLetDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OmniLetDemo";
 			};
 			name = Debug;
@@ -415,12 +425,13 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 25KSN3Y53X;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.omnilet.demo.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = OmniLetDemo;
 			};
 			name = Debug;
@@ -433,6 +444,7 @@
 				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 25KSN3Y53X;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
@@ -443,9 +455,11 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
-					"$(SRCROOT)/../../target/x86_64-apple-ios/debug",
-					"$(SRCROOT)/../../target/x86_64-apple-ios/release",
+					"$(SRCROOT)/../../target/$(OMNILET_RUST_TARGET)/debug",
+					"$(SRCROOT)/../../target/$(OMNILET_RUST_TARGET)/release",
 				);
+				OMNILET_RUST_TARGET = "x86_64-apple-ios";
+				"OMNILET_RUST_TARGET[sdk=iphoneos*]" = "aarch64-apple-ios";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lomnilet_ios_glue",
@@ -458,7 +472,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -512,8 +526,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_OPTIMIZATION_LEVEL = "-Owholemodule";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -523,6 +536,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 25KSN3Y53X;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
@@ -533,7 +547,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_OBJC_BRIDGING_HEADER = "OmniLetDemo/OmniLetDemo-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/OmniLetDemo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OmniLetDemo";
 				VALIDATE_PRODUCT = YES;
 			};

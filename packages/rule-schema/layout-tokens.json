@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "breakpoints": {
+    "compactMaxWidth": 599,
+    "mediumMinWidth": 600,
+    "mediumMaxWidth": 899,
+    "expandedMinWidth": 900,
+    "compactMaxHeight": 479
+  },
+  "appBar": {
+    "compact": 48,
+    "medium": 52,
+    "expanded": 52
+  },
+  "nav": {
+    "compactHeight": 44,
+    "compactButtonHeight": 36,
+    "compactFontSize": 10,
+    "railWidth": 80,
+    "railButtonWidth": 64,
+    "railButtonHeight": 40,
+    "railFontSize": 10,
+    "railPadding": 8,
+    "railGap": 4,
+    "sidebarWidth": 180,
+    "sidebarPadding": 16,
+    "sidebarGap": 8,
+    "sidebarButtonWidth": 148,
+    "sidebarButtonHeight": 44,
+    "sidebarFontSize": 14
+  }
+}
