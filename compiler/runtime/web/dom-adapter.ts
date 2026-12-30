@@ -16,6 +16,7 @@
 // what this adapter touches; tests inject a fake doc against the same shape.
 import { effect } from './facade'
 import { evalExpr } from './expr-evaluator'
+import { wrapCanvasContext } from './canvas-compat'
 
 type AnyRecord = Record<string, unknown>
 
@@ -318,6 +319,35 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
       match.setSelectionRange(start, Math.max(start, end))
     }
   }
+  type CanvasEntry = { ctx: AnyRecord; width: number; height: number }
+  const canvases = new Map<string, CanvasEntry>()
+  const syncCanvases = (): void => {
+    if (!d.querySelectorAll) return
+    const nodes = Array.from(d.querySelectorAll('canvas[data-omnilet-canvas-ready]')) as Array<AnyRecord>
+    for (const el of nodes) {
+      const handler = el.getAttribute?.('data-omnilet-canvas-ready') as string | null
+      if (!handler) continue
+      const key = (el.getAttribute?.('data-canvas-key') as string | null) ?? handler
+      const rect = typeof el.getBoundingClientRect === 'function'
+        ? (el.getBoundingClientRect() as { width?: number; height?: number })
+        : { width: Number(el.width ?? 0), height: Number(el.height ?? 0) }
+      const width = Math.round(rect.width ?? 0)
+      const height = Math.round(rect.height ?? 0)
+      if (width <= 0 || height <= 0) continue
+      const prev = canvases.get(key)
+      if (prev && prev.width === width && prev.height === height) continue
+      const dpr = typeof (globalThis as AnyRecord).devicePixelRatio === 'number'
+        ? ((globalThis as AnyRecord).devicePixelRatio as number)
+        : 1
+      el.width = Math.round(width * dpr)
+      el.height = Math.round(height * dpr)
+      const raw = typeof el.getContext === 'function' ? el.getContext('2d') : null
+      if (!raw) continue
+      const ctx = wrapCanvasContext(raw as AnyRecord, { width, height, devicePixelRatio: dpr }) as AnyRecord
+      canvases.set(key, { ctx, width, height })
+      invoke(handler, [{ ctx, width, height }])
+    }
+  }
   const renderRegion = (): void => {
     // Incremental morph keeps input node identity across renders so a focus
     // switch is not broken by a blur-driven microtask flush; fake docs without
@@ -335,6 +365,7 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
     } finally {
       suppressEvents = false
     }
+    syncCanvases()
     if (repaint) repaint()
   }
   const queueFlush = (): void => {
@@ -472,6 +503,7 @@ function renderNodes(src: string, scope: AnyRecord, methods: AnyRecord): string 
 }
 
 const EVENT_ATTRS: Record<string, string> = {
+  bindready: 'data-omnilet-canvas-ready',
   click: 'data-omnilet-event',
   bindtap: 'data-omnilet-event',
   input: 'data-omnilet-input',
@@ -486,6 +518,7 @@ const EVENT_ATTRS: Record<string, string> = {
 const HOOK_ATTRS = new Set([
   'data-omnilet-event',
   'data-omnilet-input',
+  'data-omnilet-canvas-ready',
   'data-omnilet-confirm',
   'data-omnilet-focus',
   'data-omnilet-blur',

@@ -1,2 +1,2 @@
-<canvas>
+<canvas data-canvas-key="1">
 </canvas>

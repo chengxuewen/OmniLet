@@ -1996,6 +1996,95 @@ var OmniletRuntime = (() => {
     }
   }
 
+  // runtime/web/canvas-compat.ts
+  function wrapCanvasContext(native, opts) {
+    const dpr = Number.isFinite(opts.devicePixelRatio) && opts.devicePixelRatio > 0 ? opts.devicePixelRatio : 1;
+    if (dpr === 1) return native;
+    const logical = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    const apply2 = () => {
+      var _a2;
+      (_a2 = native.setTransform) == null ? void 0 : _a2.call(
+        native,
+        logical.a * dpr,
+        logical.b * dpr,
+        logical.c * dpr,
+        logical.d * dpr,
+        logical.e * dpr,
+        logical.f * dpr
+      );
+    };
+    const multiply = (a, b, c, d, e, f) => {
+      const L = logical;
+      logical.a = L.a * a + L.c * b;
+      logical.b = L.b * a + L.d * b;
+      logical.c = L.a * c + L.c * d;
+      logical.d = L.b * c + L.d * d;
+      logical.e = L.a * e + L.c * f + L.e;
+      logical.f = L.b * e + L.d * f + L.f;
+      apply2();
+    };
+    const restoreStack = [];
+    const wrapped = new Proxy(native, {
+      get(target, prop, receiver) {
+        if (prop === "translate") return (x, y) => {
+          multiply(1, 0, 0, 1, x, y);
+        };
+        if (prop === "scale") return (x, y) => {
+          multiply(x, 0, 0, y, 0, 0);
+        };
+        if (prop === "rotate") return (angle) => {
+          const c = Math.cos(angle), s = Math.sin(angle);
+          multiply(c, s, -s, c, 0, 0);
+        };
+        if (prop === "transform") return (a, b, c, d, e, f) => {
+          multiply(a, b, c, d, e, f);
+        };
+        if (prop === "setTransform") {
+          return (a, b, c, d, e, f) => {
+            logical.a = a;
+            logical.b = b;
+            logical.c = c;
+            logical.d = d;
+            logical.e = e;
+            logical.f = f;
+            apply2();
+          };
+        }
+        if (prop === "resetTransform") {
+          return () => {
+            logical.a = 1;
+            logical.b = 0;
+            logical.c = 0;
+            logical.d = 1;
+            logical.e = 0;
+            logical.f = 0;
+            apply2();
+          };
+        }
+        if (prop === "save") {
+          return () => {
+            var _a2;
+            restoreStack.push(__spreadValues({}, logical));
+            (_a2 = target.save) == null ? void 0 : _a2.call(target);
+          };
+        }
+        if (prop === "restore") {
+          return () => {
+            var _a2;
+            const prev = restoreStack.pop();
+            if (prev) Object.assign(logical, prev);
+            (_a2 = target.restore) == null ? void 0 : _a2.call(target);
+            apply2();
+          };
+        }
+        const value = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      }
+    });
+    apply2();
+    return wrapped;
+  }
+
   // runtime/web/dom-adapter.ts
   function canMorph(d, host) {
     const h = host;
@@ -2216,6 +2305,31 @@ var OmniletRuntime = (() => {
         match.setSelectionRange(start, Math.max(start, end));
       }
     };
+    const canvases = /* @__PURE__ */ new Map();
+    const syncCanvases = () => {
+      var _a3, _b3, _c2, _d2, _e2, _f, _g;
+      if (!d.querySelectorAll) return;
+      const nodes = Array.from(d.querySelectorAll("canvas[data-omnilet-canvas-ready]"));
+      for (const el of nodes) {
+        const handler = (_a3 = el.getAttribute) == null ? void 0 : _a3.call(el, "data-omnilet-canvas-ready");
+        if (!handler) continue;
+        const key = (_c2 = (_b3 = el.getAttribute) == null ? void 0 : _b3.call(el, "data-canvas-key")) != null ? _c2 : handler;
+        const rect = typeof el.getBoundingClientRect === "function" ? el.getBoundingClientRect() : { width: Number((_d2 = el.width) != null ? _d2 : 0), height: Number((_e2 = el.height) != null ? _e2 : 0) };
+        const width = Math.round((_f = rect.width) != null ? _f : 0);
+        const height = Math.round((_g = rect.height) != null ? _g : 0);
+        if (width <= 0 || height <= 0) continue;
+        const prev = canvases.get(key);
+        if (prev && prev.width === width && prev.height === height) continue;
+        const dpr = typeof globalThis.devicePixelRatio === "number" ? globalThis.devicePixelRatio : 1;
+        el.width = Math.round(width * dpr);
+        el.height = Math.round(height * dpr);
+        const raw = typeof el.getContext === "function" ? el.getContext("2d") : null;
+        if (!raw) continue;
+        const ctx = wrapCanvasContext(raw, { width, height, devicePixelRatio: dpr });
+        canvases.set(key, { ctx, width, height });
+        invoke(handler, [{ ctx, width, height }]);
+      }
+    };
     const renderRegion = () => {
       const html = buildRegion();
       suppressEvents = true;
@@ -2230,6 +2344,7 @@ var OmniletRuntime = (() => {
       } finally {
         suppressEvents = false;
       }
+      syncCanvases();
       if (repaint) repaint();
     };
     const queueFlush = () => {
@@ -2357,6 +2472,7 @@ var OmniletRuntime = (() => {
     return out;
   }
   var EVENT_ATTRS = {
+    bindready: "data-omnilet-canvas-ready",
     click: "data-omnilet-event",
     bindtap: "data-omnilet-event",
     input: "data-omnilet-input",
@@ -2371,6 +2487,7 @@ var OmniletRuntime = (() => {
   var HOOK_ATTRS = /* @__PURE__ */ new Set([
     "data-omnilet-event",
     "data-omnilet-input",
+    "data-omnilet-canvas-ready",
     "data-omnilet-confirm",
     "data-omnilet-focus",
     "data-omnilet-blur"

@@ -489,6 +489,9 @@ function walkElement(el: PNode, outerScope: ForScope, ctx: RewriteCtx): OutNode 
   if (tag === 'input') {
     plain.push({ k: 'data-omnilet-input-key', v: String(elementId) })
   }
+  if (tag === 'canvas') {
+    plain.push({ k: 'data-canvas-key', v: String(elementId) })
+  }
 
   const attrs = [
     ...mapped
