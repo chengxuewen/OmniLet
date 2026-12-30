@@ -1,0 +1,79 @@
+# Linux full gate evidence — Ubuntu host (2026-12-30)
+
+Host: Ubuntu 20.04 x86_64 fixed X11 display `:0` (`DISPLAY=:0`, `XAUTHORITY=/run/user/1000/gdm/Xauthority`, `DBUS_SESSION_BUS_ADDRESS` unset by `scripts/run_gallery.sh`).
+
+## Note on first ci-all run
+
+The first `pixi run ci-all` run on this round reported `language-gate 1` because the plan header quoted a Chinese user phrase; the plan wording was changed to English (per C4/D33) and the full sweep was rerun. The wording fix is included in the Task 8 commit; all listed outputs below are from the rerun after the fix.
+
+## Commands and results
+
+Command:
+`pixi run ci-all`
+Result: rc=0; final line:
+```
+ci-all: 0 red / 24 check tasks (no early exit)
+```
+Included gates all 0: gate-agent-lint, gate-agents, gate-agent-tests, gate-cargo-deny, gate-citations, gate-gallery-parity, gate-generated, gate-mcp, gate-mcp-probe, gate-memory-budget, gate-memory-index, gate-memory-ledger, gate-no-parent, gate-numbering, gate-promises, gate-prose, gate-quotas, gate-rules-lint, gate-ruling-evidence, gate-scripts-lint, gate-skills, gate-testlab, language-gate, rule-ref.
+
+Command:
+`pixi run test-unit`
+Result: rc=0. Cargo workspace: passed=425, failed=0, ignored=15. TS suites:
+```
+compiler test:  Test Files  33 passed (33)
+compiler test:       Tests  281 passed (281)
+console test:  Test Files  8 passed (8)
+console test:       Tests  22 passed (22)
+runtime test:  Test Files  2 passed (2)
+runtime test:        Tests  5 passed (5)
+packages/rule-schema test:  Test Files  1 passed (1)
+packages/rule-schema test:        Tests  22 passed (22)
+```
+
+Command:
+`pixi run cargo clippy --workspace --all-targets -- -D warnings`
+Result: rc=0; `Finished dev profile ...`.
+
+Command:
+`pixi run accept-mvp`
+Result: rc=0; final line `pass`.
+
+Command:
+`pixi run gate-memory-budget`
+Result: rc=0;
+```
+GATE-MEMORY-BUDGET total 16704 tok over 16 file(s) (+ root AGENTS.md 5210 tok, info only -- HUB_LIMIT governs it)
+GATE-MEMORY-BUDGET ✓ 16704 <= 18000
+```
+
+Command:
+`pixi run gate-memory-ledger`
+Result: rc=0;
+```
+GATE-MEMORY-LEDGER ✓ .agents/memorys/decisions.md 58668 <= 60000; .agents/memorys/pitfalls.md 38616 <= 40000
+```
+
+Command:
+`pixi run gate-cargo-deny`
+Result: rc=0; final line `advisories ok, bans ok, licenses ok, sources ok`.
+
+Command:
+`DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --check`
+Result: rc=0; exact stdout:
+```
+GALLERY_NATIVE sections=7 input=ok edit=ok
+GALLERY_WEB painted=1 served=4 click=ok key=ok
+GALLERY_BACKENDS native_enabled=2 webgl=disabled webgpu=disabled
+GALLERY_CHECK ok
+```
+
+Command (3 repeats, 2s settle between runs):
+`DISPLAY=:0 XAUTHORITY=/run/user/1000/gdm/Xauthority timeout 60 bash scripts/run_fixed_x11_gallery.sh --smoke`
+Result: runs 1-3 each rc=0; exact stdout each:
+```
+GALLERY_WINDOW_SMOKE native=ok web=ok toggle=ok sections=7 caret=exact input=xtest
+```
+
+## Outcome
+
+All Ubuntu/Linux gates are green after memory rotation/trim, generated sync, advisory patch upgrades, Linux section_render pin refresh, and hmi-render clippy fixes. Memory budget is 16704 <= 17000 warn and <= 18000 hard cap; full unfiltered cargo-deny advisories check is also clean; fixed-X11 exact lines and scale=1 parity remain unchanged.
