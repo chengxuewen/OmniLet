@@ -320,22 +320,37 @@ struct CaretMetrics {
     prefix_width: f32,
     preedit_width: f32,
 }
+struct TextMeasure<'a> {
+    fonts: &'a FontRegistry,
+    font: &'a str,
+    font_size: f32,
+    letter_spacing: f32,
+}
 fn caret_metrics(
     input: &DynamicInput,
     inner: Rect,
     state: &InputRenderState,
     preedit: Option<&str>,
-    fonts: &FontRegistry,
-    font: &str,
-    font_size: f32,
-    letter_spacing: f32,
+    measure: &TextMeasure<'_>,
 ) -> Result<CaretMetrics, DynamicLayoutError> {
     let prefix = &input.value[..state.cursor];
     // Caret/preedit measurement uses prefix-segment shaping with the active font;
     // complex ligature/bidi caret accuracy is an explicit D7 non-goal.
-    let prefix_width = measure_width(fonts, font, prefix, font_size, letter_spacing)?;
+    let prefix_width = measure_width(
+        measure.fonts,
+        measure.font,
+        prefix,
+        measure.font_size,
+        measure.letter_spacing,
+    )?;
     let preedit_width = match preedit {
-        Some(text) => measure_width(fonts, font, text, font_size, letter_spacing)?,
+        Some(text) => measure_width(
+            measure.fonts,
+            measure.font,
+            text,
+            measure.font_size,
+            measure.letter_spacing,
+        )?,
         None => 0.0,
     };
     Ok(CaretMetrics {
@@ -349,12 +364,13 @@ fn caret_metrics(
         preedit_width,
     })
 }
+type FocusedInputLayout<'a> = (&'a DynamicInput, Rect, f32, f32, &'static str);
 fn focused_input_layout<'a>(
     tree: &'a DynamicNode,
     frame: &DynamicFrame,
     state: &InputRenderState,
     fonts: &FontRegistry,
-) -> Result<Option<(&'a DynamicInput, Rect, f32, f32, &'static str)>, DynamicLayoutError> {
+) -> Result<Option<FocusedInputLayout<'a>>, DynamicLayoutError> {
     validate_input_state(tree, Some(state), Some(fonts))?;
     let Some(uid) = state.focused_uid.as_deref() else {
         return Ok(None);
@@ -405,16 +421,13 @@ pub fn input_caret_rect(
         return Ok(None);
     };
     let preedit = state.preedit.as_deref().filter(|p| !p.is_empty());
-    let metrics = caret_metrics(
-        input,
-        inner,
-        state,
-        preedit,
+    let measure = TextMeasure {
         fonts,
         font,
         font_size,
         letter_spacing,
-    )?;
+    };
+    let metrics = caret_metrics(input, inner, state, preedit, &measure)?;
     Ok(Some(metrics.caret))
 }
 pub fn input_offset_at_x(
@@ -559,16 +572,13 @@ pub(crate) fn emit_input_content(
         })?;
         let prefix = &input.value[..st.cursor];
         let suffix = &input.value[st.cursor..];
-        let metrics = caret_metrics(
-            input,
-            inner,
-            st,
-            preedit,
+        let measure = TextMeasure {
             fonts,
-            font_id,
+            font: font_id,
             font_size,
             letter_spacing,
-        )?;
+        };
+        let metrics = caret_metrics(input, inner, st, preedit, &measure)?;
         let prefix_width = metrics.prefix_width;
         let preedit_width = metrics.preedit_width;
         if let Some((start, end)) = st.selection {

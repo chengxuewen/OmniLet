@@ -204,7 +204,7 @@ pub fn shape_text_with_metrics(
         let glyph_count = run.glyphs.len() as f32;
         width = width.max(run.line_w + letter_spacing * glyph_count);
         height = height.max(run.line_top + run.line_height);
-        for (index, glyph) in run.glyphs.into_iter().enumerate() {
+        for (index, glyph) in run.glyphs.iter().enumerate() {
             let actual = id_map
                 .iter()
                 .find(|(id, _)| *id == glyph.font_id)
