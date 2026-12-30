@@ -52,6 +52,7 @@ pub struct WebView {
     last_generation: u64,
     web_dir: Option<std::path::PathBuf>,
     probe_payload: Arc<Mutex<Option<String>>>,
+    host_info_injected: bool,
 }
 
 impl WebView {
@@ -93,6 +94,7 @@ impl WebView {
             last_generation: 0,
             web_dir: None,
             probe_payload: Arc::new(Mutex::new(None)),
+            host_info_injected: false,
         }
     }
 
@@ -192,6 +194,12 @@ impl WebView {
         {
             self.frame = Some(frame.rgba);
             self.has_content_frame = true;
+        }
+        if self.has_content_frame && !self.host_info_injected {
+            let _ = self
+                .backend
+                .eval("window.__omniletHostInfo={mode:'web',backend:'cef-osr'};");
+            self.host_info_injected = true;
         }
         self.last_generation = generation;
         Ok(())
@@ -323,6 +331,7 @@ impl WebBackendPort for WebView {
             .map_err(|error| GalleryError::Web(format!("load failed: {error}")))?;
         self.web_dir = Some(web_dir.to_path_buf());
         self.active = false;
+        self.host_info_injected = false;
         // CEF can deliver an initial uniform black/transparent paint before the
         // page renders; wait for a real content frame plus the gallery's four
         // offline assets (index.html, css, runtime.js, page js) before switch-in.

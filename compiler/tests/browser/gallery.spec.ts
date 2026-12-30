@@ -188,10 +188,53 @@ test('gallery web canvas group draws pages and handles pointer and animation', a
   const second = await digest()
   expect(second).not.toEqual(first)
   await page.getByRole('button', { name: 'Stress', exact: true }).click()
-  await expect(page.getByText('HUD idle')).toBeVisible()
+  const hud = page.locator('.omnilet-hud-line')
+  await expect(hud).toHaveText('HUD idle')
   const stressBefore = await digest()
   await page.getByRole('button', { name: 'Shapes', exact: true }).click()
   await expect.poll(async () => (await digest())!.hash).not.toBe(stressBefore!.hash)
+  const marked = await page.evaluate(() => {
+    const canvas = document.querySelector('canvas') as (HTMLCanvasElement & { __hudMarker?: string }) | null
+    if (!canvas) return false
+    canvas.__hudMarker = 'keep'
+    return true
+  })
+  expect(marked).toBe(true)
+  await page.getByRole('button', { name: 'Animate', exact: true }).click()
+  await expect.poll(async () => (await hud.textContent()) ?? '', { timeout: 4000 }).toMatch(
+    /^HUD web\/browser 760x320@1 FPS /,
+  )
+  const hudText = (await hud.textContent()) ?? ''
+  expect(hudText).toContain('render n/a')
+  expect(hudText).toContain('raster n/a')
+  expect(
+    await page.evaluate(
+      () => (document.querySelector('canvas') as (HTMLCanvasElement & { __hudMarker?: string }) | null)?.__hudMarker === 'keep',
+    ),
+  ).toBe(true)
+  const tracked = await page.evaluate(() => {
+    const g = globalThis as unknown as {
+      __omniletGetPerfMetrics?: () => { active: boolean; frames: number; width: number; height: number; renderMsP50: number | null }
+      __omniletResetPerfMetrics?: () => void
+    }
+    const before = g.__omniletGetPerfMetrics?.()
+    g.__omniletResetPerfMetrics?.()
+    const after = g.__omniletGetPerfMetrics?.()
+    return { before, after }
+  })
+  expect(tracked.before?.active).toBe(true)
+  expect(tracked.before?.frames).toBeGreaterThan(0)
+  expect(tracked.before?.width).toBe(760)
+  expect(tracked.before?.height).toBe(320)
+  expect(tracked.before?.renderMsP50).toBeNull()
+  expect(tracked.after?.frames).toBe(0)
+  expect(tracked.after?.active).toBe(false)
+  await page.getByRole('button', { name: 'Animate', exact: true }).click()
+  await expect(hud).toHaveText('HUD idle')
+  await page.getByRole('button', { name: 'HUD', exact: true }).click()
+  await expect(hud).toHaveText('HUD off')
+  await page.getByRole('button', { name: 'HUD', exact: true }).click()
+  await expect(hud).toHaveText('HUD idle')
   await page.getByRole('button', { name: 'Transform', exact: true }).click()
   const transformBefore = await digest()
   await page.getByRole('button', { name: 'Animate', exact: true }).click()

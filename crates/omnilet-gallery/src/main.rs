@@ -6,6 +6,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use omnilet_gallery::anim_loop::{HostPerf, idle_metrics_json, metrics_json};
 use omnilet_gallery::backend::{self, BackendSwitchResult};
 use omnilet_gallery::cli;
 use omnilet_gallery::mode_router::{ModeRouter, WebBackendPort, to_body_coords};
@@ -16,13 +17,14 @@ use omnilet_gallery::shell::{
 };
 use omnilet_gallery::smoke;
 use omnilet_gallery::web_view::WebView;
-use omnilet_hmi_host::host_input::{HostInputEvent, HostWindowAction};
+use omnilet_hmi_host::host_input::HostInputEvent;
 use omnilet_hmi_host::winit_input::WinitInputState;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
+mod app_support;
 #[cfg(target_os = "macos")]
 mod layout_dump;
 
@@ -43,6 +45,7 @@ struct GalleryApp {
     input: WinitInputState,
     cursor: (f64, f64),
     scale: f32,
+    host_perf: HostPerf,
     #[cfg(target_os = "macos")]
     last_paint_generation: u64,
     failed: bool,
@@ -75,10 +78,28 @@ impl GalleryApp {
             input: WinitInputState::new(),
             cursor: (0.0, 0.0),
             scale: 1.0,
+            host_perf: HostPerf::new(),
             #[cfg(target_os = "macos")]
             last_paint_generation: 0,
             failed: false,
             exiting: false,
+        }
+    }
+
+    fn reset_perf_state(&mut self) {
+        let scale = self.scale;
+        self.host_perf.reset();
+        let Some(router) = self.router.as_mut() else {
+            return;
+        };
+        if router.mode() == AppMode::Native {
+            let (width, height) = router.native().canvas_size();
+            let json = idle_metrics_json("native", "hmi-cpu-skia", width, height, scale);
+            let _ = router.native_mut().set_perf_metrics(&json);
+        } else {
+            let _ = router.eval_web_script(
+                "if(globalThis.__omniletResetPerfMetrics)globalThis.__omniletResetPerfMetrics();",
+            );
         }
     }
 
@@ -93,59 +114,6 @@ impl GalleryApp {
         if let Some(window) = self.window.as_ref() {
             window.request_redraw();
         }
-    }
-
-    fn apply_window_actions(&self, actions: Vec<HostWindowAction>) {
-        if let Some(window) = self.window.as_ref() {
-            for action in actions {
-                match action {
-                    HostWindowAction::SetImeAllowed(allowed) => {
-                        window.set_ime_allowed(allowed);
-                    }
-                    HostWindowAction::SetImeCursorArea(area) => {
-                        window.set_ime_cursor_area(
-                            winit::dpi::LogicalPosition::new(
-                                area.x as f64,
-                                f64::from(TOP_BAR_HEIGHT) + f64::from(area.y),
-                            ),
-                            winit::dpi::LogicalSize::new(
-                                area.width.max(1),
-                                area.height.max(1),
-                            ),
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    fn dump_frame_if_requested(&self, frame: &[u8]) {
-        let Ok(dir) = std::env::var("OMNILET_GALLERY_SCREEN_DIR") else {
-            return;
-        };
-        if dir.is_empty() {
-            return;
-        }
-        let Some(router) = self.router.as_ref() else {
-            return;
-        };
-        let name = match router.mode() {
-            AppMode::Native => "native.ppm",
-            AppMode::Web => "web.ppm",
-        };
-        let path = std::path::Path::new(&dir).join(name);
-        if path.exists() {
-            return;
-        }
-        let mut ppm = Vec::with_capacity(frame.len() / 4 * 3 + 32);
-        ppm.extend_from_slice(
-            format!("P6\n{} {}\n255\n", WINDOW_WIDTH, WINDOW_HEIGHT).as_bytes(),
-        );
-        for pixel in frame.chunks_exact(4) {
-            ppm.extend_from_slice(&pixel[..3]);
-        }
-        let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(path, ppm);
     }
 
     fn render_and_present(&mut self, event_loop: &ActiveEventLoop) {
@@ -168,7 +136,7 @@ impl GalleryApp {
                 return;
             }
         };
-        self.dump_frame_if_requested(&frame);
+        app_support::dump_frame_if_requested(self.router.as_ref(), &frame);
         let result = match self.presenter.as_mut() {
             Some(presenter) => presenter.present_rgba(&frame),
             None => return,
@@ -179,13 +147,31 @@ impl GalleryApp {
     }
 
     fn route_body(&mut self, event: HostInputEvent) {
-        let Some(router) = self.router.as_mut() else {
-            return;
+        let (actions, reset) = match self.router.as_mut() {
+            Some(router) => match router.route_body_input(event) {
+                Ok(actions) => {
+                    let reset = if router.mode() == AppMode::Native {
+                        router.native_mut().take_perf_reset().unwrap_or(false)
+                    } else {
+                        false
+                    };
+                    (actions, reset)
+                }
+                Err(_) => {
+                    // Web failure already fell back to Native with a visible status.
+                    (Vec::new(), false)
+                }
+            },
+            None => (Vec::new(), false),
         };
-        match router.route_body_input(event) {
-            Ok(actions) => self.apply_window_actions(actions),
-            Err(_) => {
-                // Web failure already fell back to Native with a visible status.
+        app_support::apply_window_actions(self.window.as_ref(), actions);
+        if reset {
+            let scale = self.scale;
+            self.host_perf.reset();
+            if let Some(router) = self.router.as_mut() {
+                let (width, height) = router.native().canvas_size();
+                let json = idle_metrics_json("native", "hmi-cpu-skia", width, height, scale);
+                let _ = router.native_mut().set_perf_metrics(&json);
             }
         }
         self.request_redraw();
@@ -198,14 +184,16 @@ impl GalleryApp {
         match hit {
             ShellHit::NativeButton => {
                 if let Ok(actions) = router.switch_mode(AppMode::Native) {
-                    self.apply_window_actions(actions);
+                    app_support::apply_window_actions(self.window.as_ref(), actions);
                 }
+                self.reset_perf_state();
                 self.request_redraw();
             }
             ShellHit::WebButton => {
                 if let Ok(actions) = router.switch_mode(AppMode::Web) {
-                    self.apply_window_actions(actions);
+                    app_support::apply_window_actions(self.window.as_ref(), actions);
                 }
+                self.reset_perf_state();
                 self.request_redraw();
             }
             ShellHit::BackendButton => {
@@ -222,6 +210,7 @@ impl GalleryApp {
             ShellHit::EngineEntry(index) => {
                 let _ = router.select_engine_entry(index);
                 router.sync_overlay_visibility();
+                self.reset_perf_state();
                 self.request_redraw();
             }
             ShellHit::BackendEntry(index) => {
@@ -318,7 +307,7 @@ impl GalleryApp {
         let Some(host) = translated else {
             return;
         };
-        let host = scale_host_event(host, self.scale);
+        let host = app_support::scale_host_event(host, self.scale);
         match host {
             HostInputEvent::PointerDrag {
                 start_x,
@@ -539,6 +528,7 @@ impl ApplicationHandler for GalleryApp {
             } else {
                 let mut pending = false;
                 let mut anim_changed = false;
+                let scale = self.scale;
                 if let Some(router) = self.router.as_mut() {
                     pending = router.native().wants_animation_frame().unwrap_or(false);
                     if pending {
@@ -546,8 +536,30 @@ impl ApplicationHandler for GalleryApp {
                             .duration_since(std::time::UNIX_EPOCH)
                             .map(|d| d.as_millis() as u64)
                             .unwrap_or(0);
-                        anim_changed = router.native_mut().animation_tick(now_ms).unwrap_or(false);
+                        if let Ok(Some(frame)) = router.native_mut().animation_tick_frame(now_ms) {
+                            anim_changed = true;
+                            self.host_perf.record_tick(now_ms, frame.work_ms, frame.raster_ms);
+                        }
+                        if router.native_mut().take_perf_reset().unwrap_or(false) {
+                            self.host_perf.reset();
+                        }
                         pending = router.native().wants_animation_frame().unwrap_or(false);
+                        let (width, height) = router.native().canvas_size();
+                        let json = if pending {
+                            metrics_json(
+                                &self.host_perf.snapshot(),
+                                "native",
+                                "hmi-cpu-skia",
+                                width,
+                                height,
+                                scale,
+                                true,
+                            )
+                        } else {
+                            self.host_perf.reset();
+                            idle_metrics_json("native", "hmi-cpu-skia", width, height, scale)
+                        };
+                        let _ = router.native_mut().set_perf_metrics(&json);
                     }
                 }
                 if anim_changed {
@@ -620,63 +632,6 @@ impl ApplicationHandler for GalleryApp {
     }
 }
 
-fn scale_host_event(event: HostInputEvent, scale: f32) -> HostInputEvent {
-    let scale = if scale.is_finite() && scale > 0.0 {
-        f64::from(scale)
-    } else {
-        1.0
-    };
-    let sx = |value: f32| (f64::from(value) / scale) as f32;
-    match event {
-        HostInputEvent::PointerTap { x, y } => HostInputEvent::PointerTap { x: sx(x), y: sx(y) },
-        HostInputEvent::PointerDrag {
-            start_x,
-            start_y,
-            x,
-            y,
-        } => HostInputEvent::PointerDrag {
-            start_x: sx(start_x),
-            start_y: sx(start_y),
-            x: sx(x),
-            y: sx(y),
-        },
-        other => other,
-    }
-}
-
-fn print_web_boot_error(error: &omnilet_gallery::GalleryError) {
-    match error {
-        omnilet_gallery::GalleryError::WebEngine(reason) => {
-            eprintln!("GALLERY_ERROR web_engine {reason}")
-        }
-        other => eprintln!("GALLERY_ERROR web {other}"),
-    }
-}
-
-fn native_display_scale() -> f32 {
-    #[cfg(target_os = "macos")]
-    {
-        use objc2_app_kit::NSScreen;
-        if let Some(mtm) = objc2::MainThreadMarker::new()
-            && let Some(screen) = NSScreen::mainScreen(mtm)
-        {
-            let scale = screen.backingScaleFactor() as f32;
-            if scale.is_finite() && scale > 0.0 {
-                return scale;
-            }
-        }
-        1.0
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        1.0
-    }
-}
-
-fn boot_web_early() -> Result<(), omnilet_gallery::GalleryError> {
-    WebView::boot_early_with_scale(native_display_scale())
-}
-
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     #[cfg(target_os = "macos")]
@@ -716,39 +671,7 @@ fn main() -> ExitCode {
             eprintln!("GALLERY_ERROR cli --web-probe requires --web-dir");
             return ExitCode::from(2);
         };
-        let probe_scale = native_display_scale();
-        let result = match engine.as_str() {
-            "cef" => WebView::run_probe(&web_dir, probe_scale),
-            "wkwebview" => {
-                #[cfg(target_os = "macos")]
-                {
-                    omnilet_gallery::web_wkwebview::run_probe(&web_dir, probe_scale)
-                }
-                #[cfg(not(target_os = "macos"))]
-                {
-                    Err(omnilet_gallery::GalleryError::WebEngine(
-                        "WKWEBVIEW_UNAVAILABLE".into(),
-                    ))
-                }
-            }
-            other => Err(omnilet_gallery::GalleryError::Cli(format!(
-                "invalid web probe: {other}"
-            ))),
-        };
-        match result {
-            Ok(line) => {
-                println!("{line}");
-                return ExitCode::SUCCESS;
-            }
-            Err(omnilet_gallery::GalleryError::WebEngine(reason)) => {
-                eprintln!("GALLERY_ERROR web_engine {reason}");
-                return ExitCode::from(1);
-            }
-            Err(error) => {
-                eprintln!("GALLERY_ERROR web {error}");
-                return ExitCode::from(1);
-            }
-        }
+        return app_support::web_probe_exit(&engine, &web_dir);
     }
     #[cfg(target_os = "macos")]
     if let Some((engine, path)) = options.dump_layout.clone() {
@@ -760,7 +683,7 @@ fn main() -> ExitCode {
             eprintln!("GALLERY_ERROR cli --dump-layout requires --hmi-dir");
             return ExitCode::from(2);
         };
-        let scale = native_display_scale();
+        let scale = app_support::native_display_scale();
         match layout_dump::run_dump(&engine, &web_dir, &hmi_dir, &path, scale) {
             Ok(()) => return ExitCode::SUCCESS,
             Err(error) => {
@@ -776,15 +699,15 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         };
         #[cfg(not(target_os = "macos"))]
-        if let Err(error) = boot_web_early() {
-            print_web_boot_error(&error);
+        if let Err(error) = app_support::boot_web_early() {
+            app_support::print_web_boot_error(&error);
             return ExitCode::from(1);
         }
         #[cfg(target_os = "macos")]
         let check_result = omnilet_gallery::smoke_macos::run_check_macos(
             &web_dir,
             &hmi_dir,
-            self::native_display_scale(),
+            self::app_support::native_display_scale(),
         )
         .and_then(|report| report.lines());
         #[cfg(not(target_os = "macos"))]
@@ -811,8 +734,8 @@ fn main() -> ExitCode {
         .clone()
         .unwrap_or_else(|| PathBuf::from(""));
     if options.smoke {
-        if let Err(error) = boot_web_early() {
-            print_web_boot_error(&error);
+        if let Err(error) = app_support::boot_web_early() {
+            app_support::print_web_boot_error(&error);
             return ExitCode::from(1);
         }
         if options.web_dir.is_none() {
@@ -824,7 +747,7 @@ fn main() -> ExitCode {
     let web_boot_error = if options.smoke {
         None
     } else {
-        match boot_web_early() {
+        match app_support::boot_web_early() {
             Ok(()) => None,
             Err(error) => Some(error.to_string()),
         }

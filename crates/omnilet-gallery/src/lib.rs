@@ -1,5 +1,6 @@
 //! HMI gallery demo: single-window native/web gallery application.
 
+pub mod anim_loop;
 pub mod backend;
 pub mod cli;
 pub mod interactive_states;

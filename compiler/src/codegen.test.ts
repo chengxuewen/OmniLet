@@ -106,7 +106,7 @@ describe('emitManifest / emitDts', () => {
   })
   it('d.ts declares the dsl-spec §1 facade vocabulary', () => {
     const dts = emitDts()
-    for (const word of ["declare module 'omnilet'", 'reactive', 'ref<', 'computed', 'watch']) expect(dts).toContain(word)
+    for (const word of ["declare module 'omnilet'", 'reactive', 'ref<', 'computed', 'watch', 'getPerfMetrics', 'resetPerfMetrics', 'PerfMetrics']) expect(dts).toContain(word)
     expect(() => assertNormalized(dts)).not.toThrow()
   })
 })

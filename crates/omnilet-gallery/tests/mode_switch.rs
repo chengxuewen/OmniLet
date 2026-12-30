@@ -364,3 +364,25 @@ fn web_fallback_load_pump_and_frame_failures_keep_native_visible() {
     assert_eq!(router.mode(), AppMode::Native);
     assert!(router.shell().status().contains("web frame missing"));
 }
+
+#[test]
+fn mode_switch_labels_web_backend_and_native_canvas_size() {
+    let (web, _calls) = FakeWeb::new();
+    let mut router = router_with(web);
+    let expected = if cfg!(target_os = "macos") {
+        "wkwebview"
+    } else {
+        "cef-osr"
+    };
+    assert_eq!(router.web_backend_label(), expected);
+    router.switch_mode(AppMode::Web).expect("switch web");
+    assert_eq!(router.web_backend_label(), expected);
+    router.switch_mode(AppMode::Native).expect("switch native");
+    router.native_mut().tap_method("selectGroupCanvas").expect("canvas group");
+    router.native_mut().tap_method("selectStress").expect("stress page");
+    assert_eq!(router.native().canvas_size(), (760, 320));
+    let metrics = r#"{"mode":"web","backend":"browser","width":760,"height":320,"dpr":1,"active":true,"frames":4,"fps":60,"frameMsP50":16,"frameMsP95":18,"workMsP50":2,"workMsP95":3,"renderMsP50":null,"renderMsP95":null,"rasterMsP50":null,"rasterMsP95":null}"#;
+    router.native_mut().set_perf_metrics(metrics).expect("inject metrics");
+    assert!(router.native_mut().take_perf_reset().expect("page switch reset"));
+    assert!(!router.native_mut().take_perf_reset().expect("reset clears once"));
+}

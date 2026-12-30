@@ -44,8 +44,10 @@ var OmniletRuntime = (() => {
     computed: () => computed,
     createApp: () => createApp,
     createPage: () => createPage2,
+    getPerfMetrics: () => getPerfMetrics,
     reactive: () => reactive,
     ref: () => ref,
+    resetPerfMetrics: () => resetPerfMetrics,
     storage: () => storage,
     watch: () => watch
   });
@@ -1694,9 +1696,40 @@ var OmniletRuntime = (() => {
 
   // runtime/web/perf.ts
   var samples = [];
+  var canvasWidth = 0;
+  var canvasHeight = 0;
+  var canvasDpr = 1;
   var lastTs = null;
   var installed = false;
   var WINDOW = 120;
+  function pct(values, p) {
+    if (values.length === 0) return null;
+    const sorted = values.slice().sort((a, b) => a - b);
+    const idx = Math.max(1, Math.ceil(p / 100 * sorted.length)) - 1;
+    return Math.round(sorted[idx] * 100) / 100;
+  }
+  function setPerfCanvasSize(width, height, dpr) {
+    canvasWidth = Number.isFinite(width) ? Math.round(width) : 0;
+    canvasHeight = Number.isFinite(height) ? Math.round(height) : 0;
+    canvasDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
+  }
+  function trailingFps(samplesIn) {
+    let count = 0;
+    let total = 0;
+    for (let i = samplesIn.length - 1; i >= 0; i--) {
+      const value = samplesIn[i].frameMs;
+      if (!(value > 0) || !Number.isFinite(value)) continue;
+      if (count > 0 && total + value > 1e3) break;
+      total += value;
+      count += 1;
+    }
+    return count > 0 && total > 0 ? Math.round(count * 1e3 / total * 100) / 100 : null;
+  }
+  function hostInfo() {
+    var _a2;
+    const info = globalThis.__omniletHostInfo;
+    return { mode: "web", backend: (_a2 = info == null ? void 0 : info.backend) != null ? _a2 : "browser" };
+  }
   function installPerfTracker() {
     if (installed) return;
     installed = true;
@@ -1708,11 +1741,43 @@ var OmniletRuntime = (() => {
         const start = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
         cb(ts);
         const end = typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
-        const frameMs = lastTs === null ? 0 : ts - lastTs;
+        if (lastTs !== null) {
+          samples.push({ frameMs: ts - lastTs, workMs: end - start });
+          if (samples.length > WINDOW) samples.shift();
+        }
         lastTs = ts;
-        samples.push({ frameMs, workMs: end - start });
-        if (samples.length > WINDOW) samples.shift();
       });
+    };
+  }
+  function resetPerfMetrics() {
+    samples.length = 0;
+    lastTs = null;
+  }
+  var perfGlobal = globalThis;
+  perfGlobal.__omniletGetPerfMetrics = getPerfMetrics;
+  perfGlobal.__omniletResetPerfMetrics = resetPerfMetrics;
+  function getPerfMetrics() {
+    const info = hostInfo();
+    const frames = samples.length;
+    const frameVals = samples.map((s) => s.frameMs).filter((v) => v > 0);
+    const workVals = samples.map((s) => s.workMs);
+    return {
+      mode: info.mode,
+      backend: info.backend,
+      width: canvasWidth,
+      height: canvasHeight,
+      dpr: canvasDpr,
+      active: frames > 0,
+      frames,
+      fps: trailingFps(samples),
+      frameMsP50: pct(frameVals, 50),
+      frameMsP95: pct(frameVals, 95),
+      workMsP50: pct(workVals, 50),
+      workMsP95: pct(workVals, 95),
+      renderMsP50: null,
+      renderMsP95: null,
+      rasterMsP50: null,
+      rasterMsP95: null
     };
   }
 
@@ -2345,10 +2410,11 @@ var OmniletRuntime = (() => {
         const width = Math.round((_f = rect.width) != null ? _f : 0);
         const height = Math.round((_g = rect.height) != null ? _g : 0);
         if (width <= 0 || height <= 0) continue;
+        const dpr = typeof globalThis.devicePixelRatio === "number" ? globalThis.devicePixelRatio : 1;
+        setPerfCanvasSize(width, height, dpr);
         const prev = canvases.get(key);
         const activeKey = canvasElKey.get(el);
         if (prev && prev.el === el && prev.width === width && prev.height === height && prev.handler === handler && activeKey === key) continue;
-        const dpr = typeof globalThis.devicePixelRatio === "number" ? globalThis.devicePixelRatio : 1;
         el.width = Math.round(width * dpr);
         el.height = Math.round(height * dpr);
         const raw = typeof el.getContext === "function" ? el.getContext("2d") : null;

@@ -20,6 +20,9 @@ export type PerfMetrics = {
 
 type Sample = { frameMs: number; workMs: number }
 const samples: Sample[] = []
+let canvasWidth = 0
+let canvasHeight = 0
+let canvasDpr = 1
 let lastTs: number | null = null
 let installed = false
 const WINDOW = 120
@@ -29,6 +32,25 @@ function pct(values: number[], p: number): number | null {
   const sorted = values.slice().sort((a, b) => a - b)
   const idx = Math.max(1, Math.ceil((p / 100) * sorted.length)) - 1
   return Math.round(sorted[idx]! * 100) / 100
+}
+
+export function setPerfCanvasSize(width: number, height: number, dpr: number): void {
+  canvasWidth = Number.isFinite(width) ? Math.round(width) : 0
+  canvasHeight = Number.isFinite(height) ? Math.round(height) : 0
+  canvasDpr = Number.isFinite(dpr) && dpr > 0 ? dpr : 1
+}
+
+function trailingFps(samplesIn: Sample[]): number | null {
+  let count = 0
+  let total = 0
+  for (let i = samplesIn.length - 1; i >= 0; i--) {
+    const value = samplesIn[i]!.frameMs
+    if (!(value > 0) || !Number.isFinite(value)) continue
+    if (count > 0 && total + value > 1000) break
+    total += value
+    count += 1
+  }
+  return count > 0 && total > 0 ? Math.round((count * 1000 / total) * 100) / 100 : null
 }
 
 function hostInfo(): { mode: 'web'; backend: string } {
@@ -47,10 +69,11 @@ export function installPerfTracker(): void {
       const start = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()
       cb(ts)
       const end = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now()
-      const frameMs = lastTs === null ? 0 : ts - lastTs
+      if (lastTs !== null) {
+        samples.push({ frameMs: ts - lastTs, workMs: end - start })
+        if (samples.length > WINDOW) samples.shift()
+      }
       lastTs = ts
-      samples.push({ frameMs, workMs: end - start })
-      if (samples.length > WINDOW) samples.shift()
     })
   }
 }
@@ -60,22 +83,24 @@ export function resetPerfMetrics(): void {
   lastTs = null
 }
 
+const perfGlobal = globalThis as Record<string, unknown>
+perfGlobal.__omniletGetPerfMetrics = getPerfMetrics
+perfGlobal.__omniletResetPerfMetrics = resetPerfMetrics
+
 export function getPerfMetrics(): PerfMetrics {
   const info = hostInfo()
   const frames = samples.length
   const frameVals = samples.map((s) => s.frameMs).filter((v) => v > 0)
   const workVals = samples.map((s) => s.workMs)
-  const total = frameVals.reduce((a, b) => a + b, 0)
   return {
     mode: info.mode,
     backend: info.backend,
-    width: 0,
-    height: 0,
-    dpr: typeof (globalThis as Record<string, unknown>).devicePixelRatio === 'number'
-      ? ((globalThis as Record<string, unknown>).devicePixelRatio as number) : 1,
+    width: canvasWidth,
+    height: canvasHeight,
+    dpr: canvasDpr,
     active: frames > 0,
     frames,
-    fps: total > 0 ? Math.round((frames * 1000 / total) * 100) / 100 : null,
+    fps: trailingFps(samples),
     frameMsP50: pct(frameVals, 50),
     frameMsP95: pct(frameVals, 95),
     workMsP50: pct(workVals, 50),

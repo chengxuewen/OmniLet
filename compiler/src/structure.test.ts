@@ -99,7 +99,7 @@ describe('structural tier over the counter build', () => {
       writeFileSync(join(probe, 'omnilet.d.ts'), readFileSync(join(out, 'omnilet.d.ts')))
       writeFileSync(
         join(probe, 'consumer.ts'),
-        "import { reactive } from 'omnilet'\nconst s = reactive({ n: 1 })\ns.n = s.n + 1\n",
+        "import { reactive, getPerfMetrics, resetPerfMetrics } from 'omnilet'\nconst s = reactive({ n: 1 })\ns.n = s.n + 1\nconst m = getPerfMetrics()\nm.fps === null\nresetPerfMetrics()\n",
       )
       const good = spawnSync(process.execPath, [tsc, '--noEmit', '--strict', 'omnilet.d.ts', 'consumer.ts'], {
         cwd: probe,

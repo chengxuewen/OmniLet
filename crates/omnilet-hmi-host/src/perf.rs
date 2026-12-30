@@ -70,8 +70,23 @@ impl PerfMonitor {
         let render_vals: Vec<f32> = self.samples.iter().filter_map(|s| s.raster_ms.map(|r| s.work_ms + r)).collect();
         let raster_vals: Vec<f32> = self.samples.iter().filter_map(|s| s.raster_ms).collect();
         let fps = {
-            let total: f32 = frame_vals.iter().filter(|v| v.is_finite() && **v > 0.0).take(frames).sum();
-            if total > 0.0 { Some(((frames as f32 * 1000.0 / total) * 100.0).round() / 100.0) } else { None }
+            let mut count = 0usize;
+            let mut total = 0.0f32;
+            for value in frame_vals.iter().rev() {
+                if !value.is_finite() || *value <= 0.0 {
+                    continue;
+                }
+                if count > 0 && total + *value > 1000.0 {
+                    break;
+                }
+                total += *value;
+                count += 1;
+            }
+            if count > 0 && total > 0.0 {
+                Some(((count as f32 * 1000.0 / total) * 100.0).round() / 100.0)
+            } else {
+                None
+            }
         };
         let (frame_ms_p50, frame_ms_p95) = pcts(&frame_vals);
         let (work_ms_p50, work_ms_p95) = pcts(&work_vals);

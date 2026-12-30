@@ -198,6 +198,10 @@ impl ModeRouter {
         self.shell.mode()
     }
 
+    pub fn web_backend_label(&self) -> &'static str {
+        crate::anim_loop::backend_label(&self.current_engine_id())
+    }
+
     fn body_bounds() -> UiRect {
         UiRect::new(0, TOP_BAR_HEIGHT as i32, BODY_WIDTH, BODY_HEIGHT)
     }

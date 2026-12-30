@@ -13,6 +13,7 @@ import { createPage as mountPage, type DocLike, type PageDef } from './dom-adapt
 import { storage } from './storage'
 
 export { reactive, ref, computed, watch } from './facade'
+export { getPerfMetrics, resetPerfMetrics } from './perf'
 export { storage }
 export { createPage, createApp }
 

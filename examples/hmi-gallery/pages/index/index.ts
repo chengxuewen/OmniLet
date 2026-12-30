@@ -1,4 +1,4 @@
-import { reactive, ref, computed, watch } from 'omnilet'
+import { reactive, ref, computed, watch, getPerfMetrics, resetPerfMetrics } from 'omnilet'
 
 const state = reactive({
   activeGroup: 'functional',
@@ -28,6 +28,7 @@ const state = reactive({
   stressPhase: 0,
   stressAnimating: false,
   hudText: 'HUD idle',
+  hudEnabled: true,
   pointerStatus: 'Pointer: idle',
   pointerHover: 0,
   pointerPressed: 0,
@@ -59,9 +60,34 @@ let stressCtx = null
 let stressWidth = 0
 let stressHeight = 0
 let stressRafId = 0
+let stressLastHudTs = -1
 let pointerCtx = null
 let pointerWidth = 0
 let pointerHeight = 0
+
+function formatHudNumber(value) {
+  if (value === null || typeof value !== 'number' || !isFinite(value)) return 'n/a'
+  return String(Math.round(value * 100) / 100)
+}
+
+function formatHudPair(p50, p95) {
+  const a = formatHudNumber(p50)
+  const b = formatHudNumber(p95)
+  if (a === 'n/a' && b === 'n/a') return 'n/a'
+  return a + '/' + b + 'ms'
+}
+
+function formatHudMetrics(metrics) {
+  const m = metrics || {}
+  return 'HUD ' + String(m.mode || 'native') + '/' + String(m.backend || 'hmi-cpu-skia')
+    + ' ' + String(Math.round(Number(m.width) || 0)) + 'x' + String(Math.round(Number(m.height) || 0))
+    + '@' + formatHudNumber(m.dpr)
+    + ' FPS ' + formatHudNumber(m.fps)
+    + ' frame ' + formatHudPair(m.frameMsP50, m.frameMsP95)
+    + ' work ' + formatHudPair(m.workMsP50, m.workMsP95)
+    + ' render ' + formatHudPair(m.renderMsP50, m.renderMsP95)
+    + ' raster ' + formatHudPair(m.rasterMsP50, m.rasterMsP95)
+}
 
 function resetSurface(ctx, width, height) {
   ctx.setTransform(1, 0, 0, 1, 0, 0)
@@ -431,11 +457,17 @@ function drawStressCanvas(ctx, width, height) {
     }
   }
   if (state.stressAnimating && stressRafId === 0) {
-    stressRafId = requestAnimationFrame(function () {
+    stressRafId = requestAnimationFrame(function (ts) {
       stressRafId = 0
       if (!state.stressAnimating || !stressCtx) return
       state.stressPhase = (state.stressPhase + 1) % 60
       paintStressCanvas()
+      if (!state.hudEnabled) {
+        if (state.hudText !== 'HUD off') state.hudText = 'HUD off'
+      } else if (stressLastHudTs < 0 || (typeof ts === 'number' && ts - stressLastHudTs >= 250)) {
+        stressLastHudTs = typeof ts === 'number' ? ts : 0
+        state.hudText = formatHudMetrics(getPerfMetrics())
+      }
     })
   }
 }
@@ -510,28 +542,60 @@ export default {
   state,
   methods: {
     selectGroupFunctional() {
+      resetPerfMetrics()
       state.activeGroup = 'functional'
       state.activeSection = 'layout'
     },
     selectGroupCanvas() {
+      resetPerfMetrics()
       state.activeGroup = 'canvas'
       state.activeSection = 'hello'
     },
-    selectLayout() { state.activeSection = 'layout' },
-    selectText() { state.activeSection = 'text' },
-    selectButtons() { state.activeSection = 'buttons' },
-    selectLists() { state.activeSection = 'lists' },
-    selectState() { state.activeSection = 'state' },
-    selectInput() { state.activeSection = 'input' },
-    selectUpdates() { state.activeSection = 'updates' },
-    selectHello() { state.activeSection = 'hello' },
-    selectColors() { state.activeSection = 'colors' },
-    selectPaths() { state.activeSection = 'paths' },
-    selectTransform() { state.activeSection = 'transform' },
-    selectFont() { state.activeSection = 'font' },
-    selectAlign() { state.activeSection = 'align' },
-    selectStress() { state.activeSection = 'stress' },
-    selectPointer() { state.activeSection = 'pointer' },
+    selectLayout() {
+      resetPerfMetrics()
+      state.activeSection = 'layout' },
+    selectText() {
+      resetPerfMetrics()
+      state.activeSection = 'text' },
+    selectButtons() {
+      resetPerfMetrics()
+      state.activeSection = 'buttons' },
+    selectLists() {
+      resetPerfMetrics()
+      state.activeSection = 'lists' },
+    selectState() {
+      resetPerfMetrics()
+      state.activeSection = 'state' },
+    selectInput() {
+      resetPerfMetrics()
+      state.activeSection = 'input' },
+    selectUpdates() {
+      resetPerfMetrics()
+      state.activeSection = 'updates' },
+    selectHello() {
+      resetPerfMetrics()
+      state.activeSection = 'hello' },
+    selectColors() {
+      resetPerfMetrics()
+      state.activeSection = 'colors' },
+    selectPaths() {
+      resetPerfMetrics()
+      state.activeSection = 'paths' },
+    selectTransform() {
+      resetPerfMetrics()
+      state.activeSection = 'transform' },
+    selectFont() {
+      resetPerfMetrics()
+      state.activeSection = 'font' },
+    selectAlign() {
+      resetPerfMetrics()
+      state.activeSection = 'align' },
+    selectStress() {
+      resetPerfMetrics()
+      state.activeSection = 'stress' },
+    selectPointer() {
+      resetPerfMetrics()
+      state.activeSection = 'pointer' },
     drawHello(ev) { drawHelloCanvas(ev.ctx, ev.width, ev.height) },
     drawColors(ev) { drawColorsCanvas(ev.ctx, ev.width, ev.height) },
     drawPaths(ev) { drawPathsCanvas(ev.ctx, ev.width, ev.height) },
@@ -550,21 +614,36 @@ export default {
       }
     },
     toggleStressShapes() {
+      resetPerfMetrics()
       state.stressShapes = state.stressShapes === 1 ? 0 : 1
       paintStressCanvas()
     },
     cycleStressCount() {
+      resetPerfMetrics()
       state.stressCount = state.stressCount === 32 ? 48 : state.stressCount === 48 ? 24 : 32
       paintStressCanvas()
     },
     toggleStressAnimate() {
+      resetPerfMetrics()
       state.stressAnimating = !state.stressAnimating
+      stressLastHudTs = -1
       if (state.stressAnimating) {
+        state.hudText = state.hudEnabled ? 'HUD idle' : 'HUD off'
         paintStressCanvas()
-      } else if (stressRafId !== 0) {
-        cancelAnimationFrame(stressRafId)
-        stressRafId = 0
+      } else {
+        if (stressRafId !== 0) {
+          cancelAnimationFrame(stressRafId)
+          stressRafId = 0
+        }
+        state.hudText = state.hudEnabled ? 'HUD idle' : 'HUD off'
+        paintStressCanvas()
       }
+    },
+    toggleStressHud() {
+      resetPerfMetrics()
+      state.hudEnabled = !state.hudEnabled
+      stressLastHudTs = -1
+      state.hudText = state.hudEnabled ? 'HUD idle' : 'HUD off'
     },
     onPointerEnter() {
       state.pointerHover = 1

@@ -7,8 +7,9 @@ use omnilet_hmi_host::host_input::{
     HostInputAdapter, HostInputEvent, HostInputOutcome, HostModifiers,
 };
 use omnilet_hmi_host::keymap::KeymapPlatform;
-use omnilet_hmi_host::session::DynamicSession;
-use omnilet_hmi_render::dynamic::{InputCaretPixels, ViewportSize};
+use omnilet_displaylist::NodeRole;
+use omnilet_hmi_host::session::{AnimationFrame, DynamicSession};
+use omnilet_hmi_render::dynamic::{DynamicNode, InputCaretPixels, ViewportSize};
 
 use crate::{GalleryError, shell};
 
@@ -118,6 +119,31 @@ impl NativeView {
         &self.session
     }
 
+    pub fn set_perf_metrics(&mut self, json: &str) -> Result<(), GalleryError> {
+        self.session
+            .set_perf_metrics(json)
+            .map_err(|error| GalleryError::NativeInput(error.to_string()))
+    }
+
+    pub fn take_perf_reset(&mut self) -> Result<bool, GalleryError> {
+        self.session
+            .take_perf_reset()
+            .map_err(|error| GalleryError::NativeInput(error.to_string()))
+    }
+
+    pub fn canvas_size(&self) -> (u32, u32) {
+        let Some(uid) = find_canvas_uid(self.session.tree()) else {
+            return (0, 0);
+        };
+        self.session
+            .frame()
+            .nodes
+            .iter()
+            .find(|node| node.uid == uid)
+            .map(|node| (node.rect.width, node.rect.height))
+            .unwrap_or((0, 0))
+    }
+
     pub fn wants_animation_frame(&self) -> Result<bool, GalleryError> {
         self.session
             .wants_animation_frame()
@@ -125,9 +151,15 @@ impl NativeView {
     }
 
     pub fn animation_tick(&mut self, timestamp_ms: u64) -> Result<bool, GalleryError> {
+        self.animation_tick_frame(timestamp_ms).map(|frame| frame.is_some())
+    }
+
+    pub fn animation_tick_frame(
+        &mut self,
+        timestamp_ms: u64,
+    ) -> Result<Option<AnimationFrame>, GalleryError> {
         self.session
             .animation_tick(timestamp_ms)
-            .map(|frame| frame.is_some())
             .map_err(|error| GalleryError::NativeInput(error.to_string()))
     }
 
@@ -150,4 +182,11 @@ fn find_tap_uid(node: &omnilet_hmi_render::dynamic::DynamicNode, method: &str) -
     node.children
         .iter()
         .find_map(|child| find_tap_uid(child, method))
+}
+
+fn find_canvas_uid(node: &DynamicNode) -> Option<String> {
+    if matches!(node.role, NodeRole::Canvas) {
+        return Some(node.uid.clone());
+    }
+    node.children.iter().find_map(find_canvas_uid)
 }

@@ -17,6 +17,8 @@ use crate::mode_router::{CapturedFrame, WebBackendPort, WebPresentation, WebProb
 use crate::shell::{BODY_HEIGHT, BODY_WIDTH, TOP_BAR_HEIGHT, UiRect, WINDOW_HEIGHT, WINDOW_WIDTH};
 use crate::GalleryError;
 
+pub const HOST_INFO_JS: &str = "window.__omniletHostInfo = { mode: 'web', backend: 'wkwebview' };";
+
 pub const SHIM_JS: &str = r#"
 (function () {
   if (!window.ipc || !window.ipc.postMessage) { return; }
@@ -408,6 +410,7 @@ impl WebBackendPort for WkWebViewBackend {
             .with_visible(false)
             .with_url("omnilet://app/index.html")
             .with_initialization_script(SHIM_JS)
+            .with_initialization_script(HOST_INFO_JS)
             .with_background_throttling(wry::BackgroundThrottlingPolicy::Disabled)
             .with_custom_protocol("omnilet".to_string(), move |_id, request| {
                 serve_request(

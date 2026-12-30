@@ -17,7 +17,7 @@
 import { effect } from './facade'
 import { evalExpr } from './expr-evaluator'
 import { wrapCanvasContext } from './canvas-compat'
-import { installPerfTracker } from './perf'
+import { installPerfTracker, setPerfCanvasSize } from './perf'
 
 type AnyRecord = Record<string, unknown>
 
@@ -338,6 +338,10 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
       const width = Math.round(rect.width ?? 0)
       const height = Math.round(rect.height ?? 0)
       if (width <= 0 || height <= 0) continue
+      const dpr = typeof (globalThis as AnyRecord).devicePixelRatio === 'number'
+        ? ((globalThis as AnyRecord).devicePixelRatio as number)
+        : 1
+      setPerfCanvasSize(width, height, dpr)
       const prev = canvases.get(key)
       const activeKey = canvasElKey.get(el)
       if (
@@ -348,9 +352,6 @@ export function createPage(def: PageDef, doc?: DocLike, repaint?: () => void): v
         prev.handler === handler &&
         activeKey === key
       ) continue
-      const dpr = typeof (globalThis as AnyRecord).devicePixelRatio === 'number'
-        ? ((globalThis as AnyRecord).devicePixelRatio as number)
-        : 1
       el.width = Math.round(width * dpr)
       el.height = Math.round(height * dpr)
       const raw = typeof el.getContext === 'function' ? el.getContext('2d') : null

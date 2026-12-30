@@ -42,7 +42,7 @@ fn section_render_hashes_are_deterministic_and_match_pinned_baseline() {
         } else if index == 0 {
             tap_method(&mut session, "selectGroupFunctional");
         }
-        tap_method(&mut session, *method);
+        tap_method(&mut session, method);
         let pixels = session.frame_rgba();
         assert_eq!(pixels.len(), 1024 * 712 * 4, "section {name} pixel length");
         let full = rasterize_pixels_with_fonts(session.display_list(), &FontRegistry::new())
@@ -64,7 +64,7 @@ fn section_render_hashes_are_deterministic_and_match_pinned_baseline() {
         "0c500b19c2fb0cf6",
         "587130aefcff1f82",
         "bf370deb21879450",
-        "8d45b4070539258e",
+        "31f253cd2650663f",
         "73282181154dc867",
     ];
     assert_eq!(hashes, expected);
