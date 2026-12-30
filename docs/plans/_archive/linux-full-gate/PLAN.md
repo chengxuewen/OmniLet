@@ -1,6 +1,6 @@
 # Linux Full Gate Repair Implementation Plan
 
-> Status: ▶ active | opened 2026-12-30
+> Status: ✅ delivered 2026-12-30 | opened 2026-12-30
 > Goal: make the Ubuntu/Linux full gate chain green by rotating and trimming resident memory, repairing generated layers, patching the two macOS/wry advisories, refreshing Linux gallery pins, and clearing Linux clippy errors, with recorded evidence.
 > Attachments: none — PLAN.md only
 > Rulings: Adjudications 1-4 (2026-12-30, user-adjudicated one by one; all A; recorded below); D11 (pixi single-source environment), D24 (machine anchors bind to ids), D28 (plan shape), D33/C4 (English-only), C2 (no circled-number glyphs), always-on constraints 1-5.
@@ -58,22 +58,22 @@ No open/deferred cards.
 - Consumes: `scripts/memory-rotate.py` (`LIMITS = {decisions: 60000, pitfalls: 40000}`) and the existing `*-archived.md` files.
 - Produces: active `decisions.md` at 58668 chars (D33, D34, D35 moved) and active `pitfalls.md` at 38616 chars (PIT-15 through PIT-30 moved); both archives append the moved blocks with the existing rotation pointer header.
 
-- [ ] **Step 1: Observe the failing ledger gate**
+- [x] **Step 1: Observe the failing ledger gate**
 
 Run: `pixi run gate-memory-ledger`
 Expected: exit 1 with `.agents/memorys/decisions.md: 66553 chars > 60000 limit (+6553)` and `.agents/memorys/pitfalls.md: 64426 chars > 40000 limit (+24426)`.
 
-- [ ] **Step 2: Dry-run rotation to pin the moved ids**
+- [x] **Step 2: Dry-run rotation to pin the moved ids**
 
 Run: `pixi run memory-rotate`
 Expected: `decisions: ... would move D33, D34, D35 ...` and `pitfalls: ... would move PIT-15 ... PIT-30 ...`.
 
-- [ ] **Step 3: Apply rotation**
+- [x] **Step 3: Apply rotation**
 
 Run: `pixi run memory-rotate --apply`
 Expected: exit 0; both ledgers rewritten and the archive files contain the moved blocks.
 
-- [ ] **Step 4: Verify ledger, citation, numbering, and index gates**
+- [x] **Step 4: Verify ledger, citation, numbering, and index gates**
 
 Run:
 ```bash
@@ -84,7 +84,7 @@ pixi run gate-memory-index
 ```
 Expected: all exit 0; `decisions.md` <= 60000 chars and `pitfalls.md` <= 40000 chars; no D/PIT id renamed or reused.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add .agents/memorys/decisions.md .agents/memorys/decisions-archived.md .agents/memorys/pitfalls.md .agents/memorys/pitfalls-archived.md
@@ -104,16 +104,16 @@ Expected: commit-msg hook passes; working tree clean.
 - Consumes: current `.agents/memorys/status.md` (16866 chars / 4216 tok) and `scripts/memory-aggregate.py` which excludes `*-archived.md` from the generated digest.
 - Produces: `.agents/memorys/status-archived.md` holding the full current status body verbatim under an archive header; compact `.agents/memorys/status.md` at <= 4000 chars so `scripts/check-memory-budget.py` reports total <= 17000 tok with margin.
 
-- [ ] **Step 1: Observe the failing budget gate**
+- [x] **Step 1: Observe the failing budget gate**
 
 Run: `pixi run gate-memory-budget`
 Expected: exit 1 with `GATE-MEMORY-BUDGET total 20105 tok over 16 file(s)` and `GATE-MEMORY-BUDGET ✗ 20105 > 18000 hard cap`.
 
-- [ ] **Step 2: Archive the full status history and rewrite status.md compact**
+- [x] **Step 2: Archive the full status history and rewrite status.md compact**
 
 Create `.agents/memorys/status-archived.md` with header `# OmniLet Status — archive` and the complete previous `.agents/memorys/status.md` body moved verbatim below it. Rewrite `.agents/memorys/status.md` with only: Generated header (2026-12-30), compact Overview table, compact Phase status table, compact Next steps with pointers to `status-archived.md` and current plan directories, compact Open items summary, and Archive note. Do not reference nonexistent mobile `evidence/` directories; use existing `PLAN.md` paths only.
 
-- [ ] **Step 3: Verify budget and ledger state**
+- [x] **Step 3: Verify budget and ledger state**
 
 Run:
 ```bash
@@ -123,7 +123,7 @@ pixi run gate-memory-index
 ```
 Expected: `GATE-MEMORY-BUDGET ✓ <total> <= 18000` with `<total> <= 17000` (no `!` warn line); other gates exit 0; `wc -c .agents/memorys/status.md` <= 4000.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add .agents/memorys/status.md .agents/memorys/status-archived.md
@@ -142,21 +142,21 @@ Expected: commit-msg hook passes; working tree clean.
 - Consumes: `gate-prose` path checker findings for `docs/modules/mobile.md:91` and `:129`.
 - Produces: live doc references pointing to existing `docs/plans/mobile-native-phase2/PLAN.md` and `docs/plans/_archive/mobile-typography-parity/PLAN.md`; no nonexistent `evidence/` directory path remains in live docs.
 
-- [ ] **Step 1: Observe the failing prose gate**
+- [x] **Step 1: Observe the failing prose gate**
 
 Run: `pixi run gate-prose`
 Expected: exit 1 with `GATE-PROSE ✗ [path] docs/modules/mobile.md:91 -> docs/plans/mobile-native-phase2/evidence/` and `:129 -> docs/plans/_archive/mobile-typography-parity/evidence/`.
 
-- [ ] **Step 2: Replace both dangling references with existing plan files**
+- [x] **Step 2: Replace both dangling references with existing plan files**
 
 In `docs/modules/mobile.md`, replace the line-91 reference `docs/plans/mobile-native-phase2/evidence/` with `docs/plans/mobile-native-phase2/PLAN.md`, and replace the line-129 reference `docs/plans/_archive/mobile-typography-parity/evidence/` with `docs/plans/_archive/mobile-typography-parity/PLAN.md`. Keep the surrounding prose, and do not add placeholder files or directories.
 
-- [ ] **Step 3: Verify the prose gate**
+- [x] **Step 3: Verify the prose gate**
 
 Run: `pixi run gate-prose`
 Expected: exit 0 with no `GATE-PROSE ✗` findings.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/modules/mobile.md
@@ -175,17 +175,17 @@ Expected: commit-msg hook passes; working tree clean.
 - Consumes: `.agents/memorys/status.md` from Task 2 and the already-edited `.agents/rules/common/testing.md` source.
 - Produces: regenerated `AGENTS.md` memory digest and `.qoder/rules/common/testing.md`; `pixi run gate-agents` exits 0 with no findings.
 
-- [ ] **Step 1: Observe the failing generated-layer gate**
+- [x] **Step 1: Observe the failing generated-layer gate**
 
 Run: `pixi run gate-agents`
 Expected: exit non-zero with `[ FIX ] qoder .qoder/rules common/testing.md mismatch` and `[ FIX ] hub AGENTS.md (memory region drift)`.
 
-- [ ] **Step 2: Regenerate through the sanctioned sync**
+- [x] **Step 2: Regenerate through the sanctioned sync**
 
 Run: `pixi run agent-sync`
 Expected: exit 0; sync reports updated generated files.
 
-- [ ] **Step 3: Verify generated-layer gates**
+- [x] **Step 3: Verify generated-layer gates**
 
 Run:
 ```bash
@@ -197,7 +197,7 @@ pixi run gate-rules-lint
 ```
 Expected: all exit 0 (`GATE-INSTRUCTIONS ✓` is printed inside `gate-agents`, not a standalone pixi task); `git diff --stat` lists only generated paths produced by sync.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add AGENTS.md .qoder/rules/common/testing.md
@@ -216,7 +216,7 @@ Expected: commit-msg hook passes; if `agent-sync` changed additional generated p
 - Consumes: current `deny.toml` (Linux-only graph target) and current lock entries `url 2.5.8`, `cookie 0.18.2`, `tokio 1.54.0`.
 - Produces: `url 2.5.9` (with its required `form_urlencoded 1.2.3` companion), `cookie 0.18.3`, `tokio 1.54.1` in `Cargo.lock`; no change to `deny.toml` or `Cargo.toml`.
 
-- [ ] **Step 1: Observe the advisory failures on the full dependency graph**
+- [x] **Step 1: Observe the advisory failures on the full dependency graph**
 
 Run:
 ```bash
@@ -229,7 +229,7 @@ pixi run cargo deny --manifest-path Cargo.toml --config /tmp/opencode/deny-all.t
 ```
 Expected: exit 1 with `RUSTSEC-2026-0384` (tokio), `RUSTSEC-2026-0592` (url), and `RUSTSEC-2026-0594` (cookie).
 
-- [ ] **Step 2: Upgrade the three patch versions**
+- [x] **Step 2: Upgrade the three patch versions**
 
 Run:
 ```bash
@@ -239,7 +239,7 @@ pixi run cargo update -p tokio --precise 1.54.1
 ```
 Expected: dry runs confirmed `url 2.5.8 -> 2.5.9` with `form_urlencoded 1.2.2 -> 1.2.3`, `cookie 0.18.2 -> 0.18.3`, and `tokio 1.54.0 -> 1.54.1`; `Cargo.lock` contains those versions; no unrelated version changes.
 
-- [ ] **Step 3: Verify advisories and compilation**
+- [x] **Step 3: Verify advisories and compilation**
 
 Run:
 ```bash
@@ -250,7 +250,7 @@ git diff --stat Cargo.lock
 ```
 Expected: unfiltered check exits 0 with `advisories ok`; Linux `gate-cargo-deny` exits 0 with `advisories ok`; workspace check exits 0; `Cargo.lock` diff only contains the three upgraded packages, `form_urlencoded 1.2.2 -> 1.2.3`, and their checksums (the `owned_ttf_parser` yanked warning may remain and is not a failure).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add Cargo.lock
@@ -270,16 +270,16 @@ Expected: commit-msg hook passes; working tree clean.
 - Consumes: measured Ubuntu hashes from the failing test: `ed1f82428b0e8835`, `19bd8663c70b11ec`, `ba49aafd4d5a18c8`, `d8e3391e065860ff`, `67bfe0e5d3712484`, `527cf46e3112c222`, `29af87bc10da0050`.
 - Produces: non-macOS expected vec matching those seven hashes; stale pending-refresh comment removed; live docs state both macOS and Linux pins refreshed.
 
-- [ ] **Step 1: Observe the failing Linux pin test**
+- [x] **Step 1: Observe the failing Linux pin test**
 
 Run: `pixi run cargo test -p omnilet-gallery --test section_render`
 Expected: FAIL at `section_render.rs:59` showing the actual seven hashes above against the old expected vec.
 
-- [ ] **Step 2: Update the Linux expected hashes and stale wording**
+- [x] **Step 2: Update the Linux expected hashes and stale wording**
 
 Replace the `#[cfg(not(target_os = "macos"))] let expected = vec![...]` entries with the seven measured hashes above. Delete the stale `// Linux pinned hashes still need a refresh ...` comment. In `docs/modules/mobile.md`, change `(desktop geometry unchanged; macOS \`section_render\` pinned hashes refreshed, Linux pinned hashes still need a Linux-host refresh)` to `(desktop geometry unchanged; \`section_render\` pinned hashes refreshed on macOS and Linux)`.
 
-- [ ] **Step 3: Verify the pin on two consecutive runs and the gallery test suite**
+- [x] **Step 3: Verify the pin on two consecutive runs and the gallery test suite**
 
 Run:
 ```bash
@@ -289,7 +289,7 @@ pixi run cargo test -p omnilet-gallery
 ```
 Expected: both repeated `section_render` runs PASS with the same pinned baseline; full `omnilet-gallery` tests PASS.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add crates/omnilet-gallery/tests/section_render.rs docs/modules/mobile.md
@@ -313,16 +313,16 @@ Expected: commit-msg hook passes; working tree clean.
   - `type FocusedInputLayout<'a> = (&'a DynamicInput, Rect, f32, f32, &'static str);` and `fn focused_input_layout<'a>(tree: &'a DynamicNode, frame: &DynamicFrame, state: &InputRenderState, fonts: &FontRegistry) -> Result<Option<FocusedInputLayout<'a>>, DynamicLayoutError>`.
   - `font.rs:207` uses `run.glyphs.iter().enumerate()`.
 
-- [ ] **Step 1: Observe the failing workspace clippy gate**
+- [x] **Step 1: Observe the failing workspace clippy gate**
 
 Run: `pixi run cargo clippy --workspace --all-targets -- -D warnings`
 Expected: exit 101 with `dynamic_input.rs:323` too many arguments (8/7), `dynamic_input.rs:357` very complex type, and `font.rs:207` useless `.into_iter()` on slice.
 
-- [ ] **Step 2: Refactor the signatures without adding lint allows**
+- [x] **Step 2: Refactor the signatures without adding lint allows**
 
 Add `TextMeasure` and change `caret_metrics` to take `measure: &TextMeasure<'_>`; at both call sites build `let measure = TextMeasure { fonts, font, font_size, letter_spacing };` and pass `&measure`. Add the `FocusedInputLayout` type alias and update the return signature. Change `run.glyphs.into_iter()` to `run.glyphs.iter()` in `font.rs`. Do not add `#[allow(clippy::...)]` attributes.
 
-- [ ] **Step 3: Verify clippy and behavior**
+- [x] **Step 3: Verify clippy and behavior**
 
 Run:
 ```bash
@@ -332,7 +332,7 @@ pixi run cargo test -p omnilet-gallery --test section_render
 ```
 Expected: clippy exits 0; `omnilet-hmi-render` tests PASS; `section_render` still matches the refreshed pins (behavior unchanged).
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add crates/omnilet-hmi-render/src/dynamic_input.rs crates/omnilet-hmi-render/src/font.rs
@@ -351,7 +351,7 @@ Expected: commit-msg hook passes; working tree clean.
 - Consumes: the completed Tasks 1-7 tree.
 - Produces: tracked evidence log with exact command outputs from the Ubuntu host on 2026-12-30.
 
-- [ ] **Step 1: Run the full Linux gate set**
+- [x] **Step 1: Run the full Linux gate set**
 
 Run and capture outputs:
 ```bash
@@ -370,15 +370,15 @@ done
 ```
 Expected: `ci-all: 0 red / 24 check tasks (no early exit)`; `test-unit` rc 0 with cargo all passing (425 passed, 15 ignored, 0 failed), compiler 33 files/281 tests, console 8/22, runtime 2/5, rule-schema 1/22; clippy rc 0; `accept-mvp` ends `pass`; `gate-memory-budget` total <= 17000 tok; ledger/deny gates rc 0; `--check` prints the exact four lines in Global Constraints; each `--smoke` prints the exact `GALLERY_WINDOW_SMOKE ...` line and exits 0.
 
-- [ ] **Step 2: Stop on any red result**
+- [x] **Step 2: Stop on any red result**
 
 If any command fails, do not weaken a gate or edit expectations to match; record the exact failing output in the evidence log and report it as an open finding before continuing.
 
-- [ ] **Step 3: Write the evidence log**
+- [x] **Step 3: Write the evidence log**
 
 Create `docs/plans/linux-full-gate/evidence/linux-full-gate.log` with host/date, each command, rc, and raw output (including any note about `--smoke` settle intervals). Keep the file tracked; do not gitignore it.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/plans/linux-full-gate/evidence/linux-full-gate.log
@@ -401,21 +401,21 @@ Expected: commit-msg hook passes; working tree clean.
 - Consumes: evidence log from Task 8; compact `status.md` structure from Task 2.
 - Produces: delivered header, README row pointing to `_archive/linux-full-gate/PLAN.md`, compact status update for the delivered round, synced `AGENTS.md`.
 
-- [ ] **Step 1: Update plan header, index row, and compact status**
+- [x] **Step 1: Update plan header, index row, and compact status**
 
 Set the plan header to `> Status: ✅ delivered 2026-12-30 | opened 2026-12-30`, mark executed task boxes checked if present, change the README row to delivered with a one-line summary referencing `_archive/linux-full-gate/evidence/linux-full-gate.log`, and add one compact line to `.agents/memorys/status.md` noting this round delivered and keeping total memory <= 17000 tok.
 
-- [ ] **Step 2: Archive the plan directory**
+- [x] **Step 2: Archive the plan directory**
 
 Run: `git mv docs/plans/linux-full-gate docs/plans/_archive/linux-full-gate`
 Expected: directory moved; README link points to the archived path.
 
-- [ ] **Step 3: Resync generated layers**
+- [x] **Step 3: Resync generated layers**
 
 Run: `pixi run agent-sync`
 Expected: exit 0; `AGENTS.md` memory digest updated for the status line.
 
-- [ ] **Step 4: Verify post-closeout gates**
+- [x] **Step 4: Verify post-closeout gates**
 
 Run:
 ```bash
@@ -426,7 +426,7 @@ pixi run ci-all
 ```
 Expected: budget total <= 17000 tok; agents/ledger gates rc 0; `ci-all: 0 red / 24 check tasks (no early exit)`.
 
-- [ ] **Step 5: Commit closeout**
+- [x] **Step 5: Commit closeout**
 
 ```bash
 git add docs/plans/README.md docs/plans/_archive/linux-full-gate/PLAN.md .agents/memorys/status.md AGENTS.md

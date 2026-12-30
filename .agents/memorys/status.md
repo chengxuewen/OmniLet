@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-30 | Phase 5 delivered/archived (accept-mvp pass; T4 real-device pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); Linux full gate repair active | Branch: master
+**Generated**: 2026-12-30 | Phase 5 delivered/archived (accept-mvp pass; T4 real-device pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); Linux full gate delivered 2026-12-30 (ci-all 24/24; budget 16704 <= 17000) | Branch: master
 
 ## Overview
 
@@ -26,7 +26,7 @@
 
 ## Next steps
 
-1. **Linux full gate repair active** (`docs/plans/linux-full-gate/PLAN.md`): memory rotation/trim, generated sync, cargo-deny advisory patch upgrades, Linux section_render pins, hmi-render clippy, Ubuntu evidence.
+1. **Linux full gate delivered/archived 2026-12-30** (`_archive/linux-full-gate/PLAN.md`): memory rotated/trimmed, generated layers synced, advisories patched (url/cookie/tokio), Linux section_render pins refreshed, hmi-render clippy fixed; ci-all 0 red/24, test-unit cargo 425 passed + 15 ignored, accept-mvp pass, fixed-X11 check + 3x smoke; evidence `_archive/linux-full-gate/evidence/linux-full-gate.log`.
 2. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
 3. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
 4. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
