@@ -1,6 +1,6 @@
 # OmniLet Status
 
-**Generated**: 2026-12-30 | Phase 5 delivered/archived (accept-mvp pass; T4 real-device pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); Linux full gate delivered 2026-12-30 (ci-all 24/24; budget 16764 <= 17000) | Branch: master
+**Generated**: 2026-12-30 | Phase 5 delivered/archived (accept-mvp pass; T4 real-device pending); Track H D1-D11 delivered/archived; HMI gallery/mobile Native/typography/responsive layout rounds delivered (D59-D65); mobile-native-phase2 archived 2026-12-30; Linux full gate delivered 2026-12-30 (ci-all 24/24; budget <= 17000) | Branch: master
 
 ## Overview
 
@@ -22,14 +22,15 @@
 | MVP Phase 4 | delivered 2026-12-18 (D44 blocked set; T4 pending) |
 | MVP Phase 5 | delivered/archived 2026-12-24 (accept-mvp pass; T4 real-device pending) |
 | Track H D1-D11 | delivered/archived 2026-12-24/27 |
-| Gallery/mobile rounds | HMI gallery demo, interactive parity, binary envelope, macOS parity, mobile Native/typography/responsive layout delivered (D59-D65) |
+| Gallery/mobile rounds | HMI gallery demo, interactive parity, binary envelope, macOS parity, mobile Native phase 2, typography/responsive layout delivered/archived (D59-D65) |
 
 ## Next steps
 
 1. **Linux full gate delivered/archived 2026-12-30** (`_archive/linux-full-gate/PLAN.md`): memory rotated/trimmed, generated layers synced, advisories patched (url/cookie/tokio), Linux section_render pins refreshed, hmi-render clippy fixed; ci-all 0 red/24, test-unit cargo 425 passed + 15 ignored, accept-mvp pass, fixed-X11 check + 3x smoke; evidence `_archive/linux-full-gate/evidence/linux-full-gate.log`.
-2. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
-3. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
-4. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
+2. **mobile-native-phase2 delivered/archived 2026-12-30** (`_archive/mobile-native-phase2/PLAN.md`): mobile Native HMI implementation plus D59-D65 follow-ups; unverified/carried: counter E2E rerun, Android standard V8+hmi build/device validation, T4 real-device sampling, historical mobile evidence logs/screenshots missing from git.
+3. Full history and detailed prior rounds: `.agents/memorys/status-archived.md`.
+4. Open platform items unchanged: T4 real-device sampling pending/unverified; winmac-wry blocked on runners; `.github/workflows/ci.yml` never run on a runner; Windows front door syntax-only.
+5. Registered slices: P3 permission lane trigger prior to non-demo capability; P1 distribution slice trigger first deliverable binary; P2 update slice trigger first outside offline package.
 
 ## Open items (doc-audit 2026-10-16 register — each with its trigger)
 

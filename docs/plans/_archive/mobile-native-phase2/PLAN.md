@@ -1,6 +1,6 @@
-# Mobile Native HMI phase 2 (planned)
+# Mobile Native HMI phase 2
 
-**Status**: ▶ active — implementation complete 2026-12-29; closeout gates pending (counter E2E, ci-all, standard V8+hmi device validation)
+**Status**: ✅ delivered/archived 2026-12-30 — implementation complete 2026-12-29; closeout gates covered by Linux full gate (`ci-all 0 red/24`, `test-unit` cargo 425 passed + 15 ignored, accept-mvp pass; evidence `docs/plans/_archive/linux-full-gate/evidence/linux-full-gate.log`). Follow-up parity/typography/responsive rounds D59-D65 archived separately. Unverified/carried: counter E2E rerun, Android standard V8+hmi build/device validation, T4 real-device sampling; historical mobile evidence logs/screenshots referenced below are not present in git.
 **Spike evidence**: `docs/plans/_archive/mobile-native-spike/PLAN.md`
 **Goal**: real Native | Web switching on iOS and Android, with responsive HMI layout and parity coverage.
 
@@ -103,8 +103,8 @@ rounded rectangles + `DynamicStyle.radius` + shared-CSS mobile rounded rules
    `shortcut:` in `ContainerView`; reuse/recycle or GPU presentation before
    real-device performance acceptance.
 7. **Docs/memory** — `docs/modules/mobile.md`, `docs/plans/README.md`,
-   `.agents/memorys/status.md`, and `pitfalls.md` updated; plan remains active
-   for closeout gates.
+   `.agents/memorys/status.md`, and `pitfalls.md` updated; plan archived
+   2026-12-30 after Linux full-gate closeout.
 
 ## Acceptance targets
 
@@ -115,7 +115,9 @@ rounded rectangles + `DynamicStyle.radius` + shared-CSS mobile rounded rules
   Android build still compiles and counter E2E unchanged.
 - `cargo clippy -p omnilet-hmi-host --all-targets -- -D warnings` and the
   dedicated gallery XCUITests stay green.
-- Evidence: logs + screenshots under `docs/plans/mobile-native-phase2/evidence/`.
+- Evidence: historical mobile logs/screenshots listed below were not committed
+  with the round (the `evidence/` directory is absent from git); closeout Linux
+  gate evidence is `docs/plans/_archive/linux-full-gate/evidence/linux-full-gate.log`.
 
 ## Verification summary (2026-12-29)
 

@@ -88,7 +88,7 @@ rulings stay in `docs/plans/mvp-roadmap/PLAN.md` and D39-D44.
   `scripts/testlab/mobile_gallery_web_regression.py` (pixi task
   `test-mobile-gallery-web`); iOS `OmniLetGalleryUITests` (dedicated class so
   the counter E2E class is unaffected). Evidence:
-  `docs/plans/mobile-native-phase2/PLAN.md`.
+  `docs/plans/_archive/mobile-native-phase2/PLAN.md`.
 - Follow-up parity pass (2026-12-29): the gallery's Web and HMI targets now
   compile the same fixed-box responsive CSS (mobile breakpoints in
   `examples/hmi-gallery/pages/index/index.css` carry rounded corners, spacing
